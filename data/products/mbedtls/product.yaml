@@ -1,0 +1,66 @@
+id: mbedtls
+name: Mbed TLS
+category: library
+homepage: https://www.trustedfirmware.org/projects/mbed-tls/
+description: >-
+  Embedded TLS library from Trusted Firmware (crypto in TF-PSA-Crypto from 4.0). Each release is
+  built from its source tarball; TLS is tested with the bundled ssl_server2. ML-KEM and ML-DSA
+  are looked up in the public PSA crypto API: none of the tracked releases exposes them yet, and
+  the check stops for a human (instead of guessing) as soon as one does.
+versions:
+  source: {type: github-tags, repo: Mbed-TLS/mbedtls, strip_prefix: "v"}
+  include: '^[3-9]\.\d+\.\d+$'
+  min: "3.6.0"
+  select: latest-patch-per-minor
+_build: &build
+  cache_key: mbedtls
+  setup_timeout: 2400
+  setup: |
+    # Release tarballs carry the submodules (framework, tf-psa-crypto); tag names changed in 4.0.
+    base=https://github.com/Mbed-TLS/mbedtls/releases/download
+    curl -fsSL --retry 3 -o src.tar.bz2 "$base/mbedtls-$VERSION/mbedtls-$VERSION.tar.bz2" \
+      || curl -fsSL --retry 3 -o src.tar.bz2 "$base/v$VERSION/mbedtls-$VERSION.tar.bz2"
+    tar xjf src.tar.bz2 && mv "mbedtls-$VERSION" src
+    cmake -S src -B build -DCMAKE_BUILD_TYPE=Release -DENABLE_TESTING=OFF >build.log 2>&1 \
+      && cmake --build build --target ssl_server2 -j"$JOBS" >>build.log 2>&1 || { tail -n 20 build.log; exit 1; }
+    ln -sf "$PWD/build/programs/ssl/ssl_server2" ssl_server2
+  files:
+    api.sh: |
+      # $1: ML_?KEM | ML_?DSA. No public API symbols -> unsupported; any -> stop for a human.
+      hits=$(grep -rhoE "PSA_(KEY_TYPE|ALG)_[A-Z0-9_]*$1[A-Z0-9_]*|mbedtls_[a-z0-9_]*$(echo "$1" | tr 'A-Z' 'a-z')[a-z0-9_]*\(" \
+               src/include/psa src/include/mbedtls src/tf-psa-crypto/include/psa src/tf-psa-crypto/include/mbedtls \
+               2>/dev/null | sort -u | head -5 | tr '\n' ' ')
+      if [ -z "$hits" ]; then
+        echo "PQSTATUS:UNSUPPORTED no $2 key type, algorithm or function in the public crypto API"; exit 0
+      fi
+      echo "The public API now defines: $hits- this release needs a real $2 test in product.yaml"; exit 1
+capabilities:
+  tls-hybrid-kex:
+    check:
+      <<: *build
+      type: script
+      code: |
+        serve() {  # $@: extra ssl_server2 options; prints the probe's JSON line
+          ./ssl_server2 server_port="$PQ_PORT" crt_file="$PQ_CERTS/cert.pem" key_file="$PQ_CERTS/key.pem" "$@" >srv.log 2>&1 &
+          pid=$!
+          "$PQPROBE" tls -addr "127.0.0.1:$PQ_PORT" -wait 15s; kill $pid 2>/dev/null; wait $pid 2>/dev/null
+        }
+        r=$(serve)
+        if echo "$r" | grep -q '"result":"supported"'; then
+          echo "PQSTATUS:DETAIL negotiated=$(echo "$r" | sed -n 's/.*"group":"\([^"]*\)".*/\1/p')"
+          echo "PQSTATUS:DEFAULT=true"; echo "PQSTATUS:SUPPORTED"; exit 0
+        fi
+        r=$(serve groups=X25519MLKEM768,x25519,secp256r1)
+        if echo "$r" | grep -q '"result":"supported"'; then
+          echo "PQSTATUS:DETAIL negotiated=$(echo "$r" | sed -n 's/.*"group":"\([^"]*\)".*/\1/p')"
+          echo "PQSTATUS:DEFAULT=false"; echo "PQSTATUS:CONFIG=mbedtls_ssl_conf_groups() with MBEDTLS_SSL_IANA_TLS_GROUP for X25519MLKEM768"
+          echo "PQSTATUS:SUPPORTED"; exit 0
+        fi
+        if grep -q "unknown group X25519MLKEM768" srv.log; then
+          echo "PQSTATUS:UNSUPPORTED unknown group X25519MLKEM768 (supported: $(sed -n 's/.*supported groups: *//p' srv.log | head -1 | cut -c1-120))"; exit 0
+        fi
+        echo "unexpected: $r"; tail -n 20 srv.log; exit 1
+  ml-kem:
+    check: {<<: *build, type: script, code: "bash api.sh ML_?KEM ML-KEM"}
+  ml-dsa:
+    check: {<<: *build, type: script, code: "bash api.sh ML_?DSA ML-DSA"}

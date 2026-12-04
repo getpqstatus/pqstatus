@@ -1,0 +1,29 @@
+product: mbedtls
+version: 4.0.0
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T18:09:43+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: no ML-DSA key type, algorithm or function in the public crypto API
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T18:09:43+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: no ML-KEM key type, algorithm or function in the public crypto API
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T18:09:43+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: 'unknown group X25519MLKEM768 (supported: secp521r1 brainpoolP512r1
+        secp384r1 brainpoolP384r1 secp256r1 secp256k1 brainpoolP256r1 x25519 x448
+        ffdhe2048 ffdhe3072 )'
