@@ -2,10 +2,20 @@ product: apache-httpd
 version: 2.4.60-alpine
 capabilities:
   tls-hybrid-kex:
-    status: unknown
-    checked_at: '2026-12-04T08:39:57+00:00'
-    attempts: 1
-    last_error: 'docker pull mirror.gcr.io/library/httpd:2.4.60-alpine failed: Error
-      response from daemon: unknown: failed to resolve reference "mirror.gcr.io/library/httpd:2.4.60-alpine":
-      unexpected status from HEAD request to https://mirror.gcr.io/v2/library/httpd/manifests/2.4.60-alpine:
-      429 Too Many Requests'
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-04T09:29:33+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: httpd:2.4.60-alpine
+      digest: sha256:fe0dcab03da4c1db438922867f9bdee4f4ea382ffd3e40515a7041900dbc9987
+      linked: libssl3-3.3.1-r1
+      note: server refused to start with the PQ group configured
+      log: 'oups X25519MLKEM768:X25519:P-256" failed for localhost:443
+
+        [Fri Dec 04 09:28:53.460681 2026] [ssl:emerg] [pid 1:tid 1] AH02312: Fatal
+        error initialising mod_ssl, exiting.
+
+        AH00016: Configuration Failed'

@@ -2,10 +2,20 @@ product: apache-httpd
 version: 2.4.62-alpine
 capabilities:
   tls-hybrid-kex:
-    status: unknown
-    checked_at: '2026-12-04T08:41:28+00:00'
-    attempts: 2
-    last_error: 'docker pull mirror.gcr.io/library/httpd:2.4.62-alpine failed: error
-      from registry: Quota exceeded for quota metric ''Read requests to external upstream
-      hosts per organization per host in the US multi-region'' and limit ''Read requests
-      to external upstream hosts per organization per host in the US multi'
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-04T09:28:02+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: httpd:2.4.62-alpine
+      digest: sha256:88c55a4fcc1df6cf9e7b38360fb6a6feb4d5c5cf5a27a9ff38096ae585af707f
+      linked: libssl3-3.3.2-r4
+      note: server refused to start with the PQ group configured
+      log: 'oups X25519MLKEM768:X25519:P-256" failed for localhost:443
+
+        [Fri Dec 04 09:27:22.082469 2026] [ssl:emerg] [pid 1:tid 1] AH02312: Fatal
+        error initialising mod_ssl, exiting.
+
+        AH00016: Configuration Failed'

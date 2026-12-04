@@ -1,8 +1,9 @@
 # Releases in scope, from upstream discovery (maintained by the bot).
 # complete: false means the source may omit releases (e.g. a registry mirror),
 # so no 'supported since' boundary can be confirmed from it.
-complete: false
+complete: true
 versions:
+- 21_35-jdk
 - 21.0.1_12-jdk
 - 21.0.2_13-jdk
 - 21.0.3_9-jdk
@@ -16,10 +17,13 @@ versions:
 - 21.0.11_10-jdk
 - 21.0.12_8-jdk
 - 21.0.13_9-jdk
+- 22_36-jdk
 - 22.0.1_8-jdk
 - 22.0.2_9-jdk
+- 23_37-jdk
 - 23.0.1_11-jdk
 - 23.0.2_7-jdk
+- 24_36-jdk
 - 24.0.1_9-jdk
 - 24.0.2_12-jdk
 - 25_36-jdk
