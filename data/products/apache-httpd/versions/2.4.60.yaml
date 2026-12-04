@@ -2,10 +2,20 @@ product: apache-httpd
 version: 2.4.60
 capabilities:
   tls-hybrid-kex:
-    status: unknown
-    checked_at: '2026-12-04T08:39:58+00:00'
-    attempts: 1
-    last_error: 'docker pull mirror.gcr.io/library/httpd:2.4.60 failed: Error response
-      from daemon: unknown: failed to resolve reference "mirror.gcr.io/library/httpd:2.4.60":
-      unexpected status from HEAD request to https://mirror.gcr.io/v2/library/httpd/manifests/2.4.60:
-      429 Too Many Requests'
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-04T09:30:20+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: httpd:2.4.60
+      digest: sha256:9738e4f0bfa4b0e5d78318ad858ec04747d98f60afccf9f7757362e948d3990c
+      linked: libssl3 3.0.13-1~deb12u1
+      note: server refused to start with the PQ group configured
+      log: 'ed invalid argument (group ''X25519MLKEM768'' cannot be set)
+
+        [Fri Dec 04 09:29:39.986954 2026] [ssl:emerg] [pid 1:tid 1] AH02312: Fatal
+        error initialising mod_ssl, exiting.
+
+        AH00016: Configuration Failed'

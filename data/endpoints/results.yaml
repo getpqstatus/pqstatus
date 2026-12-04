@@ -1,0 +1,464 @@
+# Maintained by the bot: latest observation per endpoint + history of changes.
+results:
+  accounts.google.com:443:
+    history:
+    - date: '2026-12-04'
+      status: supported
+      preferred: true
+    last_checked: '2026-12-04T09:30:56+00:00'
+    status: supported
+    negotiated: X25519MLKEM768
+    preferred: true
+    preferred_group: X25519MLKEM768
+    first_seen_supported: '2026-12-04'
+    name: Google accounts
+    group: identity
+    host: accounts.google.com
+  acme-v02.api.letsencrypt.org:443:
+    history:
+    - date: '2026-12-04'
+      status: unsupported
+    last_checked: '2026-12-04T09:31:07+00:00'
+    status: unsupported
+    name: Let's Encrypt ACME API
+    group: developer
+    host: acme-v02.api.letsencrypt.org
+  api.github.com:443:
+    history:
+    - date: '2026-12-04'
+      status: unsupported
+    last_checked: '2026-12-04T09:30:56+00:00'
+    status: unsupported
+    name: GitHub API
+    group: developer
+    host: api.github.com
+  api.stripe.com:443:
+    history:
+    - date: '2026-12-04'
+      status: unsupported
+    last_checked: '2026-12-04T09:31:07+00:00'
+    status: unsupported
+    name: Stripe API
+    group: saas
+    host: api.stripe.com
+  bitbucket.org:22/ssh:
+    history:
+    - date: '2026-12-04'
+      status: supported
+    last_checked: '2026-12-04T09:31:09+00:00'
+    status: supported
+    negotiated: mlkem768x25519-sha256
+    first_seen_supported: '2026-12-04'
+    name: Bitbucket SSH
+    group: developer
+    host: bitbucket.org
+  crates.io:443:
+    history:
+    - date: '2026-12-04'
+      status: supported
+      preferred: true
+    last_checked: '2026-12-04T09:30:56+00:00'
+    status: supported
+    negotiated: X25519MLKEM768
+    preferred: true
+    preferred_group: X25519MLKEM768
+    first_seen_supported: '2026-12-04'
+    name: crates.io
+    group: developer
+    host: crates.io
+  files.pythonhosted.org:443:
+    history:
+    - date: '2026-12-04'
+      status: supported
+      preferred: true
+    last_checked: '2026-12-04T09:30:56+00:00'
+    status: supported
+    negotiated: X25519MLKEM768
+    preferred: true
+    preferred_group: X25519MLKEM768
+    first_seen_supported: '2026-12-04'
+    name: PyPI files
+    group: developer
+    host: files.pythonhosted.org
+  ghcr.io:443:
+    history:
+    - date: '2026-12-04'
+      status: unsupported
+    last_checked: '2026-12-04T09:31:07+00:00'
+    status: unsupported
+    name: GitHub Container Registry
+    group: developer
+    host: ghcr.io
+  github.com:22/ssh:
+    history:
+    - date: '2026-12-04'
+      status: supported
+    last_checked: '2026-12-04T09:31:08+00:00'
+    status: supported
+    negotiated: mlkem768x25519-sha256
+    first_seen_supported: '2026-12-04'
+    name: GitHub SSH
+    group: developer
+    host: github.com
+  github.com:443:
+    history:
+    - date: '2026-12-04'
+      status: unsupported
+    last_checked: '2026-12-04T09:30:56+00:00'
+    status: unsupported
+    name: GitHub
+    group: developer
+    host: github.com
+  gitlab.com:22/ssh:
+    history:
+    - date: '2026-12-04'
+      status: supported
+    last_checked: '2026-12-04T09:31:08+00:00'
+    status: supported
+    negotiated: mlkem768x25519-sha256
+    first_seen_supported: '2026-12-04'
+    name: GitLab SSH
+    group: developer
+    host: gitlab.com
+  gitlab.com:443:
+    history:
+    - date: '2026-12-04'
+      status: supported
+      preferred: true
+    last_checked: '2026-12-04T09:30:56+00:00'
+    status: supported
+    negotiated: X25519MLKEM768
+    preferred: true
+    preferred_group: X25519MLKEM768
+    first_seen_supported: '2026-12-04'
+    name: GitLab
+    group: developer
+    host: gitlab.com
+  kms.us-east-1.amazonaws.com:443:
+    history:
+    - date: '2026-12-04'
+      status: supported
+      preferred: true
+    last_checked: '2026-12-04T09:30:35+00:00'
+    status: supported
+    negotiated: X25519MLKEM768
+    preferred: true
+    preferred_group: X25519MLKEM768
+    first_seen_supported: '2026-12-04'
+    name: AWS KMS (us-east-1)
+    group: cloud-api
+    host: kms.us-east-1.amazonaws.com
+  login.microsoftonline.com:443:
+    history: []
+    last_checked: '2026-12-04T09:30:56+00:00'
+    last_error: 'read tcp 10.1.0.211:49678->20.190.151.131:443: read: connection reset
+      by peer'
+    errors_in_a_row: 1
+    name: Microsoft Entra ID (login)
+    group: identity
+    host: login.microsoftonline.com
+  management.azure.com:443:
+    history: []
+    last_checked: '2026-12-04T09:30:46+00:00'
+    last_error: 'read tcp 10.1.0.211:47606->4.150.240.10:443: read: connection reset
+      by peer'
+    errors_in_a_row: 1
+    name: Azure Resource Manager
+    group: cloud-api
+    host: management.azure.com
+  proxy.golang.org:443:
+    history:
+    - date: '2026-12-04'
+      status: supported
+      preferred: true
+    last_checked: '2026-12-04T09:30:56+00:00'
+    status: supported
+    negotiated: X25519MLKEM768
+    preferred: true
+    preferred_group: X25519MLKEM768
+    first_seen_supported: '2026-12-04'
+    name: Go module proxy
+    group: developer
+    host: proxy.golang.org
+  pypi.org:443:
+    history:
+    - date: '2026-12-04'
+      status: supported
+      preferred: true
+    last_checked: '2026-12-04T09:30:56+00:00'
+    status: supported
+    negotiated: X25519MLKEM768
+    preferred: true
+    preferred_group: X25519MLKEM768
+    first_seen_supported: '2026-12-04'
+    name: PyPI
+    group: developer
+    host: pypi.org
+  registry-1.docker.io:443:
+    history: []
+    last_checked: '2026-12-04T09:31:07+00:00'
+    last_error: EOF
+    errors_in_a_row: 1
+    name: Docker Hub registry
+    group: developer
+    host: registry-1.docker.io
+  registry.npmjs.org:443:
+    history:
+    - date: '2026-12-04'
+      status: unsupported
+    last_checked: '2026-12-04T09:30:56+00:00'
+    status: unsupported
+    name: npm registry
+    group: developer
+    host: registry.npmjs.org
+  s3.amazonaws.com:443:
+    history:
+    - date: '2026-12-04'
+      status: supported
+      preferred: true
+    last_checked: '2026-12-04T09:30:35+00:00'
+    status: supported
+    negotiated: X25519MLKEM768
+    preferred: true
+    preferred_group: X25519MLKEM768
+    first_seen_supported: '2026-12-04'
+    name: AWS S3
+    group: cloud-api
+    host: s3.amazonaws.com
+  secretsmanager.us-east-1.amazonaws.com:443:
+    history:
+    - date: '2026-12-04'
+      status: supported
+      preferred: true
+    last_checked: '2026-12-04T09:30:36+00:00'
+    status: supported
+    negotiated: X25519MLKEM768
+    preferred: true
+    preferred_group: X25519MLKEM768
+    first_seen_supported: '2026-12-04'
+    name: AWS Secrets Manager (us-east-1)
+    group: cloud-api
+    host: secretsmanager.us-east-1.amazonaws.com
+  slack.com:443:
+    history:
+    - date: '2026-12-04'
+      status: unsupported
+    last_checked: '2026-12-04T09:31:07+00:00'
+    status: unsupported
+    name: Slack
+    group: saas
+    host: slack.com
+  storage.googleapis.com:443:
+    history:
+    - date: '2026-12-04'
+      status: supported
+      preferred: true
+    last_checked: '2026-12-04T09:30:36+00:00'
+    status: supported
+    negotiated: X25519MLKEM768
+    preferred: true
+    preferred_group: X25519MLKEM768
+    first_seen_supported: '2026-12-04'
+    name: Google Cloud Storage
+    group: cloud-api
+    host: storage.googleapis.com
+  sts.amazonaws.com:443:
+    history:
+    - date: '2026-12-04'
+      status: supported
+      preferred: true
+    last_checked: '2026-12-04T09:30:34+00:00'
+    status: supported
+    negotiated: X25519MLKEM768
+    preferred: true
+    preferred_group: X25519MLKEM768
+    first_seen_supported: '2026-12-04'
+    name: AWS STS
+    group: cloud-api
+    host: sts.amazonaws.com
+  www.akamai.com:443:
+    history:
+    - date: '2026-12-04'
+      status: supported
+      preferred: true
+    last_checked: '2026-12-04T09:30:33+00:00'
+    status: supported
+    negotiated: X25519MLKEM768
+    preferred: true
+    preferred_group: X25519MLKEM768
+    first_seen_supported: '2026-12-04'
+    name: Akamai
+    group: cdn
+    host: www.akamai.com
+  www.amazon.com:443:
+    history:
+    - date: '2026-12-04'
+      status: supported
+      preferred: true
+    last_checked: '2026-12-04T09:30:33+00:00'
+    status: supported
+    negotiated: X25519MLKEM768
+    preferred: true
+    preferred_group: X25519MLKEM768
+    first_seen_supported: '2026-12-04'
+    name: Amazon
+    group: web
+    host: www.amazon.com
+  www.apple.com:443:
+    history:
+    - date: '2026-12-04'
+      status: supported
+      preferred: true
+    last_checked: '2026-12-04T09:30:33+00:00'
+    status: supported
+    negotiated: X25519MLKEM768
+    preferred: true
+    preferred_group: X25519MLKEM768
+    first_seen_supported: '2026-12-04'
+    name: Apple
+    group: web
+    host: www.apple.com
+  www.cloudflare.com:443:
+    history:
+    - date: '2026-12-04'
+      status: supported
+      preferred: true
+    last_checked: '2026-12-04T09:30:33+00:00'
+    status: supported
+    negotiated: X25519MLKEM768
+    preferred: true
+    preferred_group: X25519MLKEM768
+    first_seen_supported: '2026-12-04'
+    name: Cloudflare
+    group: cdn
+    host: www.cloudflare.com
+  www.facebook.com:443:
+    history:
+    - date: '2026-12-04'
+      status: supported
+      preferred: true
+    last_checked: '2026-12-04T09:30:33+00:00'
+    status: supported
+    negotiated: X25519MLKEM768
+    preferred: true
+    preferred_group: X25519MLKEM768
+    first_seen_supported: '2026-12-04'
+    name: Facebook
+    group: web
+    host: www.facebook.com
+  www.fastly.com:443:
+    history:
+    - date: '2026-12-04'
+      status: supported
+      preferred: true
+    last_checked: '2026-12-04T09:30:33+00:00'
+    status: supported
+    negotiated: X25519MLKEM768
+    preferred: true
+    preferred_group: X25519MLKEM768
+    first_seen_supported: '2026-12-04'
+    name: Fastly
+    group: cdn
+    host: www.fastly.com
+  www.google.com:443:
+    history:
+    - date: '2026-12-04'
+      status: supported
+      preferred: true
+    last_checked: '2026-12-04T09:30:32+00:00'
+    status: supported
+    negotiated: X25519MLKEM768
+    preferred: true
+    preferred_group: X25519MLKEM768
+    first_seen_supported: '2026-12-04'
+    name: Google Search
+    group: web
+    host: www.google.com
+  www.googleapis.com:443:
+    history:
+    - date: '2026-12-04'
+      status: supported
+      preferred: true
+    last_checked: '2026-12-04T09:30:36+00:00'
+    status: supported
+    negotiated: X25519MLKEM768
+    preferred: true
+    preferred_group: X25519MLKEM768
+    first_seen_supported: '2026-12-04'
+    name: Google APIs
+    group: cloud-api
+    host: www.googleapis.com
+  www.microsoft.com:443:
+    history:
+    - date: '2026-12-04'
+      status: supported
+      preferred: true
+    last_checked: '2026-12-04T09:30:33+00:00'
+    status: supported
+    negotiated: X25519MLKEM768
+    preferred: true
+    preferred_group: X25519MLKEM768
+    first_seen_supported: '2026-12-04'
+    name: Microsoft
+    group: web
+    host: www.microsoft.com
+  www.netflix.com:443:
+    history:
+    - date: '2026-12-04'
+      status: unsupported
+    last_checked: '2026-12-04T09:30:34+00:00'
+    status: unsupported
+    name: Netflix
+    group: web
+    host: www.netflix.com
+  www.paypal.com:443:
+    history:
+    - date: '2026-12-04'
+      status: supported
+      preferred: true
+    last_checked: '2026-12-04T09:31:07+00:00'
+    status: supported
+    negotiated: X25519MLKEM768
+    preferred: true
+    preferred_group: X25519MLKEM768
+    first_seen_supported: '2026-12-04'
+    name: PayPal
+    group: saas
+    host: www.paypal.com
+  www.wikipedia.org:443:
+    history:
+    - date: '2026-12-04'
+      status: unsupported
+    last_checked: '2026-12-04T09:30:33+00:00'
+    status: unsupported
+    name: Wikipedia
+    group: web
+    host: www.wikipedia.org
+  www.youtube.com:443:
+    history:
+    - date: '2026-12-04'
+      status: supported
+      preferred: true
+    last_checked: '2026-12-04T09:30:32+00:00'
+    status: supported
+    negotiated: X25519MLKEM768
+    preferred: true
+    preferred_group: X25519MLKEM768
+    first_seen_supported: '2026-12-04'
+    name: YouTube
+    group: web
+    host: www.youtube.com
+  zoom.us:443:
+    history:
+    - date: '2026-12-04'
+      status: supported
+      preferred: true
+    last_checked: '2026-12-04T09:31:07+00:00'
+    status: supported
+    negotiated: X25519MLKEM768
+    preferred: true
+    preferred_group: X25519MLKEM768
+    first_seen_supported: '2026-12-04'
+    name: Zoom
+    group: saas
+    host: zoom.us
