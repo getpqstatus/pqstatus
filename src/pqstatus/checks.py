@@ -46,6 +46,7 @@ class Context:
     timeout: int = 600
     prune_images: bool = False
     log: Any = sys.stderr
+    work_dir: str = field(default_factory=lambda: os.path.join(tempfile.gettempdir(), "pqstatus-work"))
 
 
 def _run(cmd: list[str], timeout: int, **kw: Any) -> subprocess.CompletedProcess[str]:
@@ -182,6 +183,35 @@ def _rm(name: str) -> None:
 
 
 # ---------------------------------------------------------------- docker-run
+def _prebuild(spec: dict[str, Any], ctx: Context) -> Path:
+    """Build a test program ONCE (per run) with a toolchain image, for checks whose
+    product image can't compile it (e.g. .NET runtime images). `prebuild.source` is a
+    directory next to product.yaml, mounted at /src; the build writes to /out."""
+    pb = spec["prebuild"]
+    out = Path(ctx.work_dir) / f"prebuild-{pb['key']}"
+    if (out / ".ok").exists():
+        return out
+    shutil.rmtree(out, ignore_errors=True)
+    out.mkdir(parents=True)
+    out.chmod(0o755)
+    src = Path(spec["_dir"]) / pb["source"]
+    name = f"pqstatus-{uuid.uuid4().hex[:10]}"
+    cmd = ["docker", "run", "--rm", "--name", name, "-v", f"{src.resolve()}:/src:ro", "-v", f"{out}:/out"]
+    ca = os.environ.get("PQSTATUS_BUILD_CA")  # e.g. behind a TLS-intercepting proxy
+    if ca:
+        bundle = "/etc/ssl/certs/ca-certificates.crt"
+        cmd += ["-v", f"{ca}:{bundle}:ro", "-e", f"SSL_CERT_FILE={bundle}"]
+    cmd += [pb["image"], "sh", "-c", pb["cmd"]]
+    try:
+        p = _run(cmd, int(pb.get("timeout", 900)))
+    finally:
+        _rm(name)
+    if p.returncode != 0:
+        raise CheckError(f"prebuild {pb['key']} failed: {_tail(p.stdout + p.stderr)}")
+    (out / ".ok").write_text("ok")
+    return out
+
+
 def check_docker_run(spec: dict[str, Any], version: str, ctx: Context) -> Outcome:
     """Run a snippet inside the product's own image (runtimes: Go, Java, Node...)."""
     ref = image_ref(spec["image"], version, ctx)
@@ -195,6 +225,8 @@ def check_docker_run(spec: dict[str, Any], version: str, ctx: Context) -> Outcom
         filedir = base / "files"
         filedir.mkdir()
         mounts = ["-v", f"{certdir}:/pq:ro", *_write_files(filedir, spec.get("files", {}), {"version": version})]
+        if spec.get("prebuild"):
+            mounts += ["-v", f"{_prebuild(spec, ctx)}:/build:ro"]
         env: list[str] = []
         for k, v in (spec.get("env") or {}).items():
             env += ["-e", f"{k}={v}"]
@@ -337,7 +369,56 @@ def check_docker_server(spec: dict[str, Any], version: str, ctx: Context, kind: 
     return Outcome("unsupported", default=False, details=details)
 
 
+# ---------------------------------------------------------------- script
+def check_script(spec: dict[str, Any], version: str, ctx: Context) -> Outcome:
+    """Build-from-source products (OpenSSL...). `setup` (bash) downloads and builds the
+    exact release once per version into a cached work dir; `code` (bash) then tests one
+    capability there and prints PQSTATUS markers. Environment: VERSION, PQPROBE,
+    PQ_CERTS (dir with cert.pem/key.pem), PQ_PORT (a free local port), JOBS."""
+    work = Path(ctx.work_dir) / f"{spec.get('cache_key', 'script')}-{version}"
+    work.mkdir(parents=True, exist_ok=True)
+    env = {**os.environ, "VERSION": version, "PQPROBE": str(Path(ctx.probe).resolve()),
+           "JOBS": str(os.cpu_count() or 2)}
+    stamp, failed, lacking = work / ".setup-ok", work / ".setup-failed", work / ".setup-unsupported"
+    if lacking.exists():
+        return Outcome("unsupported", details={"reason": lacking.read_text()})
+    if failed.exists():  # don't rebuild for every capability of a version that won't build
+        raise CheckError(failed.read_text())
+    if spec.get("setup") and not stamp.exists():
+        for rel, content in (spec.get("files") or {}).items():
+            f = work / rel
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_text(_fill(content, {"version": version}), encoding="utf-8")
+        (work / "setup.sh").write_text(spec["setup"], encoding="utf-8")
+        p = _run(["bash", "-euo", "pipefail", "setup.sh"], int(spec.get("setup_timeout", 1800)), cwd=work, env=env)
+        if p.returncode != 0:
+            # `setup_unsupported` (regex): the build itself proves the feature is missing,
+            # e.g. a compile error naming an API that this version doesn't have.
+            rx = spec.get("setup_unsupported")
+            m = re.search(rx, p.stdout + p.stderr) if rx else None
+            if m:
+                line = next(ln for ln in (p.stdout + p.stderr).splitlines() if m.group(0) in ln).strip()
+                lacking.write_text(line[:200])
+                return Outcome("unsupported", details={"reason": line[:200]})
+            msg = f"setup failed (exit {p.returncode}): {_tail(p.stdout + p.stderr)}"
+            failed.write_text(msg)
+            raise CheckError(msg)
+        stamp.write_text("ok")
+    with tempfile.TemporaryDirectory(prefix="pqstatus-sh-") as tmp:
+        certs = Path(tmp)
+        _make_cert(certs)
+        env.update(PQ_CERTS=str(certs), PQ_PORT=str(_free_port()))
+        (work / "check.sh").write_text(spec["code"], encoding="utf-8")
+        res = _run(["bash", "-uo", "pipefail", "check.sh"], int(spec.get("timeout", 300)), cwd=work, env=env)
+    return _verdict(res)
+
+
+def cleanup_script_work(spec: dict[str, Any], version: str, ctx: Context) -> None:
+    shutil.rmtree(Path(ctx.work_dir) / f"{spec.get('cache_key', 'script')}-{version}", ignore_errors=True)
+
+
 CHECKS = {
+    "script": check_script,
     "python": check_python,
     "npm": check_npm,
     "docker-run": check_docker_run,

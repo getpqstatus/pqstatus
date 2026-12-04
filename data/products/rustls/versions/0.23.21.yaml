@@ -1,0 +1,12 @@
+product: rustls
+version: 0.23.21
+released: '2025-01-10'
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T09:00:05+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: 'error[E0425]: cannot find value `X25519MLKEM768` in module `provider::kx_group`'

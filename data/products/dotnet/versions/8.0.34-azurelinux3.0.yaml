@@ -1,0 +1,39 @@
+product: dotnet
+version: 8.0.34-azurelinux3.0
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T08:53:04+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      runtime: .NET 8.0.34
+      openssl: '0x30300070'
+      reason: no System.Security.Cryptography.MLDsa in this runtime
+      image: mcr.microsoft.com/dotnet/runtime:8.0.34-azurelinux3.0
+      digest: sha256:c70d8c89da6ebae64d4a0086c05acc565e0fdc37851bfbc939bda6d9f5463f2b
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T08:53:03+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      runtime: .NET 8.0.34
+      openssl: '0x30300070'
+      reason: no System.Security.Cryptography.MLKem in this runtime
+      image: mcr.microsoft.com/dotnet/runtime:8.0.34-azurelinux3.0
+      digest: sha256:c70d8c89da6ebae64d4a0086c05acc565e0fdc37851bfbc939bda6d9f5463f2b
+  slh-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T08:53:04+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      runtime: .NET 8.0.34
+      openssl: '0x30300070'
+      reason: no System.Security.Cryptography.SlhDsa in this runtime
+      image: mcr.microsoft.com/dotnet/runtime:8.0.34-azurelinux3.0
+      digest: sha256:c70d8c89da6ebae64d4a0086c05acc565e0fdc37851bfbc939bda6d9f5463f2b

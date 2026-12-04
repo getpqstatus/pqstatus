@@ -125,6 +125,18 @@ def product_detail(p: Product) -> dict[str, Any]:
 
 
 def lookup(p: Product, version: str, cap: str) -> dict[str, Any]:
+    out = _lookup(p, version, cap)
+    if out["status"] != "supported":
+        # Same version, different build (base image): often the cheapest fix.
+        nums = split(version)[0]
+        alts = sorted(v for v, r in p.versions.items() if split(v)[0] == nums and v != version
+                      and cap in r.capabilities and r.capabilities[cap].status == "supported")
+        if alts:
+            out["alternatives"] = alts
+    return out
+
+
+def _lookup(p: Product, version: str, cap: str) -> dict[str, Any]:
     """Status of an arbitrary version: the exact certified record if there is one,
     otherwise an inference from neighbouring certified versions (labelled as such)."""
     line = line_of(p, version)

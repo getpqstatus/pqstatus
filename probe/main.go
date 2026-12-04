@@ -3,6 +3,9 @@
 //
 //	pqprobe tls -addr host:443 [-sni name] [-mode pq-only|mixed] [-wait 30s]
 //	pqprobe ssh -addr host:22 [-wait 30s]
+//	pqprobe tls-serve -addr 127.0.0.1:8443 -cert c.pem -key k.pem [-wait 60s]
+//	    (reverse direction: a server accepting ONLY post-quantum groups, to test a
+//	    TLS client; reports the client's first handshake and the groups it offered)
 //
 // Output is a single JSON object on stdout. Exit code is always 0 unless the
 // arguments are invalid; the verdict is in the "result" field:
@@ -31,15 +34,16 @@ var pqGroups = []tls.CurveID{tls.X25519MLKEM768, tls.SecP256r1MLKEM768, tls.SecP
 var classicGroups = []tls.CurveID{tls.X25519, tls.CurveP256, tls.CurveP384, tls.CurveP521}
 
 type Result struct {
-	Probe    string `json:"probe"`
-	Addr     string `json:"addr"`
-	Mode     string `json:"mode,omitempty"`
-	Result   string `json:"result"`
-	Group    string `json:"group,omitempty"`
-	Protocol string `json:"protocol,omitempty"`
-	Kex      string `json:"kex,omitempty"`
-	Error    string `json:"error,omitempty"`
-	Prober   string `json:"prober"`
+	Probe    string   `json:"probe"`
+	Addr     string   `json:"addr"`
+	Mode     string   `json:"mode,omitempty"`
+	Result   string   `json:"result"`
+	Group    string   `json:"group,omitempty"`
+	Protocol string   `json:"protocol,omitempty"`
+	Kex      string   `json:"kex,omitempty"`
+	Offered  []string `json:"offered,omitempty"`
+	Error    string   `json:"error,omitempty"`
+	Prober   string   `json:"prober"`
 }
 
 const proberVersion = "pqprobe/1"
@@ -182,6 +186,67 @@ func probeSSH(addr string, wait time.Duration) Result {
 	return r
 }
 
+// serveTLS accepts connections until one client attempts a TLS handshake, and reports it.
+// Connections that close without sending a ClientHello (port checks) are ignored.
+func serveTLS(addr, certFile, keyFile string, wait time.Duration) Result {
+	r := Result{Probe: "tls-serve", Addr: addr, Mode: "pq-only"}
+	cert, err := tls.LoadX509KeyPair(certFile, keyFile)
+	if err != nil {
+		r.Result, r.Error = "error", "load cert: "+err.Error()
+		return r
+	}
+	var offered []string
+	cfg := &tls.Config{
+		Certificates:     []tls.Certificate{cert},
+		MinVersion:       tls.VersionTLS13,
+		CurvePreferences: pqGroups,
+		GetConfigForClient: func(h *tls.ClientHelloInfo) (*tls.Config, error) {
+			offered = offered[:0]
+			for _, c := range h.SupportedCurves {
+				offered = append(offered, c.String())
+			}
+			return nil, nil
+		},
+	}
+	ln, err := net.Listen("tcp", addr)
+	if err != nil {
+		r.Result, r.Error = "error", "listen: "+err.Error()
+		return r
+	}
+	defer ln.Close()
+	deadline := time.Now().Add(wait)
+	_ = ln.(*net.TCPListener).SetDeadline(deadline)
+	for {
+		c, err := ln.Accept()
+		if err != nil {
+			r.Result, r.Error = "error", "no client handshake before deadline: "+err.Error()
+			return r
+		}
+		_ = c.SetDeadline(time.Now().Add(15 * time.Second))
+		tc := tls.Server(c, cfg)
+		offered = nil
+		err = tc.Handshake()
+		if err != nil && offered == nil {
+			c.Close() // no ClientHello: a port check or a non-TLS client
+			continue
+		}
+		r.Offered = append([]string{}, offered...)
+		if err != nil {
+			r.Result, r.Error = "unsupported", err.Error()
+		} else {
+			st := tc.ConnectionState()
+			r.Group, r.Protocol = st.CurveID.String(), tls.VersionName(st.Version)
+			r.Result = "unsupported"
+			if isPQ(st.CurveID) {
+				r.Result = "supported"
+			}
+			_, _ = tc.Write([]byte("HTTP/1.0 200 OK\r\nContent-Length: 3\r\n\r\nok\n"))
+		}
+		tc.Close()
+		return r
+	}
+}
+
 func main() {
 	if len(os.Args) < 2 {
 		fmt.Fprintln(os.Stderr, "usage: pqprobe tls|ssh -addr host:port [flags]")
@@ -192,6 +257,8 @@ func main() {
 	sni := fs.String("sni", "", "TLS server name (default: host part of -addr)")
 	mode := fs.String("mode", "pq-only", "tls: pq-only (offer only PQ groups) or mixed")
 	wait := fs.Duration("wait", 30*time.Second, "how long to wait for the port to open")
+	certFile := fs.String("cert", "", "tls-serve: certificate PEM")
+	keyFile := fs.String("key", "", "tls-serve: private key PEM")
 	_ = fs.Parse(os.Args[2:])
 	if *addr == "" {
 		fmt.Fprintln(os.Stderr, "-addr is required")
@@ -206,6 +273,8 @@ func main() {
 		emit(probeTLS(*addr, name, *mode, *wait))
 	case "ssh":
 		emit(probeSSH(*addr, *wait))
+	case "tls-serve":
+		emit(serveTLS(*addr, *certFile, *keyFile, *wait))
 	default:
 		fmt.Fprintln(os.Stderr, "unknown probe:", os.Args[1])
 		os.Exit(2)

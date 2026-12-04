@@ -17,7 +17,7 @@ Migrating to post-quantum cryptography (ML-KEM, ML-DSA, SLH-DSA, hybrid TLS) mea
 pqstatus answers them by **running the actual software**:
 
 - 🐳 **Servers** (nginx, HAProxy, Caddy, Traefik, Envoy, Apache…): start the official image, connect with a client that offers *only* post-quantum key exchange, and record whether the handshake succeeds. It tries the stock config first, then with PQ explicitly enabled.
-- 📦 **Libraries and runtimes** (Python, JS, Go, Java, Node…): install that exact version, run ML-KEM / ML-DSA, and compare against **FIPS 203/204 known-answer values**. This catches implementations of the pre-final drafts that a simple round-trip test would wrongly pass.
+- 📦 **Libraries and runtimes** (OpenSSL, rustls, .NET, Python, JS, Go, Java, Node…): build or install that exact version, run ML-KEM / ML-DSA, and compare against **FIPS 203/204 known-answer values**. This catches implementations of the pre-final drafts that a simple round-trip test would wrongly pass.
 - 🧾 **"Since" is only shown as exact when it's proven**: the previous release was certified unsupported, *and* a complete upstream release list shows nothing in between went untested. Otherwise it reads "since ≤ X".
 - 🔎 **Exact boundaries by bisection.** If version X supports it but older untested releases exist, the bot tests the midpoint and repeats until it finds the first supported release. Backports are handled per release line (e.g. Java 21 LTS, Node 22 LTS, each HAProxy branch).
 - ✅ **Certified results are final.** A released version never changes, so once a version is certified it is never re-tested. The nightly bot only tests new releases and anything still inconclusive. (The exception: if a check itself is improved, its `revision` is bumped and affected results are re-certified once.)
@@ -28,6 +28,9 @@ pqstatus answers them by **running the actual software**:
 |---|---|---|
 | `nginx` images | `1.25`–`1.27`: **no** PQ. From the `1.28.x` images on (Debian and Alpine): PQ **on by default**. | linked OpenSSL 3.0.15 vs 3.5.5, negotiated `X25519MLKEM768` |
 | `haproxy` images | Support follows the branch's rebuilds. The maintained `2.8` and `3.0+` branches: **on by default**. The end-of-life `2.9` branch: **no**, and the server refuses to start with the PQ group configured. | linked OpenSSL 3.5.9 vs 3.3.3 |
+| OpenSSL (upstream) | Built from each release's source: **3.5.0** is the first release with ML-KEM, ML-DSA, SLH-DSA and PQ TLS, on by default. 3.0–3.4 reject the `X25519MLKEM768` group. | FIPS 203/204 known-answer tests, `s_server` handshake |
+| .NET | `MLKem`/`MLDsa`/`SlhDsa` exist from **.NET 10**, but on Linux they work only if the image's OpenSSL can do them: the **default .NET 10 tag (Ubuntu 24.04, OpenSSL 3.0) cannot**, while `-alpine` and `-resolute` tags of the same version can. Azure Linux 3.0 images have ML-KEM but not ML-DSA. The default .NET 11 tag supports all three. | `IsSupported`, FIPS known-answer tests, OpenSSL version |
+| rustls | `X25519MLKEM768` from exactly **0.23.22** (confirmed boundary), on by default as client and server. Earlier versions fail to compile against it. | client and server handshakes, offered groups |
 | `cryptography` (PyPI) | ML-KEM/ML-DSA classes exist in **47.0**, but the PyPI wheel's backend raises `UnsupportedAlgorithm`. They work from **48.x**. | FIPS 203/204 known-answer tests |
 | `@noble/post-quantum` | **0.1.0** implements the pre-final drafts (fails FIPS 203/204 known-answer tests). FIPS-final from exactly **0.2.0** (confirmed boundary). | known-answer test mismatch |
 | Go | `crypto/mlkem` and default-on PQ TLS from **1.24.0** (found by bisection); 1.23 has neither. | in-container handshake |
@@ -48,7 +51,7 @@ Many of these depend on *which build* you run, not just the version number. That
 
 ```bash
 pip install pqstatus
-pqstatus deps .            # reads requirements*.txt, package(-lock).json, Dockerfile, go.mod
+pqstatus deps .            # reads requirements*.txt, package(-lock).json, Dockerfile, go.mod, Cargo.lock
 ```
 ```
 ✗ golang 1.23.12-alpine ml-kem          NOT supported  -> upgrade to 1.24.0-alpine+   (Dockerfile:1)
@@ -105,7 +108,8 @@ capabilities:
 ```
 data/products/<product>/product.yaml          how to find versions + how to test each capability
 data/products/<product>/versions/<v>.yaml     one file per version, one result per capability
-probe/                                        Go probe: PQ-only TLS / SSH handshakes (Go 1.26 crypto/tls)
+probe/                                        Go probe: PQ-only TLS / SSH handshakes, and a PQ-only TLS
+                                              server for testing clients (Go 1.26 crypto/tls)
 src/pqstatus/                                 discovery, checks, runner, site, CLI
 .github/workflows/update.yml                  nightly: discover -> certify new versions -> open PR
 .github/workflows/pages.yml                   publish website + API + badges
@@ -122,7 +126,7 @@ Results are **inconclusive, never certified** when anything other than the produ
 
 ## Roadmap
 
-OpenSSH, OpenSSL/BoringSSL/AWS-LC, .NET, Rust (rustls), browsers (Playwright), PostgreSQL/Kafka/Redis TLS, public cloud endpoints, distro packages (Debian/Ubuntu/RHEL/Alpine), SSH-server images, a release-notes watcher for closed products, and auto-generated "how to enable" guides.
+OpenSSH, BoringSSL/AWS-LC, browsers (Playwright), PostgreSQL/Kafka/Redis TLS, public cloud endpoints, distro packages (Debian/Ubuntu/RHEL/Alpine), SSH-server images, a release-notes watcher for closed products, and auto-generated "how to enable" guides.
 
 ## License
 

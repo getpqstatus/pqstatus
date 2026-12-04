@@ -1,0 +1,39 @@
+product: dotnet
+version: 8.0.24-alpine3.22
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T08:53:16+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      runtime: .NET 8.0.24
+      openssl: '0x30500050'
+      reason: no System.Security.Cryptography.MLDsa in this runtime
+      image: mcr.microsoft.com/dotnet/runtime:8.0.24-alpine3.22
+      digest: sha256:0702f0ffb39245ab07984bf05528c0223ddeb76a9ed18869056ab4cda24c53c6
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T08:53:15+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      runtime: .NET 8.0.24
+      openssl: '0x30500050'
+      reason: no System.Security.Cryptography.MLKem in this runtime
+      image: mcr.microsoft.com/dotnet/runtime:8.0.24-alpine3.22
+      digest: sha256:0702f0ffb39245ab07984bf05528c0223ddeb76a9ed18869056ab4cda24c53c6
+  slh-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T08:53:16+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      runtime: .NET 8.0.24
+      openssl: '0x30500050'
+      reason: no System.Security.Cryptography.SlhDsa in this runtime
+      image: mcr.microsoft.com/dotnet/runtime:8.0.24-alpine3.22
+      digest: sha256:0702f0ffb39245ab07984bf05528c0223ddeb76a9ed18869056ab4cda24c53c6

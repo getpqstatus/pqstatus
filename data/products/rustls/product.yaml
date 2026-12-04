@@ -1,0 +1,136 @@
+id: rustls
+name: rustls (Rust TLS library)
+category: library
+homepage: https://github.com/rustls/rustls
+description: >-
+  Memory-safe TLS library for Rust (used by reqwest, hyper, tokio ecosystems). Tested with its
+  default aws-lc-rs crypto provider, both as a client (against a server that accepts only
+  post-quantum groups) and as a server (against a client that offers only post-quantum groups).
+  Before 0.23.22, PQ key exchange existed only in the separate rustls-post-quantum crate
+  (not covered here); rustls itself had just the codepoint.
+match:
+  crates: [rustls]
+versions:
+  source: {type: crates, package: rustls}
+  min: "0.23.0"
+  select: latest-patch-per-minor
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: script
+      cache_key: rustls
+      setup_timeout: 2400
+      setup_unsupported: "cannot find value `X25519MLKEM768`|unresolved import.*X25519MLKEM768|no `X25519MLKEM768`"
+      files:
+        Cargo.toml: |
+          [package]
+          name = "pqcheck"
+          version = "0.0.0"
+          edition = "2021"
+          publish = false
+          [dependencies]
+          rustls = "={{version}}"
+          [workspace]
+        src/main.rs: |
+          // One binary, four modes: {client,server}-{default,pq}. "default" uses the stock
+          // config; "pq" restricts the provider to X25519MLKEM768.
+          use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier};
+          use rustls::crypto::{aws_lc_rs as provider, CryptoProvider};
+          use rustls::pki_types::pem::PemObject;
+          use rustls::pki_types::{CertificateDer, PrivateKeyDer, ServerName, UnixTime};
+          use rustls::{DigitallySignedStruct, SignatureScheme};
+          use std::io::{Read, Write};
+          use std::net::{TcpListener, TcpStream};
+          use std::sync::Arc;
+
+          #[derive(Debug)]
+          struct NoVerify(Arc<CryptoProvider>);
+          impl ServerCertVerifier for NoVerify {
+              fn verify_server_cert(&self, _: &CertificateDer<'_>, _: &[CertificateDer<'_>], _: &ServerName<'_>,
+                                    _: &[u8], _: UnixTime) -> Result<ServerCertVerified, rustls::Error> {
+                  Ok(ServerCertVerified::assertion())
+              }
+              fn verify_tls12_signature(&self, m: &[u8], c: &CertificateDer<'_>, d: &DigitallySignedStruct)
+                  -> Result<HandshakeSignatureValid, rustls::Error> {
+                  rustls::crypto::verify_tls12_signature(m, c, d, &self.0.signature_verification_algorithms)
+              }
+              fn verify_tls13_signature(&self, m: &[u8], c: &CertificateDer<'_>, d: &DigitallySignedStruct)
+                  -> Result<HandshakeSignatureValid, rustls::Error> {
+                  rustls::crypto::verify_tls13_signature(m, c, d, &self.0.signature_verification_algorithms)
+              }
+              fn supported_verify_schemes(&self) -> Vec<SignatureScheme> {
+                  self.0.signature_verification_algorithms.supported_schemes()
+              }
+          }
+
+          fn pq_provider() -> CryptoProvider {
+              CryptoProvider { kx_groups: vec![provider::kx_group::X25519MLKEM768], ..provider::default_provider() }
+          }
+
+          fn main() {
+              let mode = std::env::args().nth(1).expect("mode");
+              let port = std::env::var("PQ_PORT").unwrap();
+              let certs = std::env::var("PQ_CERTS").unwrap();
+              if mode.starts_with("client") {
+                  let verifier = Arc::new(NoVerify(Arc::new(provider::default_provider())));
+                  let cfg = if mode == "client-pq" {
+                      rustls::ClientConfig::builder_with_provider(Arc::new(pq_provider()))
+                          .with_safe_default_protocol_versions().unwrap()
+                          .dangerous().with_custom_certificate_verifier(verifier).with_no_client_auth()
+                  } else {
+                      rustls::ClientConfig::builder().dangerous().with_custom_certificate_verifier(verifier).with_no_client_auth()
+                  };
+                  let conn = rustls::ClientConnection::new(Arc::new(cfg), "pqstatus.test".try_into().unwrap()).unwrap();
+                  let mut s = rustls::StreamOwned::new(conn, TcpStream::connect(format!("127.0.0.1:{port}")).unwrap());
+                  let _ = s.write_all(b"GET / HTTP/1.0\r\n\r\n");
+                  let mut buf = Vec::new();
+                  let _ = s.read_to_end(&mut buf);
+              } else {
+                  let chain = CertificateDer::pem_file_iter(format!("{certs}/cert.pem")).unwrap().map(|c| c.unwrap()).collect();
+                  let key = PrivateKeyDer::from_pem_file(format!("{certs}/key.pem")).unwrap();
+                  let b = if mode == "server-pq" {
+                      rustls::ServerConfig::builder_with_provider(Arc::new(pq_provider())).with_safe_default_protocol_versions().unwrap()
+                  } else {
+                      rustls::ServerConfig::builder_with_provider(Arc::new(provider::default_provider())).with_safe_default_protocol_versions().unwrap()
+                  };
+                  let cfg = Arc::new(b.with_no_client_auth().with_single_cert(chain, key).unwrap());
+                  let ln = TcpListener::bind(format!("127.0.0.1:{port}")).unwrap();
+                  println!("listening");
+                  for tcp in ln.incoming().flatten() {
+                      let conn = rustls::ServerConnection::new(cfg.clone()).unwrap();
+                      let mut s = rustls::StreamOwned::new(conn, tcp);
+                      let mut buf = [0u8; 64];
+                      if s.read(&mut buf).is_ok() {
+                          let _ = s.write_all(b"HTTP/1.0 200 OK\r\n\r\nok\n");
+                      }
+                  }
+              }
+          }
+      setup: |
+        cargo build --quiet --release --locked 2>/dev/null || cargo build --quiet --release
+        cargo tree --quiet -e normal --depth 1 | head -20 > deps.txt || true
+      timeout: 300
+      code: |
+        B=./target/release/pqcheck
+        client() {  # $1 = client-default|client-pq; prints the reverse probe's verdict line
+          "$PQPROBE" tls-serve -addr "127.0.0.1:$PQ_PORT" -cert "$PQ_CERTS/cert.pem" -key "$PQ_CERTS/key.pem" -wait 30s > serve.json &
+          sp=$!; sleep 0.5; timeout 30 $B "$1" >/dev/null 2>&1; wait $sp; cat serve.json
+        }
+        server() {  # $1 = server-default|server-pq
+          timeout 60 $B "$1" > srv.log 2>&1 & bp=$!
+          "$PQPROBE" tls -addr "127.0.0.1:$PQ_PORT" -sni pqstatus.test -wait 20s; kill $bp 2>/dev/null; wait $bp 2>/dev/null
+        }
+        ok() { echo "$1" | grep -q '"result":"supported"'; }
+        echo "PQSTATUS:DETAIL provider=aws-lc-rs (default)"
+        c=$(client client-default); s=$(server server-default)
+        echo "PQSTATUS:DETAIL client_default=$(echo "$c" | sed -n 's/.*"result":"\([a-z]*\)".*/\1/p')"
+        echo "PQSTATUS:DETAIL server_default=$(echo "$s" | sed -n 's/.*"result":"\([a-z]*\)".*/\1/p')"
+        echo "PQSTATUS:DETAIL client_offered=$(echo "$c" | sed -n 's/.*"offered":\[\([^]]*\)\].*/\1/p' | tr -d '"')"
+        if ok "$c" && ok "$s"; then echo "PQSTATUS:DETAIL negotiated=X25519MLKEM768"; echo "PQSTATUS:DEFAULT=true"; echo "PQSTATUS:SUPPORTED"; exit 0; fi
+        c2=$(client client-pq); s2=$(server server-pq)
+        if ok "$c2" && ok "$s2"; then
+          echo "PQSTATUS:DEFAULT=false"
+          echo "PQSTATUS:CONFIG=CryptoProvider { kx_groups: vec![aws_lc_rs::kx_group::X25519MLKEM768, ...], ..aws_lc_rs::default_provider() }"
+          echo "PQSTATUS:SUPPORTED"; exit 0
+        fi
+        echo "unexpected: c=$c s=$s c2=$c2 s2=$s2"; exit 1

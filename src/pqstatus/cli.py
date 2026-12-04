@@ -73,8 +73,10 @@ def cmd_show(args: argparse.Namespace) -> int:
                 line += f" [{info['method']}]"
             if info.get("inferred_from"):
                 line += f" [inferred: supported since {info['inferred_from']}]"
+            if info.get("alternatives"):
+                line += f" -> same version, supported build: {', '.join(info['alternatives'][:3])}"
             if info.get("upgrade_to"):
-                line += f" -> upgrade to >= {info['upgrade_to']}"
+                line += f" {'or' if info.get('alternatives') else '->'} upgrade to >= {info['upgrade_to']}"
             if info.get("known_good"):
                 line += f" (not tested; {info['known_good']} is known to work)"
             if info.get("config"):
@@ -84,7 +86,7 @@ def cmd_show(args: argparse.Namespace) -> int:
     s = product_summary(p)
     print(f"{p.name} ({p.category}) - {len(p.versions)} versions tracked")
     for cap, c in s["capabilities"].items():
-        since = ", ".join(f"{var or 'default'}: since {'' if v['confirmed'] else '<= '}{v['supported']}"
+        since = ", ".join(f"{var + ': ' if var else ''}since {'' if v['confirmed'] else '<= '}{v['supported']}"
                           for var, v in c["since"].items() if v["supported"])
         print(f"  {cap:<15} latest {c['latest_checked'] or '-'}: {_pill(c['latest_status'], c['latest_default'])}"
               f"{'  (' + since + ')' if since else ''}")
@@ -107,7 +109,7 @@ def cmd_deps(args: argparse.Namespace) -> int:
         return 0
     if not rows:
         print("No tracked dependencies found (pqstatus currently tracks: "
-              "requirements*.txt, package.json, package-lock.json, Dockerfile, go.mod).")
+              "requirements*.txt, package.json, package-lock.json, Dockerfile, go.mod, Cargo.lock).")
         return 0
     bad = 0
     for r in rows:
@@ -119,8 +121,11 @@ def cmd_deps(args: argparse.Namespace) -> int:
         extra = ""
         if r.get("inferred_from") and s == "unsupported":
             extra = f"  (inferred: {r['inferred_from']} is certified unsupported)"
+        if r.get("alternatives"):
+            extra += f"  -> same version, supported build: {', '.join(r['alternatives'][:3])}"
         if r.get("upgrade_to"):
-            extra += f"  -> upgrade to {r['upgrade_to']}+"
+            extra += f"  {'or' if r.get('alternatives') else '->'} upgrade to {r['upgrade_to']}+"
+        if r.get("upgrade_to") or r.get("alternatives"):
             bad += 1
         elif s == "supported" and r.get("default") is False and r.get("config"):
             extra = f"  -> enable: {r['config']}"

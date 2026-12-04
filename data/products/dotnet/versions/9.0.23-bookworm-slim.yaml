@@ -1,0 +1,39 @@
+product: dotnet
+version: 9.0.23-bookworm-slim
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T08:52:22+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      runtime: .NET 9.0.23
+      openssl: '0x30000160'
+      reason: no System.Security.Cryptography.MLDsa in this runtime
+      image: mcr.microsoft.com/dotnet/runtime:9.0.23-bookworm-slim
+      digest: sha256:aa21f09894760dc31b207e29256fcf9a74fb14da4384b81ba49b1f038604087f
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T08:52:21+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      runtime: .NET 9.0.23
+      openssl: '0x30000160'
+      reason: no System.Security.Cryptography.MLKem in this runtime
+      image: mcr.microsoft.com/dotnet/runtime:9.0.23-bookworm-slim
+      digest: sha256:aa21f09894760dc31b207e29256fcf9a74fb14da4384b81ba49b1f038604087f
+  slh-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T08:52:23+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      runtime: .NET 9.0.23
+      openssl: '0x30000160'
+      reason: no System.Security.Cryptography.SlhDsa in this runtime
+      image: mcr.microsoft.com/dotnet/runtime:9.0.23-bookworm-slim
+      digest: sha256:aa21f09894760dc31b207e29256fcf9a74fb14da4384b81ba49b1f038604087f

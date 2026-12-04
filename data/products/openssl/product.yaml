@@ -1,0 +1,121 @@
+id: openssl
+name: OpenSSL (upstream release)
+category: library
+homepage: https://www.openssl.org
+description: The most widely deployed TLS library. Each release is built from its upstream source tarball and tested with the bundled openssl tool. Distribution packages may differ (see the server images for those).
+versions:
+  source: {type: github-tags, repo: openssl/openssl, strip_prefix: "openssl-"}
+  include: '^3\.\d+\.\d+$'
+  min: "3.0.0"
+  select: latest-patch-per-minor
+_build: &build
+  cache_key: openssl
+  setup_timeout: 2400
+  setup: |
+    curl -fsSL --retry 3 -o src.tar.gz "https://github.com/openssl/openssl/releases/download/openssl-$VERSION/openssl-$VERSION.tar.gz"
+    tar xzf src.tar.gz
+    cd "openssl-$VERSION"
+    ./Configure no-shared no-tests no-docs >/dev/null 2>&1 || ./Configure no-shared no-tests >/dev/null  # no-docs: 3.2+
+    make -j"$JOBS" build_programs >/dev/null 2>&1 || make -j"$JOBS" >/dev/null
+    test -x apps/openssl
+    ln -sf "$PWD/apps/openssl" ../openssl
+    ../openssl version
+capabilities:
+  tls-hybrid-kex:
+    check:
+      <<: *build
+      type: script
+      code: |
+        O=./openssl
+        export OPENSSL_CONF=/dev/null
+        echo "PQSTATUS:DETAIL build=$($O version)"
+        serve() {  # $@: extra s_server options; prints the probe's JSON line
+          $O s_server -accept "127.0.0.1:$PQ_PORT" -cert "$PQ_CERTS/cert.pem" -key "$PQ_CERTS/key.pem" \
+             -tls1_3 -www "$@" >srv.log 2>&1 &
+          pid=$!
+          "$PQPROBE" tls -addr "127.0.0.1:$PQ_PORT" -wait 15s; kill $pid 2>/dev/null; wait $pid 2>/dev/null
+        }
+        r=$(serve)
+        if echo "$r" | grep -q '"result":"supported"'; then
+          echo "PQSTATUS:DETAIL negotiated=$(echo "$r" | sed -n 's/.*"group":"\([^"]*\)".*/\1/p')"
+          echo "PQSTATUS:DEFAULT=true"; echo "PQSTATUS:SUPPORTED"; exit 0
+        fi
+        r=$(serve -groups X25519MLKEM768:X25519:P-256)
+        if echo "$r" | grep -q '"result":"supported"'; then
+          echo "PQSTATUS:DETAIL negotiated=$(echo "$r" | sed -n 's/.*"group":"\([^"]*\)".*/\1/p')"
+          echo "PQSTATUS:DEFAULT=false"; echo "PQSTATUS:CONFIG=Groups = X25519MLKEM768:X25519:P-256"
+          echo "PQSTATUS:SUPPORTED"; exit 0
+        fi
+        rx='SSL_CONF_cmd\(-groups|error setting|unknown group|invalid group'
+        if grep -qiE "$rx" srv.log; then
+          echo "PQSTATUS:UNSUPPORTED rejected -groups X25519MLKEM768: $(grep -iE "$rx" srv.log | head -1)"; exit 0
+        fi
+        echo "unexpected: $r"; cat srv.log; exit 1
+  ml-kem:
+    check:
+      <<: *build
+      type: script
+      revision: 1
+      code: |
+        set -e
+        O=./openssl
+        export OPENSSL_CONF=/dev/null
+        if ! $O list -kem-algorithms 2>/dev/null | grep -qi "ML-KEM-768"; then
+          echo "PQSTATUS:UNSUPPORTED no ML-KEM-768 in 'openssl list -kem-algorithms'"; exit 0
+        fi
+        # Round trip: encapsulate to a fresh key, decapsulate, compare secrets.
+        $O genpkey -algorithm ML-KEM-768 -out k.pem
+        $O pkey -in k.pem -pubout -out pub.pem
+        $O pkeyutl -encap -pubin -inkey pub.pem -out ct.bin -secret ss1.bin
+        $O pkeyutl -decap -inkey k.pem -in ct.bin -secret ss2.bin
+        cmp -s ss1.bin ss2.bin && [ "$(wc -c < ct.bin)" -eq 1088 ]
+        # Known answer (FIPS 203 final): seed 00..3f -> SHA-256 of the encapsulation key.
+        $O genpkey -algorithm ML-KEM-768 -pkeyopt hexseed:$(python3 -c 'print(bytes(range(64)).hex())') -out kat.pem
+        h=$($O pkey -in kat.pem -pubout -outform DER | tail -c 1184 | sha256sum | cut -c1-64)
+        if [ "$h" != 0b7934c83125c788995e2ba6bd761e33046b3e40571be53e023309a29f398cc9 ]; then
+          echo "PQSTATUS:UNSUPPORTED does not match the FIPS 203 final known-answer test"; exit 0
+        fi
+        echo "PQSTATUS:DETAIL conformance=FIPS 203 known-answer test"
+        echo "PQSTATUS:SUPPORTED"
+  ml-dsa:
+    check:
+      <<: *build
+      type: script
+      code: |
+        set -e
+        O=./openssl
+        export OPENSSL_CONF=/dev/null
+        if ! $O list -signature-algorithms 2>/dev/null | grep -qi "ML-DSA-65"; then
+          echo "PQSTATUS:UNSUPPORTED no ML-DSA-65 in 'openssl list -signature-algorithms'"; exit 0
+        fi
+        echo pqstatus > msg
+        $O genpkey -algorithm ML-DSA-65 -out k.pem
+        $O pkeyutl -sign -inkey k.pem -in msg -out sig.bin
+        $O pkeyutl -verify -inkey k.pem -in msg -sigfile sig.bin >/dev/null
+        [ "$(wc -c < sig.bin)" -eq 3309 ]
+        # Known answer (FIPS 204 final): seed 00..1f -> SHA-256 of the public key.
+        $O genpkey -algorithm ML-DSA-65 -pkeyopt hexseed:$(python3 -c 'print(bytes(range(32)).hex())') -out kat.pem
+        h=$($O pkey -in kat.pem -pubout -outform DER | tail -c 1952 | sha256sum | cut -c1-64)
+        if [ "$h" != d666806e11cee19a7c989f7445f90dd419cf4d2d51db8c0fdb4c0f0a542238c9 ]; then
+          echo "PQSTATUS:UNSUPPORTED does not match the FIPS 204 final known-answer test"; exit 0
+        fi
+        echo "PQSTATUS:DETAIL conformance=FIPS 204 known-answer test"
+        echo "PQSTATUS:SUPPORTED"
+  slh-dsa:
+    check:
+      <<: *build
+      type: script
+      code: |
+        set -e
+        O=./openssl
+        export OPENSSL_CONF=/dev/null
+        if ! $O list -signature-algorithms 2>/dev/null | grep -qi "SLH-DSA-SHA2-128s"; then
+          echo "PQSTATUS:UNSUPPORTED no SLH-DSA in 'openssl list -signature-algorithms'"; exit 0
+        fi
+        echo pqstatus > msg
+        $O genpkey -algorithm SLH-DSA-SHA2-128s -out k.pem
+        $O pkeyutl -sign -inkey k.pem -in msg -out sig.bin
+        $O pkeyutl -verify -inkey k.pem -in msg -sigfile sig.bin >/dev/null
+        [ "$(wc -c < sig.bin)" -eq 7856 ]
+        echo "PQSTATUS:DETAIL conformance=sign/verify round trip (FIPS 205 sizes)"
+        echo "PQSTATUS:SUPPORTED"

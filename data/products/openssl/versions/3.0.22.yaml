@@ -1,0 +1,37 @@
+product: openssl
+version: 3.0.22
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T09:02:20+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: no ML-DSA-65 in 'openssl list -signature-algorithms'
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T09:02:20+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: no ML-KEM-768 in 'openssl list -kem-algorithms'
+  slh-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T09:02:20+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: no SLH-DSA in 'openssl list -signature-algorithms'
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T09:02:20+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      build: 'OpenSSL 3.0.22 25 Aug 2026 (Library: OpenSSL 3.0.22 25 Aug 2026)'
+      reason: 'rejected -groups X25519MLKEM768: Call to SSL_CONF_cmd(-groups, X25519MLKEM768:X25519:P-256)
+        failed'

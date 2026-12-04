@@ -1,0 +1,39 @@
+product: dotnet
+version: 10.0.10-resolute
+capabilities:
+  ml-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-04T08:53:54+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      runtime: .NET 10.0.10
+      openssl: '0x30500050'
+      conformance: FIPS 204 known-answer test
+      image: mcr.microsoft.com/dotnet/runtime:10.0.10-resolute
+      digest: sha256:3a4ace3d9d1361806a9802e1a870e43a58b151de538e0fa923da1a267d78d706
+  ml-kem:
+    status: supported
+    method: certified
+    checked_at: '2026-12-04T08:53:53+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      runtime: .NET 10.0.10
+      openssl: '0x30500050'
+      conformance: FIPS 203 known-answer test
+      image: mcr.microsoft.com/dotnet/runtime:10.0.10-resolute
+      digest: sha256:3a4ace3d9d1361806a9802e1a870e43a58b151de538e0fa923da1a267d78d706
+  slh-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-04T08:53:55+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      runtime: .NET 10.0.10
+      openssl: '0x30500050'
+      conformance: sign/verify round trip (FIPS 205 sizes)
+      image: mcr.microsoft.com/dotnet/runtime:10.0.10-resolute
+      digest: sha256:3a4ace3d9d1361806a9802e1a870e43a58b151de538e0fa923da1a267d78d706

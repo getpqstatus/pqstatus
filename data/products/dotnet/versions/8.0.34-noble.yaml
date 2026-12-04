@@ -1,0 +1,39 @@
+product: dotnet
+version: 8.0.34-noble
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T08:52:57+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      runtime: .NET 8.0.34
+      openssl: '0x300000d0'
+      reason: no System.Security.Cryptography.MLDsa in this runtime
+      image: mcr.microsoft.com/dotnet/runtime:8.0.34-noble
+      digest: sha256:7f28847670838ca16b8d8e228cfacd023fe74b279927d3cd01c640ce1b453283
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T08:52:56+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      runtime: .NET 8.0.34
+      openssl: '0x300000d0'
+      reason: no System.Security.Cryptography.MLKem in this runtime
+      image: mcr.microsoft.com/dotnet/runtime:8.0.34-noble
+      digest: sha256:7f28847670838ca16b8d8e228cfacd023fe74b279927d3cd01c640ce1b453283
+  slh-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T08:52:57+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      runtime: .NET 8.0.34
+      openssl: '0x300000d0'
+      reason: no System.Security.Cryptography.SlhDsa in this runtime
+      image: mcr.microsoft.com/dotnet/runtime:8.0.34-noble
+      digest: sha256:7f28847670838ca16b8d8e228cfacd023fe74b279927d3cd01c640ce1b453283

@@ -293,3 +293,68 @@ def test_server_rejecting_pq_setting_is_unsupported(monkeypatch):
     out = checks.check_docker_server({**spec, "config_rejected": "invalid CurveID"}, "1.0", Context())
     assert out.status == "unsupported" and "invalid CurveID" in out.details["log"]
     assert out.details["image"] == "srv:1.0"
+
+
+def _script_ctx(tmp_path):
+    return Context(probe="/bin/true", work_dir=str(tmp_path / "work"))
+
+
+def test_script_check_caches_setup_and_reads_markers(tmp_path):
+    from pqstatus.checks import check_script
+
+    spec = {"cache_key": "t", "files": {"v.txt": "{{version}}"},
+            "setup": "cat v.txt > built; echo x >> count",
+            "code": 'echo "PQSTATUS:DETAIL v=$(cat built)"; echo PQSTATUS:SUPPORTED'}
+    ctx = _script_ctx(tmp_path)
+    out = check_script(spec, "1.2.3", ctx)
+    assert out.status == "supported" and out.details["v"] == "1.2.3"
+    check_script(spec, "1.2.3", ctx)
+    assert (tmp_path / "work" / "t-1.2.3" / "count").read_text() == "x\n"  # built once
+
+
+def test_script_setup_unsupported_vs_inconclusive(tmp_path):
+    from pqstatus.checks import check_script
+
+    ctx = _script_ctx(tmp_path)
+    spec = {"cache_key": "u", "setup": "echo 'error: cannot find value `X25519MLKEM768`' >&2; exit 1",
+            "setup_unsupported": "cannot find value `X25519MLKEM768`", "code": "echo never"}
+    out = check_script(spec, "0.1", ctx)
+    assert out.status == "unsupported" and "X25519MLKEM768" in out.details["reason"]
+    broken = {**spec, "cache_key": "b", "setup": "echo 'linker crashed' >&2; exit 1"}
+    with pytest.raises(CheckError):  # unrelated build failure: never certified
+        check_script(broken, "0.1", ctx)
+    with pytest.raises(CheckError, match="linker crashed"):  # cached, not rebuilt
+        check_script({**broken, "setup": "exit 0"}, "0.1", ctx)
+
+
+def test_oci_discovery_follows_auth_and_pages(monkeypatch):
+    import io
+    import urllib.error
+
+    import pqstatus.discover as disc
+
+    calls = []
+
+    class Resp(io.BytesIO):
+        def __init__(self, body, link=""):
+            super().__init__(json.dumps(body).encode())
+            self.headers = {"Link": link}
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    def fake_urlopen(req, timeout=0):
+        calls.append(req.full_url)
+        if "Authorization" not in req.headers:
+            raise urllib.error.HTTPError(req.full_url, 401, "auth", {
+                "WWW-Authenticate": 'Bearer realm="https://auth.example/token",service="reg"'}, None)
+        if "last=a" in req.full_url:
+            return Resp({"tags": ["2.0"]})
+        return Resp({"tags": ["1.0", "1.1"]}, '</v2/x/tags/list?n=10000&last=a>; rel="next"')
+
+    monkeypatch.setattr(disc.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(disc, "_get_json", lambda url, headers=None: {"token": "t"})
+    assert set(disc.oci("reg.example", "x")) == {"1.0", "1.1", "2.0"}

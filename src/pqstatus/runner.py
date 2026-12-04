@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from . import __version__
-from .checks import CheckError, Context, prune_image, run_check
+from .checks import CheckError, Context, cleanup_script_work, prune_image, run_check
 from .discover import discover, is_complete
 from .model import CapabilityResult, Product, VersionRecord, now_iso
 from .versions import key, select
@@ -90,7 +90,7 @@ def _certify(p: Product, rec: VersionRecord, cap: str, check: dict[str, Any], ct
     if dry_run:
         return changed
     try:
-        out = run_check(check, rec.version, ctx)
+        out = run_check({**check, "_dir": str(p.dir)}, rec.version, ctx)
     except CheckError as e:
         cur.attempts += 1
         cur.last_error = str(e)[:300]
@@ -190,6 +190,9 @@ def update_product(
                 report.new_versions.append(f"{p.id}@{version}")
         for img in images:
             prune_image(img, version, ctx)
+        for cap in caps:  # build trees are only needed while this version is tested
+            if (checks.get(cap) or {}).get("type") == "script":
+                cleanup_script_work(checks[cap], version, ctx)
 
     # 1) Newest first: fresh releases matter most; older ones fill in over later runs.
     for version in sorted(chosen, key=key, reverse=True):

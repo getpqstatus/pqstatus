@@ -1,0 +1,42 @@
+product: dotnet
+version: 10.0.15
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T08:52:04+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      runtime: .NET 10.0.15
+      openssl: '0x300000d0'
+      reason: 'MLDsa.IsSupported is false: the platform crypto library (OpenSSL) lacks
+        it'
+      image: mcr.microsoft.com/dotnet/runtime:10.0.15
+      digest: sha256:116e9caba2b281671b9157a5ca8d1171ec0868b5cd00272500ab13a6dc384a48
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T08:52:03+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      runtime: .NET 10.0.15
+      openssl: '0x300000d0'
+      reason: 'MLKem.IsSupported is false: the platform crypto library (OpenSSL) lacks
+        it'
+      image: mcr.microsoft.com/dotnet/runtime:10.0.15
+      digest: sha256:116e9caba2b281671b9157a5ca8d1171ec0868b5cd00272500ab13a6dc384a48
+  slh-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T08:52:04+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      runtime: .NET 10.0.15
+      openssl: '0x300000d0'
+      reason: 'SlhDsa.IsSupported is false: the platform crypto library (OpenSSL)
+        lacks it'
+      image: mcr.microsoft.com/dotnet/runtime:10.0.15
+      digest: sha256:116e9caba2b281671b9157a5ca8d1171ec0868b5cd00272500ab13a6dc384a48

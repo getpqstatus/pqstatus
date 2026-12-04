@@ -1,0 +1,41 @@
+product: dotnet
+version: 11.0.0-azurelinux3.0
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T08:51:45+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      runtime: .NET 11.0.0
+      openssl: '0x30300070'
+      reason: 'MLDsa.IsSupported is false: the platform crypto library (OpenSSL) lacks
+        it'
+      image: mcr.microsoft.com/dotnet/runtime:11.0.0-azurelinux3.0
+      digest: sha256:08396e3c510d83d1700065c12be451514f8aa349c755d7f35e0efcb032e9f8d8
+  ml-kem:
+    status: supported
+    method: certified
+    checked_at: '2026-12-04T08:51:44+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      runtime: .NET 11.0.0
+      openssl: '0x30300070'
+      conformance: FIPS 203 known-answer test
+      image: mcr.microsoft.com/dotnet/runtime:11.0.0-azurelinux3.0
+      digest: sha256:08396e3c510d83d1700065c12be451514f8aa349c755d7f35e0efcb032e9f8d8
+  slh-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T08:51:45+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      runtime: .NET 11.0.0
+      openssl: '0x30300070'
+      reason: 'SlhDsa.IsSupported is false: the platform crypto library (OpenSSL)
+        lacks it'
+      image: mcr.microsoft.com/dotnet/runtime:11.0.0-azurelinux3.0
+      digest: sha256:08396e3c510d83d1700065c12be451514f8aa349c755d7f35e0efcb032e9f8d8

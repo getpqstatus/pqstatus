@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
 import urllib.parse
 import urllib.request
 from typing import Any
@@ -84,19 +85,51 @@ def dockerhub(repository: str, name_filter: str | None = None, max_pages: int = 
 
 
 def github_tags(repo: str, strip_prefix: str = "") -> dict[str, str | None]:
-    headers = {}
-    if os.environ.get("GITHUB_TOKEN"):
-        headers["Authorization"] = f"Bearer {os.environ['GITHUB_TOKEN']}"
+    """Every tag of a public GitHub repository via `git ls-remote` (no API token, no paging)."""
+    p = subprocess.run(["git", "ls-remote", "--tags", "--refs", f"https://github.com/{repo}"],
+                       capture_output=True, text=True, timeout=120, check=True)
     out: dict[str, str | None] = {}
-    for page in range(1, 6):
-        d = _get_json(f"https://api.github.com/repos/{repo}/tags?per_page=100&page={page}", headers)
-        if not d:
+    for line in p.stdout.splitlines():
+        name = line.split("refs/tags/", 1)[-1].strip()
+        if strip_prefix:
+            if not name.startswith(strip_prefix):
+                continue
+            name = name[len(strip_prefix):]
+        out[name] = None
+    return out
+
+
+def oci(registry: str, repository: str) -> dict[str, str | None]:
+    """Any OCI registry (mcr.microsoft.com, ghcr.io, quay.io...) with anonymous pull.
+    Follows pagination and the registry's Bearer token challenge."""
+    import re
+    import urllib.error
+
+    headers: dict[str, str] = {}
+    url: str | None = f"https://{registry}/v2/{repository}/tags/list?n=10000"
+    out: dict[str, str | None] = {}
+    for _ in range(50):
+        if not url:
             break
-        for t in d:
-            name = t["name"]
-            if strip_prefix and name.startswith(strip_prefix):
-                name = name[len(strip_prefix):]
-            out[name] = None
+        req = urllib.request.Request(url, headers={"User-Agent": UA, **headers})
+        try:
+            r = urllib.request.urlopen(req, timeout=60)  # noqa: S310
+        except urllib.error.HTTPError as e:
+            challenge = e.headers.get("WWW-Authenticate", "")
+            if e.code != 401 or headers or not challenge.lower().startswith("bearer"):
+                raise
+            params = dict(re.findall(r'(\w+)="([^"]*)"', challenge))
+            q = {k: v for k, v in params.items() if k in ("service", "scope")}
+            q.setdefault("scope", f"repository:{repository}:pull")
+            tok = _get_json(params["realm"] + "?" + urllib.parse.urlencode(q))
+            headers = {"Authorization": f"Bearer {tok.get('token') or tok.get('access_token')}"}
+            continue
+        with r:
+            d = json.loads(r.read().decode("utf-8"))
+            link = r.headers.get("Link", "")
+        out.update({t: None for t in d.get("tags") or []})
+        m = re.search(r"<([^>]+)>", link)
+        url = (m.group(1) if m.group(1).startswith("http") else f"https://{registry}{m.group(1)}") if m else None
     return out
 
 
@@ -117,6 +150,8 @@ def discover(source: dict[str, Any]) -> dict[str, str | None]:
         return crates(source["package"])
     if t == "dockerhub":
         return dockerhub(source["repository"], source.get("name_filter"))
+    if t == "oci":
+        return oci(source["registry"], source["repository"])
     if t == "github-tags":
         return github_tags(source["repo"], source.get("strip_prefix", ""))
     if t == "static":

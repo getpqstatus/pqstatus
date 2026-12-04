@@ -1,0 +1,31 @@
+id: dotnet
+name: .NET runtime (official container images)
+category: runtime
+homepage: https://dotnet.microsoft.com
+description: >-
+  .NET 10 added System.Security.Cryptography.MLKem, MLDsa and SlhDsa. On Linux they are
+  implemented by the image's OpenSSL, so the same runtime version can support them on one
+  base image (Alpine, Ubuntu 26.04) and not on another (the default Ubuntu 24.04 tag).
+match:
+  docker: [mcr.microsoft.com/dotnet/runtime, mcr.microsoft.com/dotnet/aspnet, mcr.microsoft.com/dotnet/sdk]
+versions:
+  source: {type: oci, registry: mcr.microsoft.com, repository: dotnet/runtime}
+  include: '^\d+\.\d+\.\d+(-alpine3\.\d+|-azurelinux\d\.\d|-noble|-resolute|-bookworm-slim|-trixie-slim)?$'
+  min: "8.0.0"
+  select: latest-patch-per-minor
+  since_per: major
+_check: &check
+  type: docker-run
+  image: "mcr.microsoft.com/dotnet/runtime:{version}"
+  prebuild:
+    key: dotnet-pqcheck-1
+    source: check
+    image: mcr.microsoft.com/dotnet/sdk:10.0
+    cmd: cp -r /src /tmp/b && cd /tmp/b && dotnet publish -c Release -o /out -p:UseAppHost=false --nologo
+capabilities:
+  ml-kem:
+    check: {<<: *check, cmd: ["dotnet", "/build/pqcheck.dll", "ml-kem"]}
+  ml-dsa:
+    check: {<<: *check, cmd: ["dotnet", "/build/pqcheck.dll", "ml-dsa"]}
+  slh-dsa:
+    check: {<<: *check, cmd: ["dotnet", "/build/pqcheck.dll", "slh-dsa"]}

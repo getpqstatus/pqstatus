@@ -58,7 +58,14 @@ def _gomod(path: Path) -> Iterator[Dep]:
             yield "runtime", "go", m.group(2), f"{path.name}:{i}"
 
 
+def _cargo_lock(path: Path) -> Iterator[Dep]:
+    text = path.read_text(encoding="utf-8")
+    for m in re.finditer(r'^\[\[package\]\]\s*\nname = "([^"]+)"\s*\nversion = "([^"]+)"', text, re.M):
+        yield "crates", m.group(1), m.group(2), path.name
+
+
 PARSERS = {
+    "Cargo.lock": _cargo_lock,
     "requirements": _requirements, "package-lock.json": _package_lock, "package.json": _package_json,
     "Dockerfile": _dockerfile, "go.mod": _gomod,
 }
