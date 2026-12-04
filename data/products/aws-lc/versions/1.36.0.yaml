@@ -1,0 +1,21 @@
+product: aws-lc
+version: 1.36.0
+capabilities:
+  ml-kem:
+    status: supported
+    method: certified
+    checked_at: '2026-12-04T17:23:03+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: FIPS 203 known-answer test
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: SSL_CTX_set1_curves_list(ctx, "X25519MLKEM768:x25519:P-256")
+    checked_at: '2026-12-04T17:23:03+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      negotiated: X25519MLKEM768

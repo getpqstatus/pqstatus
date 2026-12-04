@@ -1,0 +1,19 @@
+product: aws-lc
+version: 1.34.2
+capabilities:
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T17:24:55+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: no ML-KEM-768 (NID_MLKEM768) in this release
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T17:24:55+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: rejected -curves X25519MLKEM768 (Failed setting curves list)

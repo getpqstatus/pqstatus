@@ -1,0 +1,190 @@
+id: aws-lc
+name: AWS-LC (AWS libcrypto)
+category: library
+homepage: https://github.com/aws/aws-lc
+description: >-
+  Amazon's open-source crypto library (a BoringSSL fork with FIPS-validated builds). It backs
+  aws-lc-rs and so rustls's default provider, s2n-tls and the AWS SDKs. Each release is built
+  from its source tarball; TLS is tested with the bundled bssl server, ML-KEM and ML-DSA with a
+  small C program against libcrypto. AWS-LC has no public SLH-DSA API.
+versions:
+  source: {type: github-tags, repo: aws/aws-lc, strip_prefix: "v"}
+  include: '^1\.\d+\.\d+$'
+  min: "1.0.0"
+  # Releases come every few weeks; test the newest and let bisection find each boundary.
+  select: latest-per-major
+_build: &build
+  cache_key: aws-lc
+  setup_timeout: 2400
+  setup: |
+    curl -fsSL --retry 3 -o src.tar.gz "https://github.com/aws/aws-lc/archive/refs/tags/v$VERSION.tar.gz"
+    tar xzf src.tar.gz && mv "aws-lc-$VERSION" src
+    # Older releases hard-code -Werror, and today's compilers warn where 2022's didn't.
+    # Wrappers put -Wno-error last so it wins; the code is built unchanged.
+    printf '#!/bin/sh\nexec cc "$@" -Wno-error\n' > cc-wrap; printf '#!/bin/sh\nexec c++ "$@" -Wno-error\n' > cxx-wrap
+    chmod +x cc-wrap cxx-wrap
+    gen=(); command -v ninja >/dev/null && gen=(-G Ninja)
+    cmake "${gen[@]}" -S src -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DDISABLE_GO=ON \
+      -DCMAKE_C_COMPILER="$PWD/cc-wrap" -DCMAKE_CXX_COMPILER="$PWD/cxx-wrap" >/dev/null
+    cmake --build build --target bssl -j"$JOBS" >/dev/null
+    ln -sf "$PWD/build/tool/bssl" bssl
+    test -x bssl
+  files:
+    pq.c: |
+      // pqstatus check for AWS-LC, built with -DCAP_MLKEM or -DCAP_MLDSA (prints PQSTATUS markers)
+      #include <stdio.h>
+      #include <string.h>
+      #include <openssl/evp.h>
+      #include <openssl/nid.h>
+      #include <openssl/sha.h>
+      #if __has_include(<openssl/experimental/kem_deterministic_api.h>)
+      #include <openssl/experimental/kem_deterministic_api.h>
+      #define HAVE_KEM_SEED 1
+      #endif
+      
+      // Releases before seed import exist: a weak reference is NULL there, and the size check decides.
+      EVP_PKEY *EVP_PKEY_pqdsa_new_raw_private_key(int nid, const uint8_t *in, size_t len) __attribute__((weak));
+      
+      static int fail(const char *what) { fprintf(stderr, "error: %s\n", what); return 1; }
+      
+      static int matches(const uint8_t *raw, size_t len, const char *want) {
+        uint8_t h[32]; char hex[65];
+        SHA256(raw, len, h);
+        for (int i = 0; i < 32; i++) sprintf(hex + 2 * i, "%02x", h[i]);
+        return strcmp(hex, want) == 0;
+      }
+      
+      #ifdef CAP_MLKEM
+      static int mlkem(void) {
+      #ifndef NID_MLKEM768
+        puts("PQSTATUS:UNSUPPORTED no ML-KEM-768 (NID_MLKEM768) in this release");
+        return 0;
+      #else
+        EVP_PKEY_CTX *c = EVP_PKEY_CTX_new_id(EVP_PKEY_KEM, NULL);
+        EVP_PKEY *k = NULL;
+        if (!c || !EVP_PKEY_CTX_kem_set_params(c, NID_MLKEM768) || !EVP_PKEY_keygen_init(c) || !EVP_PKEY_keygen(c, &k))
+          return fail("ML-KEM-768 keygen");
+        EVP_PKEY_CTX *e = EVP_PKEY_CTX_new(k, NULL);
+        uint8_t ct[2048], ss1[64], ss2[64];
+        size_t ctlen = sizeof ct, l1 = sizeof ss1, l2 = sizeof ss2;
+        if (!EVP_PKEY_encapsulate(e, ct, &ctlen, ss1, &l1) || !EVP_PKEY_decapsulate(e, ss2, &l2, ct, ctlen))
+          return fail("ML-KEM-768 encapsulate/decapsulate");
+        if (ctlen != 1088 || l1 != l2 || memcmp(ss1, ss2, l1) != 0) return fail("ML-KEM-768 round trip mismatch");
+      #ifdef HAVE_KEM_SEED
+        // Known answer (FIPS 203 final): seed 00..3f -> SHA-256 of the 1184-byte encapsulation key.
+        uint8_t seed[64], pub[1184];
+        for (int i = 0; i < 64; i++) seed[i] = (uint8_t)i;
+        size_t slen = sizeof seed, plen = sizeof pub;
+        EVP_PKEY_CTX *d = EVP_PKEY_CTX_new_id(EVP_PKEY_KEM, NULL);
+        EVP_PKEY *kk = NULL;
+        if (!EVP_PKEY_CTX_kem_set_params(d, NID_MLKEM768) || !EVP_PKEY_keygen_init(d) ||
+            !EVP_PKEY_keygen_deterministic(d, &kk, seed, &slen) || !EVP_PKEY_get_raw_public_key(kk, pub, &plen))
+          return fail("ML-KEM-768 deterministic keygen");
+        if (!matches(pub, plen, "0b7934c83125c788995e2ba6bd761e33046b3e40571be53e023309a29f398cc9")) {
+          puts("PQSTATUS:UNSUPPORTED does not match the FIPS 203 final known-answer test");
+          return 0;
+        }
+        puts("PQSTATUS:DETAIL conformance=FIPS 203 known-answer test");
+      #else
+        puts("PQSTATUS:DETAIL conformance=encapsulate/decapsulate round trip (NID_MLKEM768, FIPS 203 sizes)");
+      #endif
+        puts("PQSTATUS:SUPPORTED");
+        return 0;
+      #endif
+      }
+      #endif  // CAP_MLKEM
+
+      #ifdef CAP_MLDSA
+      static int mldsa(void) {
+      #if !defined(NID_MLDSA65) || !defined(EVP_PKEY_PQDSA)
+        puts("PQSTATUS:UNSUPPORTED no public ML-DSA-65 API (NID_MLDSA65 with EVP_PKEY_PQDSA) in this release");
+        return 0;
+      #else
+        EVP_PKEY_CTX *c = EVP_PKEY_CTX_new_id(EVP_PKEY_PQDSA, NULL);
+        EVP_PKEY *k = NULL;
+        if (!c || !EVP_PKEY_CTX_pqdsa_set_params(c, NID_MLDSA65) || !EVP_PKEY_keygen_init(c) || !EVP_PKEY_keygen(c, &k))
+          return fail("ML-DSA-65 keygen");
+        const uint8_t msg[] = "pqstatus";
+        uint8_t sig[8192];
+        size_t siglen = 0;
+        EVP_MD_CTX *m = EVP_MD_CTX_new();
+        // Ask for the length first: some releases reject any buffer that isn't exactly the size.
+        if (!EVP_DigestSignInit(m, NULL, NULL, NULL, k) || !EVP_DigestSign(m, NULL, &siglen, msg, sizeof msg) ||
+            siglen > sizeof sig || !EVP_DigestSign(m, sig, &siglen, msg, sizeof msg))
+          return fail("ML-DSA-65 sign");
+        EVP_MD_CTX *v = EVP_MD_CTX_new();
+        if (!EVP_DigestVerifyInit(v, NULL, NULL, NULL, k) || !EVP_DigestVerify(v, sig, siglen, msg, sizeof msg))
+          return fail("ML-DSA-65 verify");
+        if (siglen != 3309) {  // Dilithium3 (round 3) signatures are 3293 bytes
+          printf("PQSTATUS:UNSUPPORTED ML-DSA-65 signature is %zu bytes, not the FIPS 204 3309\n", siglen);
+          return 0;
+        }
+        // Known answer (FIPS 204 final): seed 00..1f -> SHA-256 of the 1952-byte public key.
+        uint8_t seed[32], pub[1952];
+        for (int i = 0; i < 32; i++) seed[i] = (uint8_t)i;
+        size_t plen = sizeof pub;
+        EVP_PKEY *kk = EVP_PKEY_pqdsa_new_raw_private_key
+                           ? EVP_PKEY_pqdsa_new_raw_private_key(NID_MLDSA65, seed, sizeof seed) : NULL;
+        if (kk && EVP_PKEY_get_raw_public_key(kk, pub, &plen)) {
+          if (!matches(pub, plen, "d666806e11cee19a7c989f7445f90dd419cf4d2d51db8c0fdb4c0f0a542238c9")) {
+            puts("PQSTATUS:UNSUPPORTED does not match the FIPS 204 final known-answer test");
+            return 0;
+          }
+          puts("PQSTATUS:DETAIL conformance=FIPS 204 known-answer test");
+        } else {
+          puts("PQSTATUS:DETAIL conformance=sign/verify round trip (FIPS 204 sizes)");
+        }
+        puts("PQSTATUS:SUPPORTED");
+        return 0;
+      #endif
+      }
+      #endif  // CAP_MLDSA
+
+      // Built once per capability (-DCAP_MLKEM / -DCAP_MLDSA), so an API that is missing or
+      // different in one release can't break the other capability's check.
+      int main(void) {
+      #if defined(CAP_MLKEM)
+        return mlkem();
+      #elif defined(CAP_MLDSA)
+        return mldsa();
+      #endif
+      }
+capabilities:
+  tls-hybrid-kex:
+    check:
+      <<: *build
+      type: script
+      code: |
+        serve() {  # $@: extra bssl server options; prints the probe's JSON line
+          ./bssl server -accept "$PQ_PORT" -cert "$PQ_CERTS/cert.pem" -key "$PQ_CERTS/key.pem" -loop "$@" >srv.log 2>&1 &
+          pid=$!
+          "$PQPROBE" tls -addr "127.0.0.1:$PQ_PORT" -wait 15s; kill $pid 2>/dev/null; wait $pid 2>/dev/null
+        }
+        r=$(serve)
+        if echo "$r" | grep -q '"result":"supported"'; then
+          echo "PQSTATUS:DETAIL negotiated=$(echo "$r" | sed -n 's/.*"group":"\([^"]*\)".*/\1/p')"
+          echo "PQSTATUS:DEFAULT=true"; echo "PQSTATUS:SUPPORTED"; exit 0
+        fi
+        r=$(serve -curves X25519MLKEM768:x25519:P-256)
+        if echo "$r" | grep -q '"result":"supported"'; then
+          echo "PQSTATUS:DETAIL negotiated=$(echo "$r" | sed -n 's/.*"group":"\([^"]*\)".*/\1/p')"
+          echo "PQSTATUS:DEFAULT=false"
+          echo "PQSTATUS:CONFIG=SSL_CTX_set1_curves_list(ctx, \"X25519MLKEM768:x25519:P-256\")"
+          echo "PQSTATUS:SUPPORTED"; exit 0
+        fi
+        if grep -q "Failed setting curves list" srv.log; then
+          echo "PQSTATUS:UNSUPPORTED rejected -curves X25519MLKEM768 (Failed setting curves list)"; exit 0
+        fi
+        echo "unexpected: $r"; cat srv.log; exit 1
+  ml-kem:
+    check:
+      <<: *build
+      type: script
+      code: |
+        gcc -O1 -DCAP_MLKEM -o pq pq.c -Isrc/include build/crypto/libcrypto.a -lpthread && ./pq
+  ml-dsa:
+    check:
+      <<: *build
+      type: script
+      code: |
+        gcc -O1 -DCAP_MLDSA -o pq pq.c -Isrc/include build/crypto/libcrypto.a -lpthread && ./pq
