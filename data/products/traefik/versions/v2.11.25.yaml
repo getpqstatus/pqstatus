@@ -1,0 +1,11 @@
+product: traefik
+version: v2.11.25
+capabilities:
+  tls-hybrid-kex:
+    status: unknown
+    checked_at: '2026-12-04T08:30:06+00:00'
+    attempts: 5
+    last_error: 'docker pull mirror.gcr.io/library/traefik:v2.11.25 failed: Error
+      response from daemon: unknown: failed to resolve reference "mirror.gcr.io/library/traefik:v2.11.25":
+      unexpected status from HEAD request to https://mirror.gcr.io/v2/library/traefik/manifests/v2.11.25:
+      429 Too Many Requests'

@@ -1,0 +1,15 @@
+product: envoy
+version: v1.40.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-04T08:35:06+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: envoyproxy/envoy:v1.40.0
+      digest: sha256:459f2a6404c340fe6afccd69d85527012d47f3c036765493e6f8f3113fa384de
+      linked: 'envoy  version: 9e5580933739775e8bce696a57a2e1bc99368f23/1.40.0/Clean/RELEASE/BoringSSL'
+      negotiated: X25519MLKEM768

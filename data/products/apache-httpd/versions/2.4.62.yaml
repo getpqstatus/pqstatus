@@ -1,0 +1,21 @@
+product: apache-httpd
+version: 2.4.62
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-04T08:39:11+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: httpd:2.4.62
+      digest: sha256:4c7788695c832bf415a662dfb5160f1895e65fc65c025e85f436ee2c9e7d7f3e
+      linked: libssl3 3.0.15-1~deb12u1
+      note: server refused to start with the PQ group configured
+      log: 'ed invalid argument (group ''X25519MLKEM768'' cannot be set)
+
+        [Fri Dec 04 08:38:31.687119 2026] [ssl:emerg] [pid 1:tid 1] AH02312: Fatal
+        error initialising mod_ssl, exiting.
+
+        AH00016: Configuration Failed'

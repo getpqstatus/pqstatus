@@ -1,0 +1,19 @@
+product: envoy
+version: v1.28.7
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-04T08:32:07+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: envoyproxy/envoy:v1.28.7
+      digest: sha256:2ff39d93964ddadfc74e7db0ec62bf433d91dcafa6c3542a6754715a60ba6b3c
+      linked: 'envoy  version: 4848d6d548438b50d6d78187a7cfbe61e02d8b85/1.28.7/Clean/RELEASE/BoringSSL'
+      note: server refused to start with the PQ group configured
+      log: 'rce/server/server.cc:133] error initializing config ''  /etc/envoy/envoy.yaml'':
+        Failed to initialize ECDH curves X25519MLKEM768:X25519:P-256
+
+        Failed to initialize ECDH curves X25519MLKEM768:X25519:P-256'

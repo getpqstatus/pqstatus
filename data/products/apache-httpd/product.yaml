@@ -1,0 +1,42 @@
+id: apache-httpd
+name: Apache HTTP Server (official Docker image)
+category: server
+homepage: https://httpd.apache.org
+description: The Apache web server with mod_ssl. PQ support depends on the OpenSSL the image is built with, so Debian and Alpine variants are tracked separately.
+match:
+  docker: [httpd]
+versions:
+  source: {type: dockerhub, repository: library/httpd}
+  include: '^\d+\.\d+\.\d+(-alpine)?$'
+  min: "2.4.58"
+  select: all   # one release branch (2.4.x); every patch image is a separate build
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "httpd:{version}"
+      port: 8443
+      files:
+        /usr/local/apache2/conf/httpd.conf: |
+          ServerRoot "/usr/local/apache2"
+          Listen 8443
+          LoadModule mpm_event_module modules/mod_mpm_event.so
+          LoadModule authz_core_module modules/mod_authz_core.so
+          LoadModule unixd_module modules/mod_unixd.so
+          LoadModule socache_shmcb_module modules/mod_socache_shmcb.so
+          LoadModule ssl_module modules/mod_ssl.so
+          User daemon
+          Group daemon
+          ServerName localhost
+          ErrorLog /proc/self/fd/2
+          LogLevel notice
+          DocumentRoot "/usr/local/apache2/htdocs"
+          SSLEngine on
+          SSLCertificateFile /pq/cert.pem
+          SSLCertificateKeyFile /pq/key.pem
+          SSLProtocol TLSv1.3
+          {{curves}}
+      configured:
+        curves: "SSLOpenSSLConfCmd Groups X25519MLKEM768:X25519:P-256"
+      config_hint: "SSLOpenSSLConfCmd Groups X25519MLKEM768:X25519:P-256"
+      fingerprint: ["sh", "-c", "dpkg-query -W -f='${db:Status-Abbrev} ${Package} ${Version}\\n' 'libssl3*' 2>/dev/null | awk '/^ii/{print $2, $3}' | grep . || apk info -v 2>/dev/null | grep -i '^libssl'"]

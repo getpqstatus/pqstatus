@@ -1,0 +1,11 @@
+product: apache-httpd
+version: 2.4.64
+capabilities:
+  tls-hybrid-kex:
+    status: unknown
+    checked_at: '2026-12-04T08:41:29+00:00'
+    attempts: 2
+    last_error: 'docker pull mirror.gcr.io/library/httpd:2.4.64 failed: Error response
+      from daemon: unknown: failed to resolve reference "mirror.gcr.io/library/httpd:2.4.64":
+      unexpected status from HEAD request to https://mirror.gcr.io/v2/library/httpd/manifests/2.4.64:
+      429 Too Many Requests'

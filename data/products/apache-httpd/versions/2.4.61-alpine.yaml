@@ -1,0 +1,21 @@
+product: apache-httpd
+version: 2.4.61-alpine
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-04T08:39:56+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: httpd:2.4.61-alpine
+      digest: sha256:85063249242d9c7d305c4cc092011cd90b8fddad72c8481fb6786e36e20ec03f
+      linked: libssl3-3.3.1-r1
+      note: server refused to start with the PQ group configured
+      log: 'oups X25519MLKEM768:X25519:P-256" failed for localhost:443
+
+        [Fri Dec 04 08:39:16.293066 2026] [ssl:emerg] [pid 1:tid 1] AH02312: Fatal
+        error initialising mod_ssl, exiting.
+
+        AH00016: Configuration Failed'

@@ -12,6 +12,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import os
+import re
 import shutil
 import socket
 import subprocess
@@ -54,6 +55,10 @@ def _run(cmd: list[str], timeout: int, **kw: Any) -> subprocess.CompletedProcess
         raise CheckError(f"timeout after {timeout}s: {' '.join(cmd[:4])}") from e
     except FileNotFoundError as e:
         raise CheckError(f"missing tool: {cmd[0]}") from e
+
+
+def _strip_ansi(s: str) -> str:
+    return re.sub(r"\x1b\[[0-9;]*m", "", s)
 
 
 def _tail(s: str, n: int = 600) -> str:
@@ -183,8 +188,9 @@ def check_docker_run(spec: dict[str, Any], version: str, ctx: Context) -> Outcom
     digest = _pull(ref, ctx)
     with tempfile.TemporaryDirectory(prefix="pqstatus-run-") as tmp:
         base = Path(tmp)
+        base.chmod(0o755)
         certdir = base / "pq"
-        certdir.mkdir()
+        certdir.mkdir(mode=0o755)
         _make_cert(certdir)
         filedir = base / "files"
         filedir.mkdir()
@@ -202,7 +208,7 @@ def check_docker_run(spec: dict[str, Any], version: str, ctx: Context) -> Outcom
         finally:
             _rm(name)
         out = _verdict(res)
-        out.details.setdefault("image", ref)
+        out.details.setdefault("image", spec["image"].replace("{version}", version))
         if digest:
             out.details["digest"] = digest
         return out
@@ -250,8 +256,9 @@ def _serve_and_probe(spec: dict[str, Any], ref: str, variant: dict[str, str], ct
     Returns (probe_result, fingerprint, container_was_running)."""
     with tempfile.TemporaryDirectory(prefix="pqstatus-srv-") as tmp:
         base = Path(tmp)
+        base.chmod(0o755)  # servers that drop privileges must be able to read /pq
         certdir = base / "pq"
-        certdir.mkdir()
+        certdir.mkdir(mode=0o755)
         if kind == "tls":
             _make_cert(certdir)
         files_dir = base / "files"
@@ -275,9 +282,8 @@ def _serve_and_probe(spec: dict[str, Any], ref: str, variant: dict[str, str], ct
             fp = ""
             if running and spec.get("fingerprint"):
                 fp = _run(["docker", "exec", name, *spec["fingerprint"]], 60).stdout.strip()[:200]
-            if not running:
-                logs = _run(["docker", "logs", "--tail", "20", name], 30)
-                result.setdefault("container_log", _tail(logs.stdout + logs.stderr, 400))
+            logs = _run(["docker", "logs", "--tail", "60", name], 30)
+            result["container_log"] = _tail(logs.stdout + logs.stderr, 4000)
             return result, fp, running
         finally:
             _rm(name)
@@ -291,14 +297,14 @@ def check_docker_server(spec: dict[str, Any], version: str, ctx: Context, kind: 
     digest = _pull(ref, ctx)
     default_vars = {**{k: "" for k in (spec.get("configured") or {})}, **(spec.get("default") or {})}
     res, fp, running = _serve_and_probe(spec, ref, default_vars, ctx, kind)
-    details: dict[str, Any] = {"image": ref}
+    details: dict[str, Any] = {"image": spec["image"].replace("{version}", version)}
     if digest:
         details["digest"] = digest
     if fp:
         details["linked"] = fp
     if res.get("result") == "error" or not running:
         raise CheckError(f"default config: server not reachable: {res.get('error') or ''} "
-                         f"{res.get('container_log', '')}".strip())
+                         f"{_tail(_strip_ansi(res.get('container_log', '')), 300)}".strip())
     if res["result"] == "supported":
         details.update(negotiated=res.get("group") or res.get("kex"))
         return Outcome("supported", default=True, details=details)
@@ -312,9 +318,18 @@ def check_docker_server(spec: dict[str, Any], version: str, ctx: Context, kind: 
         # The same image ran fine with the default config, so the server itself
         # rejected the PQ group setting: the version doesn't support it.
         details["note"] = "server refused to start with the PQ group configured"
-        details["log"] = res2.get("container_log", "")[-200:]
+        details["log"] = _strip_ansi(res2.get("container_log", ""))[-200:]
         return Outcome("unsupported", default=False, details=details)
     if res2.get("result") == "error":
+        # The server ran but failed the handshake. If its log shows it rejected the
+        # PQ group setting (spec `config_rejected`: regex), that is the verdict.
+        rx = spec.get("config_rejected")
+        m = re.search(rx, _strip_ansi(res2.get("container_log", ""))) if rx else None
+        if m:
+            line = next((ln for ln in _strip_ansi(res2["container_log"]).splitlines() if m.group(0) in ln), m.group(0))
+            details["note"] = "server rejected the PQ group setting"
+            details["log"] = line.strip()[-200:]
+            return Outcome("unsupported", default=False, details=details)
         raise CheckError(f"configured: {res2.get('error')}")
     if res2["result"] == "supported":
         details.update(negotiated=res2.get("group") or res2.get("kex"))

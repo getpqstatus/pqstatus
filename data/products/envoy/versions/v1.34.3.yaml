@@ -1,0 +1,16 @@
+product: envoy
+version: v1.34.3
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: 'common_tls_context.tls_params.ecdh_curves: [X25519MLKEM768, X25519, P-256]'
+    checked_at: '2026-12-04T08:34:36+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: envoyproxy/envoy:v1.34.3
+      digest: sha256:2e42b6a1e48d92e3c022e58d99bc2134c4b34495c3fb13d38ff9481660d94c9b
+      linked: 'envoy  version: 450460d95fed1d27118d396594ff97c6cc7dbe75/1.34.3/Clean/RELEASE/BoringSSL'
+      negotiated: X25519MLKEM768

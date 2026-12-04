@@ -9,7 +9,7 @@ capabilities:
     revision: 1
     details:
       conformance: FIPS 203 known-answer test
-      image: mirror.gcr.io/library/golang:1.24.13-alpine
+      image: golang:1.24.13-alpine
   tls-hybrid-kex:
     status: supported
     method: certified
@@ -18,4 +18,4 @@ capabilities:
     harness: pqstatus/0.1.0
     revision: 1
     details:
-      image: mirror.gcr.io/library/golang:1.24.13-alpine
+      image: golang:1.24.13-alpine

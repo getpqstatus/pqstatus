@@ -1,0 +1,26 @@
+product: traefik
+version: v3.3.7
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-04T08:28:11+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: traefik:v3.3.7
+      digest: sha256:2cd5cc75530c8d07ae0587c743d23eb30cae2436d07017a5ff78498b1a43d09f
+      linked: 'Version:      3.3.7
+
+        Codename:     saintnectaire
+
+        Go version:   go1.23.8
+
+        Built:        2025-05-05T08:44:28Z
+
+        OS/Arch:      linux/amd64'
+      note: server rejected the PQ group setting
+      log: '2026-12-04T08:28:08Z ERR error="building router handler: building TLS
+        config: invalid CurveID in curvePreferences: X25519MLKEM768" entryPointName=websecure
+        routerName=all@file'

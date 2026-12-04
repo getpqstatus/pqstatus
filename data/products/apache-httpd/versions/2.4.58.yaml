@@ -1,0 +1,21 @@
+product: apache-httpd
+version: 2.4.58
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-04T08:41:27+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: httpd:2.4.58
+      digest: sha256:374766f5bc5977c9b72fdb8ae3ed05b7fc89060e7edc88fcbf142d6988e58eeb
+      linked: libssl3 3.0.11-1~deb12u2
+      note: server refused to start with the PQ group configured
+      log: 'ument (group ''X25519MLKEM768'' cannot be set)
+
+        [Fri Dec 04 08:40:47.089356 2026] [ssl:emerg] [pid 1:tid 140017764759424]
+        AH02312: Fatal error initialising mod_ssl, exiting.
+
+        AH00016: Configuration Failed'

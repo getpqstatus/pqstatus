@@ -1,0 +1,47 @@
+id: traefik
+name: Traefik (official Docker image)
+category: server
+homepage: https://traefik.io/traefik/
+description: Cloud-native reverse proxy written in Go. PQ key exchange follows the Go toolchain it was built with.
+match:
+  docker: [traefik]
+versions:
+  source: {type: dockerhub, repository: library/traefik}
+  include: '^v\d+\.\d+\.\d+$'
+  min: "2.10.0"
+  select: latest-patch-per-minor
+  since_per: minor   # maintained branches (e.g. v2.11) are rebuilt with newer Go toolchains
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "traefik:{version}"
+      port: 8443
+      cmd: ["--entrypoints.websecure.address=:8443", "--providers.file.filename=/etc/traefik/dynamic.yml", "--log.level=ERROR"]
+      files:
+        /etc/traefik/dynamic.yml: |
+          tls:
+            certificates:
+              - certFile: /pq/cert.pem
+                keyFile: /pq/key.pem
+            stores:
+              default:
+                defaultCertificate:
+                  certFile: /pq/cert.pem
+                  keyFile: /pq/key.pem
+            options:
+              default:
+                minVersion: VersionTLS13
+                {{curves}}
+          http:
+            routers:
+              all:
+                rule: "PathPrefix(`/`)"
+                entryPoints: [websecure]
+                service: noop@internal
+                tls: {}
+      configured:
+        curves: "curvePreferences: [X25519MLKEM768, X25519]"
+      config_hint: "tls.options.default.curvePreferences: [X25519MLKEM768, X25519]"
+      config_rejected: "invalid CurveID|unknown curve|unsupported curve"
+      fingerprint: ["traefik", "version"]

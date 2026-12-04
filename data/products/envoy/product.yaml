@@ -1,0 +1,47 @@
+id: envoy
+name: Envoy Proxy (official Docker image)
+category: server
+homepage: https://www.envoyproxy.io
+description: L7 proxy and service-mesh data plane (Istio, Envoy Gateway). Uses BoringSSL and sets its own default ECDH curve list.
+match:
+  docker: [envoyproxy/envoy]
+versions:
+  source: {type: dockerhub, repository: envoyproxy/envoy}
+  include: '^v\d+\.\d+\.\d+$'
+  min: "1.28.0"
+  select: latest-patch-per-minor
+  since_per: minor   # release branches get patch releases in parallel
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "envoyproxy/envoy:{version}"
+      port: 8443
+      cmd: ["envoy", "-c", "/etc/envoy/envoy.yaml", "--log-level", "warn"]
+      files:
+        /etc/envoy/envoy.yaml: |
+          static_resources:
+            listeners:
+            - name: pq
+              address: {socket_address: {address: 0.0.0.0, port_value: 8443}}
+              filter_chains:
+              - filters:
+                - name: envoy.filters.network.direct_response
+                  typed_config:
+                    "@type": type.googleapis.com/envoy.extensions.filters.network.direct_response.v3.Config
+                    response: {inline_string: "ok"}
+                transport_socket:
+                  name: envoy.transport_sockets.tls
+                  typed_config:
+                    "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.DownstreamTlsContext
+                    common_tls_context:
+                      tls_params:
+                        tls_minimum_protocol_version: TLSv1_3
+                        {{curves}}
+                      tls_certificates:
+                      - certificate_chain: {filename: /pq/cert.pem}
+                        private_key: {filename: /pq/key.pem}
+      configured:
+        curves: "ecdh_curves: [X25519MLKEM768, X25519, P-256]"
+      config_hint: "common_tls_context.tls_params.ecdh_curves: [X25519MLKEM768, X25519, P-256]"
+      fingerprint: ["envoy", "--version"]

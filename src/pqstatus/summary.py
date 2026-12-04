@@ -21,6 +21,10 @@ def _strip(p: Product) -> str | None:
     return (p.raw.get("versions") or {}).get("variant_strip")
 
 
+def _line_width(p: Product) -> int | None:
+    return {"major": 1, "minor": 2}.get((p.raw.get("versions") or {}).get("since_per") or "")
+
+
 def line_of(p: Product, version: str) -> str:
     """Group key for 'since': the variant, plus the major line for products whose
     release lines are maintained in parallel (backports, e.g. Node.js LTS)."""
@@ -72,6 +76,10 @@ def since(p: Product, cap: str) -> dict[str, dict[str, Any]]:
         if confirmed:
             lo, hi = key(items[first_idx - 1][0]), key(first)
             confirmed = not any(lo < key(v) < hi and line_of(p, v) == var for v in p.releases)
+        elif (first_idx == 0 and p.releases_complete and _line_width(p) and first in p.releases
+              and not any(split(first)[0][_line_width(p):])):  # e.g. 3.6.0 opens the 3.6.x line
+            # The first release of a parallel release line: nothing older exists in it.
+            confirmed = not any(key(v) < key(first) and line_of(p, v) == var for v in p.releases)
         out[var] = {"supported": first, "default": first_default, "confirmed": confirmed}
     return out
 

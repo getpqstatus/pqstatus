@@ -93,11 +93,13 @@ func probeTLS(addr, sni, mode string, wait time.Duration) Result {
 	}
 	var conn *tls.Conn
 	var err error
-	// A server that is still starting may reset the first connection.
-	for attempt := 0; attempt < 3; attempt++ {
+	// A server that is still starting may reset or close early connections (Docker's
+	// port proxy accepts before the server listens), so retry until the deadline.
+	deadline := time.Now().Add(wait)
+	for attempt := 0; ; attempt++ {
 		d := &net.Dialer{Timeout: 10 * time.Second}
 		conn, err = tls.DialWithDialer(d, "tcp", addr, cfg)
-		if err == nil || !isTransient(err) {
+		if err == nil || !isTransient(err) || (attempt >= 2 && time.Now().After(deadline)) {
 			break
 		}
 		time.Sleep(time.Second)
@@ -152,7 +154,16 @@ func probeSSH(addr string, wait time.Duration) Result {
 		Timeout:         10 * time.Second,
 		Config:          ssh.Config{KeyExchanges: []string{kex}},
 	}
-	c, err := ssh.Dial("tcp", addr, cfg)
+	deadline := time.Now().Add(wait)
+	var c *ssh.Client
+	var err error
+	for attempt := 0; ; attempt++ {
+		c, err = ssh.Dial("tcp", addr, cfg)
+		if err == nil || !isTransient(err) || (attempt >= 2 && time.Now().After(deadline)) {
+			break
+		}
+		time.Sleep(time.Second)
+	}
 	if err == nil {
 		c.Close()
 		r.Result, r.Kex = "supported", kex

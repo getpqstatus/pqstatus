@@ -1,0 +1,23 @@
+product: traefik
+version: v3.6.6
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-04T08:29:12+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: traefik:v3.6.6
+      digest: sha256:82d3d16dde0474a51fef00b28de143d48b67f7a27453224d5e7b5aaefff26a97
+      linked: 'Version:      3.6.6
+
+        Codename:     ramequin
+
+        Go version:   go1.24.11
+
+        Built:        2025-12-29T15:47:44Z
+
+        OS/Arch:      linux/amd64'
+      negotiated: X25519MLKEM768

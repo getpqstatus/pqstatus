@@ -9,7 +9,7 @@ capabilities:
     revision: 1
     details:
       conformance: round-trip (OpenSSL backend)
-      image: mirror.gcr.io/library/node:26.8.1-alpine
+      image: node:26.8.1-alpine
       digest: sha256:2d984a15c9b54fd0aeb608b8e0d0d83529eb34d2966db27a1fb4f1edc3d298a3
   ml-kem:
     status: supported
@@ -19,7 +19,7 @@ capabilities:
     revision: 1
     details:
       conformance: round-trip (OpenSSL backend)
-      image: mirror.gcr.io/library/node:26.8.1-alpine
+      image: node:26.8.1-alpine
       digest: sha256:2d984a15c9b54fd0aeb608b8e0d0d83529eb34d2966db27a1fb4f1edc3d298a3
   tls-hybrid-kex:
     status: supported
@@ -29,5 +29,5 @@ capabilities:
     harness: pqstatus/0.1.0
     revision: 1
     details:
-      image: mirror.gcr.io/library/node:26.8.1-alpine
+      image: node:26.8.1-alpine
       digest: sha256:2d984a15c9b54fd0aeb608b8e0d0d83529eb34d2966db27a1fb4f1edc3d298a3

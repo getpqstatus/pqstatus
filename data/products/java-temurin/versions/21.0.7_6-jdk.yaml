@@ -9,7 +9,7 @@ capabilities:
     revision: 1
     details:
       reason: ML-DSA-65 KeyPairGenerator not available
-      image: mirror.gcr.io/library/eclipse-temurin:21.0.7_6-jdk
+      image: eclipse-temurin:21.0.7_6-jdk
       digest: sha256:03a98128909d4216057841a9e779af84b3e395a62f412b3073b369a53c02465b
   ml-kem:
     status: unsupported
@@ -19,5 +19,5 @@ capabilities:
     revision: 1
     details:
       reason: ML-KEM-768 KeyPairGenerator not available
-      image: mirror.gcr.io/library/eclipse-temurin:21.0.7_6-jdk
+      image: eclipse-temurin:21.0.7_6-jdk
       digest: sha256:03a98128909d4216057841a9e779af84b3e395a62f412b3073b369a53c02465b

@@ -1,0 +1,23 @@
+product: traefik
+version: v3.7.3
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-04T08:29:38+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: traefik:v3.7.3
+      digest: sha256:25cd7b175a493ea66a40329e23a649b59eda38b7e2a570493bf63fc4d74fd1c1
+      linked: 'Version:      3.7.3
+
+        Codename:     langres
+
+        Go version:   go1.25.11
+
+        Built:        2026-06-04T13:35:32Z
+
+        OS/Arch:      linux/amd64'
+      negotiated: X25519MLKEM768

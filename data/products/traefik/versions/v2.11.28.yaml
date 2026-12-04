@@ -1,0 +1,23 @@
+product: traefik
+version: v2.11.28
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-04T08:27:06+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: traefik:v2.11.28
+      digest: sha256:247c456388728396fda0cb8e500c0d5d83d0624cc364623479cca4cb0fa5257c
+      linked: 'Version:      2.11.28
+
+        Codename:     mimolette
+
+        Go version:   go1.24.5
+
+        Built:        2025-07-23T08:44:15Z
+
+        OS/Arch:      linux/amd64'
+      negotiated: X25519MLKEM768

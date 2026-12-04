@@ -251,3 +251,45 @@ def test_bisection_finds_exact_boundary(tmp_path, monkeypatch):
     assert rep.bisected >= 3
     # Next run: everything certified, the boundary is confirmed -> zero checks.
     assert runner.update(load_all(tmp_path), Context(log=open("/dev/null", "w"))).checks_run == 0
+
+
+def test_line_start_is_confirmed_with_complete_release_list(tmp_path):
+    pdir = tmp_path / "products" / "px"
+    pdir.mkdir(parents=True)
+    (pdir / "product.yaml").write_text(yaml.safe_dump({
+        "id": "px", "name": "PX", "category": "server",
+        "versions": {"source": {"type": "static", "versions": []}, "since_per": "minor"},
+        "capabilities": {"tls-hybrid-kex": {"check": {"type": "fake"}}}}))
+    p = load_all(tmp_path)["px"]
+    for v, st in (("3.6.0", "supported"), ("3.6.4", "supported"), ("3.5.2", "supported"), ("3.5.3", "supported")):
+        p.save_version(VersionRecord("px", v, capabilities={
+            "tls-hybrid-kex": CapabilityResult(status=st, method="certified", default=True)}))
+    p.save_releases(["3.5.1", "3.5.2", "3.5.3", "3.6.0", "3.6.1", "3.6.4"], complete=True)
+    s = since(load_all(tmp_path)["px"], "tls-hybrid-kex")
+    assert s["3.6.x"]["confirmed"] is True     # 3.6.0 opens the line: nothing older in it
+    assert s["3.5.x"]["confirmed"] is False    # 3.5.1 exists and is untested
+    p.save_releases(["3.5.2", "3.5.3", "3.6.0", "3.6.4"], complete=False)
+    assert since(load_all(tmp_path)["px"], "tls-hybrid-kex")["3.6.x"]["confirmed"] is False
+
+
+def test_server_rejecting_pq_setting_is_unsupported(monkeypatch):
+    import pqstatus.checks as checks
+
+    runs = []
+
+    def fake_serve(spec, ref, variant, ctx, kind):
+        runs.append(variant)
+        if not any(variant.values()):  # default config: classical handshake only
+            return {"result": "unsupported", "group": "X25519"}, "", True
+        return ({"result": "error", "error": "EOF",
+                 "container_log": "\x1b[31mERR\x1b[0m building TLS config: invalid CurveID in curvePreferences"},
+                "", True)
+
+    monkeypatch.setattr(checks, "_pull", lambda ref, ctx: "sha256:x")
+    monkeypatch.setattr(checks, "_serve_and_probe", fake_serve)
+    spec = {"image": "srv:{version}", "configured": {"curves": "X25519MLKEM768"}}
+    with pytest.raises(CheckError):  # without a rejection pattern, an EOF stays inconclusive
+        checks.check_docker_server(spec, "1.0", Context())
+    out = checks.check_docker_server({**spec, "config_rejected": "invalid CurveID"}, "1.0", Context())
+    assert out.status == "unsupported" and "invalid CurveID" in out.details["log"]
+    assert out.details["image"] == "srv:1.0"

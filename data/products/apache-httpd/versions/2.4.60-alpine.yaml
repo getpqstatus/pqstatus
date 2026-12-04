@@ -1,0 +1,11 @@
+product: apache-httpd
+version: 2.4.60-alpine
+capabilities:
+  tls-hybrid-kex:
+    status: unknown
+    checked_at: '2026-12-04T08:39:57+00:00'
+    attempts: 1
+    last_error: 'docker pull mirror.gcr.io/library/httpd:2.4.60-alpine failed: Error
+      response from daemon: unknown: failed to resolve reference "mirror.gcr.io/library/httpd:2.4.60-alpine":
+      unexpected status from HEAD request to https://mirror.gcr.io/v2/library/httpd/manifests/2.4.60-alpine:
+      429 Too Many Requests'

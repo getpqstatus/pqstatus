@@ -16,7 +16,7 @@ Migrating to post-quantum cryptography (ML-KEM, ML-DSA, SLH-DSA, hybrid TLS) mea
 
 pqstatus answers them by **running the actual software**:
 
-- 🐳 **Servers** (nginx, HAProxy, Caddy…): start the official image, connect with a client that offers *only* post-quantum key exchange, and record whether the handshake succeeds. It tries the stock config first, then with PQ explicitly enabled.
+- 🐳 **Servers** (nginx, HAProxy, Caddy, Traefik, Envoy, Apache…): start the official image, connect with a client that offers *only* post-quantum key exchange, and record whether the handshake succeeds. It tries the stock config first, then with PQ explicitly enabled.
 - 📦 **Libraries and runtimes** (Python, JS, Go, Java, Node…): install that exact version, run ML-KEM / ML-DSA, and compare against **FIPS 203/204 known-answer values**. This catches implementations of the pre-final drafts that a simple round-trip test would wrongly pass.
 - 🧾 **"Since" is only shown as exact when it's proven**: the previous release was certified unsupported, *and* a complete upstream release list shows nothing in between went untested. Otherwise it reads "since ≤ X".
 - 🔎 **Exact boundaries by bisection.** If version X supports it but older untested releases exist, the bot tests the midpoint and repeats until it finds the first supported release. Backports are handled per release line (e.g. Java 21 LTS, Node 22 LTS, each HAProxy branch).
@@ -34,6 +34,9 @@ pqstatus answers them by **running the actual software**:
 | Java (Temurin) | ML-KEM/ML-DSA in **24+**, not 22/23, and **backported to the 21 LTS line in 21.0.13** (21.0.12 lacks it; provided by SunJCE). | per-line bisection |
 | Node.js | 24.x line: ML-DSA from 24.6, ML-KEM after it. Recent **22.x LTS** builds negotiate PQ TLS by default (newer bundled OpenSSL), while 23.x and 24.0 don't. | per-line results |
 | Caddy | PQ key exchange **on by default from 2.10.0**. | negotiated `X25519MLKEM768` |
+| Traefik | Arrived mid-branch: **v3.4.1 no, v3.4.3 yes** (Go toolchain bump), on by default. Older versions reject the setting (`invalid CurveID`). The maintained v2.11 branch gained it in later rebuilds. | Go version in `traefik version` |
+| Envoy | Supported from **1.33**, but only when configured (`ecdh_curves`). **On by default from 1.40.** 1.32 refuses to load the config. | BoringSSL; `Failed to initialize ECDH curves` |
+| Apache httpd images | Alpine images from **2.4.63**, Debian images from **2.4.65** (Debian 13 base, OpenSSL 3.5): on by default. Older images refuse `SSLOpenSSLConfCmd Groups X25519MLKEM768`. | `libssl3` package version |
 
 Many of these depend on *which build* you run, not just the version number. That's why pqstatus tests the artifacts.
 
@@ -119,7 +122,7 @@ Results are **inconclusive, never certified** when anything other than the produ
 
 ## Roadmap
 
-OpenSSH, Envoy, Traefik, OpenSSL/BoringSSL/AWS-LC, .NET, Rust (rustls), browsers (Playwright), PostgreSQL/Kafka/Redis TLS, public cloud endpoints, distro packages (Debian/Ubuntu/RHEL/Alpine), SSH-server images, a release-notes watcher for closed products, and auto-generated "how to enable" guides.
+OpenSSH, OpenSSL/BoringSSL/AWS-LC, .NET, Rust (rustls), browsers (Playwright), PostgreSQL/Kafka/Redis TLS, public cloud endpoints, distro packages (Debian/Ubuntu/RHEL/Alpine), SSH-server images, a release-notes watcher for closed products, and auto-generated "how to enable" guides.
 
 ## License
 

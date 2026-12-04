@@ -1,0 +1,23 @@
+product: traefik
+version: v3.5.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-04T08:29:30+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: traefik:v3.5.0
+      digest: sha256:4e7175cfe19be83c6b928cae49dde2f2788fb307189a4dc9550b67acf30c11a5
+      linked: 'Version:      3.5.0
+
+        Codename:     chabichou
+
+        Go version:   go1.24.5
+
+        Built:        2025-07-23T13:57:30Z
+
+        OS/Arch:      linux/amd64'
+      negotiated: X25519MLKEM768
