@@ -1,4 +1,4 @@
-module github.com/pqstatus/pqstatus/probe
+module github.com/getpqstatus/pqstatus/probe
 
 go 1.26.0
 

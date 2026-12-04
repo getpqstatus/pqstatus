@@ -71,7 +71,7 @@ async function renderProduct(id) {
     <p class="muted">${esc(p.description || "")} ${p.homepage ? `· <a href="${esc(p.homepage)}" rel="noopener">homepage</a>` : ""}</p>
     ${p.notes ? `<p class="small">${esc(p.notes)}</p>` : ""}
     <p>${caps.map(c => `<strong>${esc(SHORT[c] || c)}</strong>: ${statusPill(p.capabilities[c].latest_status, p.capabilities[c].latest_default)}${sinceText(p.capabilities[c].since)}`).join("<br>")}</p>
-    <p class="small">Badge: <code>![PQ](https://pqstatus.github.io/pqstatus/badges/${esc(p.id)}/${esc(caps[0])}.svg)</code></p>
+    <p class="small">Badge: <code>![PQ](https://getpqstatus.github.io/pqstatus/badges/${esc(p.id)}/${esc(caps[0])}.svg)</code></p>
     <table><thead><tr><th>Version</th><th>Released</th>${caps.map(c => `<th>${esc(SHORT[c] || c)}</th>`).join("")}</tr></thead>
     <tbody>${p.version_list.map(v => `<tr><td><strong>${esc(v.version)}</strong></td><td class="small">${esc(v.released || "")}</td>${caps.map(c => `<td>${cell(v.capabilities[c])}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
 }

@@ -8,7 +8,7 @@ import urllib.parse
 import urllib.request
 from typing import Any
 
-UA = "pqstatus-bot (+https://github.com/pqstatus/pqstatus)"
+UA = "pqstatus-bot (+https://github.com/getpqstatus/pqstatus)"
 
 
 def _get_json(url: str, headers: dict[str, str] | None = None) -> Any:

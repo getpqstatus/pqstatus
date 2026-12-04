@@ -6,7 +6,7 @@
 
 An open database answering that for every **product/version**. Each result is **certified by an automated test**, not copied from a blog post.
 
-[Website](https://pqstatus.github.io/pqstatus/) · [JSON API](https://pqstatus.github.io/pqstatus/api/v1/index.json) · [Add a product](CONTRIBUTING.md)
+[Website](https://getpqstatus.github.io/pqstatus/) · [JSON API](https://getpqstatus.github.io/pqstatus/api/v1/index.json) · [Add a product](CONTRIBUTING.md)
 
 </div>
 
@@ -62,9 +62,9 @@ pqstatus show nginx
 pqstatus show python-cryptography@49.0.0
 ```
 
-**API:** `GET https://pqstatus.github.io/pqstatus/api/v1/products/<id>.json`
+**API:** `GET https://getpqstatus.github.io/pqstatus/api/v1/products/<id>.json`
 
-**Badges** for your README: `https://pqstatus.github.io/pqstatus/badges/<product>/<capability>.svg`
+**Badges** for your README: `https://getpqstatus.github.io/pqstatus/badges/<product>/<capability>.svg`
 
 ## What a record looks like
 
