@@ -10,6 +10,7 @@ versions:
   include: '^\d+\.\d+\.\d+(-alpine)?$'
   min: "2.8.0"
   select: latest-patch-per-minor
+  since_per: minor   # each branch's images are rebuilt independently (TLS library follows the base image)
 capabilities:
   tls-hybrid-kex:
     check:

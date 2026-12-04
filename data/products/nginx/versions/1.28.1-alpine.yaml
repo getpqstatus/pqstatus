@@ -1,0 +1,15 @@
+product: nginx
+version: 1.28.1-alpine
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-04T05:55:17+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: mirror.gcr.io/library/nginx:1.28.1-alpine
+      digest: sha256:52e3ada4d978443601f286cc2f9e7b95c82aa3ad5a78ce9c6b94ce00258e68cc
+      linked: built with OpenSSL 3.5.4
+      negotiated: X25519MLKEM768

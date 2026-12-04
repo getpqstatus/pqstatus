@@ -25,9 +25,12 @@ def line_of(p: Product, version: str) -> str:
     """Group key for 'since': the variant, plus the major line for products whose
     release lines are maintained in parallel (backports, e.g. Node.js LTS)."""
     var = variant(version, _strip(p))
-    if (p.raw.get("versions") or {}).get("since_per") == "major":
-        major = split(version)[0][:1]
-        return f"{major[0]}.x" + (f"-{var}" if var else "") if major else var
+    per = (p.raw.get("versions") or {}).get("since_per")
+    width = {"major": 1, "minor": 2}.get(per or "")
+    nums = split(version)[0]
+    if width and len(nums) >= width:
+        line = ".".join(map(str, nums[:width])) + ".x"
+        return line + (f"-{var}" if var else "")
     return var
 
 
@@ -62,7 +65,13 @@ def since(p: Product, cap: str) -> dict[str, dict[str, Any]]:
                 first_idx = -1
         if first is None and not any(r.status != "unknown" for _, r in items):
             continue
-        confirmed = first_idx > 0 and items[first_idx - 1][1].status == "unsupported"
+        # Confirmed only if the previous tested version is unsupported AND a complete
+        # upstream release list proves no release in between was skipped.
+        confirmed = (first_idx > 0 and items[first_idx - 1][1].status == "unsupported"
+                     and p.releases_complete)
+        if confirmed:
+            lo, hi = key(items[first_idx - 1][0]), key(first)
+            confirmed = not any(lo < key(v) < hi and line_of(p, v) == var for v in p.releases)
         out[var] = {"supported": first, "default": first_default, "confirmed": confirmed}
     return out
 
@@ -108,20 +117,47 @@ def product_detail(p: Product) -> dict[str, Any]:
 
 
 def lookup(p: Product, version: str, cap: str) -> dict[str, Any]:
-    """Status of an arbitrary version: exact record, else inferred from 'since'."""
+    """Status of an arbitrary version: the exact certified record if there is one,
+    otherwise an inference from neighbouring certified versions (labelled as such)."""
+    line = line_of(p, version)
+    s = since(p, cap).get(line) or {}
+    first = s.get("supported")
     rec = p.versions.get(version)
     if rec and cap in rec.capabilities and rec.capabilities[cap].status != "unknown":
         r = rec.capabilities[cap]
-        return {"status": r.status, "default": r.default, "config": r.config, "method": r.method,
-                "exact": True}
-    s = since(p, cap).get(line_of(p, version)) or {}
-    first = s.get("supported")
-    if not first:
-        return {"status": "unknown", "exact": False}
-    if split(version)[0] >= split(first)[0]:
+        out = {"status": r.status, "default": r.default, "config": r.config, "method": r.method, "exact": True}
+        if r.status == "unsupported" and first and key(first) > key(version):
+            out["upgrade_to"] = first
+        elif r.status == "unsupported":
+            newer = _first_supported_after(p, cap, version)
+            if newer:
+                out["upgrade_to"] = newer
+        return out
+    if first and split(version)[0] >= split(first)[0]:
         dflt = s.get("default")
         return {"status": "supported", "inferred_from": first, "exact": False,
                 "default": bool(dflt and split(version)[0] >= split(dflt)[0])}
-    if s.get("confirmed"):
+    if first and s.get("confirmed"):
         return {"status": "unsupported", "upgrade_to": first, "exact": False}
-    return {"status": "unknown", "exact": False, "known_good": first}
+    # A NEWER version in the same line is certified unsupported -> this one is too
+    # (barring a regression), so say so, labelled as an inference.
+    later_bad = [v for v, r in p.versions.items() if line_of(p, v) == line and key(v) >= key(version)
+                 and cap in r.capabilities and r.capabilities[cap].status == "unsupported"
+                 and (not first or key(v) < key(first))]
+    if later_bad:
+        out = {"status": "unsupported", "inferred_from": min(later_bad, key=key), "exact": False}
+        target = first or _first_supported_after(p, cap, version)
+        if target:
+            out["upgrade_to"] = target
+        return out
+    if first:
+        return {"status": "unknown", "exact": False, "known_good": first}
+    return {"status": "unknown", "exact": False}
+
+
+def _first_supported_after(p: Product, cap: str, version: str) -> str | None:
+    """Oldest certified-supported version newer than `version` in any line of the same variant."""
+    var = variant(version, _strip(p))
+    good = [v for v, r in p.versions.items() if key(v) > key(version) and variant(v, _strip(p)) == var
+            and cap in r.capabilities and r.capabilities[cap].status == "supported"]
+    return min(good, key=key) if good else None

@@ -140,12 +140,19 @@ def image_ref(template: str, version: str, ctx: Context) -> str:
     return ref
 
 
-def _pull(ref: str, ctx: Context) -> None:
-    if _run(["docker", "image", "inspect", ref], 60).returncode == 0:
-        return
-    p = _run(["docker", "pull", "-q", ref], ctx.timeout)
-    if p.returncode != 0:
-        raise CheckError(f"docker pull {ref} failed: {_tail(p.stderr)}")
+def _pull(ref: str, ctx: Context) -> str:
+    """Pull the image and return its content digest. Tags can be rebuilt, so the digest
+    is what a certified result really refers to."""
+    if _run(["docker", "image", "inspect", ref], 60).returncode != 0:
+        p = _run(["docker", "pull", "-q", ref], ctx.timeout)
+        if p.returncode != 0:
+            raise CheckError(f"docker pull {ref} failed: {_tail(p.stderr)}")
+    out = _run(["docker", "image", "inspect", "--format", "{{json .RepoDigests}}", ref], 60).stdout
+    try:
+        digests = json.loads(out or "[]")
+    except json.JSONDecodeError:
+        digests = []
+    return digests[0].split("@", 1)[1] if digests else ""
 
 
 def _write_files(base: Path, files: dict[str, str], values: dict[str, str]) -> list[str]:
@@ -173,7 +180,7 @@ def _rm(name: str) -> None:
 def check_docker_run(spec: dict[str, Any], version: str, ctx: Context) -> Outcome:
     """Run a snippet inside the product's own image (runtimes: Go, Java, Node...)."""
     ref = image_ref(spec["image"], version, ctx)
-    _pull(ref, ctx)
+    digest = _pull(ref, ctx)
     with tempfile.TemporaryDirectory(prefix="pqstatus-run-") as tmp:
         base = Path(tmp)
         certdir = base / "pq"
@@ -196,6 +203,8 @@ def check_docker_run(spec: dict[str, Any], version: str, ctx: Context) -> Outcom
             _rm(name)
         out = _verdict(res)
         out.details.setdefault("image", ref)
+        if digest:
+            out.details["digest"] = digest
         return out
 
 
@@ -279,10 +288,12 @@ def check_docker_server(spec: dict[str, Any], version: str, ctx: Context, kind: 
     1. stock/default PQ settings -> is PQ on by default?
     2. with the PQ group explicitly configured -> can it be enabled?"""
     ref = image_ref(spec["image"], version, ctx)
-    _pull(ref, ctx)
+    digest = _pull(ref, ctx)
     default_vars = {**{k: "" for k in (spec.get("configured") or {})}, **(spec.get("default") or {})}
     res, fp, running = _serve_and_probe(spec, ref, default_vars, ctx, kind)
     details: dict[str, Any] = {"image": ref}
+    if digest:
+        details["digest"] = digest
     if fp:
         details["linked"] = fp
     if res.get("result") == "error" or not running:

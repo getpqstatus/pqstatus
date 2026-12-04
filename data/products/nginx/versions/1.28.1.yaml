@@ -1,0 +1,15 @@
+product: nginx
+version: 1.28.1
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-04T05:55:13+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: mirror.gcr.io/library/nginx:1.28.1
+      digest: sha256:88d42e21931edb8a4fae4c419b00e93cb69eb91eb860faffe91ea6915cf0a3cb
+      linked: built with OpenSSL 3.5.4
+      negotiated: X25519MLKEM768

@@ -1,0 +1,21 @@
+product: nginx
+version: 1.26.3-alpine
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-04T05:51:03+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: mirror.gcr.io/library/nginx:1.26.3-alpine
+      linked: built with OpenSSL 3.3.0
+      note: server refused to start with the PQ group configured
+      log: 'ady for start up
+
+        2026/12/04 05:50:59 [emerg] 1#1: SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1")
+        failed
+
+        nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1")
+        failed'

@@ -11,10 +11,11 @@ function statusPill(status, dflt) {
   return `<span class="pill s-${esc(status)} d-${dflt === true}">${label}</span>`;
 }
 
-function sinceText(since) {
-  const parts = Object.entries(since || {}).filter(([, s]) => s.supported)
+function sinceText(since, max) {
+  let parts = Object.entries(since || {}).filter(([, s]) => s.supported)
     .map(([variant, s]) => `${variant ? esc(variant) + ": " : ""}since ${s.confirmed ? "" : "≤ "}${esc(s.supported)}` +
       (s.default && s.default !== s.supported ? `, default since ${esc(s.default)}` : ""));
+  if (max && parts.length > max) parts = [...parts.slice(0, max), `+${parts.length - max} more lines`];
   return parts.length ? `<span class="since">${parts.join(" · ")}</span>` : "";
 }
 
@@ -38,7 +39,7 @@ function renderIndex() {
       .filter(p => (!q || (p.name + " " + p.id + " " + (p.description || "")).toLowerCase().includes(q)) && (!cat || p.category === cat))
       .map(p => `<tr class="row" data-id="${esc(p.id)}"><td><strong>${esc(p.name)}</strong><br><span class="cat">${esc(p.category)}</span></td>
         <td>${esc(p.latest_version || "–")}</td>
-        ${used.map(c => { const s = p.capabilities[c]; return `<td>${s ? statusPill(s.latest_status, s.latest_default) + sinceText(s.since) : '<span class="muted">n/a</span>'}</td>`; }).join("")}</tr>`).join("")
+        ${used.map(c => { const s = p.capabilities[c]; return `<td>${s ? statusPill(s.latest_status, s.latest_default) + sinceText(s.since, 2) : '<span class="muted">n/a</span>'}</td>`; }).join("")}</tr>`).join("")
       || `<tr><td colspan="${used.length + 2}" class="muted">No matching products.</td></tr>`;
   };
   document.getElementById("q").addEventListener("input", draw);

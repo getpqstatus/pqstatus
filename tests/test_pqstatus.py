@@ -141,11 +141,23 @@ def _prod_with(tmp_path, results):
 def test_since_and_lookup(tmp_path):
     p = _prod_with(tmp_path, {"1.0.0": ("unsupported", None), "1.2.0": ("supported", False),
                               "1.4.0": ("supported", True), "2.0.0": ("supported", True)})
+    p.save_releases(["1.0.0", "1.2.0", "1.4.0", "2.0.0"], complete=True)
     assert since(p, "ml-kem")[""] == {"supported": "1.2.0", "default": "1.4.0", "confirmed": True}
     assert lookup(p, "1.3.5", "ml-kem")["status"] == "supported"
     assert lookup(p, "1.3.5", "ml-kem")["default"] is False
     assert lookup(p, "1.0.9", "ml-kem")["upgrade_to"] == "1.2.0"
     assert lookup(p, "2.0.0", "ml-kem")["exact"] is True
+
+
+def test_no_confirmation_without_complete_release_list(tmp_path):
+    p = _prod_with(tmp_path, {"1.0.0": ("unsupported", None), "2.0.0": ("supported", True)})
+    assert since(p, "ml-kem")[""]["confirmed"] is False  # no release list at all
+    p.save_releases(["1.0.0", "2.0.0"], complete=False)  # e.g. from a registry mirror
+    assert since(p, "ml-kem")[""]["confirmed"] is False
+    p.save_releases(["1.0.0", "1.5.0", "2.0.0"], complete=True)  # 1.5.0 never tested
+    assert since(p, "ml-kem")[""]["confirmed"] is False
+    p.save_releases(["1.0.0", "2.0.0"], complete=True)
+    assert since(p, "ml-kem")[""]["confirmed"] is True
 
 
 def test_unconfirmed_boundary_does_not_claim_unsupported(tmp_path):
@@ -213,3 +225,29 @@ def test_probe_builds():
     r = subprocess.run(["go", "vet", "./..."], cwd=probe, capture_output=True, text=True,
                        env={**__import__("os").environ, "GOTOOLCHAIN": "go1.26.0"})
     assert r.returncode == 0, r.stderr
+
+
+def test_bisection_finds_exact_boundary(tmp_path, monkeypatch):
+    pdir = tmp_path / "products" / "lts"
+    pdir.mkdir(parents=True)
+    versions = [f"21.0.{i}" for i in range(1, 17)]  # support was backported in 21.0.11
+    (pdir / "product.yaml").write_text(yaml.safe_dump({
+        "id": "lts", "name": "LTS", "category": "runtime",
+        "versions": {"source": {"type": "static", "versions": versions}, "select": "latest-per-major"},
+        "capabilities": {"ml-kem": {"check": {"type": "fake"}}},
+    }))
+    tested = []
+
+    def fake(spec, version, ctx):
+        tested.append(version)
+        return Outcome("supported" if int(version.split(".")[2]) >= 11 else "unsupported")
+
+    monkeypatch.setattr(runner, "run_check", fake)
+    rep = runner.update(load_all(tmp_path), Context(log=open("/dev/null", "w")))
+    p = load_all(tmp_path)["lts"]
+    s = since(p, "ml-kem")[""]
+    assert s == {"supported": "21.0.11", "default": None, "confirmed": True}
+    assert len(tested) <= 6  # 1 latest + ~log2(15) bisection steps, not all 16
+    assert rep.bisected >= 3
+    # Next run: everything certified, the boundary is confirmed -> zero checks.
+    assert runner.update(load_all(tmp_path), Context(log=open("/dev/null", "w"))).checks_run == 0

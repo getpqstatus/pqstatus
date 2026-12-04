@@ -109,6 +109,8 @@ class Product:
     raw: dict[str, Any]
     dir: Path
     versions: dict[str, VersionRecord] = field(default_factory=dict)
+    releases: list[str] = field(default_factory=list)  # every discovered release in scope
+    releases_complete: bool = False  # True only if `releases` is the full upstream list
 
     @property
     def capabilities(self) -> dict[str, dict[str, Any]]:
@@ -122,6 +124,18 @@ class Product:
 
     def version_path(self, version: str) -> Path:
         return self.dir / "versions" / f"{version}.yaml"
+
+    def save_releases(self, releases: list[str], complete: bool) -> None:
+        from .versions import key
+
+        self.releases = sorted(set(releases), key=key)
+        self.releases_complete = complete
+        (self.dir / "releases.yaml").write_text(
+            "# Releases in scope, from upstream discovery (maintained by the bot).\n"
+            "# complete: false means the source may omit releases (e.g. a registry mirror),\n"
+            "# so no 'supported since' boundary can be confirmed from it.\n"
+            + yaml.safe_dump({"complete": complete, "versions": self.releases},
+                             default_flow_style=False, sort_keys=False), encoding="utf-8")
 
     def save_version(self, rec: VersionRecord) -> Path:
         p = self.version_path(rec.version)
@@ -152,6 +166,13 @@ def load_product(pdir: Path) -> Product:
         raw=raw,
         dir=pdir,
     )
+    rel = pdir / "releases.yaml"
+    if rel.is_file():
+        d = yaml.safe_load(rel.read_text(encoding="utf-8")) or {}
+        if isinstance(d, list):  # legacy format: no completeness information
+            d = {"complete": False, "versions": d}
+        p.releases = [str(v) for v in d.get("versions", [])]
+        p.releases_complete = bool(d.get("complete"))
     vdir = pdir / "versions"
     if vdir.is_dir():
         for f in sorted(vdir.glob("*.yaml")):

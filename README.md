@@ -18,16 +18,24 @@ pqstatus answers them by **running the actual software**:
 
 - 🐳 **Servers** (nginx, HAProxy, Caddy…): start the official image, connect with a client that offers *only* post-quantum key exchange, and record whether the handshake succeeds. It tries the stock config first, then with PQ explicitly enabled.
 - 📦 **Libraries and runtimes** (Python, JS, Go, Java, Node…): install that exact version, run ML-KEM / ML-DSA, and compare against **FIPS 203/204 known-answer values**. This catches implementations of the pre-final drafts that a simple round-trip test would wrongly pass.
+- 🧾 **"Since" is only shown as exact when it's proven**: the previous release was certified unsupported, *and* a complete upstream release list shows nothing in between went untested. Otherwise it reads "since ≤ X".
+- 🔎 **Exact boundaries by bisection.** If version X supports it but older untested releases exist, the bot tests the midpoint and repeats until it finds the first supported release. Backports are handled per release line (e.g. Java 21 LTS, Node 22 LTS, each HAProxy branch).
 - ✅ **Certified results are final.** A released version never changes, so once a version is certified it is never re-tested. The nightly bot only tests new releases and anything still inconclusive. (The exception: if a check itself is improved, its `revision` is bumped and affected results are re-certified once.)
 
-## Example findings (all from automated tests)
+## Example findings (all from automated tests in this repo)
 
-| Product | Finding |
-|---|---|
-| `nginx` image | Debian-based `1.27.x` (OpenSSL 3.0): **no** PQ. `1.29.x-alpine` (OpenSSL 3.5): PQ **on by default**. Same nginx version, different answer by image variant. |
-| `cryptography` (PyPI) | ML-KEM/ML-DSA classes exist in **47.0**, but the PyPI wheel's backend can't run them. They work from **48.0**. |
-| `@noble/post-quantum` | **0.1.0** implements the pre-final draft (fails FIPS 203/204 known-answer tests). Final from **0.2.x**. |
-| Caddy | PQ key exchange **on by default from 2.10**, unavailable before. |
+| Product | Finding | Evidence recorded |
+|---|---|---|
+| `nginx` images | `1.25`–`1.27`: **no** PQ. From the `1.28.x` images on (Debian and Alpine): PQ **on by default**. | linked OpenSSL 3.0.15 vs 3.5.5, negotiated `X25519MLKEM768` |
+| `haproxy` images | Support follows the branch's rebuilds. The maintained `2.8` and `3.0+` branches: **on by default**. The end-of-life `2.9` branch: **no**, and the server refuses to start with the PQ group configured. | linked OpenSSL 3.5.9 vs 3.3.3 |
+| `cryptography` (PyPI) | ML-KEM/ML-DSA classes exist in **47.0**, but the PyPI wheel's backend raises `UnsupportedAlgorithm`. They work from **48.x**. | FIPS 203/204 known-answer tests |
+| `@noble/post-quantum` | **0.1.0** implements the pre-final drafts (fails FIPS 203/204 known-answer tests). FIPS-final from exactly **0.2.0** (confirmed boundary). | known-answer test mismatch |
+| Go | `crypto/mlkem` and default-on PQ TLS from **1.24.0** (found by bisection); 1.23 has neither. | in-container handshake |
+| Java (Temurin) | ML-KEM/ML-DSA in **24+**, not 22/23, and **backported to the 21 LTS line in 21.0.13** (21.0.12 lacks it; provided by SunJCE). | per-line bisection |
+| Node.js | 24.x line: ML-DSA from 24.6, ML-KEM after it. Recent **22.x LTS** builds negotiate PQ TLS by default (newer bundled OpenSSL), while 23.x and 24.0 don't. | per-line results |
+| Caddy | PQ key exchange **on by default from 2.10.0**. | negotiated `X25519MLKEM768` |
+
+Many of these depend on *which build* you run, not just the version number. That's why pqstatus tests the artifacts.
 
 ## Use it
 
@@ -40,10 +48,12 @@ pip install pqstatus
 pqstatus deps .            # reads requirements*.txt, package(-lock).json, Dockerfile, go.mod
 ```
 ```
-✗ cryptography 46.0.1      ml-kem          NOT supported  -> upgrade to 48.0.1+   (requirements.txt:1)
-✓ nginx 1.29.8-alpine      tls-hybrid-kex  supported (default on)                (Dockerfile:2)
-✗ nginx 1.27.4             tls-hybrid-kex  NOT supported  -> upgrade to ...      (Dockerfile:5)
+✗ golang 1.23.12-alpine ml-kem          NOT supported  -> upgrade to 1.24.0-alpine+   (Dockerfile:1)
+✗ golang 1.23.12-alpine tls-hybrid-kex  NOT supported  -> upgrade to 1.24.0-alpine+   (Dockerfile:1)
+✓ nginx 1.29.8-alpine  tls-hybrid-kex  supported (default on)   (Dockerfile:2)
+✗ cryptography 46.0.1  ml-kem          NOT supported  (inferred: 46.0.7 is certified unsupported)  -> upgrade to 48.0.1+
 ```
+Answers are either **exact** (that version was certified) or clearly labelled **inferred** from neighbouring certified versions.
 
 **Look something up:**
 
@@ -72,7 +82,8 @@ capabilities:
     revision: 1
     details:
       image: nginx:1.29.8-alpine
-      linked: built with OpenSSL 3.5.x
+      digest: sha256:…          # tags can be rebuilt; the digest is what was tested
+      linked: built with OpenSSL 3.5.5
       negotiated: X25519MLKEM768
 ```
 
@@ -101,7 +112,7 @@ Results are **inconclusive, never certified** when anything other than the produ
 
 ## Limits (read before relying on it)
 
-- A certified result describes **that artifact** (that image tag, that wheel). Builds from source or distro packages can differ.
+- A certified result describes **that artifact**: that image (by digest), that wheel. Builds from source or distro packages can differ. Docker tags can be re-pushed, so check the recorded digest if it matters.
 - `docker-tls-server` checks use a minimal config. They prove the version *can* negotiate PQ, and whether its stock settings do.
 - SLH-DSA and Java/Node checks are round-trip tests, labelled as such in the evidence. ML-KEM/ML-DSA checks for pyca, noble and Go use known-answer tests.
 - Closed products (appliances, HSMs, managed cloud) can only be **documented** or **reported**, and are labelled that way.

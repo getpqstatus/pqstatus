@@ -49,7 +49,7 @@ def cmd_update(args: argparse.Namespace) -> int:
     ctx = Context(probe=probe, docker_mirror=args.docker_mirror or os.environ.get("PQSTATUS_DOCKER_MIRROR"),
                   prune_images=args.prune_images)
     rep = update(products, ctx, only=args.product or None, max_checks=args.max_checks, force=args.force,
-                 dry_run=args.dry_run, only_versions=args.version or None)
+                 dry_run=args.dry_run, only_versions=args.version or None, bisect=not args.no_bisect)
     md = rep.markdown()
     if args.report:
         Path(args.report).write_text(md + "\n", encoding="utf-8")
@@ -117,8 +117,10 @@ def cmd_deps(args: argparse.Namespace) -> int:
         s = r["status"]
         mark = {"supported": "✓", "unsupported": "✗", "unknown": "?"}[s]
         extra = ""
+        if r.get("inferred_from") and s == "unsupported":
+            extra = f"  (inferred: {r['inferred_from']} is certified unsupported)"
         if r.get("upgrade_to"):
-            extra = f"  -> upgrade to {r['upgrade_to']}+"
+            extra += f"  -> upgrade to {r['upgrade_to']}+"
             bad += 1
         elif s == "supported" and r.get("default") is False and r.get("config"):
             extra = f"  -> enable: {r['config']}"
@@ -158,6 +160,7 @@ def main(argv: list[str] | None = None) -> int:
     u.add_argument("--max-checks", type=int, default=200)
     u.add_argument("--force", action="store_true", help="re-check even certified results")
     u.add_argument("--dry-run", action="store_true")
+    u.add_argument("--no-bisect", action="store_true", help="don't search for exact 'supported since' versions")
     u.add_argument("--probe", help="path to pqprobe binary")
     u.add_argument("--docker-mirror", help="registry mirror for Docker Hub images, e.g. mirror.gcr.io")
     u.add_argument("--prune-images", action="store_true", help="delete images after testing (CI disk space)")

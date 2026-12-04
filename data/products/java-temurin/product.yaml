@@ -15,6 +15,7 @@ versions:
   min: '21'
   select: latest-per-major
   variant_strip: ^_\d+
+  since_per: major   # LTS lines receive backports (ML-KEM/ML-DSA reached 21.0.x)
 notes: Version strings are image tags (<jdk version>_<build>-jdk).
 capabilities:
   ml-kem:

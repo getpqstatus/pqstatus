@@ -1,0 +1,23 @@
+product: java-temurin
+version: 21.0.12_8-jdk
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T05:54:38+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: ML-DSA-65 KeyPairGenerator not available
+      image: mirror.gcr.io/library/eclipse-temurin:21.0.12_8-jdk
+      digest: sha256:92a2a4d7a928d057e7bd999c418d66c26a34eb9a0442f3ab67721c3f88110b2d
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T05:54:38+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: ML-KEM-768 KeyPairGenerator not available
+      image: mirror.gcr.io/library/eclipse-temurin:21.0.12_8-jdk
+      digest: sha256:92a2a4d7a928d057e7bd999c418d66c26a34eb9a0442f3ab67721c3f88110b2d

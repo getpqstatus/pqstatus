@@ -1,0 +1,21 @@
+product: java-temurin
+version: 21.0.13_9-jdk
+capabilities:
+  ml-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-04T05:50:04+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: round-trip (JDK implementation postdates FIPS final)
+      image: mirror.gcr.io/library/eclipse-temurin:21.0.13_9-jdk
+  ml-kem:
+    status: supported
+    method: certified
+    checked_at: '2026-12-04T05:50:03+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: round-trip (JDK implementation postdates FIPS final)
+      image: mirror.gcr.io/library/eclipse-temurin:21.0.13_9-jdk

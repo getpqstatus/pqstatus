@@ -1,0 +1,23 @@
+product: java-temurin
+version: 26_35-jdk
+capabilities:
+  ml-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-04T05:54:31+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: round-trip (JDK implementation postdates FIPS final)
+      image: mirror.gcr.io/library/eclipse-temurin:26_35-jdk
+      digest: sha256:8e1c2f1cd1d74aecec4c8ce98355138e0a85f2bd64ac4f0ee962ae5f84f02f6a
+  ml-kem:
+    status: supported
+    method: certified
+    checked_at: '2026-12-04T05:54:48+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: round-trip (JDK implementation postdates FIPS final)
+      image: mirror.gcr.io/library/eclipse-temurin:26_35-jdk
+      digest: sha256:8e1c2f1cd1d74aecec4c8ce98355138e0a85f2bd64ac4f0ee962ae5f84f02f6a

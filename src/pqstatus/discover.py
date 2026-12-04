@@ -100,6 +100,12 @@ def github_tags(repo: str, strip_prefix: str = "") -> dict[str, str | None]:
     return out
 
 
+def is_complete(source: dict[str, Any]) -> bool:
+    """Whether discovery for this source returns EVERY upstream release.
+    A registry mirror only lists tags it has cached, so it is not."""
+    return not (source.get("type") == "dockerhub" and os.environ.get("PQSTATUS_DOCKER_MIRROR"))
+
+
 def discover(source: dict[str, Any]) -> dict[str, str | None]:
     """Return {version: release_date_or_None} for a `versions.source` block."""
     t = source.get("type")

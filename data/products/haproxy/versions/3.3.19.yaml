@@ -2,10 +2,13 @@ product: haproxy
 version: 3.3.19
 capabilities:
   tls-hybrid-kex:
-    status: unknown
-    checked_at: '2026-12-04T05:48:30+00:00'
-    attempts: 1
-    last_error: 'docker pull mirror.gcr.io/library/haproxy:3.3.19 failed: error from
-      registry: Quota exceeded for quota metric ''Read requests to external upstream
-      hosts per organization per host in the US multi-region'' and limit ''Read requests
-      to external upstream hosts per organization per host in the US multi-regi'
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-04T05:53:15+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: mirror.gcr.io/library/haproxy:3.3.19
+      digest: sha256:2aefaa367bd4e2f4498733c5a4aeda0cdf90f6d66af228328e968f7cafe77540
+      negotiated: X25519MLKEM768

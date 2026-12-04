@@ -8,7 +8,7 @@ from typing import Any
 
 from . import __version__
 from .checks import CheckError, Context, prune_image, run_check
-from .discover import discover
+from .discover import discover, is_complete
 from .model import CapabilityResult, Product, VersionRecord, now_iso
 from .versions import key, select
 
@@ -32,6 +32,7 @@ class Report:
     new_versions: list[str] = field(default_factory=list)
     skipped_certified: int = 0
     checks_run: int = 0
+    bisected: int = 0
 
     def markdown(self) -> str:
         lines = ["## pqstatus automated update", ""]
@@ -52,7 +53,8 @@ class Report:
             lines += ["<details><summary>Inconclusive checks (will retry)</summary>", ""]
             lines += [f"- {e}" for e in self.errors[:100]]
             lines += ["", "</details>"]
-        lines.append(f"\nChecks run: {self.checks_run} · certified results skipped: {self.skipped_certified}")
+        lines.append(f"\nChecks run: {self.checks_run} · bisection steps: {self.bisected} · "
+                     f"certified results skipped: {self.skipped_certified}")
         return "\n".join(lines)
 
 
@@ -64,6 +66,83 @@ def _log(ctx: Context, msg: str) -> None:
     print(msg, file=ctx.log or sys.stderr, flush=True)
 
 
+def _certify(p: Product, rec: VersionRecord, cap: str, check: dict[str, Any], ctx: Context,
+             report: Report, budget: list[int], force: bool, dry_run: bool) -> bool:
+    """Run one check for one product/version/capability unless it is already final.
+    Returns True if the record changed."""
+    cur = rec.capabilities.get(cap)
+    changed = False
+    if cur is None:
+        cur = rec.capabilities[cap] = CapabilityResult()
+        changed = True
+    # Certified = final. Only an improved check (higher `revision`) re-opens it.
+    spec_rev = int(check.get("revision", 1))
+    if cur.certified and not force and (cur.revision or 1) >= spec_rev:
+        report.skipped_certified += 1
+        return changed
+    if cur.attempts >= MAX_ATTEMPTS and not force:
+        return changed
+    if budget[0] <= 0:
+        return changed
+    budget[0] -= 1
+    report.checks_run += 1
+    _log(ctx, f"[check] {p.id}@{rec.version} {cap} ...")
+    if dry_run:
+        return changed
+    try:
+        out = run_check(check, rec.version, ctx)
+    except CheckError as e:
+        cur.attempts += 1
+        cur.last_error = str(e)[:300]
+        cur.checked_at = now_iso()
+        report.errors.append(f"{p.id}@{rec.version} {cap}: {cur.last_error}")
+        _log(ctx, f"   inconclusive: {cur.last_error}")
+        return True
+    rec.capabilities[cap] = CapabilityResult(
+        status=out.status, method="certified", default=out.default, config=out.config,
+        checked_at=now_iso(), harness=harness_id(), details=out.details, revision=spec_rev,
+    )
+    report.changes.append(Change(p.id, rec.version, cap, out.status, out.default))
+    _log(ctx, f"   CERTIFIED: {out.status}" + (f" (default={out.default})" if out.default is not None else ""))
+    return True
+
+
+def _record(p: Product, version: str, found: dict[str, str | None]) -> tuple[VersionRecord, bool]:
+    rec = p.versions.get(version)
+    if rec is not None:
+        return rec, False
+    return VersionRecord(product=p.id, version=version, released=found.get(version)), True
+
+
+def bisect_targets(p: Product, cap: str, candidates: list[str]) -> list[str]:
+    """For every release line whose 'supported since' boundary is not confirmed, return
+    the midpoint between the newest known-unsupported (or oldest release) and the
+    oldest known-supported version. Testing it halves the unknown range."""
+    from .summary import line_of, since
+
+    targets = []
+    bounds = since(p, cap)
+    by_line: dict[str, list[str]] = {}
+    for v in candidates:
+        by_line.setdefault(line_of(p, v), []).append(v)
+    for line, info in bounds.items():
+        first = info.get("supported")
+        if not first or info.get("confirmed"):
+            continue
+        older = sorted((v for v in by_line.get(line, []) if key(v) < key(first)), key=key)
+        # Drop everything at or below the newest certified-unsupported version.
+        floor = max((v for v, r in p.versions.items() if line_of(p, v) == line
+                     and cap in r.capabilities and r.capabilities[cap].status == "unsupported"
+                     and key(v) < key(first)), key=key, default=None)
+        if floor:
+            older = [v for v in older if key(v) > key(floor)]
+        older = [v for v in older if not (v in p.versions and cap in p.versions[v].capabilities
+                                          and p.versions[v].capabilities[cap].status != "unknown")]
+        if older:
+            targets.append(older[len(older) // 2])
+    return targets
+
+
 def update_product(
     p: Product,
     ctx: Context,
@@ -72,6 +151,7 @@ def update_product(
     force: bool = False,
     dry_run: bool = False,
     only_versions: list[str] | None = None,
+    bisect: bool = True,
 ) -> None:
     vspec: dict[str, Any] = p.raw.get("versions") or {}
     source = vspec.get("source")
@@ -82,68 +162,57 @@ def update_product(
     except Exception as e:  # network / API errors must not stop the whole run
         report.errors.append(f"{p.id}: version discovery failed: {e}")
         return
-    chosen = select(found, vspec.get("include"), vspec.get("exclude"), vspec.get("min"),
-                    vspec.get("select", "latest-patch-per-minor"), vspec.get("variant_strip"))
+    args = (vspec.get("include"), vspec.get("exclude"), vspec.get("min"))
+    candidates = select(found, *args, "all")
+    complete = is_complete(source)
+    if not dry_run and (candidates != p.releases or complete != p.releases_complete):
+        p.save_releases(candidates, complete)
+    chosen = select(found, *args, vspec.get("select", "latest-patch-per-minor"), vspec.get("variant_strip"))
     if only_versions:
         chosen = [v for v in chosen if v in only_versions] or [v for v in only_versions if v in found]
-    # Newest first: fresh releases matter most; older ones fill in over later runs.
-    for version in sorted(chosen, key=key, reverse=True):
-        rec = p.versions.get(version)
-        is_new = rec is None
-        if rec is None:
-            rec = VersionRecord(product=p.id, version=version, released=found.get(version))
+    checks = {cap: (c or {}).get("check") for cap, c in p.capabilities.items()}
+
+    def run_version(version: str, caps: list[str]) -> None:
+        rec, is_new = _record(p, version, found)
         changed = is_new
-        docker_images: set[str] = set()
-        for cap, cspec in p.capabilities.items():
-            check = (cspec or {}).get("check")
-            cur = rec.capabilities.get(cap)
-            if cur is None:
-                cur = rec.capabilities[cap] = CapabilityResult()
+        images = set()
+        for cap in caps:
+            if checks.get(cap):
+                changed |= _certify(p, rec, cap, checks[cap], ctx, report, budget, force, dry_run)
+                if checks[cap].get("image"):
+                    images.add(checks[cap]["image"])
+            elif cap not in rec.capabilities:
+                rec.capabilities[cap] = CapabilityResult()
                 changed = True
-            # Certified = final. Only an improved check (higher `revision`) re-opens it.
-            spec_rev = int((check or {}).get("revision", 1))
-            if cur.certified and not force and (cur.revision or 1) >= spec_rev:
-                report.skipped_certified += 1
-                continue
-            if cur.method in ("documented", "reported") and not check:
-                continue
-            if not check or cur.attempts >= MAX_ATTEMPTS and not force:
-                continue
-            if budget[0] <= 0:
-                break
-            budget[0] -= 1
-            report.checks_run += 1
-            if check.get("image"):
-                docker_images.add(check["image"])
-            _log(ctx, f"[check] {p.id}@{version} {cap} ...")
-            if dry_run:
-                continue
-            try:
-                out = run_check(check, version, ctx)
-            except CheckError as e:
-                cur.attempts += 1
-                cur.last_error = str(e)[:300]
-                cur.checked_at = now_iso()
-                changed = True
-                report.errors.append(f"{p.id}@{version} {cap}: {cur.last_error}")
-                _log(ctx, f"   inconclusive: {cur.last_error}")
-                continue
-            rec.capabilities[cap] = CapabilityResult(
-                status=out.status, method="certified", default=out.default, config=out.config,
-                checked_at=now_iso(), harness=harness_id(), details=out.details,
-                revision=int(check.get("revision", 1)),
-            )
-            changed = True
-            report.changes.append(Change(p.id, version, cap, out.status, out.default))
-            _log(ctx, f"   CERTIFIED: {out.status}" + (f" (default={out.default})" if out.default is not None else ""))
         if changed and not dry_run:
             p.save_version(rec)
             if is_new:
                 report.new_versions.append(f"{p.id}@{version}")
-        for img in docker_images:
+        for img in images:
             prune_image(img, version, ctx)
+
+    # 1) Newest first: fresh releases matter most; older ones fill in over later runs.
+    for version in sorted(chosen, key=key, reverse=True):
         if budget[0] <= 0:
             return
+        run_version(version, list(p.capabilities))
+
+    # 2) Pin down exact "supported since" boundaries by bisecting unconfirmed ones.
+    if not bisect or only_versions or dry_run:
+        return
+    for _ in range(12):  # each round halves every open range
+        work: dict[str, list[str]] = {}
+        for cap, check in checks.items():
+            if check:
+                for v in bisect_targets(p, cap, candidates):
+                    work.setdefault(v, []).append(cap)
+        if not work or budget[0] <= 0:
+            return
+        report.bisected += len(work)
+        for version, caps in sorted(work.items(), key=lambda t: key(t[0])):
+            if budget[0] <= 0:
+                return
+            run_version(version, caps)
 
 
 def update(
@@ -154,14 +223,14 @@ def update(
     force: bool = False,
     dry_run: bool = False,
     only_versions: list[str] | None = None,
+    bisect: bool = True,
 ) -> Report:
     report = Report()
     budget = [max_checks]
     for pid, p in products.items():
         if only and pid not in only:
             continue
-        update_product(p, ctx, report, budget, force, dry_run, only_versions)
-        if budget[0] <= 0:
-            _log(ctx, "check budget exhausted; remaining work continues on the next run")
-            break
+        update_product(p, ctx, report, budget, force, dry_run, only_versions, bisect)
+    if budget[0] <= 0:
+        _log(ctx, "check budget exhausted; remaining work continues on the next run")
     return report
