@@ -38,6 +38,14 @@ def observe(ep: dict[str, Any], probe: str) -> dict[str, Any]:
     port = int(ep.get("port", 22 if kind == "ssh" else 443))
     pq = _probe(probe, kind, ep["host"], port, "pq-only")
     obs: dict[str, Any] = {"status": {"supported": "supported", "unsupported": "unsupported"}.get(pq["result"])}
+    if obs["status"] is None and kind == "tls":
+        # Some servers drop the connection instead of sending a TLS alert when no offered
+        # group is acceptable. If a browser-like handshake works, the endpoint is reachable
+        # and simply doesn't do PQ: that's an answer, not a network error.
+        mixed = _probe(probe, kind, ep["host"], port, "mixed")
+        if mixed.get("result") == "unsupported" and mixed.get("group"):
+            return {"status": "unsupported", "preferred_group": None, "negotiated": mixed["group"],
+                    "note": f"PQ-only offer failed ({(pq.get('error') or '')[:80]}); classical handshake works"}
     if obs["status"] is None:
         return {"error": (pq.get("error") or "unknown error")[:200]}
     if pq.get("group") or pq.get("kex"):
@@ -79,7 +87,8 @@ def merge(prev: dict[str, Any] | None, obs: dict[str, Any], today: str) -> dict[
     if (rec.get("status"), rec.get("preferred")) != state:
         rec["history"].append({"date": today, "status": obs["status"],
                                **({"preferred": obs["preferred"]} if "preferred" in obs else {})})
-    rec.update({k: v for k, v in obs.items()})
+    rec.pop("note", None)
+    rec.update({k: v for k, v in obs.items() if v is not None})
     if obs["status"] != "supported":
         for k in ("preferred", "preferred_group"):
             rec.pop(k, None)

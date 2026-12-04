@@ -1,0 +1,22 @@
+product: postgres
+version: '15.20'
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-04T09:35:07+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: postgres:15.20
+      digest: sha256:868b5ee219026c0f34c99d696d4494ccb3705cf1a18bed1e0b9de64d9c011ccd
+      linked: 'postgres (PostgreSQL) 15.20 (Debian 15.20-1.pgdg13+1)
+
+        libssl3t64 3.5.9-1~deb13u1'
+      note: server refused to start with the PQ group configured
+      log: 'by editing pg_hba.conf or using the option -A, or --auth-local and --auth-host,
+        the next time you run initdb.
+
+        2026-12-04 09:33:37.555 GMT [47] FATAL:  unrecognized configuration parameter
+        "ssl_groups"'

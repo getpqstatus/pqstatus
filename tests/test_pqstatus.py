@@ -453,3 +453,18 @@ def test_workflows_are_valid_yaml():
     for wf in (Path(__file__).resolve().parents[1] / ".github" / "workflows").glob("*.yml"):
         d = yaml.safe_load(wf.read_text())
         assert "jobs" in d, wf.name
+
+
+def test_endpoint_reset_on_pq_only_offer_is_an_answer(monkeypatch):
+    import pqstatus.endpoints as ep
+
+    def fake(probe, kind, host, port, mode):
+        if mode == "pq-only":
+            return {"result": "error", "error": "read: connection reset by peer"}
+        return {"result": "unsupported", "group": "X25519"}
+
+    monkeypatch.setattr(ep, "_probe", fake)
+    obs = ep.observe({"host": "h", "name": "n"}, "probe")
+    assert obs["status"] == "unsupported" and "classical handshake works" in obs["note"]
+    monkeypatch.setattr(ep, "_probe", lambda *a: {"result": "error", "error": "i/o timeout"})
+    assert "error" in ep.observe({"host": "h", "name": "n"}, "probe")  # unreachable stays unknown

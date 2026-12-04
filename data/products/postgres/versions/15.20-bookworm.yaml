@@ -1,0 +1,22 @@
+product: postgres
+version: 15.20-bookworm
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-04T09:31:57+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: postgres:15.20-bookworm
+      digest: sha256:0cb925629e7eb35c77276f3165440d1670c35c2ddbe92b346c579299b75a520f
+      linked: 'postgres (PostgreSQL) 15.20 (Debian 15.20-1.pgdg12+1)
+
+        libssl3 3.0.22-1~deb12u2'
+      note: server refused to start with the PQ group configured
+      log: 'by editing pg_hba.conf or using the option -A, or --auth-local and --auth-host,
+        the next time you run initdb.
+
+        2026-12-04 09:30:27.651 GMT [47] FATAL:  unrecognized configuration parameter
+        "ssl_groups"'
