@@ -1,0 +1,84 @@
+id: noble-post-quantum
+name: '@noble/post-quantum (JavaScript)'
+category: library
+homepage: https://github.com/paulmillr/noble-post-quantum
+description: Audited pure-JS ML-KEM, ML-DSA and SLH-DSA.
+match:
+  npm:
+  - '@noble/post-quantum'
+versions:
+  source:
+    type: npm
+    package: '@noble/post-quantum'
+  min: 0.1.0
+  select: latest-patch-per-minor
+capabilities:
+  ml-kem:
+    check:
+      type: npm
+      package: '@noble/post-quantum'
+      code: |
+        import { createHash } from "node:crypto";
+        let m;
+        for (const p of ["@noble/post-quantum/ml-kem.js", "@noble/post-quantum/ml-kem"]) {
+          try { m = await import(p); break; } catch {}
+        }
+        const sha = (b) => createHash("sha256").update(b).digest("hex");
+        if (!m || !m.ml_kem768) { console.log("PQSTATUS:UNSUPPORTED no ml_kem768 export"); process.exit(0); }
+        const { publicKey, secretKey } = m.ml_kem768.keygen();
+        const { cipherText, sharedSecret } = m.ml_kem768.encapsulate(publicKey);
+        const back = m.ml_kem768.decapsulate(cipherText, secretKey);
+        if (cipherText.length !== 1088 || sha(back) !== sha(sharedSecret)) throw new Error("round-trip failed");
+        // Known answer (FIPS 203 final): seed 00..3f -> SHA-256 of the encapsulation key.
+        const kat = m.ml_kem768.keygen(Uint8Array.from({ length: 64 }, (_, i) => i));
+        if (sha(kat.publicKey) !== "0b7934c83125c788995e2ba6bd761e33046b3e40571be53e023309a29f398cc9") {
+          console.log("PQSTATUS:UNSUPPORTED implements a pre-final draft (fails the FIPS 203 final known-answer test)"); process.exit(0);
+        }
+        console.log("PQSTATUS:DETAIL conformance=FIPS 203 known-answer test");
+        console.log("PQSTATUS:SUPPORTED");
+      revision: 2
+  ml-dsa:
+    check:
+      type: npm
+      package: '@noble/post-quantum'
+      code: |
+        import { createHash } from "node:crypto";
+        let m;
+        for (const p of ["@noble/post-quantum/ml-dsa.js", "@noble/post-quantum/ml-dsa"]) {
+          try { m = await import(p); break; } catch {}
+        }
+        const sha = (b) => createHash("sha256").update(b).digest("hex");
+        if (!m || !m.ml_dsa65) { console.log("PQSTATUS:UNSUPPORTED no ml_dsa65 export"); process.exit(0); }
+        const k = m.ml_dsa65.keygen();
+        const msg = new TextEncoder().encode("pqstatus");
+        let ok = false;
+        try { ok = m.ml_dsa65.verify(m.ml_dsa65.sign(msg, k.secretKey), msg, k.publicKey); } catch {}
+        if (!ok) { try { ok = m.ml_dsa65.verify(k.publicKey, msg, m.ml_dsa65.sign(k.secretKey, msg)); } catch {} }
+        if (!ok) throw new Error("sign/verify round-trip failed with both argument orders");
+        // Known answer (FIPS 204 final): seed 00..1f -> SHA-256 of the public key.
+        const kat = m.ml_dsa65.keygen(Uint8Array.from({ length: 32 }, (_, i) => i));
+        if (sha(kat.publicKey) !== "d666806e11cee19a7c989f7445f90dd419cf4d2d51db8c0fdb4c0f0a542238c9") {
+          console.log("PQSTATUS:UNSUPPORTED implements a pre-final draft (fails the FIPS 204 final known-answer test)"); process.exit(0);
+        }
+        console.log("PQSTATUS:DETAIL conformance=FIPS 204 known-answer test");
+        console.log("PQSTATUS:SUPPORTED");
+      revision: 2
+  slh-dsa:
+    check:
+      type: npm
+      package: '@noble/post-quantum'
+      code: |
+        let m;
+        for (const p of ["@noble/post-quantum/slh-dsa.js", "@noble/post-quantum/slh-dsa"]) {
+          try { m = await import(p); break; } catch {}
+        }
+        const alg = m && (m.slh_dsa_sha2_128f);
+        if (!alg) { console.log("PQSTATUS:UNSUPPORTED"); process.exit(0); }
+        const k = alg.keygen();
+        const msg = new TextEncoder().encode("pqstatus");
+        let ok = false;
+        try { ok = alg.verify(alg.sign(msg, k.secretKey), msg, k.publicKey); } catch {}
+        if (!ok) { try { ok = alg.verify(k.publicKey, msg, alg.sign(k.secretKey, msg)); } catch {} }
+        if (!ok) throw new Error("sign/verify round-trip failed");
+        console.log("PQSTATUS:DETAIL conformance=round-trip only (not checked against FIPS 205 vectors)");
+        console.log("PQSTATUS:SUPPORTED");

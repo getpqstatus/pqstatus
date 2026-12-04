@@ -1,0 +1,30 @@
+product: nodejs
+version: 22.23.5-alpine
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T05:47:50+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: ERR_INVALID_ARG_VALUE
+      image: mirror.gcr.io/library/node:22.23.5-alpine
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T05:47:49+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: ERR_INVALID_ARG_VALUE
+      image: mirror.gcr.io/library/node:22.23.5-alpine
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-04T05:47:50+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: mirror.gcr.io/library/node:22.23.5-alpine

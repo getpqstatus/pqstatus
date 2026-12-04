@@ -1,0 +1,61 @@
+# Contributing to pqstatus
+
+pqstatus answers one question for every product **version**:
+*does it support post-quantum cryptography, and is it on by default?*
+
+## The three ways a result gets in
+
+| Method | Who | When |
+|---|---|---|
+| **certified** | the nightly bot | A check in `product.yaml` installed/ran that exact version and got a definitive answer. **Final, never re-tested.** |
+| **documented** | a contributor | Vendor docs or release notes say so (link required). For things we can't run: appliances, HSMs, managed services. |
+| **reported** | a contributor | You tested it yourself (link to your log/gist required). |
+
+A certified result can only be re-opened by raising the check's `revision`
+(i.e. the test itself was improved). That's the one legitimate reason to re-test
+a released version.
+
+## Add a product (most valuable contribution)
+
+1. Create `data/products/<id>/product.yaml`. Copy the closest existing product:
+   - a server in a Docker image -> `nginx`, `haproxy`, `caddy` (`docker-tls-server`)
+   - a runtime image -> `go`, `nodejs`, `java-temurin` (`docker-run`)
+   - a PyPI package -> `python-cryptography` (`python`)
+   - an npm package -> `noble-post-quantum` (`npm`)
+2. Tell discovery where versions come from (`versions.source`: `pypi`, `npm`, `crates`,
+   `dockerhub`, `github-tags`, `static`), and keep the matrix small with `min` and
+   `select: latest-patch-per-minor`.
+3. Write a check that prints `PQSTATUS:SUPPORTED` or `PQSTATUS:UNSUPPORTED <reason>`.
+   Anything else (crash, install failure) is *inconclusive* and is retried, never certified.
+   - Use the **known-answer tests** (see `python-cryptography`) when the API allows
+     seeded key generation: round-trips alone cannot tell a pre-final draft from FIPS 203/204.
+   - Optional markers: `PQSTATUS:DEFAULT=true|false`, `PQSTATUS:CONFIG=<how to enable>`,
+     `PQSTATUS:DETAIL key=value`.
+4. Try it: `pqstatus update --product <id> --max-checks 3`, then `pqstatus show <id>`.
+5. `pytest -q && pqstatus validate`, open a PR. Commit the generated `versions/*.yaml` too.
+
+## Add a documented/reported result
+
+Create `data/products/<id>/versions/<version>.yaml`:
+
+```yaml
+product: example-appliance
+version: "7.2.1"
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: documented
+    default: false
+    config: "<the setting the vendor docs name>"
+    source: https://vendor.example/docs/post-quantum
+```
+
+## Dev setup
+
+```bash
+pip install -e ".[dev]"
+go build -C probe -o ../bin/pqprobe .     # Go 1.26+
+pytest -q && ruff check src tests && pqstatus validate
+```
+
+Behind a Docker Hub rate limit? `export PQSTATUS_DOCKER_MIRROR=mirror.gcr.io`.

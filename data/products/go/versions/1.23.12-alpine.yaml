@@ -1,0 +1,19 @@
+product: go
+version: 1.23.12-alpine
+capabilities:
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T05:47:47+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: mirror.gcr.io/library/golang:1.23.12-alpine
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T05:47:54+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: mirror.gcr.io/library/golang:1.23.12-alpine

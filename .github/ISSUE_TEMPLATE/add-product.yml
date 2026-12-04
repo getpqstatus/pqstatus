@@ -1,0 +1,19 @@
+name: Track a new product
+description: Ask pqstatus to track post-quantum support for a product
+labels: [new-product]
+body:
+  - type: input
+    id: product
+    attributes: {label: Product, placeholder: "e.g. Envoy, PostgreSQL, Kafka, AWS ALB"}
+    validations: {required: true}
+  - type: dropdown
+    id: capability
+    attributes:
+      label: Which capability matters to you?
+      multiple: true
+      options: [tls-hybrid-kex, ssh-hybrid-kex, ml-kem, ml-dsa, slh-dsa]
+  - type: textarea
+    id: how
+    attributes:
+      label: How could it be tested automatically?
+      description: Docker image, package registry, public endpoint... If it can't be run, link vendor docs.

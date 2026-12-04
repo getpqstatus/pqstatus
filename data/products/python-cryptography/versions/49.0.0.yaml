@@ -1,0 +1,22 @@
+product: python-cryptography
+version: 49.0.0
+released: '2026-06-12'
+capabilities:
+  ml-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-04T05:45:02+00:00'
+    harness: pqstatus/0.1.0
+    revision: 2
+    details:
+      conformance: FIPS 204 known-answer test
+      python: 3.13.18
+  ml-kem:
+    status: supported
+    method: certified
+    checked_at: '2026-12-04T05:45:00+00:00'
+    harness: pqstatus/0.1.0
+    revision: 2
+    details:
+      conformance: FIPS 203 known-answer test
+      python: 3.13.18

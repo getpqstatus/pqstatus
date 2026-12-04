@@ -1,0 +1,30 @@
+product: nodejs
+version: 24.22.3-alpine
+capabilities:
+  ml-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-04T05:47:25+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: round-trip (OpenSSL backend)
+      image: mirror.gcr.io/library/node:24.22.3-alpine
+  ml-kem:
+    status: supported
+    method: certified
+    checked_at: '2026-12-04T05:47:24+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: round-trip (OpenSSL backend)
+      image: mirror.gcr.io/library/node:24.22.3-alpine
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-04T05:47:25+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: mirror.gcr.io/library/node:24.22.3-alpine

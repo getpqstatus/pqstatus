@@ -1,0 +1,31 @@
+id: nginx
+name: nginx (official Docker image)
+category: server
+homepage: https://nginx.org
+description: Web server / reverse proxy. PQ support depends on the OpenSSL the image is built with, so Debian and Alpine variants are tracked separately.
+match:
+  docker: [nginx]
+versions:
+  source: {type: dockerhub, repository: library/nginx}
+  include: '^\d+\.\d+\.\d+(-alpine)?$'
+  min: "1.25.0"
+  select: latest-patch-per-minor
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "nginx:{version}"
+      port: 8443
+      files:
+        /etc/nginx/conf.d/default.conf: |
+          server {
+            listen 8443 ssl;
+            ssl_certificate /pq/cert.pem;
+            ssl_certificate_key /pq/key.pem;
+            ssl_protocols TLSv1.3;
+            {{groups}}
+            return 200 "ok\n";
+          }
+      configured:
+        groups: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;"
+      fingerprint: ["sh", "-c", "nginx -V 2>&1 | grep -io 'built with openssl [0-9.a-z]*'"]

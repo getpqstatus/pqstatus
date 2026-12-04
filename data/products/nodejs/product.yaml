@@ -1,0 +1,97 @@
+id: nodejs
+name: Node.js (runtime)
+category: runtime
+homepage: https://nodejs.org
+description: node:crypto and node:tls, tested in the official node Alpine image.
+match:
+  runtime:
+  - node
+  docker:
+  - node
+versions:
+  source:
+    type: dockerhub
+    repository: library/node
+    name_filter: -alpine
+  include: ^\d+\.\d+\.\d+-alpine$
+  min: 22.0.0
+  select: latest-patch-per-minor
+  since_per: major   # LTS lines get backports (e.g. newer OpenSSL), so "since" is per major line
+notes: Version strings are image tags. Node's TLS depends on the OpenSSL it bundles.
+capabilities:
+  ml-kem:
+    check:
+      type: docker-run
+      image: node:{version}
+      files:
+        /src/check.cjs: |
+          const crypto = require("node:crypto");
+          let kp;
+          try { kp = crypto.generateKeyPairSync("ml-kem-768"); }
+          catch (e) { console.log("PQSTATUS:UNSUPPORTED " + (e.code || e.message)); process.exit(0); }
+          if (typeof crypto.encapsulate !== "function") { console.log("PQSTATUS:UNSUPPORTED no crypto.encapsulate"); process.exit(0); }
+          const r = crypto.encapsulate(kp.publicKey);
+          const back = crypto.decapsulate(kp.privateKey, r.ciphertext);
+          if (!Buffer.from(back).equals(Buffer.from(r.sharedKey))) throw new Error("round-trip failed");
+          console.log("PQSTATUS:DETAIL conformance=round-trip (OpenSSL backend)");
+          console.log("PQSTATUS:SUPPORTED");
+      cmd:
+      - node
+      - /src/check.cjs
+  ml-dsa:
+    check:
+      type: docker-run
+      image: node:{version}
+      files:
+        /src/check.cjs: |
+          const crypto = require("node:crypto");
+          let kp;
+          try { kp = crypto.generateKeyPairSync("ml-dsa-65"); }
+          catch (e) { console.log("PQSTATUS:UNSUPPORTED " + (e.code || e.message)); process.exit(0); }
+          const msg = Buffer.from("pqstatus");
+          const sig = crypto.sign(null, msg, kp.privateKey);
+          if (!crypto.verify(null, msg, kp.publicKey, sig)) throw new Error("verify failed");
+          console.log("PQSTATUS:DETAIL conformance=round-trip (OpenSSL backend)");
+          console.log("PQSTATUS:SUPPORTED");
+      cmd:
+      - node
+      - /src/check.cjs
+  tls-hybrid-kex:
+    check:
+      type: docker-run
+      image: node:{version}
+      files:
+        /src/check.cjs: |
+          const tls = require("node:tls"), fs = require("node:fs");
+          const key = fs.readFileSync("/pq/key.pem"), cert = fs.readFileSync("/pq/cert.pem");
+          // Server uses the given options; client offers ONLY X25519MLKEM768.
+          function attempt(serverOpts) {
+            return new Promise((resolve) => {
+              let srv;
+              try { srv = tls.createServer({ key, cert, minVersion: "TLSv1.3", ...serverOpts }, (s) => s.end()); }
+              catch (e) { return resolve({ ok: false, err: e.message }); }
+              srv.on("tlsClientError", () => {});
+              srv.listen(0, "127.0.0.1", () => {
+                let c;
+                const done = (r) => { try { srv.close(); } catch {} resolve(r); };
+                try {
+                  c = tls.connect({ port: srv.address().port, host: "127.0.0.1", rejectUnauthorized: false,
+                                    minVersion: "TLSv1.3", ecdhCurve: "X25519MLKEM768" }, () => { c.end(); done({ ok: true }); });
+                } catch (e) { return done({ ok: false, err: e.message }); }
+                c.on("error", (e) => done({ ok: false, err: e.message }));
+              });
+            });
+          }
+          (async () => {
+            if ((await attempt({})).ok) { console.log("PQSTATUS:DEFAULT=true"); console.log("PQSTATUS:SUPPORTED"); return; }
+            const r = await attempt({ ecdhCurve: "X25519MLKEM768:X25519:P-256" });
+            if (r.ok) {
+              console.log("PQSTATUS:DEFAULT=false");
+              console.log("PQSTATUS:CONFIG=tls.createServer({ ecdhCurve: 'X25519MLKEM768:X25519:P-256' })");
+              console.log("PQSTATUS:SUPPORTED"); return;
+            }
+            console.log("PQSTATUS:UNSUPPORTED " + (r.err || ""));
+          })();
+      cmd:
+      - node
+      - /src/check.cjs

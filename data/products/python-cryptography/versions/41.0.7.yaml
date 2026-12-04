@@ -1,0 +1,22 @@
+product: python-cryptography
+version: 41.0.7
+released: '2023-11-28'
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T05:45:24+00:00'
+    harness: pqstatus/0.1.0
+    revision: 2
+    details:
+      reason: no ML-DSA module
+      python: 3.13.18
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T05:45:23+00:00'
+    harness: pqstatus/0.1.0
+    revision: 2
+    details:
+      reason: no ML-KEM module
+      python: 3.13.18

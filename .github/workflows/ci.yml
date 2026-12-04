@@ -1,0 +1,27 @@
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: probe/go.mod
+          cache-dependency-path: probe/go.sum
+      - run: pip install -e ".[dev]"
+      - run: ruff check src tests
+      - run: pqstatus validate
+      - run: go vet ./... && go build -o ../bin/pqprobe .
+        working-directory: probe
+      - run: pytest -q
+        env:
+          GOTOOLCHAIN: local

@@ -1,0 +1,60 @@
+id: go
+name: Go (standard library)
+category: runtime
+homepage: https://go.dev
+description: Go's crypto/tls and crypto/mlkem, tested in the official golang image.
+match:
+  runtime:
+  - go
+  docker:
+  - golang
+versions:
+  source:
+    type: dockerhub
+    repository: library/golang
+    name_filter: -alpine
+  include: ^\d+\.\d+\.\d+-alpine$
+  min: 1.22.0
+  select: latest-patch-per-minor
+notes: Version strings are image tags (<go version>-alpine). Go's crypto is pure Go, so results apply to every OS.
+capabilities:
+  ml-kem:
+    check:
+      type: docker-run
+      image: golang:{version}
+      env:
+        GOTOOLCHAIN: local
+        CGO_ENABLED: '0'
+        GOFLAGS: -buildvcs=false
+      files:
+        /src/main.go: "package main\n\nimport (\n\t\"bytes\"\n\t\"crypto/mlkem\"\n\t\"crypto/sha256\"\n\t\"fmt\"\n)\n\nfunc main() {\n\tdk, err := mlkem.GenerateKey768()\n\tif err != nil {\n\t\tpanic(err)\n\
+          \t}\n\tss, ct := dk.EncapsulationKey().Encapsulate()\n\tss2, err := dk.Decapsulate(ct)\n\tif err != nil || !bytes.Equal(ss, ss2) || len(ct) != 1088 {\n\t\tpanic(\"round-trip failed\")\n\t}\n\t\
+          // Known answer (FIPS 203 final): seed 00..3f -> SHA-256 of the encapsulation key.\n\tseed := make([]byte, 64)\n\tfor i := range seed {\n\t\tseed[i] = byte(i)\n\t}\n\tkat, err := mlkem.NewDecapsulationKey768(seed)\n\
+          \tif err != nil || fmt.Sprintf(\"%x\", sha256.Sum256(kat.EncapsulationKey().Bytes())) != \"0b7934c83125c788995e2ba6bd761e33046b3e40571be53e023309a29f398cc9\" {\n\t\tfmt.Println(\"PQSTATUS:UNSUPPORTED\
+          \ fails the FIPS 203 final known-answer test\")\n\t\treturn\n\t}\n\tfmt.Println(\"PQSTATUS:DETAIL conformance=FIPS 203 known-answer test\")\n\tfmt.Println(\"PQSTATUS:SUPPORTED\")\n}\n"
+      cmd:
+      - sh
+      - -c
+      - mkdir -p /tmp/w && cp /src/main.go /tmp/w/ && cd /tmp/w && out=$(go run main.go 2>&1); echo "$out"; echo "$out" | grep -qE 'is not in (GOROOT|std)' && echo PQSTATUS:UNSUPPORTED; true
+  tls-hybrid-kex:
+    check:
+      type: docker-run
+      image: golang:{version}
+      env:
+        GOTOOLCHAIN: local
+        CGO_ENABLED: '0'
+        GOFLAGS: -buildvcs=false
+      files:
+        /src/main.go: "package main\n\nimport (\n\t\"crypto/tls\"\n\t\"fmt\"\n\t\"net\"\n\t\"time\"\n)\n\n// Server uses the given config; client offers ONLY X25519MLKEM768.\nfunc try(srv *tls.Config) error\
+          \ {\n\tln, err := net.Listen(\"tcp\", \"127.0.0.1:0\")\n\tif err != nil {\n\t\treturn err\n\t}\n\tdefer ln.Close()\n\tgo func() {\n\t\tc, err := ln.Accept()\n\t\tif err != nil {\n\t\t\treturn\n\
+          \t\t}\n\t\ts := tls.Server(c, srv)\n\t\t_ = s.SetDeadline(time.Now().Add(10 * time.Second))\n\t\t_ = s.Handshake()\n\t\ts.Close()\n\t}()\n\tc, err := tls.DialWithDialer(&net.Dialer{Timeout: 10\
+          \ * time.Second}, \"tcp\", ln.Addr().String(), &tls.Config{\n\t\tInsecureSkipVerify: true, MinVersion: tls.VersionTLS13,\n\t\tCurvePreferences: []tls.CurveID{tls.X25519MLKEM768},\n\t})\n\tif err\
+          \ != nil {\n\t\treturn err\n\t}\n\treturn c.Close()\n}\n\nfunc main() {\n\tcert, err := tls.LoadX509KeyPair(\"/pq/cert.pem\", \"/pq/key.pem\")\n\tif err != nil {\n\t\tpanic(err)\n\t}\n\tif err\
+          \ := try(&tls.Config{Certificates: []tls.Certificate{cert}}); err == nil {\n\t\tfmt.Println(\"PQSTATUS:DEFAULT=true\")\n\t\tfmt.Println(\"PQSTATUS:SUPPORTED\")\n\t\treturn\n\t}\n\tcfg := &tls.Config{Certificates:\
+          \ []tls.Certificate{cert},\n\t\tCurvePreferences: []tls.CurveID{tls.X25519MLKEM768, tls.X25519}}\n\tif err := try(cfg); err == nil {\n\t\tfmt.Println(\"PQSTATUS:DEFAULT=false\")\n\t\tfmt.Println(\"\
+          PQSTATUS:CONFIG=tls.Config{CurvePreferences: []tls.CurveID{tls.X25519MLKEM768, tls.X25519}} (check GODEBUG tlsmlkem)\")\n\t\tfmt.Println(\"PQSTATUS:SUPPORTED\")\n\t\treturn\n\t}\n\tfmt.Println(\"\
+          PQSTATUS:UNSUPPORTED\")\n}\n"
+      cmd:
+      - sh
+      - -c
+      - 'mkdir -p /tmp/w && cp /src/main.go /tmp/w/ && cd /tmp/w && out=$(go run main.go 2>&1); echo "$out"; echo "$out" | grep -q ''undefined: tls.X25519MLKEM768'' && echo PQSTATUS:UNSUPPORTED; true'

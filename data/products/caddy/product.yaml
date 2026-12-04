@@ -1,0 +1,34 @@
+id: caddy
+name: Caddy (official Docker image)
+category: server
+homepage: https://caddyserver.com
+description: Web server written in Go; PQ key exchange follows the Go toolchain it was built with.
+match:
+  docker: [caddy]
+versions:
+  source: {type: dockerhub, repository: library/caddy}
+  include: '^\d+\.\d+\.\d+(-alpine)?$'
+  min: "2.7.0"
+  select: latest-patch-per-minor
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "caddy:{version}"
+      port: 8443
+      files:
+        /etc/caddy/Caddyfile: |
+          {
+            auto_https off
+            admin off
+          }
+          https://:8443 {
+            tls /pq/cert.pem /pq/key.pem {
+              {{curves}}
+            }
+            respond "ok"
+          }
+      configured:
+        curves: "curves x25519mlkem768 x25519"
+      config_hint: "tls { curves x25519mlkem768 x25519 }"
+      fingerprint: ["caddy", "version"]

@@ -1,0 +1,215 @@
+import json
+import subprocess
+from pathlib import Path
+
+import pytest
+import yaml
+
+import pqstatus.runner as runner
+from pqstatus.checks import CheckError, Context, Outcome, _verdict, image_ref
+from pqstatus.cli import main
+from pqstatus.deps import analyze
+from pqstatus.model import CapabilityResult, VersionRecord, load_all, validate
+from pqstatus.site import build
+from pqstatus.summary import lookup, since
+from pqstatus.versions import is_prerelease, select
+
+REPO_DATA = Path(__file__).resolve().parents[1] / "data"
+
+
+# ------------------------------------------------------------------ versions
+def test_prerelease_detection():
+    assert is_prerelease("1.0.0rc1") and is_prerelease("2.0.0-beta.2") and is_prerelease("43.0.0a1")
+    for v in ("1.29.3-alpine", "1.27.4-bookworm", "21.0.5_11-jdk", "1.22.12-alpine", "3.0.0"):
+        assert not is_prerelease(v), v
+
+
+def test_select_latest_patch_per_minor_keeps_variants_apart():
+    tags = ["1.27.3", "1.27.4", "1.27.4-alpine", "1.27.2-alpine", "1.29.0", "1.29.3", "1.24.0",
+            "1.29.3-alpine-slim", "mainline", "1.30.0-rc1"]
+    got = select(tags, include=r"^\d+\.\d+\.\d+(-alpine)?$", minimum="1.25.0")
+    assert got == ["1.27.4", "1.27.4-alpine", "1.29.3"]
+
+
+def test_select_latest_per_major_with_build_strip():
+    tags = ["21.0.4_7-jdk", "21.0.5_11-jdk", "24.0.1_9-jdk", "24.0.2_12-jdk", "17.0.1_12-jdk"]
+    got = select(tags, include=r"_\d+-jdk$", minimum="21", strategy="latest-per-major", variant_strip=r"^_\d+")
+    assert got == ["21.0.5_11-jdk", "24.0.2_12-jdk"]
+
+
+# ------------------------------------------------------------------ checks
+class P:
+    def __init__(self, out, rc=0, err=""):
+        self.stdout, self.returncode, self.stderr = out, rc, err
+
+
+def test_verdict_markers():
+    o = _verdict(P("x\nPQSTATUS:DEFAULT=false\nPQSTATUS:CONFIG=foo bar\nPQSTATUS:DETAIL k=v\nPQSTATUS:SUPPORTED\n"))
+    assert (o.status, o.default, o.config, o.details) == ("supported", False, "foo bar", {"k": "v"})
+    o = _verdict(P("PQSTATUS:UNSUPPORTED backend lacks it\n"))
+    assert o.status == "unsupported" and o.details["reason"] == "backend lacks it"
+    with pytest.raises(CheckError):
+        _verdict(P("Traceback ...", 1))
+
+
+def test_image_ref_mirror():
+    ctx = Context(docker_mirror="mirror.gcr.io")
+    assert image_ref("nginx:{version}", "1.29.3", ctx) == "mirror.gcr.io/library/nginx:1.29.3"
+    assert image_ref("bitnami/x:{version}", "1", ctx) == "mirror.gcr.io/bitnami/x:1"
+    assert image_ref("ghcr.io/a/b:{version}", "1", ctx) == "ghcr.io/a/b:1"
+    assert image_ref("nginx:{version}", "1", Context()) == "nginx:1"
+
+
+# ------------------------------------------------------------------ runner: certified = final
+def _product_dir(tmp_path, revision=1):
+    pdir = tmp_path / "products" / "demo"
+    pdir.mkdir(parents=True)
+    (pdir / "product.yaml").write_text(yaml.safe_dump({
+        "id": "demo", "name": "Demo", "category": "library",
+        "versions": {"source": {"type": "static", "versions": ["1.0.0", "2.0.0", "2.1.0"]}},
+        "capabilities": {"ml-kem": {"check": {"type": "fake", "revision": revision}}},
+    }))
+    return tmp_path
+
+
+def test_certified_results_are_never_rechecked(tmp_path, monkeypatch):
+    calls = []
+    seen = {"2.1.0": 0}
+
+    def fake(spec, version, ctx):
+        calls.append(version)
+        if version == "2.1.0":
+            seen[version] += 1
+            if seen[version] == 1:
+                raise CheckError("network blip")
+        return Outcome("supported" if version.startswith("2") else "unsupported", default=True)
+
+    monkeypatch.setattr(runner, "run_check", fake)
+    data = _product_dir(tmp_path)
+    ctx = Context(log=open("/dev/null", "w"))
+
+    rep = runner.update(load_all(data), ctx)
+    assert sorted(calls) == ["1.0.0", "2.0.0", "2.1.0"]
+    assert rep.checks_run == 3 and len(rep.errors) == 1
+    p = load_all(data)["demo"]
+    assert p.versions["2.0.0"].capabilities["ml-kem"].certified
+    assert not p.versions["2.1.0"].capabilities["ml-kem"].certified  # inconclusive, attempts=1
+    assert p.versions["2.1.0"].capabilities["ml-kem"].attempts == 1
+
+    calls.clear()
+    rep = runner.update(load_all(data), ctx)
+    assert calls == ["2.1.0"]  # only the inconclusive one is retried
+    assert rep.skipped_certified == 2
+
+    calls.clear()
+    rep = runner.update(load_all(data), ctx)
+    assert calls == [] and rep.skipped_certified == 3  # everything certified: nothing runs
+
+
+def test_raising_check_revision_reopens_certified(tmp_path, monkeypatch):
+    monkeypatch.setattr(runner, "run_check", lambda s, v, c: Outcome("supported"))
+    data = _product_dir(tmp_path)
+    ctx = Context(log=open("/dev/null", "w"))
+    runner.update(load_all(data), ctx)
+    # bump revision in product.yaml -> results re-checked once, then final again
+    py = data / "products" / "demo" / "product.yaml"
+    d = yaml.safe_load(py.read_text())
+    d["capabilities"]["ml-kem"]["check"]["revision"] = 2
+    py.write_text(yaml.safe_dump(d))
+    assert runner.update(load_all(data), ctx).checks_run == 3
+    assert runner.update(load_all(data), ctx).checks_run == 0
+    assert load_all(data)["demo"].versions["1.0.0"].capabilities["ml-kem"].revision == 2
+
+
+def test_budget_limits_checks(tmp_path, monkeypatch):
+    monkeypatch.setattr(runner, "run_check", lambda s, v, c: Outcome("supported"))
+    data = _product_dir(tmp_path)
+    rep = runner.update(load_all(data), Context(log=open("/dev/null", "w")), max_checks=2)
+    assert rep.checks_run == 2
+
+
+# ------------------------------------------------------------------ summary / lookup
+def _prod_with(tmp_path, results):
+    data = _product_dir(tmp_path)
+    p = load_all(data)["demo"]
+    for v, (status, default) in results.items():
+        p.save_version(VersionRecord("demo", v, capabilities={"ml-kem": CapabilityResult(
+            status=status, method="certified", default=default)}))
+    return load_all(data)["demo"]
+
+
+def test_since_and_lookup(tmp_path):
+    p = _prod_with(tmp_path, {"1.0.0": ("unsupported", None), "1.2.0": ("supported", False),
+                              "1.4.0": ("supported", True), "2.0.0": ("supported", True)})
+    assert since(p, "ml-kem")[""] == {"supported": "1.2.0", "default": "1.4.0", "confirmed": True}
+    assert lookup(p, "1.3.5", "ml-kem")["status"] == "supported"
+    assert lookup(p, "1.3.5", "ml-kem")["default"] is False
+    assert lookup(p, "1.0.9", "ml-kem")["upgrade_to"] == "1.2.0"
+    assert lookup(p, "2.0.0", "ml-kem")["exact"] is True
+
+
+def test_unconfirmed_boundary_does_not_claim_unsupported(tmp_path):
+    p = _prod_with(tmp_path, {"2.0.0": ("supported", True), "2.1.0": ("supported", True)})
+    p.save_version(VersionRecord("demo", "1.5.0", capabilities={"ml-kem": CapabilityResult()}))  # untested
+    s = since(p, "ml-kem")[""]
+    assert s["supported"] == "2.0.0" and s["confirmed"] is False
+    info = lookup(p, "1.0.0", "ml-kem")
+    assert info["status"] == "unknown" and info["known_good"] == "2.0.0"
+
+
+def test_since_ignores_support_followed_by_regression(tmp_path):
+    p = _prod_with(tmp_path, {"1.0.0": ("supported", True), "1.1.0": ("unsupported", None),
+                              "1.2.0": ("supported", True)})
+    assert since(p, "ml-kem")[""]["supported"] == "1.2.0"
+
+
+# ------------------------------------------------------------------ validation / site / deps
+def test_repo_data_is_valid():
+    products = load_all(REPO_DATA)
+    assert len(products) >= 5
+    assert validate(products) == []
+
+
+def test_validate_catches_problems(tmp_path):
+    data = _product_dir(tmp_path)
+    p = load_all(data)["demo"]
+    p.save_version(VersionRecord("demo", "1.0.0", capabilities={
+        "ml-kem": CapabilityResult(status="supported", method="documented"),  # no source
+        "warp-drive": CapabilityResult()}))
+    errs = validate(load_all(data))
+    assert any("source" in e for e in errs) and any("warp-drive" in e for e in errs)
+
+
+def test_site_build(tmp_path):
+    out = tmp_path / "site"
+    build(load_all(REPO_DATA), out)
+    idx = json.loads((out / "api/v1/index.json").read_text())
+    assert {p["id"] for p in idx["products"]} >= {"nginx", "python-cryptography"}
+    assert (out / "api/v1/products/nginx.json").exists()
+    assert (out / "badges/python-cryptography/ml-kem.svg").read_text().startswith("<svg")
+    assert (out / "index.html").exists() and (out / "app.js").exists()
+
+
+def test_deps(tmp_path):
+    (tmp_path / "requirements.txt").write_text("cryptography==46.0.1\nrequests==2.0\n")
+    (tmp_path / "Dockerfile").write_text("FROM python:3.12 AS build\nFROM nginx:1.27.4\n")
+    (tmp_path / "go.mod").write_text("module x\n\ngo 1.23.4\n")
+    rows = analyze(tmp_path, load_all(REPO_DATA))
+    got = {(r["dependency"], r["capability"]): r for r in rows}
+    assert ("cryptography", "ml-kem") in got and ("nginx", "tls-hybrid-kex") in got
+    assert ("go", "ml-kem") in got
+
+
+def test_cli_smoke(capsys):
+    assert main(["--data", str(REPO_DATA), "validate"]) == 0
+    assert main(["--data", str(REPO_DATA), "show", "python-cryptography"]) == 0
+    assert main(["--data", str(REPO_DATA), "show", "python-cryptography@49.0.0"]) == 0
+    assert main(["--data", str(REPO_DATA), "show", "nope"]) == 2
+
+
+@pytest.mark.skipif(subprocess.run(["which", "go"], capture_output=True).returncode != 0, reason="no go")
+def test_probe_builds():
+    probe = Path(__file__).resolve().parents[1] / "probe"
+    r = subprocess.run(["go", "vet", "./..."], cwd=probe, capture_output=True, text=True,
+                       env={**__import__("os").environ, "GOTOOLCHAIN": "go1.26.0"})
+    assert r.returncode == 0, r.stderr

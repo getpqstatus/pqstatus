@@ -1,0 +1,22 @@
+product: python-cryptography
+version: 47.0.0
+released: '2026-04-24'
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T05:45:08+00:00'
+    harness: pqstatus/0.1.0
+    revision: 2
+    details:
+      reason: API present, but the wheel's crypto backend does not implement ML-DSA
+      python: 3.13.18
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T05:45:06+00:00'
+    harness: pqstatus/0.1.0
+    revision: 2
+    details:
+      reason: API present, but the wheel's crypto backend does not implement ML-KEM
+      python: 3.13.18

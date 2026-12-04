@@ -1,0 +1,118 @@
+"""Discover released versions of a product from its upstream source."""
+
+from __future__ import annotations
+
+import json
+import os
+import urllib.parse
+import urllib.request
+from typing import Any
+
+UA = "pqstatus-bot (+https://github.com/pqstatus/pqstatus)"
+
+
+def _get_json(url: str, headers: dict[str, str] | None = None) -> Any:
+    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json", **(headers or {})})
+    with urllib.request.urlopen(req, timeout=30) as r:  # noqa: S310 (fixed https hosts)
+        return json.loads(r.read().decode("utf-8"))
+
+
+def pypi(package: str) -> dict[str, str | None]:
+    d = _get_json(f"https://pypi.org/pypi/{urllib.parse.quote(package)}/json")
+    out: dict[str, str | None] = {}
+    for v, files in d.get("releases", {}).items():
+        files = [f for f in files if not f.get("yanked")]
+        if files:
+            out[v] = min(f["upload_time_iso_8601"][:10] for f in files)
+    return out
+
+
+def npm(package: str) -> dict[str, str | None]:
+    d = _get_json("https://registry.npmjs.org/" + urllib.parse.quote(package, safe="@"))
+    times = d.get("time", {})
+    return {v: (times.get(v) or "")[:10] or None for v in d.get("versions", {})}
+
+
+def crates(package: str) -> dict[str, str | None]:
+    d = _get_json(f"https://crates.io/api/v1/crates/{urllib.parse.quote(package)}/versions")
+    return {v["num"]: v["created_at"][:10] for v in d.get("versions", []) if not v.get("yanked")}
+
+
+def _registry_tags(repository: str) -> dict[str, str | None]:
+    """OCI distribution API: one request, no Docker Hub web-API rate limits.
+    Uses PQSTATUS_DOCKER_MIRROR (e.g. mirror.gcr.io) when set, else registry-1.docker.io."""
+    import datetime as dt
+
+    mirror = os.environ.get("PQSTATUS_DOCKER_MIRROR")
+    if mirror:
+        d = _get_json(f"https://{mirror}/v2/{repository}/tags/list")
+    else:
+        tok = _get_json("https://auth.docker.io/token?service=registry.docker.io&scope="
+                        + urllib.parse.quote(f"repository:{repository}:pull"))["token"]
+        d = _get_json(f"https://registry-1.docker.io/v2/{repository}/tags/list?n=100000",
+                      {"Authorization": f"Bearer {tok}"})
+    out: dict[str, str | None] = {t: None for t in d.get("tags", [])}
+    for m in (d.get("manifest") or {}).values():  # GCR-style listings carry creation times
+        created = m.get("timeCreatedMs")
+        for t in m.get("tag", []):
+            if created and created != "0":
+                out[t] = dt.datetime.fromtimestamp(int(created) / 1000, dt.timezone.utc).date().isoformat()
+    return out
+
+
+def dockerhub(repository: str, name_filter: str | None = None, max_pages: int = 20) -> dict[str, str | None]:
+    """repository: 'library/nginx' or 'haproxytech/haproxy-alpine'."""
+    try:
+        tags = _registry_tags(repository)
+        if tags:
+            return {t: d for t, d in tags.items() if not name_filter or name_filter in t}
+    except Exception:  # fall back to the Hub web API below
+        pass
+    q = {"page_size": "100"}
+    if name_filter:
+        q["name"] = name_filter
+    url = f"https://hub.docker.com/v2/repositories/{repository}/tags?" + urllib.parse.urlencode(q)
+    out: dict[str, str | None] = {}
+    for _ in range(max_pages):
+        d = _get_json(url)
+        for t in d.get("results", []):
+            out[t["name"]] = (t.get("last_updated") or "")[:10] or None
+        url = d.get("next")
+        if not url:
+            break
+    return out
+
+
+def github_tags(repo: str, strip_prefix: str = "") -> dict[str, str | None]:
+    headers = {}
+    if os.environ.get("GITHUB_TOKEN"):
+        headers["Authorization"] = f"Bearer {os.environ['GITHUB_TOKEN']}"
+    out: dict[str, str | None] = {}
+    for page in range(1, 6):
+        d = _get_json(f"https://api.github.com/repos/{repo}/tags?per_page=100&page={page}", headers)
+        if not d:
+            break
+        for t in d:
+            name = t["name"]
+            if strip_prefix and name.startswith(strip_prefix):
+                name = name[len(strip_prefix):]
+            out[name] = None
+    return out
+
+
+def discover(source: dict[str, Any]) -> dict[str, str | None]:
+    """Return {version: release_date_or_None} for a `versions.source` block."""
+    t = source.get("type")
+    if t == "pypi":
+        return pypi(source["package"])
+    if t == "npm":
+        return npm(source["package"])
+    if t == "crates":
+        return crates(source["package"])
+    if t == "dockerhub":
+        return dockerhub(source["repository"], source.get("name_filter"))
+    if t == "github-tags":
+        return github_tags(source["repo"], source.get("strip_prefix", ""))
+    if t == "static":
+        return {str(v): None for v in source.get("versions", [])}
+    raise ValueError(f"unknown version source type: {t!r}")

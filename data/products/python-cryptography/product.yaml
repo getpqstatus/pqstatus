@@ -1,0 +1,62 @@
+id: python-cryptography
+name: cryptography (pyca, Python)
+category: library
+homepage: https://cryptography.io
+description: The standard Python cryptography library.
+match:
+  pypi:
+  - cryptography
+versions:
+  source:
+    type: pypi
+    package: cryptography
+  min: 41.0.0
+  select: latest-patch-per-minor
+capabilities:
+  ml-kem:
+    check:
+      type: python
+      package: cryptography
+      code: |
+        import hashlib
+        from cryptography.exceptions import UnsupportedAlgorithm
+        try:
+            from cryptography.hazmat.primitives.asymmetric import mlkem
+            key = mlkem.MLKEM768PrivateKey.generate()
+        except ImportError:
+            print("PQSTATUS:UNSUPPORTED no ML-KEM module"); raise SystemExit(0)
+        except UnsupportedAlgorithm:
+            print("PQSTATUS:UNSUPPORTED API present, but the wheel's crypto backend does not implement ML-KEM"); raise SystemExit(0)
+        shared, ct = key.public_key().encapsulate()
+        assert len(ct) == 1088 and key.decapsulate(ct) == shared
+        # Known answer (FIPS 203 final): seed 00..3f -> SHA-256 of the encapsulation key.
+        kat = mlkem.MLKEM768PrivateKey.from_seed_bytes(bytes(range(64)))
+        if hashlib.sha256(kat.public_key().public_bytes_raw()).hexdigest() != "0b7934c83125c788995e2ba6bd761e33046b3e40571be53e023309a29f398cc9":
+            print("PQSTATUS:UNSUPPORTED does not match the FIPS 203 final known-answer test"); raise SystemExit(0)
+        print("PQSTATUS:DETAIL conformance=FIPS 203 known-answer test")
+        print("PQSTATUS:SUPPORTED")
+      revision: 2
+  ml-dsa:
+    check:
+      type: python
+      package: cryptography
+      code: |
+        import hashlib
+        from cryptography.exceptions import UnsupportedAlgorithm
+        try:
+            from cryptography.hazmat.primitives.asymmetric import mldsa
+            key = mldsa.MLDSA65PrivateKey.generate()
+        except ImportError:
+            print("PQSTATUS:UNSUPPORTED no ML-DSA module"); raise SystemExit(0)
+        except UnsupportedAlgorithm:
+            print("PQSTATUS:UNSUPPORTED API present, but the wheel's crypto backend does not implement ML-DSA"); raise SystemExit(0)
+        sig = key.sign(b"pqstatus")
+        key.public_key().verify(sig, b"pqstatus")
+        assert len(sig) == 3309
+        # Known answer (FIPS 204 final): seed 00..1f -> SHA-256 of the public key.
+        kat = mldsa.MLDSA65PrivateKey.from_seed_bytes(bytes(range(32)))
+        if hashlib.sha256(kat.public_key().public_bytes_raw()).hexdigest() != "d666806e11cee19a7c989f7445f90dd419cf4d2d51db8c0fdb4c0f0a542238c9":
+            print("PQSTATUS:UNSUPPORTED does not match the FIPS 204 final known-answer test"); raise SystemExit(0)
+        print("PQSTATUS:DETAIL conformance=FIPS 204 known-answer test")
+        print("PQSTATUS:SUPPORTED")
+      revision: 2

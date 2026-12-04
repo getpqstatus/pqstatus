@@ -1,0 +1,70 @@
+# Nightly: discover new releases, certify every product/version that is not
+# certified yet, and open a pull request with the new results.
+# Certified results are final and are never re-tested (unless a check's
+# `revision` is raised), so each run only does new work.
+name: update
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+    inputs:
+      product:
+        description: "Only this product id (optional)"
+        required: false
+      max_checks:
+        description: "Maximum checks this run"
+        default: "150"
+permissions:
+  contents: write
+  pull-requests: write
+concurrency:
+  group: update
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: probe/go.mod
+          cache-dependency-path: probe/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Build probe
+        run: go build -C probe -o ../bin/pqprobe .
+      - name: Install pqstatus
+        run: pip install -e .
+      - name: Docker Hub login (optional, raises pull limits)
+        if: ${{ env.DOCKERHUB_TOKEN != '' }}
+        env:
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+        run: echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
+      - name: Discover and certify
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PRODUCT: ${{ inputs.product }}
+          MAX_CHECKS: ${{ inputs.max_checks || '150' }}
+        run: |
+          args=(--max-checks "$MAX_CHECKS" --prune-images --report report.md)
+          if [ -n "$PRODUCT" ]; then args+=(--product "$PRODUCT"); fi
+          pqstatus update "${args[@]}"
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Validate
+        run: pqstatus validate
+      - name: Open pull request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: bot/update
+          delete-branch: true
+          commit-message: "data: automated certification run"
+          title: "data: automated certification results"
+          body-path: report.md
+          labels: automated, data
+          add-paths: data/

@@ -1,0 +1,193 @@
+"""pqstatus CLI.
+
+  pqstatus update   [--product nginx] [--max-checks 50] [--force] [--dry-run]
+  pqstatus show     nginx[@1.29.3-alpine]
+  pqstatus deps     [PATH]            # what in my project supports post-quantum crypto?
+  pqstatus validate
+  pqstatus site     -o _site
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import sys
+from pathlib import Path
+
+from . import __version__
+from .checks import Context
+from .model import load_all, validate
+from .summary import lookup, product_summary
+from .versions import key
+
+
+def _data_dir(arg: str | None) -> Path:
+    if arg:
+        return Path(arg)
+    if os.environ.get("PQSTATUS_DATA"):
+        return Path(os.environ["PQSTATUS_DATA"])
+    for cand in (Path.cwd() / "data", Path(__file__).resolve().parents[2] / "data"):
+        if (cand / "products").is_dir():
+            return cand
+    return Path.cwd() / "data"
+
+
+def _pill(status: str, default: bool | None = None) -> str:
+    if status == "supported":
+        return "supported (default on)" if default else "supported (needs config)" if default is False else "supported"
+    return {"unsupported": "NOT supported", "unknown": "unknown"}.get(status, status)
+
+
+def cmd_update(args: argparse.Namespace) -> int:
+    from .runner import update
+
+    products = load_all(_data_dir(args.data))
+    probe = args.probe or os.environ.get("PQSTATUS_PROBE") or shutil.which("pqprobe") or str(
+        Path(__file__).resolve().parents[2] / "bin" / "pqprobe")
+    ctx = Context(probe=probe, docker_mirror=args.docker_mirror or os.environ.get("PQSTATUS_DOCKER_MIRROR"),
+                  prune_images=args.prune_images)
+    rep = update(products, ctx, only=args.product or None, max_checks=args.max_checks, force=args.force,
+                 dry_run=args.dry_run, only_versions=args.version or None)
+    md = rep.markdown()
+    if args.report:
+        Path(args.report).write_text(md + "\n", encoding="utf-8")
+    print(md)
+    return 0
+
+
+def cmd_show(args: argparse.Namespace) -> int:
+    products = load_all(_data_dir(args.data))
+    name, _, version = args.target.partition("@")
+    p = products.get(name)
+    if not p:
+        close = [pid for pid in products if name.lower() in pid]
+        print(f"unknown product '{name}'" + (f"; did you mean: {', '.join(close)}" if close else ""), file=sys.stderr)
+        return 2
+    if version:
+        for cap in p.capabilities:
+            info = lookup(p, version, cap)
+            line = f"{p.name} {version}  {cap}: {_pill(info['status'], info.get('default'))}"
+            if info.get("method"):
+                line += f" [{info['method']}]"
+            if info.get("inferred_from"):
+                line += f" [inferred: supported since {info['inferred_from']}]"
+            if info.get("upgrade_to"):
+                line += f" -> upgrade to >= {info['upgrade_to']}"
+            if info.get("known_good"):
+                line += f" (not tested; {info['known_good']} is known to work)"
+            if info.get("config"):
+                line += f"\n    enable with: {info['config']}"
+            print(line)
+        return 0
+    s = product_summary(p)
+    print(f"{p.name} ({p.category}) - {len(p.versions)} versions tracked")
+    for cap, c in s["capabilities"].items():
+        since = ", ".join(f"{var or 'default'}: since {'' if v['confirmed'] else '<= '}{v['supported']}"
+                          for var, v in c["since"].items() if v["supported"])
+        print(f"  {cap:<15} latest {c['latest_checked'] or '-'}: {_pill(c['latest_status'], c['latest_default'])}"
+              f"{'  (' + since + ')' if since else ''}")
+    print()
+    for v in sorted(p.versions, key=key, reverse=True)[: args.limit]:
+        rec = p.versions[v]
+        cells = [f"{cap}={'✓' if r.status == 'supported' else '✗' if r.status == 'unsupported' else '?'}"
+                 f"{'*' if r.certified else ''}" for cap, r in sorted(rec.capabilities.items())]
+        print(f"  {v:<22} {' '.join(cells)}")
+    print("\n  * = certified by automated test")
+    return 0
+
+
+def cmd_deps(args: argparse.Namespace) -> int:
+    from .deps import analyze
+
+    rows = analyze(Path(args.path), load_all(_data_dir(args.data)))
+    if args.json:
+        print(json.dumps(rows, indent=2))
+        return 0
+    if not rows:
+        print("No tracked dependencies found (pqstatus currently tracks: "
+              "requirements*.txt, package.json, package-lock.json, Dockerfile, go.mod).")
+        return 0
+    bad = 0
+    for r in rows:
+        if "error" in r:
+            print(f"! {r['where']}: {r['error']}")
+            continue
+        s = r["status"]
+        mark = {"supported": "✓", "unsupported": "✗", "unknown": "?"}[s]
+        extra = ""
+        if r.get("upgrade_to"):
+            extra = f"  -> upgrade to {r['upgrade_to']}+"
+            bad += 1
+        elif s == "supported" and r.get("default") is False and r.get("config"):
+            extra = f"  -> enable: {r['config']}"
+        print(f"{mark} {r['dependency']} {r['version']:<14} {r['capability']:<15} {_pill(s, r.get('default'))}"
+              f"{extra}   ({r['where']})")
+    return 1 if (args.fail and bad) else 0
+
+
+def cmd_validate(args: argparse.Namespace) -> int:
+    products = load_all(_data_dir(args.data))
+    errs = validate(products)
+    for e in errs:
+        print(e)
+    n = sum(len(p.versions) for p in products.values())
+    print(f"{len(products)} products, {n} versions: " + ("OK" if not errs else f"{len(errs)} problem(s)"))
+    return 1 if errs else 0
+
+
+def cmd_site(args: argparse.Namespace) -> int:
+    from .site import build
+
+    products = load_all(_data_dir(args.data))
+    build(products, Path(args.output))
+    print(f"site written to {args.output}")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="pqstatus", description="Post-quantum support, verified per product version.")
+    ap.add_argument("--version", action="version", version=f"pqstatus {__version__}")
+    ap.add_argument("--data", help="data directory (default: ./data)")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    u = sub.add_parser("update", help="discover new versions and certify what isn't certified yet")
+    u.add_argument("--product", action="append", help="only this product (repeatable)")
+    u.add_argument("--version", action="append", help="only this version (repeatable)")
+    u.add_argument("--max-checks", type=int, default=200)
+    u.add_argument("--force", action="store_true", help="re-check even certified results")
+    u.add_argument("--dry-run", action="store_true")
+    u.add_argument("--probe", help="path to pqprobe binary")
+    u.add_argument("--docker-mirror", help="registry mirror for Docker Hub images, e.g. mirror.gcr.io")
+    u.add_argument("--prune-images", action="store_true", help="delete images after testing (CI disk space)")
+    u.add_argument("--report", help="write a markdown summary (PR body) here")
+    u.set_defaults(fn=cmd_update)
+
+    s = sub.add_parser("show", help="show a product or product@version")
+    s.add_argument("target")
+    s.add_argument("--limit", type=int, default=30)
+    s.set_defaults(fn=cmd_show)
+
+    d = sub.add_parser("deps", help="check your project's dependencies for post-quantum support")
+    d.add_argument("path", nargs="?", default=".")
+    d.add_argument("--json", action="store_true")
+    d.add_argument("--fail", action="store_true", help="exit 1 if an upgrade is needed")
+    d.set_defaults(fn=cmd_deps)
+
+    v = sub.add_parser("validate", help="validate the data directory")
+    v.set_defaults(fn=cmd_validate)
+
+    st = sub.add_parser("site", help="build the static website + JSON API + badges")
+    st.add_argument("-o", "--output", default="_site")
+    st.set_defaults(fn=cmd_site)
+
+    args = ap.parse_args(argv)
+    try:
+        return args.fn(args)
+    except BrokenPipeError:  # e.g. `pqstatus show x | head`
+        return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

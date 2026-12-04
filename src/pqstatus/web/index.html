@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pqstatus: post-quantum support, verified per version</title>
+<meta name="description" content="Which version of nginx, OpenSSL, Go, Java, Node, Python cryptography and more supports ML-KEM, ML-DSA and post-quantum TLS? Tested automatically, version by version.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <a href="#/" class="brand">pq<b>status</b></a>
+  <p class="tag">Post-quantum support for every product and version, <strong>tested automatically</strong>.</p>
+</header>
+<main id="app" aria-live="polite"><p class="muted">Loading…</p></main>
+<footer>
+  <p><span class="pill certified">certified</span> = an automated test ran this exact version. Certified results are final.
+     <span class="pill documented">documented</span> = vendor docs or release notes.
+     <span class="pill reported">reported</span> = community report, not yet verified.</p>
+  <p>Data: <a href="api/v1/index.json">JSON API</a> · <a href="https://github.com/pqstatus/pqstatus">GitHub</a> · Apache-2.0 / data CC-BY-4.0</p>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>

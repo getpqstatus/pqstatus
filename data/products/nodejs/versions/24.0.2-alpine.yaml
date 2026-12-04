@@ -1,0 +1,30 @@
+product: nodejs
+version: 24.0.2-alpine
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T05:47:41+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: ERR_INVALID_ARG_VALUE
+      image: mirror.gcr.io/library/node:24.0.2-alpine
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T05:47:40+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: ERR_INVALID_ARG_VALUE
+      image: mirror.gcr.io/library/node:24.0.2-alpine
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T05:47:41+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: Failed to set ECDH curve
+      image: mirror.gcr.io/library/node:24.0.2-alpine
