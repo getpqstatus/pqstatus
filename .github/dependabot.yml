@@ -1,0 +1,32 @@
+# Weekly dependency updates, one grouped PR per ecosystem for minor/patch bumps.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: {interval: weekly, day: tuesday}
+    commit-message: {prefix: deps}
+    groups:
+      actions: {update-types: [minor, patch]}
+
+  - package-ecosystem: pip
+    directory: /
+    schedule: {interval: weekly, day: tuesday}
+    commit-message: {prefix: deps}
+    groups:
+      python: {update-types: [minor, patch]}
+
+  - package-ecosystem: gomod
+    directory: /probe
+    schedule: {interval: weekly, day: tuesday}
+    commit-message: {prefix: deps}
+    groups:
+      go: {update-types: [minor, patch]}
+
+  # Test fixture: these dependencies are outdated ON PURPOSE (the action test
+  # expects them to be flagged). Never "fix" them, including security updates.
+  - package-ecosystem: pip
+    directory: /tests/fixtures/project
+    schedule: {interval: monthly}
+    open-pull-requests-limit: 0
+    ignore:
+      - dependency-name: "*"
