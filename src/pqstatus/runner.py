@@ -6,7 +6,7 @@ import sys
 from dataclasses import dataclass, field
 from typing import Any
 
-from . import __version__
+from . import HARNESS_VERSION
 from .checks import CheckError, Context, cleanup_script_work, prune_image, run_check
 from .discover import discover, is_complete
 from .model import CapabilityResult, Product, VersionRecord, now_iso
@@ -59,7 +59,7 @@ class Report:
 
 
 def harness_id() -> str:
-    return f"pqstatus/{__version__}"
+    return f"pqstatus/{HARNESS_VERSION}"
 
 
 def _log(ctx: Context, msg: str) -> None:

@@ -42,7 +42,7 @@ jobs:
       - name: Build probe
         run: go build -C probe -o ../bin/pqprobe .
       - name: Install pqstatus
-        run: pip install -e .
+        run: pip install -e ".[certify]"
       - name: Docker Hub login (optional, raises pull limits)
         if: env.HAS_DOCKERHUB == 'true'
         env:

@@ -6,7 +6,7 @@
 
 An open database answering that for every **product/version**. Each result is **certified by an automated test**, not copied from a blog post.
 
-[Website](https://getpqstatus.github.io/pqstatus/) · [JSON API](https://getpqstatus.github.io/pqstatus/api/v1/index.json) · [Add a product](CONTRIBUTING.md)
+[Website](https://getpqstatus.github.io/pqstatus/) · [JSON API](https://getpqstatus.github.io/pqstatus/api/v1/index.json) · [Add a product](https://github.com/getpqstatus/pqstatus/blob/main/CONTRIBUTING.md)
 
 </div>
 
@@ -53,7 +53,7 @@ Many of these depend on *which build* you run, not just the version number. That
 **Check your own project:**
 
 ```bash
-pip install pqstatus
+pip install pqstatus       # or: pipx install pqstatus  (Python 3.10+, works offline)
 pqstatus deps .            # reads requirements*.txt, package(-lock).json, Dockerfile, go.mod, Cargo.lock
 ```
 ```
@@ -62,6 +62,8 @@ pqstatus deps .            # reads requirements*.txt, package(-lock).json, Docke
 ✓ nginx 1.29.8-alpine  tls-hybrid-kex  supported (default on)   (Dockerfile:2)
 ✗ cryptography 46.0.1  ml-kem          NOT supported  (inferred: 46.0.7 is certified unsupported)  -> upgrade to 48.0.1+
 ```
+The package ships a snapshot of the certified data (`pqstatus --version` shows how recent); a new release is published automatically each week when results change.
+
 Answers are either **exact** (that version was certified) or clearly labelled **inferred** from neighbouring certified versions. When a different build of the *same* version works (e.g. the `-alpine` tag of a .NET image), it says so: that's often the cheapest fix.
 
 **In CI (GitHub Action):** adds a table to the job summary and can fail the build when something needs an upgrade.
