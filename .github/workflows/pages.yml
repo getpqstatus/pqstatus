@@ -21,7 +21,7 @@ jobs:
           python-version: "3.12"
       - run: pip install -e .
       - run: pqstatus validate && pqstatus site -o _site
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
   deploy:
