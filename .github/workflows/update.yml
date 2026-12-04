@@ -69,7 +69,9 @@ jobs:
         if: ${{ !inputs.product && hashFiles('watch.md') != '' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh issue create --title "Release-notes watcher: new post-quantum mentions ($(date -u +%F))" --body-file watch.md
+        run: |
+          gh issue create --title "Release-notes watcher: new post-quantum mentions ($(date -u +%F))" \
+            --body-file watch.md
       - name: Validate
         run: pqstatus validate
       - name: Open pull request

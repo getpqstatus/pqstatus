@@ -447,3 +447,9 @@ def test_watcher_baseline_then_reports_only_new(tmp_path):
     del pages["https://page.example/notes"]
     new, errors = run(tmp_path, fetch)
     assert errors and "Page" in errors[0] and "could not be fetched" in report(new, errors)
+
+
+def test_workflows_are_valid_yaml():
+    for wf in (Path(__file__).resolve().parents[1] / ".github" / "workflows").glob("*.yml"):
+        d = yaml.safe_load(wf.read_text())
+        assert "jobs" in d, wf.name
