@@ -1,0 +1,149 @@
+id: bouncy-castle
+name: Bouncy Castle (Java provider, bcprov)
+category: library
+homepage: https://www.bouncycastle.org/
+description: >-
+  The most widely used third-party crypto provider for Java (bcprov-jdk18on on Maven Central).
+  Each release's jar is downloaded from Maven Central and exercised through the standard JCA
+  APIs (KeyPairGenerator, KeyGenerator, Signature) on Java 17. Before 1.79 it shipped only the
+  pre-standard Kyber, Dilithium and SPHINCS+.
+versions:
+  source: {type: maven, group: org.bouncycastle, artifact: bcprov-jdk18on}
+  min: "1.71"
+  select: latest-patch-per-minor
+_jar: &jar
+  cache_key: bouncy-castle
+  setup_timeout: 600
+  setup: |
+    base="https://repo1.maven.org/maven2/org/bouncycastle/bcprov-jdk18on/$VERSION"
+    curl -fsSL --retry 3 -o bcprov.jar "$base/bcprov-jdk18on-$VERSION.jar"
+    echo "$(curl -fsSL --retry 3 "$base/bcprov-jdk18on-$VERSION.jar.sha1" | cut -c1-40)  bcprov.jar" | sha1sum -c -
+    java -version 2>&1 | head -1
+  files:
+    PqCheck.java: |
+      import java.security.*;
+      import java.util.Arrays;
+      import javax.crypto.KeyGenerator;
+      import org.bouncycastle.jcajce.SecretKeyWithEncapsulation;
+      import org.bouncycastle.jcajce.spec.KEMExtractSpec;
+      import org.bouncycastle.jcajce.spec.KEMGenerateSpec;
+      
+      // java -cp bcprov.jar PqCheck.java ml-kem|ml-dsa|slh-dsa   (prints PQSTATUS markers)
+      public class PqCheck {
+          /** "Random" bytes 00 01 02 ...: key generation from the fixed seed used by the known-answer tests. */
+          static class Counting extends SecureRandom {
+              private int next;
+              @Override public void nextBytes(byte[] b) { for (int i = 0; i < b.length; i++) b[i] = (byte) next++; }
+          }
+      
+          public static void main(String[] a) throws Exception {
+              Provider bc = new org.bouncycastle.jce.provider.BouncyCastleProvider();
+              Security.addProvider(bc);
+              System.out.println("PQSTATUS:DETAIL provider=BC " + bc.getVersionStr());
+              switch (a[0]) {
+                  case "ml-kem" -> mlkem();
+                  case "ml-dsa" -> mldsa();
+                  case "slh-dsa" -> slhdsa();
+                  default -> throw new IllegalArgumentException(a[0]);
+              }
+          }
+      
+          static KeyPairGenerator kpg(String alg, String older) throws Exception {
+              try {
+                  return KeyPairGenerator.getInstance(alg, "BC");
+              } catch (NoSuchAlgorithmException e) {
+                  System.out.println("PQSTATUS:UNSUPPORTED no " + alg + " in the BC provider" + older);
+                  System.exit(0);
+                  return null;
+              }
+          }
+      
+          static String sha256Tail(byte[] encoded, int rawLength) throws Exception {
+              byte[] raw = Arrays.copyOfRange(encoded, encoded.length - rawLength, encoded.length);
+              StringBuilder s = new StringBuilder();
+              for (byte x : MessageDigest.getInstance("SHA-256").digest(raw)) s.append(String.format("%02x", x));
+              return s.toString();
+          }
+      
+          static void mlkem() throws Exception {
+              KeyPairGenerator g = kpg("ML-KEM-768", has("KYBER") ? " (only pre-standard Kyber)" : "");
+              KeyPair kp = g.generateKeyPair();
+              KeyGenerator kg = KeyGenerator.getInstance("ML-KEM", "BC");
+              kg.init(new KEMGenerateSpec(kp.getPublic(), "AES"), new SecureRandom());
+              SecretKeyWithEncapsulation sent = (SecretKeyWithEncapsulation) kg.generateKey();
+              kg.init(new KEMExtractSpec(kp.getPrivate(), sent.getEncapsulation(), "AES"));
+              SecretKeyWithEncapsulation got = (SecretKeyWithEncapsulation) kg.generateKey();
+              if (!Arrays.equals(sent.getEncoded(), got.getEncoded()) || sent.getEncapsulation().length != 1088)
+                  throw new IllegalStateException("ML-KEM-768 encapsulate/decapsulate round trip failed");
+              // Known answer (FIPS 203 final): seed 00..3f -> SHA-256 of the 1184-byte encapsulation key.
+              g.initialize(spec("MLKEMParameterSpec", "ml_kem_768"), new Counting());
+              conform("FIPS 203", sha256Tail(g.generateKeyPair().getPublic().getEncoded(), 1184),
+                      "0b7934c83125c788995e2ba6bd761e33046b3e40571be53e023309a29f398cc9");
+          }
+      
+          static void mldsa() throws Exception {
+              KeyPairGenerator g = kpg("ML-DSA-65", has("DILITHIUM") ? " (only pre-standard Dilithium)" : "");
+              KeyPair kp = g.generateKeyPair();
+              byte[] sig = sign("ML-DSA", kp);
+              if (sig.length != 3309) throw new IllegalStateException("ML-DSA-65 signature is " + sig.length + " bytes");
+              // Known answer (FIPS 204 final): seed 00..1f -> SHA-256 of the 1952-byte public key.
+              g.initialize(spec("MLDSAParameterSpec", "ml_dsa_65"), new Counting());
+              conform("FIPS 204", sha256Tail(g.generateKeyPair().getPublic().getEncoded(), 1952),
+                      "d666806e11cee19a7c989f7445f90dd419cf4d2d51db8c0fdb4c0f0a542238c9");
+          }
+      
+          static void slhdsa() throws Exception {
+              KeyPairGenerator g = kpg("SLH-DSA-SHA2-128S", has("SPHINCSPLUS") ? " (only pre-standard SPHINCS+)" : "");
+              byte[] sig = sign("SLH-DSA", g.generateKeyPair());
+              if (sig.length != 7856) throw new IllegalStateException("SLH-DSA-SHA2-128s signature is " + sig.length + " bytes");
+              System.out.println("PQSTATUS:DETAIL conformance=sign/verify round trip (FIPS 205 sizes)");
+              System.out.println("PQSTATUS:SUPPORTED");
+          }
+      
+          static byte[] sign(String alg, KeyPair kp) throws Exception {
+              byte[] msg = "pqstatus".getBytes();
+              Signature s = Signature.getInstance(alg, "BC");
+              s.initSign(kp.getPrivate());
+              s.update(msg);
+              byte[] sig = s.sign();
+              s.initVerify(kp.getPublic());
+              s.update(msg);
+              if (!s.verify(sig)) throw new IllegalStateException(alg + " signature did not verify");
+              return sig;
+          }
+      
+          /** A parameter-set constant, by reflection: the class only exists in versions that have the algorithm. */
+          static java.security.spec.AlgorithmParameterSpec spec(String cls, String field) throws Exception {
+              return (java.security.spec.AlgorithmParameterSpec)
+                  Class.forName("org.bouncycastle.jcajce.spec." + cls).getField(field).get(null);
+          }
+      
+          static boolean has(String alg) {
+              return Security.getProvider("BC").getService("KeyPairGenerator", alg) != null;
+          }
+      
+          static void conform(String fips, String got, String want) {
+              if (!got.equals(want)) {
+                  System.out.println("PQSTATUS:UNSUPPORTED does not match the " + fips + " final known-answer test");
+                  return;
+              }
+              System.out.println("PQSTATUS:DETAIL conformance=" + fips + " known-answer test");
+              System.out.println("PQSTATUS:SUPPORTED");
+          }
+      }
+capabilities:
+  ml-kem:
+    check:
+      <<: *jar
+      type: script
+      code: java -cp bcprov.jar PqCheck.java ml-kem
+  ml-dsa:
+    check:
+      <<: *jar
+      type: script
+      code: java -cp bcprov.jar PqCheck.java ml-dsa
+  slh-dsa:
+    check:
+      <<: *jar
+      type: script
+      code: java -cp bcprov.jar PqCheck.java slh-dsa

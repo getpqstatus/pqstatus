@@ -39,6 +39,19 @@ def crates(package: str) -> dict[str, str | None]:
     return {v["num"]: v["created_at"][:10] for v in d.get("versions", []) if not v.get("yanked")}
 
 
+def maven(group: str, artifact: str) -> dict[str, str | None]:
+    """Every version of a Maven Central artifact, from its maven-metadata.xml.
+    Source tags often don't match what was published (e.g. Bouncy Castle tags r1rv86v2,
+    but Maven Central has only 1.86), so this lists exactly the downloadable jars."""
+    import xml.etree.ElementTree as ET
+
+    url = f"https://repo1.maven.org/maven2/{group.replace('.', '/')}/{artifact}/maven-metadata.xml"
+    req = urllib.request.Request(url, headers={"User-Agent": UA})
+    with urllib.request.urlopen(req, timeout=30) as r:  # noqa: S310 (fixed https host)
+        root = ET.fromstring(r.read())
+    return {v.text.strip(): None for v in root.iter("version") if v.text and v.text.strip()}
+
+
 def _registry_tags(repository: str) -> dict[str, str | None]:
     """OCI distribution API: one request, no Docker Hub web-API rate limits.
     Uses PQSTATUS_DOCKER_MIRROR (e.g. mirror.gcr.io) when set, else registry-1.docker.io."""
@@ -167,6 +180,8 @@ def _discover(source: dict[str, Any]) -> dict[str, str | None]:
         return npm(source["package"])
     if t == "crates":
         return crates(source["package"])
+    if t == "maven":
+        return maven(source["group"], source["artifact"])
     if t == "dockerhub":
         return dockerhub(source["repository"], source.get("name_filter"))
     if t == "oci":

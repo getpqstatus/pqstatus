@@ -1,0 +1,30 @@
+product: bouncy-castle
+version: '1.82'
+capabilities:
+  ml-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-04T16:50:31+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      provider: BC 1.82
+      conformance: FIPS 204 known-answer test
+  ml-kem:
+    status: supported
+    method: certified
+    checked_at: '2026-12-04T16:50:30+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      provider: BC 1.82
+      conformance: FIPS 203 known-answer test
+  slh-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-04T16:50:32+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      provider: BC 1.82
+      conformance: sign/verify round trip (FIPS 205 sizes)

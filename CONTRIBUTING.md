@@ -26,7 +26,7 @@ a released version.
    - a PyPI package -> `python-cryptography` (`python`)
    - an npm package -> `noble-post-quantum` (`npm`)
 2. Tell discovery where versions come from (`versions.source`: `pypi`, `npm`, `crates`,
-   `dockerhub`, `oci` (any registry), `github-tags`, `static`; `rewrite` maps tag names to
+   `maven` (`group`, `artifact`), `dockerhub`, `oci` (any registry), `github-tags`, `static`; `rewrite` maps tag names to
    versions), and keep the matrix small with `min` and `select: latest-patch-per-minor`.
    Release lines maintained in parallel (backports, image rebuilds): `since_per: minor|major`.
 3. Write a check that prints `PQSTATUS:SUPPORTED` or `PQSTATUS:UNSUPPORTED <reason>`.

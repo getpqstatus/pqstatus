@@ -360,6 +360,35 @@ def test_oci_discovery_follows_auth_and_pages(monkeypatch):
     assert set(disc.oci("reg.example", "x")) == {"1.0", "1.1", "2.0"}
 
 
+def test_maven_discovery_lists_published_versions(monkeypatch):
+    import io
+
+    import pqstatus.discover as disc
+
+    xml = b"""<?xml version="1.0" encoding="UTF-8"?>
+<metadata><groupId>org.bouncycastle</groupId><artifactId>bcprov-jdk18on</artifactId>
+  <versioning><latest>1.80</latest><release>1.80</release>
+    <versions><version>1.78.1</version><version>1.79</version><version> 1.80 </version></versions>
+  </versioning></metadata>"""
+    urls = []
+
+    class Resp(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    def fake_urlopen(req, timeout=0):
+        urls.append(req.full_url)
+        return Resp(xml)
+
+    monkeypatch.setattr(disc.urllib.request, "urlopen", fake_urlopen)
+    got = disc.discover({"type": "maven", "group": "org.bouncycastle", "artifact": "bcprov-jdk18on"})
+    assert got == {"1.78.1": None, "1.79": None, "1.80": None}  # <latest>/<release> are not extra versions
+    assert urls == ["https://repo1.maven.org/maven2/org/bouncycastle/bcprov-jdk18on/maven-metadata.xml"]
+
+
 def test_guide_uses_only_certified_facts(tmp_path):
     from pqstatus.guide import markdown, to_html
 

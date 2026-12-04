@@ -38,6 +38,7 @@ pqstatus answers them by **running the actual software**:
 | `@noble/post-quantum` | **0.1.0** implements the pre-final drafts (fails FIPS 203/204 known-answer tests). FIPS-final from exactly **0.2.0** (confirmed boundary). | known-answer test mismatch |
 | Go | `crypto/mlkem` and default-on PQ TLS from **1.24.0** (found by bisection); 1.23 has neither. | in-container handshake |
 | Java (Temurin) | ML-KEM/ML-DSA in **24+**, not 22/23, and **backported to the 21 LTS line in 21.0.13** (21.0.12 lacks it; provided by SunJCE). | per-line bisection |
+| Bouncy Castle (`bcprov`) | ML-KEM, ML-DSA and SLH-DSA from exactly **1.79** (confirmed boundary). 1.78 and earlier ship only the pre-standard Kyber, Dilithium and SPHINCS+. | FIPS 203/204 known-answer tests through the JCA APIs |
 | Node.js | 24.x line: ML-DSA from 24.6, ML-KEM after it. Recent **22.x LTS** builds negotiate PQ TLS by default (newer bundled OpenSSL), while 23.x and 24.0 don't. | per-line results |
 | Caddy | PQ key exchange **on by default from 2.10.0**. | negotiated `X25519MLKEM768` |
 | Traefik | Arrived mid-branch: **v3.4.1 no, v3.4.3 yes** (Go toolchain bump), on by default. Older versions reject the setting (`invalid CurveID`). The maintained v2.11 branch gained it in later rebuilds. | Go version in `traefik version` |

@@ -1,0 +1,30 @@
+product: bouncy-castle
+version: '1.73'
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T16:51:11+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      provider: BC 1.73
+      reason: no ML-DSA-65 in the BC provider
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T16:51:10+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      provider: BC 1.73
+      reason: no ML-KEM-768 in the BC provider
+  slh-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T16:51:12+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      provider: BC 1.73
+      reason: no SLH-DSA-SHA2-128S in the BC provider (only pre-standard SPHINCS+)
