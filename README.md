@@ -64,6 +64,16 @@ pqstatus deps .            # reads requirements*.txt, package(-lock).json, Docke
 ```
 Answers are either **exact** (that version was certified) or clearly labelled **inferred** from neighbouring certified versions. When a different build of the *same* version works (e.g. the `-alpine` tag of a .NET image), it says so: that's often the cheapest fix.
 
+**In CI (GitHub Action):** adds a table to the job summary and can fail the build when something needs an upgrade.
+
+```yaml
+- uses: actions/checkout@v4
+- uses: getpqstatus/pqstatus@main
+  with:
+    path: .                 # directory to scan
+    fail-on-upgrade: false  # true = fail the job when a dependency needs an upgrade for PQ
+```
+
 **How do I enable it?** Every product gets a guide generated from its certified results: minimum version per release line, whether it's on by default, the exact configuration that passed the test, and what failing versions print:
 
 ```bash
@@ -140,7 +150,7 @@ Results are **inconclusive, never certified** when anything other than the produ
 
 ## Roadmap
 
-Browsers (Chromium/Firefox/WebKit via Playwright images), BoringSSL/AWS-LC, Kafka and other JVM servers, distro packages (Debian/Ubuntu/RHEL/Alpine), Kubernetes ingress controllers, HSM/KMS vendors from the watcher, and a GitHub Action wrapping `pqstatus deps`.
+Browsers (Chromium/Firefox/WebKit via Playwright images), BoringSSL/AWS-LC, Kafka and other JVM servers, distro packages (Debian/Ubuntu/RHEL/Alpine), Kubernetes ingress controllers, and HSM/KMS vendors from the watcher.
 
 ## License
 

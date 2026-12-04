@@ -1,0 +1,45 @@
+name: pqstatus - post-quantum readiness of your dependencies
+description: >-
+  Checks your project's dependencies (requirements*.txt, package(-lock).json, Dockerfile, go.mod,
+  Cargo.lock) against pqstatus' certified results: which ones support post-quantum cryptography
+  (ML-KEM, ML-DSA, hybrid TLS), whether it's on by default, and what to upgrade.
+branding:
+  icon: shield
+  color: blue
+inputs:
+  path:
+    description: Directory (or file) to scan.
+    default: "."
+  fail-on-upgrade:
+    description: Fail the job when a dependency needs an upgrade (or a different build) for PQ support.
+    default: "false"
+outputs:
+  needs-upgrade:
+    description: Number of dependency/capability pairs that need an upgrade or a different build.
+    value: ${{ steps.deps.outputs.needs-upgrade }}
+runs:
+  using: composite
+  steps:
+    - name: Install pqstatus
+      shell: bash
+      run: |
+        python3 -m venv "$RUNNER_TEMP/pqstatus-venv"
+        "$RUNNER_TEMP/pqstatus-venv/bin/pip" install --quiet --disable-pip-version-check "${{ github.action_path }}"
+        echo "$RUNNER_TEMP/pqstatus-venv/bin" >> "$GITHUB_PATH"
+    - name: Check dependencies
+      id: deps
+      shell: bash
+      env:
+        PQSTATUS_DATA: ${{ github.action_path }}/data
+        SCAN_PATH: ${{ inputs.path }}
+        FAIL: ${{ inputs.fail-on-upgrade }}
+      run: |
+        set +e
+        pqstatus deps "$SCAN_PATH"
+        pqstatus deps "$SCAN_PATH" --markdown >> "$GITHUB_STEP_SUMMARY"
+        n=$(pqstatus deps "$SCAN_PATH" --json | python3 -c "import json,sys; print(sum(1 for r in json.load(sys.stdin) if r.get('upgrade_to') or r.get('alternatives')))")
+        echo "needs-upgrade=$n" >> "$GITHUB_OUTPUT"
+        if [ "$FAIL" = "true" ] && [ "$n" != "0" ]; then
+          echo "::error::$n dependency/capability pair(s) need an upgrade for post-quantum support (see the job summary)"
+          exit 1
+        fi

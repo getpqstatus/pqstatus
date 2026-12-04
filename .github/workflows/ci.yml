@@ -25,3 +25,27 @@ jobs:
       - run: pytest -q
         env:
           GOTOOLCHAIN: local
+  action:
+    # The GitHub Action (action.yml) on a fixture project: it must report the
+    # known-bad dependencies and fail when asked to.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: scan
+        uses: ./
+        with:
+          path: tests/fixtures/project
+      - name: Expect upgrades to be reported
+        env:
+          N: ${{ steps.scan.outputs.needs-upgrade }}
+        run: test "$N" -ge 2
+      - id: strict
+        uses: ./
+        continue-on-error: true
+        with:
+          path: tests/fixtures/project
+          fail-on-upgrade: "true"
+      - name: Expect the strict run to fail
+        env:
+          OUTCOME: ${{ steps.strict.outcome }}
+        run: test "$OUTCOME" = failure

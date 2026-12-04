@@ -107,6 +107,10 @@ def cmd_deps(args: argparse.Namespace) -> int:
     if args.json:
         print(json.dumps(rows, indent=2))
         return 0
+    if args.markdown:
+        md, bad = _deps_markdown(rows)
+        print(md)
+        return 1 if (args.fail and bad) else 0
     if not rows:
         print("No tracked dependencies found (pqstatus currently tracks: "
               "requirements*.txt, package.json, package-lock.json, Dockerfile, go.mod, Cargo.lock).")
@@ -177,6 +181,33 @@ def cmd_guide(args: argparse.Namespace) -> int:
     return 0
 
 
+def _deps_markdown(rows: list[dict]) -> tuple[str, int]:
+    site = "https://getpqstatus.github.io/pqstatus/"
+    rows = [r for r in rows if "error" not in r]
+    if not rows:
+        return ("### Post-quantum readiness\n\nNo tracked dependencies found "
+                "(reads requirements*.txt, package(-lock).json, Dockerfile, go.mod, Cargo.lock)."), 0
+    icon = {"supported": "✅", "unsupported": "❌", "unknown": "❔"}
+    out = ["### Post-quantum readiness (pqstatus)", "",
+           "| | Dependency | Version | Capability | Status | Action | Where |", "|---|---|---|---|---|---|---|"]
+    bad = 0
+    for r in rows:
+        action = []
+        if r.get("alternatives"):
+            action.append("same version, supported build: " + ", ".join(f"`{a}`" for a in r["alternatives"][:2]))
+        if r.get("upgrade_to"):
+            action.append(f"upgrade to `{r['upgrade_to']}`+")
+        if r["status"] == "supported" and r.get("default") is False and r.get("config"):
+            action.append(f"enable: `{r['config']}`")
+        if r.get("upgrade_to") or r.get("alternatives"):
+            bad += 1
+        status = _pill(r["status"], r.get("default")) + ("" if r.get("exact", True) else " (inferred)")
+        out.append(f"| {icon[r['status']]} | [{r['dependency']}]({site}#/p/{r['product']}) | `{r['version']}` | "
+                   f"{r['capability']} | {status} | {'; '.join(action)} | `{r['where']}` |")
+    out += ["", f"Results are certified by automated tests per version: {site}"]
+    return "\n".join(out), bad
+
+
 def cmd_validate(args: argparse.Namespace) -> int:
     products = load_all(_data_dir(args.data))
     errs = validate(products)
@@ -223,6 +254,7 @@ def main(argv: list[str] | None = None) -> int:
     d = sub.add_parser("deps", help="check your project's dependencies for post-quantum support")
     d.add_argument("path", nargs="?", default=".")
     d.add_argument("--json", action="store_true")
+    d.add_argument("--markdown", action="store_true", help="markdown table (e.g. for a CI job summary)")
     d.add_argument("--fail", action="store_true", help="exit 1 if an upgrade is needed")
     d.set_defaults(fn=cmd_deps)
 
