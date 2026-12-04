@@ -1,0 +1,19 @@
+product: aws-lc
+version: 1.35.0
+capabilities:
+  ml-kem:
+    status: supported
+    method: certified
+    checked_at: '2026-12-04T17:28:10+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: FIPS 203 known-answer test
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T17:28:09+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: rejected -curves X25519MLKEM768 (Failed setting curves list)
