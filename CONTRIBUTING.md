@@ -18,19 +18,26 @@ a released version.
 ## Add a product (most valuable contribution)
 
 1. Create `data/products/<id>/product.yaml`. Copy the closest existing product:
-   - a server in a Docker image -> `nginx`, `haproxy`, `caddy` (`docker-tls-server`)
-   - a runtime image -> `go`, `nodejs`, `java-temurin` (`docker-run`)
+   - a server in a Docker image -> `nginx`, `haproxy`, `caddy`, `envoy` (`docker-tls-server`);
+     STARTTLS-style protocols -> `postgres` (`starttls: postgres`)
+   - a runtime image -> `go`, `nodejs`, `java-temurin` (`docker-run`); needs a compiled test
+     program -> `dotnet` (`docker-run` with `prebuild`)
+   - built from source -> `openssl`, `openssh` (`script`), a Rust crate -> `rustls` (`script`)
    - a PyPI package -> `python-cryptography` (`python`)
    - an npm package -> `noble-post-quantum` (`npm`)
 2. Tell discovery where versions come from (`versions.source`: `pypi`, `npm`, `crates`,
-   `dockerhub`, `github-tags`, `static`), and keep the matrix small with `min` and
-   `select: latest-patch-per-minor`.
+   `dockerhub`, `oci` (any registry), `github-tags`, `static`; `rewrite` maps tag names to
+   versions), and keep the matrix small with `min` and `select: latest-patch-per-minor`.
+   Release lines maintained in parallel (backports, image rebuilds): `since_per: minor|major`.
 3. Write a check that prints `PQSTATUS:SUPPORTED` or `PQSTATUS:UNSUPPORTED <reason>`.
    Anything else (crash, install failure) is *inconclusive* and is retried, never certified.
    - Use the **known-answer tests** (see `python-cryptography`) when the API allows
      seeded key generation: round-trips alone cannot tell a pre-final draft from FIPS 203/204.
    - Optional markers: `PQSTATUS:DEFAULT=true|false`, `PQSTATUS:CONFIG=<how to enable>`,
      `PQSTATUS:DETAIL key=value`.
+   - When the product itself proves the feature is missing, say so precisely instead of letting
+     it look like a crash: `config_rejected` (server log regex) for servers that refuse the PQ
+     group setting, `setup_unsupported` (build log regex) for a compile error naming the missing API.
 4. Try it: `pqstatus update --product <id> --max-checks 3`, then `pqstatus show <id>`.
 5. `pytest -q && pqstatus validate`, open a PR. Commit the generated `versions/*.yaml` too.
 
@@ -49,6 +56,15 @@ capabilities:
     config: "<the setting the vendor docs name>"
     source: https://vendor.example/docs/post-quantum
 ```
+
+The nightly **release-notes watcher** (`data/watch/sources.yaml`) opens an issue when a vendor
+feed mentions post-quantum crypto. Those are leads for exactly this kind of entry. Adding a
+feed is a one-line PR.
+
+## Add a public endpoint
+
+Append one line to `data/endpoints/endpoints.yaml`. Endpoints are observed nightly (dated
+observations with history, not certifications).
 
 ## Dev setup
 

@@ -1,0 +1,14 @@
+product: openssh
+version: 10.2p1
+capabilities:
+  ssh-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-04T09:13:16+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      build: OpenSSH 10.2p1 (source=github tag V_10_2_P1), --without-openssl
+      default_kex: mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com
+      negotiated: mlkem768x25519-sha256

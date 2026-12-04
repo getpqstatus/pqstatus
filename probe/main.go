@@ -1,7 +1,7 @@
 // pqprobe: tiny, dependency-light probe that answers one question per run:
 // does this endpoint negotiate post-quantum key exchange?
 //
-//	pqprobe tls -addr host:443 [-sni name] [-mode pq-only|mixed] [-wait 30s]
+//	pqprobe tls -addr host:443 [-sni name] [-mode pq-only|mixed] [-starttls postgres] [-wait 30s]
 //	pqprobe ssh -addr host:22 [-wait 30s]
 //	pqprobe tls-serve -addr 127.0.0.1:8443 -cert c.pem -key k.pem [-wait 60s]
 //	    (reverse direction: a server accepting ONLY post-quantum groups, to test a
@@ -21,6 +21,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"net"
 	"os"
 	"strings"
@@ -79,7 +80,44 @@ func isPQ(id tls.CurveID) bool {
 	return false
 }
 
-func probeTLS(addr, sni, mode string, wait time.Duration) Result {
+// dialTLS connects and runs the TLS handshake, after a protocol-specific upgrade
+// request for servers that negotiate TLS in-band (PostgreSQL's SSLRequest).
+func dialTLS(addr string, cfg *tls.Config, starttls string) (*tls.Conn, error) {
+	raw, err := net.DialTimeout("tcp", addr, 10*time.Second)
+	if err != nil {
+		return nil, err
+	}
+	_ = raw.SetDeadline(time.Now().Add(15 * time.Second))
+	switch starttls {
+	case "":
+	case "postgres":
+		if _, err := raw.Write([]byte{0, 0, 0, 8, 0x04, 0xd2, 0x16, 0x2f}); err != nil {
+			raw.Close()
+			return nil, err
+		}
+		b := make([]byte, 1)
+		if _, err := io.ReadFull(raw, b); err != nil {
+			raw.Close()
+			return nil, err
+		}
+		if b[0] != 'S' {
+			raw.Close()
+			return nil, fmt.Errorf("postgres: server refused SSL (answered %q): connection reset", b[0])
+		}
+	default:
+		raw.Close()
+		return nil, fmt.Errorf("unknown -starttls %q", starttls)
+	}
+	c := tls.Client(raw, cfg)
+	if err := c.Handshake(); err != nil {
+		raw.Close()
+		return nil, err
+	}
+	_ = raw.SetDeadline(time.Time{})
+	return c, nil
+}
+
+func probeTLS(addr, sni, mode, starttls string, wait time.Duration) Result {
 	r := Result{Probe: "tls", Addr: addr, Mode: mode}
 	if err := waitTCP(addr, wait); err != nil {
 		r.Result, r.Error = "error", "connect: "+err.Error()
@@ -101,8 +139,7 @@ func probeTLS(addr, sni, mode string, wait time.Duration) Result {
 	// port proxy accepts before the server listens), so retry until the deadline.
 	deadline := time.Now().Add(wait)
 	for attempt := 0; ; attempt++ {
-		d := &net.Dialer{Timeout: 10 * time.Second}
-		conn, err = tls.DialWithDialer(d, "tcp", addr, cfg)
+		conn, err = dialTLS(addr, cfg, starttls)
 		if err == nil || !isTransient(err) || (attempt >= 2 && time.Now().After(deadline)) {
 			break
 		}
@@ -259,6 +296,7 @@ func main() {
 	wait := fs.Duration("wait", 30*time.Second, "how long to wait for the port to open")
 	certFile := fs.String("cert", "", "tls-serve: certificate PEM")
 	keyFile := fs.String("key", "", "tls-serve: private key PEM")
+	starttls := fs.String("starttls", "", "tls: in-band upgrade before the handshake (postgres)")
 	_ = fs.Parse(os.Args[2:])
 	if *addr == "" {
 		fmt.Fprintln(os.Stderr, "-addr is required")
@@ -270,7 +308,7 @@ func main() {
 		if name == "" {
 			name, _, _ = net.SplitHostPort(*addr)
 		}
-		emit(probeTLS(*addr, name, *mode, *wait))
+		emit(probeTLS(*addr, name, *mode, *starttls, *wait))
 	case "ssh":
 		emit(probeSSH(*addr, *wait))
 	case "tls-serve":

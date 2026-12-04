@@ -1,0 +1,14 @@
+product: redis
+version: 7.4.12
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-04T09:14:44+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: redis:7.4.12
+      digest: sha256:6b645a37f49b0546582468706b32e71a8b7fbb5ba4583d0f9e27a8004716b738
+      linked: libssl3 3.0.22-1~deb12u2

@@ -1,0 +1,15 @@
+product: redis
+version: 8.8.2
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-04T09:15:33+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: redis:8.8.2
+      digest: sha256:5d8b44c11651c3b5ab51357ecf38104737026837e7b6ce05dc7de326e3358e8a
+      linked: libssl3t64 3.5.7-1~deb13u2
+      negotiated: X25519MLKEM768

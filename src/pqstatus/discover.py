@@ -141,6 +141,25 @@ def is_complete(source: dict[str, Any]) -> bool:
 
 def discover(source: dict[str, Any]) -> dict[str, str | None]:
     """Return {version: release_date_or_None} for a `versions.source` block."""
+    found = _discover(source)
+    # rewrite: [[regex, replacement], ...] maps upstream tag names to familiar versions,
+    # e.g. OpenSSH "V_9_9_P1" -> "9.9p1". Unmatched names are dropped when `rewrite_only`.
+    import re
+
+    rules = source.get("rewrite") or []
+    if not rules:
+        return found
+    out: dict[str, str | None] = {}
+    for name, date in found.items():
+        new = name
+        for rx, repl in rules:
+            new = re.sub(rx, repl, new)
+        if new != name or not source.get("rewrite_only"):
+            out[new] = date
+    return out
+
+
+def _discover(source: dict[str, Any]) -> dict[str, str | None]:
     t = source.get("type")
     if t == "pypi":
         return pypi(source["package"])

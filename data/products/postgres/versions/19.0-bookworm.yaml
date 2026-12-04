@@ -1,0 +1,25 @@
+product: postgres
+version: 19.0-bookworm
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-04T09:15:16+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: postgres:19.0-bookworm
+      digest: sha256:f8b826440669ad283328d2ac8326682539eddd91867904ad5abf4ec19269d241
+      linked: 'postgres (PostgreSQL) 19.0 (Debian 19.0-2.pgdg12+1)
+
+        libssl3 3.0.22-1~deb12u2'
+      note: server refused to start with the PQ group configured
+      log: 's
+
+        initdb: hint: You can change this by editing pg_hba.conf or using the option
+        -A, or --auth-local and --auth-host, the next time you run initdb.
+
+        pg_ctl: could not start server
+
+        Examine the log output.'

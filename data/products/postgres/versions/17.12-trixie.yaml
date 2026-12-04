@@ -1,0 +1,22 @@
+product: postgres
+version: 17.12-trixie
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-04T09:18:57+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: postgres:17.12-trixie
+      digest: sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+      linked: 'postgres (PostgreSQL) 17.12 (Debian 17.12-1.pgdg13+1)
+
+        libssl3t64 3.5.9-1~deb13u1'
+      note: server refused to start with the PQ group configured
+      log: 'by editing pg_hba.conf or using the option -A, or --auth-local and --auth-host,
+        the next time you run initdb.
+
+        2026-12-04 09:17:27.728 GMT [47] FATAL:  unrecognized configuration parameter
+        "ssl_groups"'

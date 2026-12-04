@@ -1,0 +1,15 @@
+product: valkey
+version: 9.2.0-alpine
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-04T09:17:53+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: valkey/valkey:9.2.0-alpine
+      digest: sha256:c8e2d17498838af5d91e12eb7c11220b3434a7b7131a333e3af52ad5e0b80882
+      linked: libssl3-3.5.9-r1
+      negotiated: X25519MLKEM768

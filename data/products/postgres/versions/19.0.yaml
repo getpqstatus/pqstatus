@@ -1,0 +1,18 @@
+product: postgres
+version: '19.0'
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: ssl_groups = 'X25519MLKEM768:X25519:prime256v1'   (PostgreSQL 18+)
+    checked_at: '2026-12-04T09:11:17+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: postgres:19.0
+      digest: sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
+      linked: 'postgres (PostgreSQL) 19.0 (Debian 19.0-2.pgdg13+1)
+
+        libssl3t64 3.5.9-1~deb13u1'
+      negotiated: X25519MLKEM768

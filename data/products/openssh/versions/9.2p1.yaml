@@ -1,0 +1,14 @@
+product: openssh
+version: 9.2p1
+capabilities:
+  ssh-hybrid-kex:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T09:19:45+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      build: OpenSSH 9.2p1 (source=github tag V_9_2_P1), --without-openssl
+      default_kex: sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org
+      reason: 'sshd rejects KexAlgorithms=mlkem768x25519-sha256: Unsupported KEX algorithm
+        "mlkem768x25519-sha256"'

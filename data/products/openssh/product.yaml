@@ -1,0 +1,82 @@
+id: openssh
+name: OpenSSH (portable release)
+category: server
+homepage: https://www.openssh.com
+description: >-
+  The standard SSH implementation. Each portable release is built from source (its ML-KEM
+  code is built in, independent of OpenSSL) and its sshd is tested with a client that offers
+  only mlkem768x25519-sha256. (OpenSSH also has the older sntrup761x25519 hybrid, on by
+  default since 9.0; it is recorded but is not ML-KEM.)
+match:
+  docker: []
+versions:
+  source:
+    type: github-tags
+    repo: openssh/openssh-portable
+    rewrite: [['^V_(\d+)_(\d+)_P(\d+)$', '\1.\2p\3']]
+    rewrite_only: true
+  include: '^\d+\.\d+p\d+$'
+  min: "8.9p1"
+  select: latest-patch-per-minor
+  variant_strip: '^p\d+$'
+capabilities:
+  ssh-hybrid-kex:
+    check:
+      type: script
+      cache_key: openssh
+      setup_timeout: 1800
+      setup: |
+        tag="V_$(echo "$VERSION" | sed -E 's/^([0-9]+)\.([0-9]+)p([0-9]+)$/\1_\2_P\3/')"
+        if curl -fsSL --retry 2 -o src.tgz "https://cdn.openbsd.org/pub/OpenBSD/OpenSSH/portable/openssh-$VERSION.tar.gz"; then
+          mkdir src && tar xzf src.tgz -C src --strip-components 1
+          echo "source=cdn.openbsd.org tarball" > origin.txt
+        else
+          git clone -q --depth 1 --branch "$tag" https://github.com/openssh/openssh-portable src
+          (cd src && autoreconf -i >/dev/null 2>&1)
+          echo "source=github tag $tag" > origin.txt
+        fi
+        cd src
+        ./configure --without-openssl --without-zlib-version-check --with-privsep-path="$PWD/../empty" \
+          --with-privsep-user="$(id -un)" >/dev/null 2>&1 || ./configure --without-openssl --with-privsep-path="$PWD/../empty" >/dev/null
+        make -j"$JOBS" >/dev/null 2>&1
+        mkdir -p ../empty
+        ./ssh-keygen -q -t ed25519 -N '' -f ../hostkey
+      code: |
+        S=$PWD/src
+        cat > sshd_config <<CFG
+        Port $PQ_PORT
+        ListenAddress 127.0.0.1
+        HostKey $PWD/hostkey
+        PidFile $PWD/sshd.pid
+        UsePrivilegeSeparation sandbox
+        StrictModes no
+        PasswordAuthentication no
+        KbdInteractiveAuthentication no
+        CFG
+        sed -i '/UsePrivilegeSeparation/d' sshd_config
+        [ -x $S/sshd-session ] && echo "SshdSessionPath $S/sshd-session" >> sshd_config   # 9.8+
+        [ -x $S/sshd-auth ] && echo "SshdAuthPath $S/sshd-auth" >> sshd_config            # 10.0+
+        cfg=$PWD/sshd_config
+        echo "PQSTATUS:DETAIL build=OpenSSH $VERSION ($(cat origin.txt)), --without-openssl"
+        run() {  # $@: extra sshd -o options
+          $S/sshd -D -e -f "$cfg" "$@" > sshd.log 2>&1 & sp=$!
+          r=$("$PQPROBE" ssh -addr "127.0.0.1:$PQ_PORT" -wait 15s); kill $sp 2>/dev/null; wait $sp 2>/dev/null; echo "$r"
+        }
+        # sshd must start at all, or nothing below means anything.
+        $S/sshd -t -f "$cfg" || { echo "sshd config test failed"; exit 1; }
+        kex=$($S/sshd -T -f "$cfg" 2>/dev/null | sed -n 's/^kexalgorithms //p')
+        echo "PQSTATUS:DETAIL default_kex=$(echo "$kex" | cut -d, -f1-3)"
+        r=$(run)
+        if echo "$r" | grep -q '"result":"supported"'; then
+          echo "PQSTATUS:DETAIL negotiated=mlkem768x25519-sha256"; echo "PQSTATUS:DEFAULT=true"; echo "PQSTATUS:SUPPORTED"; exit 0
+        fi
+        if ! echo "$r" | grep -q '"result":"unsupported"'; then echo "unexpected: $r"; cat sshd.log; exit 1; fi
+        if ! $S/sshd -t -f "$cfg" -o KexAlgorithms=mlkem768x25519-sha256 2>err.txt; then
+          echo "PQSTATUS:UNSUPPORTED sshd rejects KexAlgorithms=mlkem768x25519-sha256: $(head -c 150 err.txt)"; exit 0
+        fi
+        r=$(run -o KexAlgorithms=mlkem768x25519-sha256,curve25519-sha256)
+        if echo "$r" | grep -q '"result":"supported"'; then
+          echo "PQSTATUS:DEFAULT=false"; echo "PQSTATUS:CONFIG=KexAlgorithms mlkem768x25519-sha256,curve25519-sha256"
+          echo "PQSTATUS:SUPPORTED"; exit 0
+        fi
+        echo "unexpected: $r"; cat sshd.log; exit 1

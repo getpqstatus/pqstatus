@@ -31,6 +31,9 @@ pqstatus answers them by **running the actual software**:
 | OpenSSL (upstream) | Built from each release's source: **3.5.0** is the first release with ML-KEM, ML-DSA, SLH-DSA and PQ TLS, on by default. 3.0–3.4 reject the `X25519MLKEM768` group. | FIPS 203/204 known-answer tests, `s_server` handshake |
 | .NET | `MLKem`/`MLDsa`/`SlhDsa` exist from **.NET 10**, but on Linux they work only if the image's OpenSSL can do them: the **default .NET 10 tag (Ubuntu 24.04, OpenSSL 3.0) cannot**, while `-alpine` and `-resolute` tags of the same version can. Azure Linux 3.0 images have ML-KEM but not ML-DSA. The default .NET 11 tag supports all three. | `IsSupported`, FIPS known-answer tests, OpenSSL version |
 | rustls | `X25519MLKEM768` from exactly **0.23.22** (confirmed boundary), on by default as client and server. Earlier versions fail to compile against it. | client and server handshakes, offered groups |
+| OpenSSH | `mlkem768x25519-sha256` from exactly **9.9p1**, accepted by default (listed first from 10.0). 9.8 and earlier: `Unsupported KEX algorithm`. | built from each release's source, PQ-only SSH client |
+| PostgreSQL images | Even on OpenSSL 3.5 images, **17 and earlier cannot** do it (`ssl_groups` unknown, `ssl_ecdh_curve` rejects it). **18+** can, but only with `ssl_groups` set: it is **not on by default**. | SSLRequest + PQ-only handshake |
+| Redis / Valkey images | No group setting at all: PQ is on by default exactly when the image's OpenSSL enables it, so it arrives with image rebuilds (e.g. Redis 7.2/7.4 Alpine images gained it in later patches; Debian images only from 8.4). | `libssl3` package version |
 | `cryptography` (PyPI) | ML-KEM/ML-DSA classes exist in **47.0**, but the PyPI wheel's backend raises `UnsupportedAlgorithm`. They work from **48.x**. | FIPS 203/204 known-answer tests |
 | `@noble/post-quantum` | **0.1.0** implements the pre-final drafts (fails FIPS 203/204 known-answer tests). FIPS-final from exactly **0.2.0** (confirmed boundary). | known-answer test mismatch |
 | Go | `crypto/mlkem` and default-on PQ TLS from **1.24.0** (found by bisection); 1.23 has neither. | in-container handshake |
@@ -59,7 +62,15 @@ pqstatus deps .            # reads requirements*.txt, package(-lock).json, Docke
 ✓ nginx 1.29.8-alpine  tls-hybrid-kex  supported (default on)   (Dockerfile:2)
 ✗ cryptography 46.0.1  ml-kem          NOT supported  (inferred: 46.0.7 is certified unsupported)  -> upgrade to 48.0.1+
 ```
-Answers are either **exact** (that version was certified) or clearly labelled **inferred** from neighbouring certified versions.
+Answers are either **exact** (that version was certified) or clearly labelled **inferred** from neighbouring certified versions. When a different build of the *same* version works (e.g. the `-alpine` tag of a .NET image), it says so: that's often the cheapest fix.
+
+**How do I enable it?** Every product gets a guide generated from its certified results: minimum version per release line, whether it's on by default, the exact configuration that passed the test, and what failing versions print:
+
+```bash
+pqstatus guide envoy        # also on the website: /guides/envoy/
+```
+
+**Public endpoints:** github.com, AWS KMS, Cloudflare, PyPI, npm and 30+ more are observed nightly (can they do PQ? do they *prefer* it?), with a dated history of changes. See the website's *Public endpoints* page or `api/v1/endpoints.json`.
 
 **Look something up:**
 
@@ -111,7 +122,10 @@ data/products/<product>/versions/<v>.yaml     one file per version, one result p
 probe/                                        Go probe: PQ-only TLS / SSH handshakes, and a PQ-only TLS
                                               server for testing clients (Go 1.26 crypto/tls)
 src/pqstatus/                                 discovery, checks, runner, site, CLI
-.github/workflows/update.yml                  nightly: discover -> certify new versions -> open PR
+.github/workflows/update.yml                  nightly: discover -> certify new versions -> observe endpoints
+                                              -> open PR; watch release notes -> open issue
+data/endpoints/                               public endpoints + observation history
+data/watch/                                   release-notes sources for closed products
 .github/workflows/pages.yml                   publish website + API + badges
 ```
 
@@ -122,11 +136,11 @@ Results are **inconclusive, never certified** when anything other than the produ
 - A certified result describes **that artifact**: that image (by digest), that wheel. Builds from source or distro packages can differ. Docker tags can be re-pushed, so check the recorded digest if it matters.
 - `docker-tls-server` checks use a minimal config. They prove the version *can* negotiate PQ, and whether its stock settings do.
 - SLH-DSA and Java/Node checks are round-trip tests, labelled as such in the evidence. ML-KEM/ML-DSA checks for pyca, noble and Go use known-answer tests.
-- Closed products (appliances, HSMs, managed cloud) can only be **documented** or **reported**, and are labelled that way.
+- Closed products (appliances, HSMs, managed cloud) can only be **documented** or **reported**, and are labelled that way. A nightly **release-notes watcher** scans vendor feeds (AWS, Google Cloud, Azure, Cloudflare, GitHub…) and opens an issue for every new post-quantum mention, so these get added quickly.
 
 ## Roadmap
 
-OpenSSH, BoringSSL/AWS-LC, browsers (Playwright), PostgreSQL/Kafka/Redis TLS, public cloud endpoints, distro packages (Debian/Ubuntu/RHEL/Alpine), SSH-server images, a release-notes watcher for closed products, and auto-generated "how to enable" guides.
+Browsers (Chromium/Firefox/WebKit via Playwright images), BoringSSL/AWS-LC, Kafka and other JVM servers, distro packages (Debian/Ubuntu/RHEL/Alpine), Kubernetes ingress controllers, HSM/KMS vendors from the watcher, and a GitHub Action wrapping `pqstatus deps`.
 
 ## License
 

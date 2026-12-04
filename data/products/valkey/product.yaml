@@ -1,0 +1,24 @@
+id: valkey
+name: Valkey (official Docker image)
+category: server
+homepage: https://valkey.io
+description: >-
+  Valkey (the Linux Foundation fork of Redis) server TLS. It has no setting for TLS key-exchange groups, so it uses
+  the OpenSSL defaults of the image: PQ is on exactly when the image's OpenSSL enables it.
+match:
+  docker: [valkey/valkey]
+versions:
+  source: {type: dockerhub, repository: valkey/valkey}
+  include: '^\d+\.\d+\.\d+(-alpine)?$'
+  min: "7.2.0"
+  select: latest-patch-per-minor
+  since_per: minor
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "valkey/valkey:{version}"
+      port: 6380
+      cmd: ["valkey-server", "--port", "0", "--tls-port", "6380", "--tls-cert-file", "/pq/cert.pem",
+            "--tls-key-file", "/pq/key.pem", "--tls-auth-clients", "no", "--tls-protocols", "TLSv1.3"]
+      fingerprint: ["sh", "-c", "dpkg-query -W -f='${db:Status-Abbrev} ${Package} ${Version}\\n' 'libssl3*' 2>/dev/null | awk '/^ii/{print $2, $3}' | grep . || apk info -v 2>/dev/null | grep -i '^libssl'"]

@@ -1,0 +1,11 @@
+product: valkey
+version: 7.2.10
+capabilities:
+  tls-hybrid-kex:
+    status: unknown
+    checked_at: '2026-12-04T09:17:09+00:00'
+    attempts: 1
+    last_error: 'docker pull mirror.gcr.io/valkey/valkey:7.2.10 failed: Error response
+      from daemon: unknown: failed to resolve reference "mirror.gcr.io/valkey/valkey:7.2.10":
+      unexpected status from HEAD request to https://mirror.gcr.io/v2/valkey/valkey/manifests/7.2.10:
+      429 Too Many Requests'

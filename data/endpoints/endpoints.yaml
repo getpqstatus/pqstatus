@@ -1,0 +1,48 @@
+# Public endpoints observed nightly (one handshake each, two modes).
+# Unlike product versions, an endpoint can change at any time, so results are
+# dated observations with a history of changes, not final certifications.
+# Add one: host, name, group (what it is), and optionally port / kind (tls|ssh).
+endpoints:
+  # Search, web, CDNs
+  - {host: www.google.com, name: Google Search, group: web}
+  - {host: www.youtube.com, name: YouTube, group: web}
+  - {host: www.cloudflare.com, name: Cloudflare, group: cdn}
+  - {host: www.fastly.com, name: Fastly, group: cdn}
+  - {host: www.akamai.com, name: Akamai, group: cdn}
+  - {host: www.wikipedia.org, name: Wikipedia, group: web}
+  - {host: www.facebook.com, name: Facebook, group: web}
+  - {host: www.amazon.com, name: Amazon, group: web}
+  - {host: www.apple.com, name: Apple, group: web}
+  - {host: www.microsoft.com, name: Microsoft, group: web}
+  - {host: www.netflix.com, name: Netflix, group: web}
+  # Cloud APIs
+  - {host: sts.amazonaws.com, name: AWS STS, group: cloud-api}
+  - {host: s3.amazonaws.com, name: AWS S3, group: cloud-api}
+  - {host: kms.us-east-1.amazonaws.com, name: AWS KMS (us-east-1), group: cloud-api}
+  - {host: secretsmanager.us-east-1.amazonaws.com, name: AWS Secrets Manager (us-east-1), group: cloud-api}
+  - {host: www.googleapis.com, name: Google APIs, group: cloud-api}
+  - {host: storage.googleapis.com, name: Google Cloud Storage, group: cloud-api}
+  - {host: management.azure.com, name: Azure Resource Manager, group: cloud-api}
+  - {host: login.microsoftonline.com, name: Microsoft Entra ID (login), group: identity}
+  - {host: accounts.google.com, name: Google accounts, group: identity}
+  # Developer infrastructure
+  - {host: github.com, name: GitHub, group: developer}
+  - {host: api.github.com, name: GitHub API, group: developer}
+  - {host: gitlab.com, name: GitLab, group: developer}
+  - {host: registry.npmjs.org, name: npm registry, group: developer}
+  - {host: pypi.org, name: PyPI, group: developer}
+  - {host: files.pythonhosted.org, name: PyPI files, group: developer}
+  - {host: crates.io, name: crates.io, group: developer}
+  - {host: proxy.golang.org, name: Go module proxy, group: developer}
+  - {host: registry-1.docker.io, name: Docker Hub registry, group: developer}
+  - {host: ghcr.io, name: GitHub Container Registry, group: developer}
+  - {host: acme-v02.api.letsencrypt.org, name: "Let's Encrypt ACME API", group: developer}
+  # SaaS / payments
+  - {host: api.stripe.com, name: Stripe API, group: saas}
+  - {host: slack.com, name: Slack, group: saas}
+  - {host: zoom.us, name: Zoom, group: saas}
+  - {host: www.paypal.com, name: PayPal, group: saas}
+  # SSH
+  - {host: github.com, port: 22, kind: ssh, name: GitHub SSH, group: developer}
+  - {host: gitlab.com, port: 22, kind: ssh, name: GitLab SSH, group: developer}
+  - {host: bitbucket.org, port: 22, kind: ssh, name: Bitbucket SSH, group: developer}

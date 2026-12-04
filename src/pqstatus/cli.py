@@ -3,6 +3,7 @@
   pqstatus update   [--product nginx] [--max-checks 50] [--force] [--dry-run]
   pqstatus show     nginx[@1.29.3-alpine]
   pqstatus deps     [PATH]            # what in my project supports post-quantum crypto?
+  pqstatus guide    nginx             # how to enable it (from certified results)
   pqstatus validate
   pqstatus site     -o _site
 """
@@ -44,8 +45,7 @@ def cmd_update(args: argparse.Namespace) -> int:
     from .runner import update
 
     products = load_all(_data_dir(args.data))
-    probe = args.probe or os.environ.get("PQSTATUS_PROBE") or shutil.which("pqprobe") or str(
-        Path(__file__).resolve().parents[2] / "bin" / "pqprobe")
+    probe = _probe_path(args.probe)
     ctx = Context(probe=probe, docker_mirror=args.docker_mirror or os.environ.get("PQSTATUS_DOCKER_MIRROR"),
                   prune_images=args.prune_images)
     rep = update(products, ctx, only=args.product or None, max_checks=args.max_checks, force=args.force,
@@ -134,6 +134,49 @@ def cmd_deps(args: argparse.Namespace) -> int:
     return 1 if (args.fail and bad) else 0
 
 
+def _probe_path(arg: str | None) -> str:
+    return arg or os.environ.get("PQSTATUS_PROBE") or shutil.which("pqprobe") or str(
+        Path(__file__).resolve().parents[2] / "bin" / "pqprobe")
+
+
+def cmd_endpoints(args: argparse.Namespace) -> int:
+    from .endpoints import update as update_endpoints
+
+    s = update_endpoints(_data_dir(args.data), _probe_path(args.probe), log=sys.stderr)
+    lines = ["### Public endpoints", "", f"Checked {s['checked']} endpoints ({s['errors']} unreachable this run)."]
+    if s["changed"]:
+        lines += ["", "Changes:", ""] + [f"- {c}" for c in s["changed"]]
+    md = "\n".join(lines)
+    if args.report:
+        with open(args.report, "a", encoding="utf-8") as f:
+            f.write("\n" + md + "\n")
+    print(md)
+    return 0
+
+
+def cmd_watch(args: argparse.Namespace) -> int:
+    from .watch import report, run
+
+    new, errors = run(_data_dir(args.data))
+    md = report(new, errors)
+    if args.report and new:  # only write (=> open an issue) when there is something new
+        Path(args.report).write_text(md + "\n", encoding="utf-8")
+    print(md or "No new post-quantum mentions.")
+    return 0
+
+
+def cmd_guide(args: argparse.Namespace) -> int:
+    from .guide import markdown
+
+    products = load_all(_data_dir(args.data))
+    p = products.get(args.product)
+    if not p:
+        print(f"unknown product '{args.product}'; known: {', '.join(sorted(products))}", file=sys.stderr)
+        return 2
+    print(markdown(p))
+    return 0
+
+
 def cmd_validate(args: argparse.Namespace) -> int:
     products = load_all(_data_dir(args.data))
     errs = validate(products)
@@ -147,8 +190,8 @@ def cmd_validate(args: argparse.Namespace) -> int:
 def cmd_site(args: argparse.Namespace) -> int:
     from .site import build
 
-    products = load_all(_data_dir(args.data))
-    build(products, Path(args.output))
+    data = _data_dir(args.data)
+    build(load_all(data), Path(args.output), data)
     print(f"site written to {args.output}")
     return 0
 
@@ -182,6 +225,19 @@ def main(argv: list[str] | None = None) -> int:
     d.add_argument("--json", action="store_true")
     d.add_argument("--fail", action="store_true", help="exit 1 if an upgrade is needed")
     d.set_defaults(fn=cmd_deps)
+
+    e = sub.add_parser("endpoints", help="observe public endpoints (dated observations, not certifications)")
+    e.add_argument("--probe", help="path to pqprobe binary")
+    e.add_argument("--report", help="append a markdown summary to this file")
+    e.set_defaults(fn=cmd_endpoints)
+
+    w = sub.add_parser("watch", help="scan release notes of closed products for new post-quantum mentions")
+    w.add_argument("--report", help="write a markdown issue body here when there are new mentions")
+    w.set_defaults(fn=cmd_watch)
+
+    g = sub.add_parser("guide", help="how to enable post-quantum crypto in a product (markdown)")
+    g.add_argument("product")
+    g.set_defaults(fn=cmd_guide)
 
     v = sub.add_parser("validate", help="validate the data directory")
     v.set_defaults(fn=cmd_validate)

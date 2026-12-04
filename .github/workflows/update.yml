@@ -17,6 +17,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  issues: write
 concurrency:
   group: update
   cancel-in-progress: false
@@ -58,6 +59,17 @@ jobs:
           if [ -n "$PRODUCT" ]; then args+=(--product "$PRODUCT"); fi
           pqstatus update "${args[@]}"
           cat report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Observe public endpoints
+        if: ${{ !inputs.product }}
+        run: pqstatus endpoints --report report.md
+      - name: Watch release notes (closed products)
+        if: ${{ !inputs.product }}
+        run: pqstatus watch --report watch.md
+      - name: Open an issue for new post-quantum mentions
+        if: ${{ !inputs.product && hashFiles('watch.md') != '' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh issue create --title "Release-notes watcher: new post-quantum mentions ($(date -u +%F))" --body-file watch.md
       - name: Validate
         run: pqstatus validate
       - name: Open pull request

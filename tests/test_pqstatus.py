@@ -358,3 +358,92 @@ def test_oci_discovery_follows_auth_and_pages(monkeypatch):
     monkeypatch.setattr(disc.urllib.request, "urlopen", fake_urlopen)
     monkeypatch.setattr(disc, "_get_json", lambda url, headers=None: {"token": "t"})
     assert set(disc.oci("reg.example", "x")) == {"1.0", "1.1", "2.0"}
+
+
+def test_guide_uses_only_certified_facts(tmp_path):
+    from pqstatus.guide import markdown, to_html
+
+    p = _prod_with(tmp_path, {"1.0": ("unsupported", None), "2.0": ("supported", False), "3.0": ("supported", True)})
+    rec = p.versions["2.0"]
+    rec.capabilities["ml-kem"].config = "pq_groups X25519MLKEM768"
+    rec.capabilities["ml-kem"].details = {}
+    p.versions["1.0"].capabilities["ml-kem"].details = {
+        "log": "2026-12-04 09:11:33.379 GMT [47] FATAL:  unrecognized configuration parameter \"pq_groups\""}
+    md = markdown(p)
+    assert "pq_groups X25519MLKEM768" in md and "verified on 2.0" in md
+    assert "| all builds | ≤ 2.0 | 3.0 |" in md
+    assert "- FATAL:  unrecognized configuration parameter \"pq_groups\"" in md
+    page = to_html(md, p.name)
+    assert "<table>" in page and "<pre><code>pq_groups X25519MLKEM768</code></pre>" in page
+
+
+def test_endpoint_history_and_errors():
+    from pqstatus.endpoints import merge
+
+    r = merge(None, {"status": "unsupported"}, "2026-01-01")
+    r = merge(r, {"error": "timeout"}, "2026-01-02")          # errors never change the status
+    assert r["status"] == "unsupported" and r["errors_in_a_row"] == 1
+    r = merge(r, {"status": "supported", "preferred": True, "negotiated": "X25519MLKEM768"}, "2026-02-01")
+    r = merge(r, {"status": "supported", "preferred": True, "negotiated": "X25519MLKEM768"}, "2026-02-02")
+    assert r["first_seen_supported"] == "2026-02-01" and "last_error" not in r
+    assert [h["date"] for h in r["history"]] == ["2026-01-01", "2026-02-01"]  # changes only
+
+
+def test_endpoint_observation_against_local_servers(tmp_path):
+    import shutil
+    import subprocess as sp
+    import time
+
+    from pqstatus.checks import _free_port, _make_cert
+    from pqstatus.endpoints import observe
+
+    probe = str(Path(__file__).resolve().parents[1] / "bin" / "pqprobe")
+    if not Path(probe).exists() or not shutil.which("go"):
+        pytest.skip("probe not built")
+    _make_cert(tmp_path)
+    port = _free_port()
+    # pqprobe tls-serve accepts ONLY PQ groups: a PQ-capable endpoint.
+    srv = sp.Popen([probe, "tls-serve", "-addr", f"127.0.0.1:{port}", "-cert", str(tmp_path / "cert.pem"),
+                    "-key", str(tmp_path / "key.pem"), "-wait", "20s"], stdout=sp.PIPE)
+    time.sleep(0.5)
+    try:
+        obs = observe({"host": "127.0.0.1", "port": port, "name": "local"}, probe)
+    finally:
+        srv.kill()
+    assert obs["status"] == "supported" and obs["negotiated"] == "X25519MLKEM768"
+    assert "error" in observe({"host": "127.0.0.1", "port": _free_port(), "name": "closed"}, probe)
+
+
+def test_watcher_baseline_then_reports_only_new(tmp_path):
+    from pqstatus.watch import report, run
+
+    (tmp_path / "watch").mkdir()
+    (tmp_path / "watch" / "sources.yaml").write_text(yaml.safe_dump({"sources": [
+        {"name": "Feed", "url": "https://feed.example/rss", "products": ["x"]},
+        {"name": "Page", "url": "https://page.example/notes"}]}))
+    item = ("<item><title>{t}</title><link>https://feed.example/{n}</link>"
+            "<description><![CDATA[<p>{d}</p>]]></description></item>")
+    pages = {
+        "https://feed.example/rss": "<rss>" + item.format(t="Old", n=1, d="Now with ML-KEM.") + item.format(
+            t="Unrelated", n=2, d="Faster builds.") + "</rss>",
+        "https://page.example/notes": "<html><p>Added X25519MLKEM768 key exchange. Fixed a bug.</p></html>",
+    }
+
+    def fetch(u):
+        if u not in pages:
+            raise OSError("down")
+        return pages[u]
+
+    new, errors = run(tmp_path, fetch)
+    assert new == [] and errors == []           # first fetch is a baseline
+    pages["https://feed.example/rss"] = pages["https://feed.example/rss"].replace(
+        "</rss>", item.format(t="KMS adds post-quantum TLS", n=3, d="hybrid post-quantum key exchange") + "</rss>")
+    pages["https://page.example/notes"] += "<p>Default groups now prefer mlkem768x25519. Other text.</p>"
+    new, errors = run(tmp_path, fetch)
+    assert [m["link"] for m in new] == ["https://feed.example/3", "https://page.example/notes"]
+    assert new[0]["title"] == "KMS adds post-quantum TLS" and new[0]["products"] == ["x"]
+    assert "mlkem768x25519" in new[1]["excerpt"] and "Fixed a bug" not in new[1]["excerpt"]
+    assert run(tmp_path, fetch)[0] == []        # reported once only
+    del pages["https://page.example/notes"]
+    new, errors = run(tmp_path, fetch)
+    assert errors and "Page" in errors[0] and "could not be fetched" in report(new, errors)

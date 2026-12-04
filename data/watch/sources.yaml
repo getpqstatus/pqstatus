@@ -1,0 +1,24 @@
+# Release notes / changelogs / feeds watched nightly for post-quantum mentions.
+# New mentions open a GitHub issue for a maintainer to review; the bot never turns them
+# into results by itself. `products` (optional) names the pqstatus products a source is about.
+sources:
+  # Cloud providers and closed services (can't be tested by running them)
+  - {name: AWS What's New, url: "https://aws.amazon.com/about-aws/whats-new/recent/feed/"}
+  - {name: AWS Security Blog, url: "https://aws.amazon.com/blogs/security/feed/"}
+  - {name: Google Cloud KMS release notes, url: "https://cloud.google.com/feeds/kms-release-notes.xml"}
+  - {name: Google Security Blog, url: "https://security.googleblog.com/feeds/posts/default"}
+  - {name: Microsoft Security Blog, url: "https://www.microsoft.com/en-us/security/blog/feed/"}
+  - {name: Cloudflare Blog, url: "https://blog.cloudflare.com/rss/"}
+  - {name: GitHub Changelog, url: "https://github.blog/changelog/feed/"}
+  - {name: Apple Developer News, url: "https://developer.apple.com/news/rss/news.rss"}
+  - {name: Mozilla Security Blog, url: "https://blog.mozilla.org/security/feed/"}
+  # Open-source projects (results come from tests; this catches announcements early)
+  - {name: OpenSSL news, url: "https://openssl-library.org/news/newslog/index.html", products: [openssl]}
+  - {name: OpenSSH release notes, url: "https://www.openssh.com/releasenotes.html", products: [openssh]}
+  - {name: nginx changes, url: "https://nginx.org/en/CHANGES", products: [nginx]}
+  - {name: Go release history, url: "https://go.dev/doc/devel/release", products: [go]}
+  - {name: Node.js releases, url: "https://nodejs.org/en/feed/releases.xml", products: [nodejs]}
+  - {name: .NET Blog, url: "https://devblogs.microsoft.com/dotnet/feed/", products: [dotnet]}
+  - {name: PostgreSQL news, url: "https://www.postgresql.org/news.rss", products: [postgres]}
+  - {name: HAProxy blog, url: "https://www.haproxy.com/blog/feed", products: [haproxy]}
+  - {name: Kubernetes blog, url: "https://kubernetes.io/feed.xml"}

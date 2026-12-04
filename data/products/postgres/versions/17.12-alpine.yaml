@@ -1,0 +1,22 @@
+product: postgres
+version: 17.12-alpine
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-04T09:22:16+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: postgres:17.12-alpine
+      digest: sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+      linked: 'postgres (PostgreSQL) 17.12
+
+        libssl3-3.5.9-r0'
+      note: server refused to start with the PQ group configured
+      log: 'by editing pg_hba.conf or using the option -A, or --auth-local and --auth-host,
+        the next time you run initdb.
+
+        2026-12-04 09:20:46.438 GMT [41] FATAL:  unrecognized configuration parameter
+        "ssl_groups"'

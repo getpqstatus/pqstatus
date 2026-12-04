@@ -1,0 +1,38 @@
+id: postgres
+name: PostgreSQL (official Docker image)
+category: server
+homepage: https://www.postgresql.org
+description: >-
+  PostgreSQL server TLS. PostgreSQL chooses the key-exchange groups itself instead of using
+  OpenSSL's defaults (ssl_ecdh_curve, a single curve, until 17; ssl_groups, a list, from 18), so
+  a new OpenSSL is necessary but not sufficient: 17 on OpenSSL 3.5 rejects both ssl_groups
+  (unknown) and ssl_ecdh_curve=X25519MLKEM768 ("unrecognized curve name").
+match:
+  docker: [postgres]
+versions:
+  source: {type: dockerhub, repository: library/postgres}
+  include: '^\d+\.\d+(-alpine|-bookworm|-trixie)?$'
+  min: "13.0"
+  select: latest-per-major
+  since_per: major   # every major branch gets its own minor releases and image rebuilds
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "postgres:{version}"
+      port: 5432
+      starttls: postgres
+      wait: 90s
+      env:
+        POSTGRES_HOST_AUTH_METHOD: trust
+      entrypoint: sh
+      cmd:
+        - -c
+        - >-
+          cp /pq/key.pem /tmp/pq-key.pem && chown postgres /tmp/pq-key.pem && chmod 600 /tmp/pq-key.pem &&
+          exec docker-entrypoint.sh postgres -c ssl=on -c ssl_cert_file=/pq/cert.pem
+          -c ssl_key_file=/tmp/pq-key.pem -c ssl_min_protocol_version=TLSv1.3 {{groups}}
+      configured:
+        groups: "-c ssl_groups=X25519MLKEM768:X25519:prime256v1"
+      config_hint: "ssl_groups = 'X25519MLKEM768:X25519:prime256v1'   (PostgreSQL 18+)"
+      fingerprint: ["sh", "-c", "postgres --version; dpkg-query -W -f='${db:Status-Abbrev} ${Package} ${Version}\\n' 'libssl3*' 2>/dev/null | awk '/^ii/{print $2, $3}' | grep . || apk info -v 2>/dev/null | grep -i '^libssl'"]

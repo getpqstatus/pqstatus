@@ -1,0 +1,22 @@
+product: postgres
+version: 17.12-bookworm
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-04T09:20:38+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: postgres:17.12-bookworm
+      digest: sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7
+      linked: 'postgres (PostgreSQL) 17.12 (Debian 17.12-1.pgdg12+1)
+
+        libssl3 3.0.22-1~deb12u2'
+      note: server refused to start with the PQ group configured
+      log: 'by editing pg_hba.conf or using the option -A, or --auth-local and --auth-host,
+        the next time you run initdb.
+
+        2026-12-04 09:19:08.598 GMT [47] FATAL:  unrecognized configuration parameter
+        "ssl_groups"'

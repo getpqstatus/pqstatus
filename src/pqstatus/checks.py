@@ -274,8 +274,9 @@ def _make_cert(base: Path) -> None:
         (base / f).chmod(0o644)
 
 
-def _probe(ctx: Context, kind: str, port: int, wait: str = "40s") -> dict[str, Any]:
-    p = _run([ctx.probe, kind, "-addr", f"127.0.0.1:{port}", "-sni", "pqstatus.test", "-wait", wait], 120)
+def _probe(ctx: Context, kind: str, port: int, wait: str = "40s", starttls: str | None = None) -> dict[str, Any]:
+    extra = ["-starttls", starttls] if starttls else []
+    p = _run([ctx.probe, kind, "-addr", f"127.0.0.1:{port}", "-sni", "pqstatus.test", "-wait", wait, *extra], 180)
     try:
         return json.loads(p.stdout.strip().splitlines()[-1])
     except (IndexError, json.JSONDecodeError) as e:
@@ -309,7 +310,7 @@ def _serve_and_probe(spec: dict[str, Any], ref: str, variant: dict[str, str], ct
             started = _run(cmd, 120)
             if started.returncode != 0:
                 raise CheckError(f"docker run failed: {_tail(started.stderr)}")
-            result = _probe(ctx, kind, port, spec.get("wait", "40s"))
+            result = _probe(ctx, kind, port, spec.get("wait", "40s"), spec.get("starttls"))
             running = _run(["docker", "inspect", "-f", "{{.State.Running}}", name], 30).stdout.strip() == "true"
             fp = ""
             if running and spec.get("fingerprint"):
