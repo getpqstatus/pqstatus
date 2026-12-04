@@ -1,0 +1,30 @@
+product: bouncy-castle
+version: '1.75'
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T16:51:00+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      provider: BC 1.75
+      reason: no ML-DSA-65 in the BC provider (only pre-standard Dilithium)
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T16:50:59+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      provider: BC 1.75
+      reason: no ML-KEM-768 in the BC provider
+  slh-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T16:51:00+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      provider: BC 1.75
+      reason: no SLH-DSA-SHA2-128S in the BC provider (only pre-standard SPHINCS+)
