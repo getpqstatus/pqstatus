@@ -1,0 +1,107 @@
+# Publish pqstatus to PyPI: weekly when code or data changed, or on demand.
+# Versions are CalVer (YYYY.M.D[.N]); the package bundles the data snapshot.
+# Publishing uses PyPI trusted publishing (OIDC): no API token is stored anywhere.
+name: release
+on:
+  schedule:
+    - cron: "41 6 * * 1"   # Mondays, after the nightly update has had time to merge
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Release even if nothing changed since the last release"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+      skip: ${{ steps.changed.outputs.skip }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Anything new since the last release?
+        id: changed
+        env:
+          FORCE: ${{ inputs.force }}
+        run: |
+          last=$(git tag --list 'v20*' --sort=-v:refname | head -1)
+          if [ -n "$last" ] && [ "$FORCE" != "true" ] && git diff --quiet "$last" HEAD -- data src pyproject.toml README.md; then
+            echo "Nothing changed since $last" >> "$GITHUB_STEP_SUMMARY"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Choose the version (CalVer)
+        id: ver
+        if: steps.changed.outputs.skip != 'true'
+        run: |
+          base=$(date -u +%Y.%-m.%-d)
+          v=$base; n=1
+          while git rev-parse -q --verify "refs/tags/v$v" >/dev/null; do v="$base.$n"; n=$((n+1)); done
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          sed -i "s/^__version__ = .*/__version__ = \"$v\"/" src/pqstatus/__init__.py
+          grep __version__ src/pqstatus/__init__.py
+      - name: Build
+        if: steps.changed.outputs.skip != 'true'
+        run: |
+          python -m pip install --quiet build twine
+          python -m build
+          twine check dist/*
+      - name: Smoke-test the wheel in a clean environment
+        if: steps.changed.outputs.skip != 'true'
+        run: |
+          python -m venv /tmp/v && /tmp/v/bin/pip install --quiet dist/*.whl
+          cd /tmp && /tmp/v/bin/pqstatus --version
+          /tmp/v/bin/pqstatus validate
+          /tmp/v/bin/pqstatus deps "$GITHUB_WORKSPACE/tests/fixtures/project"
+          /tmp/v/bin/pqstatus guide openssl > /dev/null
+      - uses: actions/upload-artifact@v4
+        if: steps.changed.outputs.skip != 'true'
+        with:
+          name: dist
+          path: dist/
+
+  publish:
+    needs: build
+    if: needs.build.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/pqstatus/${{ needs.build.outputs.version }}/
+    permissions:
+      id-token: write   # PyPI trusted publishing
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
+
+  tag:
+    needs: [build, publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - name: Tag and create a GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          gh release create "v$VERSION" dist/* --target "$GITHUB_SHA" --title "pqstatus $VERSION" \
+            --notes "Published to PyPI: https://pypi.org/project/pqstatus/$VERSION/ · data snapshot as of this commit."

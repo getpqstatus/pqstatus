@@ -9,18 +9,24 @@ description = "Post-quantum (ML-KEM / ML-DSA / hybrid TLS) support for every pro
 readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.10"
-dependencies = ["pyyaml>=6", "cryptography>=43"]
+dependencies = ["pyyaml>=6"]
 keywords = ["post-quantum", "pqc", "ml-kem", "ml-dsa", "tls", "compatibility", "migration"]
 classifiers = [
   "Development Status :: 4 - Beta",
   "Intended Audience :: Developers",
   "Intended Audience :: System Administrators",
+  "Environment :: Console",
+  "Operating System :: OS Independent",
   "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
   "Topic :: Security :: Cryptography",
+  "Topic :: Software Development :: Quality Assurance",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=7", "ruff>=0.5"]
+# Running certifications (pqstatus update): test certificates for TLS servers.
+certify = ["cryptography>=43"]
+dev = ["pytest>=7", "ruff>=0.5", "cryptography>=43", "build>=1", "twine>=5"]
 
 [project.scripts]
 pqstatus = "pqstatus.cli:main"
@@ -28,12 +34,22 @@ pqstatus = "pqstatus.cli:main"
 [project.urls]
 Homepage = "https://getpqstatus.github.io/pqstatus/"
 Source = "https://github.com/getpqstatus/pqstatus"
+Issues = "https://github.com/getpqstatus/pqstatus/issues"
+Guides = "https://getpqstatus.github.io/pqstatus/guides/"
 
 [tool.hatch.version]
 path = "src/pqstatus/__init__.py"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/pqstatus"]
+
+# Ship a snapshot of the certified data inside the wheel, so `pip install pqstatus`
+# works offline. Releases are rebuilt weekly when the data changes.
+[tool.hatch.build.targets.wheel.force-include]
+"data" = "pqstatus/_data"
+
+[tool.hatch.build.targets.sdist]
+exclude = ["/bin", "/*.bundle", "/.github", "/tests/fixtures"]
 
 [tool.ruff]
 line-length = 120

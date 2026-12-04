@@ -24,15 +24,40 @@ from .summary import lookup, product_summary
 from .versions import key
 
 
+def bundled_data() -> Path:
+    """The data snapshot shipped inside the installed package (wheel)."""
+    return Path(__file__).resolve().parent / "_data"
+
+
 def _data_dir(arg: str | None) -> Path:
+    """--data, then $PQSTATUS_DATA, then the source checkout this runs from, then the
+    snapshot bundled in the package, then ./data."""
     if arg:
         return Path(arg)
     if os.environ.get("PQSTATUS_DATA"):
         return Path(os.environ["PQSTATUS_DATA"])
-    for cand in (Path.cwd() / "data", Path(__file__).resolve().parents[2] / "data"):
+    for cand in (Path(__file__).resolve().parents[2] / "data", bundled_data(), Path.cwd() / "data"):
         if (cand / "products").is_dir():
             return cand
     return Path.cwd() / "data"
+
+
+class _VersionAction(argparse.Action):
+    """--version: package version plus how fresh the data is."""
+
+    def __init__(self, option_strings, dest=argparse.SUPPRESS, default=argparse.SUPPRESS, help=None):
+        super().__init__(option_strings, dest=dest, default=default, nargs=0, help=help)
+
+    def __call__(self, parser, namespace, values, option_string=None):
+        data = _data_dir(getattr(namespace, "data", None))
+        products = load_all(data)
+        dates = [r.checked_at for p in products.values() for rec in p.versions.values()
+                 for r in rec.capabilities.values() if r.certified and r.checked_at]
+        newest = max(dates)[:10] if dates else "none"
+        n = sum(len(p.versions) for p in products.values())
+        print(f"pqstatus {__version__}\ndata: {len(products)} products, {n} versions, newest result {newest}\n"
+              f"      ({data})")
+        parser.exit()
 
 
 def _pill(status: str, default: bool | None = None) -> str:
@@ -44,6 +69,12 @@ def _pill(status: str, default: bool | None = None) -> str:
 def cmd_update(args: argparse.Namespace) -> int:
     from .runner import update
 
+    try:
+        import cryptography  # noqa: F401  (test certificates for TLS servers)
+    except ImportError:
+        print("pqstatus update runs certifications and needs extra dependencies:\n"
+              "  pip install 'pqstatus[certify]'", file=sys.stderr)
+        return 2
     products = load_all(_data_dir(args.data))
     probe = _probe_path(args.probe)
     ctx = Context(probe=probe, docker_mirror=args.docker_mirror or os.environ.get("PQSTATUS_DOCKER_MIRROR"),
@@ -229,8 +260,8 @@ def cmd_site(args: argparse.Namespace) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="pqstatus", description="Post-quantum support, verified per product version.")
-    ap.add_argument("--version", action="version", version=f"pqstatus {__version__}")
-    ap.add_argument("--data", help="data directory (default: ./data)")
+    ap.add_argument("--data", help="data directory (default: the snapshot bundled with this package)")
+    ap.add_argument("--version", action=_VersionAction, help="show version and data freshness")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     u = sub.add_parser("update", help="discover new versions and certify what isn't certified yet")

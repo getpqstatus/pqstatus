@@ -75,3 +75,11 @@ pytest -q && ruff check src tests && pqstatus validate
 ```
 
 Behind a Docker Hub rate limit? `export PQSTATUS_DOCKER_MIRROR=mirror.gcr.io`.
+
+## How changes and releases flow
+
+- `main` is protected: every change, including the bot's nightly results, lands through a pull
+  request that passes CI.
+- The PyPI package bundles the data. `.github/workflows/release.yml` publishes a CalVer release
+  (`YYYY.M.D`) every Monday if code or data changed since the last release, or on demand
+  (Actions -> release -> Run workflow).
