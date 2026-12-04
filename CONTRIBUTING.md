@@ -83,3 +83,5 @@ Behind a Docker Hub rate limit? `export PQSTATUS_DOCKER_MIRROR=mirror.gcr.io`.
 - The PyPI package bundles the data. `.github/workflows/release.yml` publishes a CalVer release
   (`YYYY.M.D`) every Monday if code or data changed since the last release, or on demand
   (Actions -> release -> Run workflow).
+
+Participation is covered by the [Code of Conduct](CODE_OF_CONDUCT.md).
