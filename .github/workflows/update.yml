@@ -77,6 +77,10 @@ jobs:
       - name: Open pull request
         uses: peter-evans/create-pull-request@v7
         with:
+          # A PR opened with GITHUB_TOKEN gets CI only after a manual "Approve and
+          # run". PQSTATUS_BOT_TOKEN (fine-grained: Contents + Pull requests
+          # read/write on this repo) lets CI start on its own; without it we fall back.
+          token: ${{ secrets.PQSTATUS_BOT_TOKEN || secrets.GITHUB_TOKEN }}
           branch: bot/update
           delete-branch: true
           commit-message: "data: automated certification run"
