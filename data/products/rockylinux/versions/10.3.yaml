@@ -1,0 +1,15 @@
+product: rockylinux
+version: '10.3'
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-05T10:29:37+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: rockylinux/rockylinux:10.3
+      digest: sha256:d24beedc58f79b9e0e9289fedaa4fcbcbe692b1438883a86f177fd7c51053ca8
+      linked: 'OpenSSL 3.5.9 29 Sep 2026 (Library: OpenSSL 3.5.9 29 Sep 2026)'
+      negotiated: X25519MLKEM768
