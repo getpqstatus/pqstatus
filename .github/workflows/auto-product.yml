@@ -110,13 +110,20 @@ jobs:
           sleep 20  # let the checks for the pushed results register
           for _ in 1 2 3 4 5 6; do gh pr checks "$N" --required --watch --fail-fast && ok=1 && break; sleep 30; done
           [ -n "${ok:-}" ] || { echo "required checks failed"; exit 1; }
-          gh pr merge "$N" --squash --admin --delete-branch
+          # GitHub sometimes answers 502 after the merge went through: trust the PR state.
+          for _ in 1 2 3; do
+            gh pr merge "$N" --squash --admin --delete-branch && exit 0
+            sleep 15
+            [ "$(gh pr view "$N" --json state --jq .state)" = MERGED ] && exit 0
+          done
+          exit 1
       - name: Explain why a human is needed
         if: failure() || (steps.scope.outputs.skip != 'true' && steps.gate.outputs.ok != 'true')
         env:
           N: ${{ steps.pr.outputs.number }}
         run: |
           [ -n "$N" ] || exit 0
+          [ "$(gh pr view "$N" --json state --jq .state)" = MERGED ] && exit 0
           {
             echo "## Needs a human (or a fix from the next agent run)"
             echo; echo '```'; cat gate.txt 2>/dev/null || echo "gate did not run"; echo '```'
