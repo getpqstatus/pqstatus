@@ -1,0 +1,15 @@
+product: ghostunnel
+version: v1.11.2
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-05T18:31:56+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: ghostunnel/ghostunnel:v1.11.2
+      digest: sha256:cd83b8a10333f6bc09e0e17f30dd18db4a573a51a37593f096886cfc87295381
+      linked: 'rev v1.11.2 built with go1.26.5 (pkcs11: true, keychain: false)'
+      negotiated: X25519MLKEM768
