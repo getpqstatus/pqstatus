@@ -1,0 +1,38 @@
+product: conscrypt
+version: 2.8.0
+capabilities:
+  ml-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-05T05:31:42+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: sign/verify round trip (FIPS 204 sizes)
+  ml-kem:
+    status: supported
+    method: certified
+    checked_at: '2026-12-05T05:31:24+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      api: HPKE suite MLKEM_768/HKDF_SHA256/AES_128_GCM (no javax.crypto.KEM in this
+        release)
+      conformance: encapsulate/decapsulate round trip (FIPS 203 sizes; BoringSSL ML-KEM)
+  slh-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-05T05:32:33+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: sign/verify round trip (FIPS 205 sizes)
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-05T05:31:00+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      negotiated: X25519MLKEM768

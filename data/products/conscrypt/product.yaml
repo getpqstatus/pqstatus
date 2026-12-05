@@ -1,0 +1,195 @@
+id: conscrypt
+name: Conscrypt (Google, Java)
+category: library
+homepage: https://github.com/google/conscrypt
+description: >-
+  Google's Java security provider built on BoringSSL: Android's default TLS/crypto provider,
+  and on the JVM the fast TLS option for OkHttp, Netty and gRPC-Java. Each release's
+  conscrypt-openjdk-uber jar (bundled native BoringSSL) is tested on Java 21 through the
+  standard JCA/JSSE APIs: TLS with a Conscrypt server socket, ML-KEM with javax.crypto.KEM.
+versions:
+  source: {type: maven, group: org.conscrypt, artifact: conscrypt-openjdk-uber}
+  include: '^\d+\.\d+\.\d+$'
+  min: "2.5.0"
+  select: latest-patch-per-minor
+_check: &check
+  type: script
+  cache_key: conscrypt
+  setup_timeout: 600
+  setup: |
+    base="https://repo1.maven.org/maven2/org/conscrypt/conscrypt-openjdk-uber/$VERSION/conscrypt-openjdk-uber-$VERSION.jar"
+    curl -fsSL --retry 3 -o conscrypt.jar "$base"
+    curl -fsSL --retry 3 -o conscrypt.jar.sha1 "$base.sha1"
+    echo "$(cut -c1-40 conscrypt.jar.sha1)  conscrypt.jar" | sha1sum -c - >/dev/null
+    # javax.crypto.KEM needs Java 21: GitHub runners set JAVA_HOME_21_X64, elsewhere use java on PATH.
+    j="${JAVA_HOME_21_X64:+$JAVA_HOME_21_X64/bin/}java"
+    "$j" -version 2>&1 | head -1 | grep -qE '"(2[1-9]|[3-9][0-9])' || { echo "need Java 21+"; exit 1; }
+    printf '#!/bin/sh\nexec %s -cp conscrypt.jar "$@"\n' "$j" > jrun; chmod +x jrun
+    # The bundled natives must load on this machine, or every check would look like a crash.
+    ./jrun Check.java load
+  files:
+    Check.java: |
+      // pqstatus check for Conscrypt: java -cp conscrypt.jar Check.java <cap> [args]
+      import java.io.*;
+      import java.net.*;
+      import java.nio.file.*;
+      import java.security.*;
+      import java.security.cert.*;
+      import java.security.spec.*;
+      import java.util.*;
+      import javax.crypto.KEM;
+      import javax.crypto.SecretKey;
+      import javax.net.ssl.*;
+
+      public class Check {
+        static Provider p;
+
+        public static void main(String[] a) throws Exception {
+          p = (Provider) Class.forName("org.conscrypt.OpenSSLProvider").getDeclaredConstructor().newInstance();
+          switch (a[0]) {
+            case "load" -> System.out.println("loaded " + p.getName() + " " + p.getVersionStr());
+            case "ml-kem" -> kem();
+            case "ml-dsa" -> sig("ML-DSA-65", "ML-DSA", 3309, "FIPS 204");
+            case "slh-dsa" -> sig("SLH-DSA-SHA2-128S", "SLH-DSA-SHA2-128S", 7856, "FIPS 205");
+            case "server" -> server(a[1], Integer.parseInt(a[2]), a[3]);
+          }
+        }
+
+        static void kem() throws Exception {
+          KeyPair kp;
+          try {
+            kp = KeyPairGenerator.getInstance("ML-KEM-768", p).generateKeyPair();
+          } catch (NoSuchAlgorithmException e) {
+            System.out.println("PQSTATUS:UNSUPPORTED no ML-KEM-768 KeyPairGenerator in the provider"); return;
+          }
+          try {
+            KEM kem = KEM.getInstance("ML-KEM-768", p);
+            KEM.Encapsulated enc = kem.newEncapsulator(kp.getPublic()).encapsulate();
+            SecretKey ss = kem.newDecapsulator(kp.getPrivate()).decapsulate(enc.encapsulation());
+            if (enc.encapsulation().length != 1088 || !Arrays.equals(ss.getEncoded(), enc.key().getEncoded()))
+              throw new IllegalStateException("ML-KEM-768 round trip failed");
+            System.out.println("PQSTATUS:DETAIL api=javax.crypto.KEM");
+          } catch (NoSuchAlgorithmException e) {
+            // Some releases expose ML-KEM only through Conscrypt's public HPKE API (RFC 9180 with the
+            // ML-KEM KEM ids). Reflection, so this file still compiles against releases without it.
+            String suite = "MLKEM_768/HKDF_SHA256/AES_128_GCM";
+            Object snd, rcv;
+            try {
+              snd = Class.forName("org.conscrypt.HpkeContextSender").getMethod("getInstance", String.class, Provider.class).invoke(null, suite, p);
+              rcv = Class.forName("org.conscrypt.HpkeContextRecipient").getMethod("getInstance", String.class, Provider.class).invoke(null, suite, p);
+            } catch (ReflectiveOperationException ex) {
+              System.out.println("PQSTATUS:UNSUPPORTED ML-KEM-768 keys, but neither javax.crypto.KEM nor an ML-KEM HPKE suite"); return;
+            }
+            snd.getClass().getMethod("init", PublicKey.class, byte[].class).invoke(snd, kp.getPublic(), new byte[0]);
+            byte[] encap = (byte[]) snd.getClass().getMethod("getEncapsulated").invoke(snd);
+            byte[] ct = (byte[]) snd.getClass().getMethod("seal", byte[].class, byte[].class).invoke(snd, "pqstatus".getBytes(), new byte[0]);
+            rcv.getClass().getMethod("init", byte[].class, PrivateKey.class, byte[].class).invoke(rcv, encap, kp.getPrivate(), new byte[0]);
+            byte[] pt = (byte[]) rcv.getClass().getMethod("open", byte[].class, byte[].class).invoke(rcv, ct, new byte[0]);
+            if (encap.length != 1088 || !new String(pt).equals("pqstatus")) throw new IllegalStateException("HPKE ML-KEM round trip failed");
+            System.out.println("PQSTATUS:DETAIL api=HPKE suite " + suite + " (no javax.crypto.KEM in this release)");
+          }
+          System.out.println("PQSTATUS:DETAIL conformance=encapsulate/decapsulate round trip (FIPS 203 sizes; BoringSSL ML-KEM)");
+          System.out.println("PQSTATUS:SUPPORTED");
+        }
+
+        static void sig(String keyAlg, String sigAlg, int size, String fips) throws Exception {
+          KeyPair kp;
+          Signature s;
+          try {
+            kp = KeyPairGenerator.getInstance(keyAlg, p).generateKeyPair();
+            s = Signature.getInstance(sigAlg, p);
+          } catch (NoSuchAlgorithmException e) {
+            System.out.println("PQSTATUS:UNSUPPORTED no " + keyAlg + " in the provider"); return;
+          }
+          byte[] msg = "pqstatus".getBytes();
+          s.initSign(kp.getPrivate()); s.update(msg);
+          byte[] sig = s.sign();
+          Signature v = Signature.getInstance(sigAlg, p);
+          v.initVerify(kp.getPublic()); v.update(msg);
+          if (!v.verify(sig)) throw new IllegalStateException("verify failed");
+          if (sig.length != size) {
+            System.out.println("PQSTATUS:UNSUPPORTED " + keyAlg + " signature is " + sig.length + " bytes, not the " + fips + " " + size);
+            return;
+          }
+          System.out.println("PQSTATUS:DETAIL conformance=sign/verify round trip (" + fips + " sizes)");
+          System.out.println("PQSTATUS:SUPPORTED");
+        }
+
+        // mode "default": stock settings; "pq": Conscrypt.setNamedGroups(socket, X25519MLKEM768, X25519).
+        static void server(String certDir, int port, String mode) throws Exception {
+          String pem = Files.readString(Path.of(certDir, "key.pem"));
+          byte[] der = Base64.getMimeDecoder().decode(pem.replaceAll("-----[A-Z ]+-----", ""));
+          PrivateKey key = KeyFactory.getInstance("EC").generatePrivate(new PKCS8EncodedKeySpec(der));
+          java.security.cert.Certificate cert;
+          try (InputStream in = Files.newInputStream(Path.of(certDir, "cert.pem"))) {
+            cert = CertificateFactory.getInstance("X.509").generateCertificate(in);
+          }
+          KeyStore ks = KeyStore.getInstance("PKCS12");
+          ks.load(null, null);
+          ks.setKeyEntry("k", key, "x".toCharArray(), new java.security.cert.Certificate[] {cert});
+          KeyManagerFactory kmf = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());
+          kmf.init(ks, "x".toCharArray());
+          SSLContext ctx = SSLContext.getInstance("TLSv1.3", p);
+          ctx.init(kmf.getKeyManagers(), null, null);
+          java.lang.reflect.Method setGroups = null;
+          if (mode.equals("pq")) {
+            try {
+              setGroups = Class.forName("org.conscrypt.Conscrypt").getMethod("setNamedGroups", SSLSocket.class, String[].class);
+            } catch (NoSuchMethodException e) {
+              System.out.println("no Conscrypt.setNamedGroups in this release"); System.exit(3);
+            }
+          }
+          try (ServerSocket ss = ctx.getServerSocketFactory().createServerSocket(port)) {
+            System.out.println("listening"); System.out.flush();
+            while (true) {
+              try (SSLSocket c = (SSLSocket) ss.accept()) {
+                c.setSoTimeout(10000);
+                if (setGroups != null) setGroups.invoke(null, c, new String[] {"X25519MLKEM768", "X25519"});
+                c.startHandshake();
+                c.getOutputStream().write("HTTP/1.0 200 OK\r\n\r\nok\n".getBytes());
+              } catch (Exception e) {
+                System.out.println("connection: " + e); System.out.flush();
+              }
+            }
+          }
+        }
+      }
+capabilities:
+  tls-hybrid-kex:
+    check:
+      <<: *check
+      code: |
+        serve() {  # $1: default|pq; prints the probe's JSON line
+          ./jrun Check.java server "$PQ_CERTS" "$PQ_PORT" "$1" >srv.log 2>&1 &
+          pid=$!
+          "$PQPROBE" tls -addr "127.0.0.1:$PQ_PORT" -wait 60s; kill $pid 2>/dev/null; wait $pid 2>/dev/null
+        }
+        neg() { echo "$1" | sed -n 's/.*"group":"\([^"]*\)".*/\1/p'; }
+        r=$(serve default)
+        if echo "$r" | grep -q '"result":"supported"'; then
+          echo "PQSTATUS:DETAIL negotiated=$(neg "$r")"; echo "PQSTATUS:DEFAULT=true"; echo "PQSTATUS:SUPPORTED"; exit 0
+        fi
+        echo "$r" | grep -q '"result":"unsupported"' || { echo "unexpected (default): $r"; cat srv.log; exit 1; }
+        r=$(serve pq)
+        if echo "$r" | grep -q '"result":"supported"'; then
+          echo "PQSTATUS:DETAIL negotiated=$(neg "$r")"; echo "PQSTATUS:DEFAULT=false"
+          echo 'PQSTATUS:CONFIG=Conscrypt.setNamedGroups(socket, new String[] {"X25519MLKEM768", "X25519"})'
+          echo "PQSTATUS:SUPPORTED"; exit 0
+        fi
+        if grep -q "no Conscrypt.setNamedGroups" srv.log || echo "$r" | grep -q '"result":"unsupported"'; then
+          echo "PQSTATUS:UNSUPPORTED not negotiated by default, and $(grep -q 'no Conscrypt.setNamedGroups' srv.log && echo 'no Conscrypt.setNamedGroups API' || echo 'not with setNamedGroups(X25519MLKEM768) either')"
+          exit 0
+        fi
+        echo "unexpected (pq): $r"; cat srv.log; exit 1
+  ml-kem:
+    check:
+      <<: *check
+      code: ./jrun Check.java ml-kem
+  ml-dsa:
+    check:
+      <<: *check
+      code: ./jrun Check.java ml-dsa
+  slh-dsa:
+    check:
+      <<: *check
+      code: ./jrun Check.java slh-dsa
