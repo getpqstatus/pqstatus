@@ -1,0 +1,21 @@
+product: almalinux
+version: '9.4'
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-05T12:44:34+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: almalinux:9.4
+      digest: sha256:1c718a4cd7bab3bdb069ddbbd1eb593a390e6932d51d0048a2f6556303bafba7
+      linked: 'OpenSSL 3.0.7 1 Nov 2022 (Library: OpenSSL 3.0.7 1 Nov 2022)'
+      note: server refused to start with the PQ group configured
+      log: ' Nov 2022)
+
+        Call to SSL_CONF_cmd(-groups, X25519MLKEM768:X25519) failed
+
+        808BF62184700000:error:0A080106:SSL routines:gid_cb:passed invalid argument:ssl/t1_lib.c:731:group
+        ''X25519MLKEM768'' cannot be set'
