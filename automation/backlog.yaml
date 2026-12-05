@@ -31,7 +31,7 @@ candidates:
   - {id: azurelinux, kind: os, hint: "mcr.microsoft.com/azurelinux/base/core (oci)"}
   - {id: wolfi, kind: needs-code, hint: "cgr.dev/chainguard/wolfi-base has only latest (free tier), so a certified result could not name a version: needs a version source that reads the build from the image (or a dated mirror)."}
   - {id: photon, kind: os, hint: "library/photon"}
-  - {id: gentoo, kind: os, hint: "gentoo/stage3"}
+  - {id: gentoo, kind: needs-code, hint: "gentoo/stage3: rolling, only weekly dated snapshot tags (<flavour>-YYYYMMDD, e.g. 20261130, checked 2026-12-05) and moving flavour tags, no release tags. Same problem as archlinux: needs a selector for rolling dated snapshots (e.g. latest-per-month), or the matrix grows by one version a week forever."}
   - {id: kali, kind: needs-code, hint: "kalilinux/kali-rolling: only latest and per-arch tags (checked 2026-12-05), no dated or release tags, so a certified result could not name a version: needs a version source that reads the snapshot from the image or another pinned source."}
   - {id: clearlinux, kind: os, skip: "Clear Linux was discontinued in 2025; the image has only latest/base tags, last pushed 2025-06-16, so no version can be named (2026-12-05)", hint: "library/clearlinux"}
   - {id: mageia, kind: os, hint: "library/mageia"}
