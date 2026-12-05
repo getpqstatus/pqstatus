@@ -111,6 +111,10 @@ class Product:
     versions: dict[str, VersionRecord] = field(default_factory=dict)
     releases: list[str] = field(default_factory=list)  # every discovered release in scope
     releases_complete: bool = False  # True only if `releases` is the full upstream list
+    # Release lines with upstream releases older than `min` (out of scope, so untested).
+    # None: not recorded yet (older releases.yaml), so nothing below a line's first
+    # tracked release can be ruled out.
+    lines_below_min: list[str] | None = None
 
     @property
     def capabilities(self) -> dict[str, dict[str, Any]]:
@@ -125,16 +129,23 @@ class Product:
     def version_path(self, version: str) -> Path:
         return self.dir / "versions" / f"{version}.yaml"
 
-    def save_releases(self, releases: list[str], complete: bool) -> None:
+    def save_releases(self, releases: list[str], complete: bool,
+                      lines_below_min: list[str] | None = None) -> None:
         from .versions import key
 
         self.releases = sorted(set(releases), key=key)
         self.releases_complete = complete
+        self.lines_below_min = sorted(set(lines_below_min)) if lines_below_min is not None else None
+        doc: dict[str, Any] = {"complete": complete}
+        if self.lines_below_min is not None:
+            doc["lines_below_min"] = self.lines_below_min
+        doc["versions"] = self.releases
         (self.dir / "releases.yaml").write_text(
             "# Releases in scope, from upstream discovery (maintained by the bot).\n"
             "# complete: false means the source may omit releases (e.g. a registry mirror),\n"
             "# so no 'supported since' boundary can be confirmed from it.\n"
-            + yaml.safe_dump({"complete": complete, "versions": self.releases},
+            "# lines_below_min: release lines that also have releases older than `min`.\n"
+            + yaml.safe_dump(doc,
                              default_flow_style=False, sort_keys=False), encoding="utf-8")
 
     def save_version(self, rec: VersionRecord) -> Path:
@@ -173,6 +184,8 @@ def load_product(pdir: Path) -> Product:
             d = {"complete": False, "versions": d}
         p.releases = [str(v) for v in d.get("versions", [])]
         p.releases_complete = bool(d.get("complete"))
+        if isinstance(d.get("lines_below_min"), list):
+            p.lines_below_min = [str(v) for v in d["lines_below_min"]]
     vdir = pdir / "versions"
     if vdir.is_dir():
         for f in sorted(vdir.glob("*.yaml")):

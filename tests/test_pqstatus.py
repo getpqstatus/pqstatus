@@ -625,3 +625,40 @@ def test_bisection_steps_around_an_inconclusive_version(tmp_path, monkeypatch):
     assert tested.count("1.0.7") == 1
     assert p.versions["1.0.7"].capabilities["ml-kem"].attempts == 1
     assert since(p, "ml-kem")[""] == {"supported": "1.0.11", "default": None, "confirmed": True}
+
+
+def test_first_tracked_release_of_a_line_is_confirmed(tmp_path):
+    # 0.1.0 is the oldest release upstream has: support can't have started earlier.
+    p = _prod_with(tmp_path, {"0.1.0": ("supported", True), "0.2.0": ("supported", True)})
+    p.save_releases(["0.1.0", "0.2.0"], complete=True, lines_below_min=[])
+    assert since(p, "ml-kem")[""]["confirmed"] is True
+    # Releases older than `min` exist in the same line: they were never tested.
+    p.save_releases(["0.1.0", "0.2.0"], complete=True, lines_below_min=[""])
+    assert since(p, "ml-kem")[""]["confirmed"] is False
+    # Not recorded yet (releases.yaml from before lines_below_min existed).
+    p.save_releases(["0.1.0", "0.2.0"], complete=True)
+    assert since(p, "ml-kem")[""]["confirmed"] is False
+    # An older release in scope that is still untested.
+    p.save_releases(["0.0.9", "0.1.0", "0.2.0"], complete=True, lines_below_min=[])
+    assert since(p, "ml-kem")[""]["confirmed"] is False
+    # Incomplete release list (e.g. a registry mirror).
+    p.save_releases(["0.1.0", "0.2.0"], complete=False, lines_below_min=[])
+    assert since(p, "ml-kem")[""]["confirmed"] is False
+
+
+def test_update_records_release_lines_cut_off_by_min(tmp_path, monkeypatch):
+    pdir = tmp_path / "products" / "jdk"
+    pdir.mkdir(parents=True)
+    (pdir / "product.yaml").write_text(yaml.safe_dump({
+        "id": "jdk", "name": "JDK", "category": "runtime",
+        "versions": {"source": {"type": "static", "versions": ["16.0.1", "17.0.1", "17.0.2", "25.0.1"]},
+                     "min": "17.0.2", "select": "latest-per-major", "since_per": "major"},
+        "capabilities": {"ml-kem": {"check": {"type": "fake"}}},
+    }))
+    monkeypatch.setattr(runner, "run_check", lambda spec, version, ctx: Outcome("supported"))
+    runner.update(load_all(tmp_path), Context(log=open("/dev/null", "w")))
+    p = load_all(tmp_path)["jdk"]
+    assert p.lines_below_min == ["16.x", "17.x"]  # 16.0.1 and 17.0.1 are below min
+    s = since(p, "ml-kem")
+    assert s["25.x"] == {"supported": "25.0.1", "default": None, "confirmed": True}
+    assert s["17.x"]["confirmed"] is False  # 17.0.1 exists upstream and was never tested
