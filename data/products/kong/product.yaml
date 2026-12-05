@@ -1,0 +1,51 @@
+id: kong
+name: Kong Gateway OSS (official Docker image)
+category: server
+homepage: https://konghq.com/products/kong-gateway
+description: >-
+  API gateway built on OpenResty (nginx + LuaJIT). Kong's build bundles its own OpenSSL (pinned
+  in Kong's .requirements, e.g. 3.2.x for 3.6-3.9), so PQ support follows that OpenSSL, not the
+  base image's.
+match:
+  docker: [kong]
+versions:
+  source: {type: dockerhub, repository: library/kong}
+  # Release tags; -ubuntu/-alpine variant tags (same Kong build and bundled OpenSSL), the
+  # moving <major.minor> tags and latest are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "3.0.0"
+  select: latest-patch-per-minor
+  since_per: minor   # LTS lines (e.g. 3.4) get patch releases in parallel
+notes: >-
+  Version strings are image tags. Kong runs DB-less (KONG_DATABASE=off) with one TLS proxy
+  listener (KONG_PROXY_LISTEN 0.0.0.0:8443 ssl) and the test certificate as its default
+  certificate (KONG_SSL_CERT/KONG_SSL_CERT_KEY). The group list is set through Kong's nginx
+  directive injection (KONG_NGINX_PROXY_SSL_ECDH_CURVE becomes ssl_ecdh_curve in the proxy
+  server block). The default run sets it to "auto", nginx's own default (OpenSSL's default
+  groups), so it reflects the build's defaults; the configured run sets
+  X25519MLKEM768:X25519:prime256v1, which builds whose OpenSSL doesn't know the group refuse
+  at startup (the "unsupported" verdict). The Kong version and the OpenSSL the bundled
+  OpenResty was built with are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "kong:{version}"
+      port: 8443
+      wait: 90s
+      env:
+        KONG_DATABASE: "off"
+        KONG_PROXY_LISTEN: "0.0.0.0:8443 ssl"
+        KONG_ADMIN_LISTEN: "127.0.0.1:8001"
+        KONG_SSL_CERT: /pq/cert.pem
+        KONG_SSL_CERT_KEY: /pq/key.pem
+        KONG_PROXY_ACCESS_LOG: /dev/stdout
+        KONG_PROXY_ERROR_LOG: /dev/stderr
+        KONG_NGINX_PROXY_SSL_ECDH_CURVE: "{{curves}}"
+      default:
+        curves: "auto"
+      configured:
+        curves: "X25519MLKEM768:X25519:prime256v1"
+      config_hint: "nginx_proxy_ssl_ecdh_curve = X25519MLKEM768:X25519:prime256v1 (kong.conf; env KONG_NGINX_PROXY_SSL_ECDH_CURVE)"
+      config_rejected: "SSL_CTX_set1_curves_list|SSL_CTX_set1_groups_list|Unknown group|unknown curve"
+      fingerprint: ["sh", "-c", "kong version 2>&1 | tail -1; /usr/local/openresty/nginx/sbin/nginx -V 2>&1 | grep -io 'built with openssl [0-9.a-z]*'"]
