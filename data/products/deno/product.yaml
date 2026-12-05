@@ -1,0 +1,60 @@
+id: deno
+name: Deno (official Docker image)
+category: runtime
+homepage: https://deno.com
+description: >-
+  JavaScript/TypeScript runtime written in Rust. Its TLS (Deno.listenTls/connectTls, fetch,
+  node:tls) is built on rustls with the crypto provider compiled into the deno binary (ring in
+  older releases, aws-lc-rs in newer ones), not on a system library, so support follows the
+  Deno release.
+match:
+  docker: [denoland/deno]
+versions:
+  source: {type: dockerhub, repository: denoland/deno}
+  # Release tags of the default (Debian) image; the alpine-/debian-/ubuntu-/distroless-/bin-
+  # variants (same deno binary) and latest are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "1.40.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The check runs a minimal TLS server with Deno.listenTls and
+  the test certificate (deno run -A). Deno.listenTls has no option for key exchange groups
+  (rustls' defaults of the compiled-in provider apply), so only the stock configuration is
+  tested: PQ is supported exactly when it is on by default. "deno --version" (Deno, V8 and
+  TypeScript versions) is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "denoland/deno:{version}"
+      port: 8443
+      files:
+        /srv/server.js: |
+          // Minimal TLS server on Deno.listenTls (rustls inside the deno binary).
+          const listener = Deno.listenTls({
+            hostname: "0.0.0.0",
+            port: 8443,
+            cert: Deno.readTextFileSync("/pq/cert.pem"),
+            key: Deno.readTextFileSync("/pq/key.pem"),
+          });
+          console.log("listening, deno", Deno.version.deno);
+          const reply = new TextEncoder().encode("HTTP/1.0 200 OK\r\n\r\nok\n");
+          for await (const conn of listener) {
+            (async () => {
+              const timer = setTimeout(() => { try { conn.close(); } catch { /* closed */ } }, 10000);
+              try {
+                // The handshake runs on the first read.
+                await conn.read(new Uint8Array(64));
+                await conn.write(reply);
+              } catch (e) {
+                // the probe's TCP readiness check, handshake failures
+                console.log("connection:", String(e));
+              } finally {
+                clearTimeout(timer);
+                try { conn.close(); } catch { /* already closed */ }
+              }
+            })();
+          }
+      entrypoint: deno
+      cmd: ["run", "-A", "/srv/server.js"]
+      fingerprint: ["sh", "-c", "deno --version 2>&1 | tr '\\n' ' '"]

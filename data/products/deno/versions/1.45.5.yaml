@@ -1,0 +1,15 @@
+product: deno
+version: 1.45.5
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-05T22:32:20+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: denoland/deno:1.45.5
+      digest: sha256:a44349451bada2cc83dd0fb1f62bfc9e21bcba83d347f8f43148bb96a4c9b7e9
+      linked: deno 1.45.5 (release, x86_64-unknown-linux-gnu) v8 12.7.224.13 typescript
+        5.5.2
