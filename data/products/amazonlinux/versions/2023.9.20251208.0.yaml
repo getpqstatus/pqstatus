@@ -1,0 +1,20 @@
+product: amazonlinux
+version: 2023.9.20251208.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-05T12:37:42+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: amazonlinux:2023.9.20251208.0
+      digest: sha256:57f00a32ff213e126c59e03f8a7ecb662b1887c1ef31c709865e6fd5c72cac07
+      linked: 'OpenSSL 3.2.2 4 Jun 2024 (Library: OpenSSL 3.2.2 4 Jun 2024)'
+      note: server refused to start with the PQ group configured
+      log: 'releasever: 2023.9.20251208
+
+        OpenSSL 3.2.2 4 Jun 2024 (Library: OpenSSL 3.2.2 4 Jun 2024)
+
+        Call to SSL_CONF_cmd(-groups, X25519MLKEM768:X25519) failed'
