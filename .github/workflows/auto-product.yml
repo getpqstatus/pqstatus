@@ -87,17 +87,29 @@ jobs:
           cat report.md >> "$GITHUB_STEP_SUMMARY"
       - name: Push the results to the branch
         if: steps.scope.outputs.skip != 'true'
+        id: push
         env:
           IDS: ${{ steps.scope.outputs.ids }}
         run: |
           git add data/
-          git diff --cached --quiet && exit 0
-          git -c user.name="github-actions[bot]" \
+          git diff --cached --quiet || git -c user.name="github-actions[bot]" \
               -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
               commit -qm "data: certify $IDS"
-          git push -q origin "HEAD:$BRANCH"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          tip=$(git ls-remote origin "refs/heads/$BRANCH" | cut -f1)
+          [ "$tip" = "$(git rev-parse HEAD)" ] && exit 0
+          git push -q origin "HEAD:$BRANCH" && exit 0
+          # The agent pushed again while this run certified: the run for the newer
+          # commit certifies, gates and merges it, so this one stops without a word.
+          tip=$(git ls-remote origin "refs/heads/$BRANCH" | cut -f1)
+          if [ -n "$tip" ] && [ "$tip" != "$GITHUB_SHA" ]; then
+            echo "Superseded: the branch moved on to $tip" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "superseded=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          exit 1
       - name: Gate
-        if: steps.scope.outputs.skip != 'true'
+        if: steps.scope.outputs.skip != 'true' && steps.push.outputs.superseded != 'true'
         id: gate
         run: |
           if pqstatus gate --base origin/main > gate.txt; then echo "ok=true" >> "$GITHUB_OUTPUT"; fi
@@ -106,19 +118,23 @@ jobs:
         if: steps.gate.outputs.ok == 'true'
         env:
           N: ${{ steps.pr.outputs.number }}
+          SHA: ${{ steps.push.outputs.sha }}
         run: |
           sleep 20  # let the checks for the pushed results register
           for _ in 1 2 3 4 5 6; do gh pr checks "$N" --required --watch --fail-fast && ok=1 && break; sleep 30; done
           [ -n "${ok:-}" ] || { echo "required checks failed"; exit 1; }
           # GitHub sometimes answers 502 after the merge went through: trust the PR state.
+          # Merge only the commit the gate saw; a newer push has its own run.
           for _ in 1 2 3; do
-            gh pr merge "$N" --squash --admin --delete-branch && exit 0
+            gh pr merge "$N" --squash --admin --delete-branch --match-head-commit "$SHA" && exit 0
             sleep 15
             [ "$(gh pr view "$N" --json state --jq .state)" = MERGED ] && exit 0
+            head=$(gh pr view "$N" --json headRefOid --jq .headRefOid)
+            [ "$head" != "$SHA" ] && { echo "Superseded: the branch moved on to $head"; exit 0; }
           done
           exit 1
       - name: Explain why a human is needed
-        if: failure() || (steps.scope.outputs.skip != 'true' && steps.gate.outputs.ok != 'true')
+        if: failure() || (steps.scope.outputs.skip != 'true' && steps.push.outputs.superseded != 'true' && steps.gate.outputs.ok != 'true')
         env:
           N: ${{ steps.pr.outputs.number }}
         run: |
