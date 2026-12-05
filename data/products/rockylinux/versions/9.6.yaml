@@ -1,0 +1,18 @@
+product: rockylinux
+version: '9.6'
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-05T12:49:24+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: rockylinux/rockylinux:9.6
+      digest: sha256:91bbb8eb52ca462611c1f9ce5c4cede4172a31bfe64f336e82f29648694a3cfe
+      linked: 'OpenSSL 3.2.2 4 Jun 2024 (Library: OpenSSL 3.2.2 4 Jun 2024)'
+      note: server refused to start with the PQ group configured
+      log: 'OpenSSL 3.2.2 4 Jun 2024 (Library: OpenSSL 3.2.2 4 Jun 2024)
+
+        Call to SSL_CONF_cmd(-groups, X25519MLKEM768:X25519) failed'
