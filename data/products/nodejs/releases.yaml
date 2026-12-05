@@ -1,7 +1,26 @@
 # Releases in scope, from upstream discovery (maintained by the bot).
 # complete: false means the source may omit releases (e.g. a registry mirror),
 # so no 'supported since' boundary can be confirmed from it.
+# lines_below_min: release lines that also have releases older than `min`.
 complete: true
+lines_below_min:
+- 10.x-alpine
+- 11.x-alpine
+- 12.x-alpine
+- 13.x-alpine
+- 14.x-alpine
+- 15.x-alpine
+- 16.x-alpine
+- 17.x-alpine
+- 18.x-alpine
+- 19.x-alpine
+- 20.x-alpine
+- 21.x-alpine
+- 4.x-alpine
+- 6.x-alpine
+- 7.x-alpine
+- 8.x-alpine
+- 9.x-alpine
 versions:
 - 22.0.0-alpine
 - 22.1.0-alpine

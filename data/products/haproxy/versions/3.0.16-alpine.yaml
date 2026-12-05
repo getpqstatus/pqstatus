@@ -1,0 +1,15 @@
+product: haproxy
+version: 3.0.16-alpine
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-05T17:05:10+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: haproxy:3.0.16-alpine
+      digest: sha256:0e310ea3294f7854692c37898920fd2c04ea6abdb89724092e93280a2b85b4cf
+      linked: 'Built with OpenSSL version : OpenSSL 3.5.5 27 Jan 2026'
+      negotiated: X25519MLKEM768

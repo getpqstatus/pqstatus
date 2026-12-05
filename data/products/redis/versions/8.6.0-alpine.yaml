@@ -1,0 +1,15 @@
+product: redis
+version: 8.6.0-alpine
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-05T17:07:36+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: redis:8.6.0-alpine
+      digest: sha256:fd83658b0e40e2164617d262f13c02ca9ee9e1e6b276fd2fa06617e09bd5c780
+      linked: libssl3-3.5.5-r0
+      negotiated: X25519MLKEM768

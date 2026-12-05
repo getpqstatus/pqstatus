@@ -1,0 +1,33 @@
+product: nodejs
+version: 24.14.1-alpine
+capabilities:
+  ml-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-05T16:57:58+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: round-trip (OpenSSL backend)
+      image: node:24.14.1-alpine
+      digest: sha256:8510330d3eb72c804231a834b1a8ebb55cb3796c3e4431297a24d246b8add4d5
+  ml-kem:
+    status: supported
+    method: certified
+    checked_at: '2026-12-05T16:57:58+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: round-trip (OpenSSL backend)
+      image: node:24.14.1-alpine
+      digest: sha256:8510330d3eb72c804231a834b1a8ebb55cb3796c3e4431297a24d246b8add4d5
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-05T16:57:58+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: node:24.14.1-alpine
+      digest: sha256:8510330d3eb72c804231a834b1a8ebb55cb3796c3e4431297a24d246b8add4d5

@@ -1,0 +1,15 @@
+product: nginx
+version: 1.30.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-05T17:17:56+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: nginx:1.30.0
+      digest: sha256:55d1fb0944aafb8534b253e486c6cf57d3e0c785c4f6a7b3e9f02c5a080fb2ce
+      linked: built with OpenSSL 3.5.5
+      negotiated: X25519MLKEM768

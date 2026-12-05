@@ -1,0 +1,15 @@
+product: nginx
+version: 1.30.4-alpine
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-05T17:03:30+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: nginx:1.30.4-alpine
+      digest: sha256:dc5069ad14f19660b141b21236140b91656bf89bbc3e2417c70ae650cd66104c
+      linked: built with OpenSSL 3.5.7
+      negotiated: X25519MLKEM768

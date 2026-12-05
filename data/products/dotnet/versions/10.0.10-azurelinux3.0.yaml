@@ -1,0 +1,16 @@
+product: dotnet
+version: 10.0.10-azurelinux3.0
+capabilities:
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-05T17:13:36+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      runtime: .NET 10.0.10
+      openssl: '0x30300070'
+      reason: 'MLKem.IsSupported is false: the platform crypto library (OpenSSL) lacks
+        it'
+      image: mcr.microsoft.com/dotnet/runtime:10.0.10-azurelinux3.0
+      digest: sha256:1a88ec928166480da45c299af768799e89ea00563ecd42d07ca5286d7ce607d7

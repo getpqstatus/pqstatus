@@ -1,0 +1,22 @@
+product: haproxy
+version: 3.1.5
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-05T17:11:47+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: haproxy:3.1.5
+      digest: sha256:7a4c798768247586bd27ccb0711649a5ca9af7c0fa72d2206ee561884a0430fc
+      linked: 'Built with OpenSSL version : OpenSSL 3.0.15 3 Sep 2024'
+      note: server refused to start with the PQ group configured
+      log: ']    (8) : Fatal errors found in configuration.
+
+        [NOTICE]   (1) : haproxy version is 3.1.5-076df02
+
+        [NOTICE]   (1) : path to executable is /usr/local/sbin/haproxy
+
+        [WARNING]  (1) : Failed to load worker!'
