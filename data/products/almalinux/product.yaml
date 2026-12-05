@@ -1,0 +1,64 @@
+id: almalinux
+name: AlmaLinux (base image)
+category: os
+homepage: https://almalinux.org
+description: >-
+  The official almalinux base image and its system OpenSSL (openssl-libs), under
+  the system-wide crypto policy: what a program on this base image gets when it links the
+  system TLS library.
+match:
+  docker: [almalinux]
+versions:
+  source: {type: dockerhub, repository: library/almalinux}
+  include: '^\d+\.\d+$'   # minor releases; dated rebuilds, -minimal and Kitten left out
+  min: "8.8"
+  select: latest-per-major
+  since_per: major   # 8, 9 and 10 are maintained in parallel
+notes: >-
+  Version strings are image tags (minor releases). The openssl CLI is used from the image if it
+  is there; otherwise it is installed from that exact minor release's BaseOS repository
+  (repo.almalinux.org, or vault.almalinux.org once the minor release is superseded), so an older minor
+  release is never tested with a newer one's packages. The OpenSSL version that answered is
+  recorded. The default run starts openssl s_server without a groups setting, so it reflects
+  the system crypto policy (DEFAULT).
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "almalinux:{version}"
+      port: 8443
+      wait: 180s
+      files:
+        /srv/run.sh: |
+          # A TLS server on the system OpenSSL. If the CLI can't be installed, keep the container
+          # up without a listener so the check is inconclusive (retried), never a verdict. With
+          # the PQ group configured, OpenSSL versions that don't know it refuse the -groups list
+          # and s_server exits: that refusal is the "unsupported" verdict.
+          . /etc/os-release
+          if ! command -v openssl >/dev/null 2>&1; then
+            keys=$(for k in /etc/pki/rpm-gpg/RPM-GPG-KEY-*; do printf 'file://%s ' "$k"; done)
+            ok=
+            for base in https://repo.almalinux.org/almalinux https://vault.almalinux.org; do
+              # Pin the repository to this image's minor release (the stock repos follow the
+              # newest minor release of the major version).
+              printf '[pq-baseos]\nname=pq-baseos\nbaseurl=%s/%s/BaseOS/%s/os/\ngpgcheck=1\ngpgkey=%s\n' \
+                "$base" "$VERSION_ID" "$(uname -m)" "$keys" > /etc/yum.repos.d/pq-baseos.repo
+              if dnf -y -q --disablerepo='*' --enablerepo=pq-baseos --setopt=install_weak_deps=False \
+                   install openssl >>/tmp/install.log 2>&1; then
+                ok=1; break
+              fi
+              dnf clean all >/dev/null 2>&1
+            done
+            if [ -z "$ok" ]; then
+              cat /tmp/install.log
+              echo "pqstatus: openssl install failed"
+              exec sleep 3600
+            fi
+          fi
+          openssl version
+          exec openssl s_server -accept 8443 -cert /pq/cert.pem -key /pq/key.pem -www {{groups}}
+      cmd: ["sh", "/srv/run.sh"]
+      configured:
+        groups: "-groups X25519MLKEM768:X25519"
+      config_hint: 'SSL_CTX_set1_groups_list(ctx, "X25519MLKEM768:X25519") (openssl s_server -groups X25519MLKEM768:X25519)'
+      fingerprint: ["openssl", "version"]
