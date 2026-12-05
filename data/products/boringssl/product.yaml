@@ -1,0 +1,165 @@
+id: boringssl
+name: BoringSSL (Google)
+category: library
+homepage: https://boringssl.googlesource.com/boringssl
+description: >-
+  Google's OpenSSL fork, used by Chrome, Android, Cloudflare, gRPC, Conscrypt and (as a fork)
+  AWS-LC. It started tagging releases in September 2024; each tag is built from source, TLS
+  is tested with the bundled bssl server, and ML-KEM, ML-DSA and SLH-DSA with a small C program
+  against its own (non-EVP) APIs.
+versions:
+  source: {type: github-tags, repo: google/boringssl}
+  include: '^0\.\d{8}\.\d+$'
+  min: "0.20240913.0"
+  # Tags come every few weeks; test the newest and let bisection find each boundary.
+  select: latest-per-major
+_build: &build
+  cache_key: boringssl
+  setup_timeout: 2400
+  setup: |
+    curl -fsSL --retry 3 -o src.tar.gz "https://github.com/google/boringssl/archive/refs/tags/$VERSION.tar.gz"
+    tar xzf src.tar.gz && mv "boringssl-$VERSION" src
+    # BoringSSL builds with -Werror; newer compilers warn where older ones didn't.
+    printf '#!/bin/sh\nexec cc "$@" -Wno-error\n' > cc-wrap; printf '#!/bin/sh\nexec c++ "$@" -Wno-error\n' > cxx-wrap
+    chmod +x cc-wrap cxx-wrap
+    gen=(); command -v ninja >/dev/null && gen=(-G Ninja)
+    cmake "${gen[@]}" -S src -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF \
+      -DCMAKE_C_COMPILER="$PWD/cc-wrap" -DCMAKE_CXX_COMPILER="$PWD/cxx-wrap" >/dev/null
+    cmake --build build --target bssl crypto -j"$JOBS" >/dev/null
+    ln -sf "$PWD/build/bssl" bssl
+    test -x bssl && test -f build/libcrypto.a
+  files:
+    pq.c: |
+      // pqstatus check for BoringSSL, built with -DCAP_MLKEM, -DCAP_MLDSA or -DCAP_SLHDSA.
+      #include <stdio.h>
+      #include <string.h>
+      #include <openssl/bytestring.h>
+      #include <openssl/sha.h>
+
+      static int fail(const char *what) { fprintf(stderr, "error: %s\n", what); return 1; }
+      static int matches(const uint8_t *raw, size_t len, const char *want) {
+        uint8_t h[32]; char hex[65];
+        SHA256(raw, len, h);
+        for (int i = 0; i < 32; i++) sprintf(hex + 2 * i, "%02x", h[i]);
+        return strcmp(hex, want) == 0;
+      }
+      static void seq(uint8_t *b, size_t n) { for (size_t i = 0; i < n; i++) b[i] = (uint8_t)i; }
+
+      #if defined(CAP_MLKEM)
+      #if !__has_include(<openssl/mlkem.h>)
+      static int run(void) { puts("PQSTATUS:UNSUPPORTED no <openssl/mlkem.h> in this release"); return 0; }
+      #else
+      #include <openssl/mlkem.h>
+      static int run(void) {
+        static uint8_t pub_bytes[MLKEM768_PUBLIC_KEY_BYTES], ct[MLKEM768_CIPHERTEXT_BYTES], ss1[32], ss2[32], seed[64];
+        static struct MLKEM768_private_key priv;
+        static struct MLKEM768_public_key pub;
+        MLKEM768_generate_key(pub_bytes, NULL, &priv);
+        MLKEM768_public_from_private(&pub, &priv);
+        MLKEM768_encap(ct, ss1, &pub);
+        if (!MLKEM768_decap(ss2, ct, sizeof ct, &priv) || memcmp(ss1, ss2, 32) || sizeof ct != 1088) return fail("round trip");
+        // Known answer (FIPS 203 final): seed 00..3f -> SHA-256 of the 1184-byte encapsulation key.
+        seq(seed, 64);
+        uint8_t out[MLKEM768_PUBLIC_KEY_BYTES]; CBB cbb; size_t len;
+        if (!MLKEM768_private_key_from_seed(&priv, seed, 64)) return fail("from seed");
+        MLKEM768_public_from_private(&pub, &priv);
+        if (!CBB_init_fixed(&cbb, out, sizeof out) || !MLKEM768_marshal_public_key(&cbb, &pub) || !CBB_finish(&cbb, NULL, &len))
+          return fail("marshal");
+        if (!matches(out, len, "0b7934c83125c788995e2ba6bd761e33046b3e40571be53e023309a29f398cc9")) {
+          puts("PQSTATUS:UNSUPPORTED does not match the FIPS 203 final known-answer test"); return 0;
+        }
+        puts("PQSTATUS:DETAIL conformance=FIPS 203 known-answer test");
+        puts("PQSTATUS:SUPPORTED");
+        return 0;
+      }
+      #endif
+      #elif defined(CAP_MLDSA)
+      #if !__has_include(<openssl/mldsa.h>)
+      static int run(void) { puts("PQSTATUS:UNSUPPORTED no <openssl/mldsa.h> in this release"); return 0; }
+      #else
+      #include <openssl/mldsa.h>
+      static int run(void) {
+        static uint8_t pub_bytes[MLDSA65_PUBLIC_KEY_BYTES], seed[MLDSA_SEED_BYTES], sig[MLDSA65_SIGNATURE_BYTES];
+        static struct MLDSA65_private_key priv;
+        static struct MLDSA65_public_key pub;
+        const uint8_t msg[] = "pqstatus";
+        if (!MLDSA65_generate_key(pub_bytes, seed, &priv) || !MLDSA65_public_from_private(&pub, &priv) ||
+            !MLDSA65_sign(sig, &priv, msg, sizeof msg, NULL, 0) || !MLDSA65_verify(&pub, sig, sizeof sig, msg, sizeof msg, NULL, 0))
+          return fail("sign/verify");
+        if (sizeof sig != 3309) { printf("PQSTATUS:UNSUPPORTED ML-DSA-65 signature is %zu bytes\n", sizeof sig); return 0; }
+        // Known answer (FIPS 204 final): seed 00..1f -> SHA-256 of the 1952-byte public key.
+        seq(seed, 32);
+        uint8_t out[MLDSA65_PUBLIC_KEY_BYTES]; CBB cbb; size_t len;
+        if (!MLDSA65_private_key_from_seed(&priv, seed, 32) || !MLDSA65_public_from_private(&pub, &priv) ||
+            !CBB_init_fixed(&cbb, out, sizeof out) || !MLDSA65_marshal_public_key(&cbb, &pub) || !CBB_finish(&cbb, NULL, &len))
+          return fail("from seed");
+        if (!matches(out, len, "d666806e11cee19a7c989f7445f90dd419cf4d2d51db8c0fdb4c0f0a542238c9")) {
+          puts("PQSTATUS:UNSUPPORTED does not match the FIPS 204 final known-answer test"); return 0;
+        }
+        puts("PQSTATUS:DETAIL conformance=FIPS 204 known-answer test");
+        puts("PQSTATUS:SUPPORTED");
+        return 0;
+      }
+      #endif
+      #elif defined(CAP_SLHDSA)
+      #if !__has_include(<openssl/slhdsa.h>)
+      static int run(void) { puts("PQSTATUS:UNSUPPORTED no <openssl/slhdsa.h> in this release"); return 0; }
+      #else
+      #include <openssl/slhdsa.h>
+      static int run(void) {
+        static uint8_t pub[SLHDSA_SHA2_128S_PUBLIC_KEY_BYTES], priv[SLHDSA_SHA2_128S_PRIVATE_KEY_BYTES], sig[SLHDSA_SHA2_128S_SIGNATURE_BYTES];
+        const uint8_t msg[] = "pqstatus";
+        SLHDSA_SHA2_128S_generate_key(pub, priv);
+        if (!SLHDSA_SHA2_128S_sign(sig, priv, msg, sizeof msg, NULL, 0) ||
+            !SLHDSA_SHA2_128S_verify(sig, sizeof sig, pub, msg, sizeof msg, NULL, 0))
+          return fail("sign/verify");
+        if (sizeof sig != 7856) { printf("PQSTATUS:UNSUPPORTED SLH-DSA-SHA2-128s signature is %zu bytes\n", sizeof sig); return 0; }
+        puts("PQSTATUS:DETAIL conformance=sign/verify round trip (FIPS 205 sizes; SLH-DSA-SHA2-128s)");
+        puts("PQSTATUS:SUPPORTED");
+        return 0;
+      }
+      #endif
+      #endif
+
+      int main(void) { return run(); }
+capabilities:
+  tls-hybrid-kex:
+    check:
+      <<: *build
+      type: script
+      code: |
+        serve() {  # $@: extra bssl server options; prints the probe's JSON line
+          ./bssl server -accept "$PQ_PORT" -cert "$PQ_CERTS/cert.pem" -key "$PQ_CERTS/key.pem" -loop "$@" >srv.log 2>&1 &
+          pid=$!
+          "$PQPROBE" tls -addr "127.0.0.1:$PQ_PORT" -wait 15s; kill $pid 2>/dev/null; wait $pid 2>/dev/null
+        }
+        neg() { echo "$1" | sed -n 's/.*"group":"\([^"]*\)".*/\1/p'; }
+        r=$(serve)
+        if echo "$r" | grep -q '"result":"supported"'; then
+          echo "PQSTATUS:DETAIL negotiated=$(neg "$r")"; echo "PQSTATUS:DEFAULT=true"; echo "PQSTATUS:SUPPORTED"; exit 0
+        fi
+        r=$(serve -curves X25519MLKEM768:X25519:P-256)
+        if echo "$r" | grep -q '"result":"supported"'; then
+          echo "PQSTATUS:DETAIL negotiated=$(neg "$r")"; echo "PQSTATUS:DEFAULT=false"
+          echo "PQSTATUS:CONFIG=SSL_CTX_set1_groups_list(ctx, \"X25519MLKEM768:X25519:P-256\")"
+          echo "PQSTATUS:SUPPORTED"; exit 0
+        fi
+        if grep -qi "Failed to set curves\|failed setting curves\|unknown curve" srv.log; then
+          echo "PQSTATUS:UNSUPPORTED rejected -curves X25519MLKEM768 ($(head -1 srv.log))"; exit 0
+        fi
+        echo "unexpected: $r"; cat srv.log; exit 1
+  ml-kem:
+    check:
+      <<: *build
+      type: script
+      code: gcc -O1 -DCAP_MLKEM -o pq pq.c -Isrc/include build/libcrypto.a -lstdc++ -lpthread && ./pq
+  ml-dsa:
+    check:
+      <<: *build
+      type: script
+      code: gcc -O1 -DCAP_MLDSA -o pq pq.c -Isrc/include build/libcrypto.a -lstdc++ -lpthread && ./pq
+  slh-dsa:
+    check:
+      <<: *build
+      type: script
+      code: gcc -O1 -DCAP_SLHDSA -o pq pq.c -Isrc/include build/libcrypto.a -lstdc++ -lpthread && ./pq
