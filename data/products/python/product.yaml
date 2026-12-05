@@ -1,0 +1,50 @@
+id: python
+name: Python (standard library ssl)
+category: runtime
+homepage: https://www.python.org
+description: >-
+  CPython's ssl module, which requests, urllib3, aiohttp, httpx and asyncio use for TLS. It is
+  a thin layer over the OpenSSL the interpreter links, so support depends on the build: tested
+  in the official python:<version>-slim images (Debian; the OpenSSL version is recorded). Python
+  itself has no ML-KEM or ML-DSA API.
+match:
+  docker: [python]
+versions:
+  source: {type: dockerhub, repository: library/python, name_filter: "-slim"}
+  include: '^\d+\.\d+\.\d+-slim$'
+  min: "3.10.0"
+  select: latest-patch-per-minor
+  since_per: minor   # each branch's images are rebuilt on newer Debian releases independently
+notes: Version strings are image tags (<python version>-slim).
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "python:{version}"
+      port: 8443
+      files:
+        /srv/server.py: |
+          # Minimal TLS server on the stdlib ssl module (the code path requests/urllib3 use).
+          import socket
+          import ssl
+
+          ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+          ctx.load_cert_chain("/pq/cert.pem", "/pq/key.pem")
+          {{groups}}
+          srv = socket.create_server(("0.0.0.0", 8443))
+          print("listening,", ssl.OPENSSL_VERSION, flush=True)
+          while True:
+              conn, _ = srv.accept()
+              conn.settimeout(10)
+              try:
+                  with ctx.wrap_socket(conn, server_side=True) as tls:
+                      tls.recv(64)
+                      tls.sendall(b"HTTP/1.0 200 OK\r\n\r\nok\n")
+              except Exception as e:  # the probe's TCP readiness check, handshake failures
+                  print("connection:", e, flush=True)
+      cmd: ["python", "-u", "/srv/server.py"]
+      configured:
+        # SSLContext.set_groups() is new in Python 3.15; older versions have no way to choose
+        # a TLS 1.3 group (set_ecdh_curve takes a single classic curve), so the server exits.
+        groups: 'ctx.set_groups("X25519MLKEM768:X25519:secp256r1")'
+      fingerprint: ["python", "-c", "import ssl; print(ssl.OPENSSL_VERSION)"]
