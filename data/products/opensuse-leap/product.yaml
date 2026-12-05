@@ -1,0 +1,48 @@
+id: opensuse-leap
+name: openSUSE Leap (base image)
+category: os
+homepage: https://www.opensuse.org
+description: >-
+  The opensuse/leap base image and the OpenSSL it ships (the openssl CLI and libssl in the
+  image): what a program on this base image gets when it links the system TLS library.
+match:
+  docker: [opensuse/leap]
+versions:
+  source: {type: dockerhub, repository: opensuse/leap}
+  include: '^\d+\.\d+$'   # releases (15.6, 16.0...)
+  exclude: '^42\.'          # 42.x is the old numbering, before 15.0
+  min: "15.0"
+  select: all
+notes: >-
+  Version strings are image tags (Leap releases). The image already contains the openssl CLI
+  and libssl, so nothing is installed: the check tests exactly the OpenSSL in the image, and
+  the OpenSSL version that answered is recorded. The default run starts openssl s_server
+  without a groups setting, so it reflects the image's default configuration.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "opensuse/leap:{version}"
+      port: 8443
+      # Below the harness's 180s limit on the probe: when s_server refuses -groups and exits,
+      # Docker's port proxy still accepts and the probe retries until this deadline, then
+      # reports the exit (the "unsupported" verdict). Nothing is installed, so it starts fast.
+      wait: 60s
+      files:
+        /srv/run.sh: |
+          # A TLS server on the image's own OpenSSL. If the image has no openssl CLI, keep the
+          # container up without a listener so the check is inconclusive (retried), never a
+          # verdict. With the PQ group configured, OpenSSL versions that don't know it refuse
+          # the -groups list (or the option) and s_server exits: that refusal is the
+          # "unsupported" verdict.
+          if ! command -v openssl >/dev/null 2>&1; then
+            echo "pqstatus: no openssl CLI in the image"
+            exec sleep 3600
+          fi
+          openssl version
+          exec openssl s_server -accept 8443 -cert /pq/cert.pem -key /pq/key.pem -www {{groups}}
+      cmd: ["sh", "/srv/run.sh"]
+      configured:
+        groups: "-groups X25519MLKEM768:X25519"
+      config_hint: 'SSL_CTX_set1_groups_list(ctx, "X25519MLKEM768:X25519") (openssl s_server -groups X25519MLKEM768:X25519)'
+      fingerprint: ["openssl", "version"]

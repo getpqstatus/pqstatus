@@ -1,0 +1,18 @@
+product: opensuse-leap
+version: '15.3'
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-05T12:41:32+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: opensuse/leap:15.3
+      digest: sha256:ce397977a1a7735cdaf662dcc98039c5083e69054788b24e7d6a92c19f190fcd
+      linked: OpenSSL 1.1.1d  10 Sep 2019
+      note: server refused to start with the PQ group configured
+      log: 'OpenSSL 1.1.1d  10 Sep 2019
+
+        Error with command: "-groups X25519MLKEM768:X25519"'
