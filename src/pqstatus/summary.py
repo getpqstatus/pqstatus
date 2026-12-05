@@ -80,6 +80,11 @@ def since(p: Product, cap: str) -> dict[str, dict[str, Any]]:
               and not any(split(first)[0][_line_width(p):])):  # e.g. 3.6.0 opens the 3.6.x line
             # The first release of a parallel release line: nothing older exists in it.
             confirmed = not any(key(v) < key(first) and line_of(p, v) == var for v in p.releases)
+        if (not confirmed and first_idx >= 0 and p.releases_complete and first in p.releases
+                and p.lines_below_min is not None and var not in p.lines_below_min):
+            # The oldest release of its line that upstream has at all (none cut off by
+            # `min`, none untested in between): support can't have started any earlier.
+            confirmed = not any(key(v) < key(first) and line_of(p, v) == var for v in p.releases)
         out[var] = {"supported": first, "default": first_default, "confirmed": confirmed}
     return out
 

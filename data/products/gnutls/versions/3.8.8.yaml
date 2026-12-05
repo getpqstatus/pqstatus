@@ -1,0 +1,21 @@
+product: gnutls
+version: 3.8.8
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-05T16:29:51+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      build: GnuTLS 3.8.8, leancrypto 1.9.1
+      reason: 'certtool cannot generate an ML-DSA-65 key: unknown key type: mldsa65'
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-05T16:29:51+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      build: GnuTLS 3.8.8, leancrypto 1.9.1
+      reason: 'rejected priority with the ML-KEM groups: Syntax error at: +GROUP-X25519-MLKEM768:+GROUP-SECP256R1-MLKEM768:+GROUP-SECP384R1-MLKEM1024'

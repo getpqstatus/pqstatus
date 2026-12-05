@@ -1,0 +1,20 @@
+product: openresty
+version: 1.25.3.2-alpine
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-05T16:30:34+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: openresty/openresty:1.25.3.2-alpine
+      digest: sha256:1373cf686cc27371476c3879e2e1fa089f2171887ed0e9d4bf3dc72e3d18bb93
+      linked: built with OpenSSL 1.1.1w
+      note: server refused to start with the PQ group configured
+      log: '2026/12/05 16:29:54 [emerg] 1#1: SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1")
+        failed
+
+        nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1")
+        failed'

@@ -1,0 +1,15 @@
+product: openresty
+version: 1.27.1.2-alpine
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-05T16:29:10+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: openresty/openresty:1.27.1.2-alpine
+      digest: sha256:761047d688bb91fe4eb42c42a05c794c54f274ee769ad54802b2c06247e8c38c
+      linked: built with OpenSSL 3.5.5
+      negotiated: X25519MLKEM768

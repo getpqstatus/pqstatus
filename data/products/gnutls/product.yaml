@@ -12,7 +12,7 @@ description: >-
 versions:
   source: {type: git-tags, url: "https://gitlab.com/gnutls/gnutls.git"}
   include: '^3\.\d+\.\d+$'
-  min: "3.8.9"
+  min: "3.8.8"   # one release before ML-KEM landed, so 3.8.9 can be confirmed as the start
   select: latest-patch-per-minor
 _build: &build
   cache_key: gnutls

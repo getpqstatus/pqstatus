@@ -2,15 +2,18 @@
 
 from __future__ import annotations
 
+import random
 import sys
+from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import date
 from typing import Any
 
 from . import HARNESS_VERSION
 from .checks import CheckError, Context, cleanup_script_work, prune_image, run_check
 from .discover import discover, is_complete
 from .model import CapabilityResult, Product, VersionRecord, now_iso
-from .versions import key, select
+from .versions import at_least, key, select
 
 MAX_ATTEMPTS = 5
 
@@ -114,6 +117,9 @@ def _record(p: Product, version: str, found: dict[str, str | None]) -> tuple[Ver
     return VersionRecord(product=p.id, version=version, released=found.get(version)), True
 
 
+BISECT_ROUNDS = 12  # per product and run; each round halves every open range
+
+
 def bisect_targets(p: Product, cap: str, candidates: list[str], skip: set[str] | frozenset[str] = frozenset()
                    ) -> list[str]:
     """For every release line whose 'supported since' boundary is not confirmed, return
@@ -159,6 +165,24 @@ def update_product(
     only_versions: list[str] | None = None,
     bisect: bool = True,
 ) -> None:
+    step = start_product(p, ctx, report, budget, force, dry_run, only_versions, bisect)
+    for _ in range(BISECT_ROUNDS):
+        if step is None or not step():
+            return
+
+
+def start_product(
+    p: Product,
+    ctx: Context,
+    report: Report,
+    budget: list[int],
+    force: bool = False,
+    dry_run: bool = False,
+    only_versions: list[str] | None = None,
+    bisect: bool = True,
+) -> Callable[[], bool] | None:
+    """Discover releases and check the chosen ones, newest first. Returns a function that
+    runs one bisection round (True while there was work), or None if none is due."""
     vspec: dict[str, Any] = p.raw.get("versions") or {}
     source = vspec.get("source")
     if not source:
@@ -171,8 +195,14 @@ def update_product(
     args = (vspec.get("include"), vspec.get("exclude"), vspec.get("min"))
     candidates = select(found, *args, "all")
     complete = is_complete(source)
-    if not dry_run and (candidates != p.releases or complete != p.releases_complete):
-        p.save_releases(candidates, complete)
+    from .summary import line_of
+
+    floor = vspec.get("min")
+    below = sorted({line_of(p, v) for v in select(found, *args[:2], None, "all")
+                    if floor and not at_least(v, floor)})
+    if not dry_run and (candidates != p.releases or complete != p.releases_complete
+                        or below != p.lines_below_min):
+        p.save_releases(candidates, complete, below)
     chosen = select(found, *args, vspec.get("select", "latest-patch-per-minor"), vspec.get("variant_strip"))
     if only_versions:
         chosen = [v for v in chosen if v in only_versions] or [v for v in only_versions if v in found]
@@ -217,25 +247,29 @@ def update_product(
     # 1) Newest first: fresh releases matter most; older ones fill in over later runs.
     for version in sorted(chosen, key=key, reverse=True):
         if budget[0] <= 0:
-            return
+            return None
         attempt(version, list(p.capabilities))
 
     # 2) Pin down exact "supported since" boundaries by bisecting unconfirmed ones.
     if not bisect or only_versions or dry_run:
-        return
-    for _ in range(12):  # each round halves every open range
+        return None
+
+    def bisect_round() -> bool:  # each round halves every open range
         work: dict[str, list[str]] = {}
         for cap, check in checks.items():
             if check:
                 for v in bisect_targets(p, cap, candidates, failed.get(cap, set())):
                     work.setdefault(v, []).append(cap)
         if not work or budget[0] <= 0:
-            return
+            return False
         report.bisected += len(work)
         for version, caps in sorted(work.items(), key=lambda t: key(t[0])):
             if budget[0] <= 0:
-                return
+                return False
             attempt(version, caps)
+        return True
+
+    return bisect_round
 
 
 def update(
@@ -247,13 +281,21 @@ def update(
     dry_run: bool = False,
     only_versions: list[str] | None = None,
     bisect: bool = True,
+    seed: int | None = None,
 ) -> Report:
+    """New releases of every product first, then bisection one round per product in
+    turn, so the check budget can't be spent on the first products alone. The order is
+    shuffled per day (`seed`), so the same products aren't always the ones left over."""
     report = Report()
     budget = [max_checks]
-    for pid, p in products.items():
-        if only and pid not in only:
-            continue
-        update_product(p, ctx, report, budget, force, dry_run, only_versions, bisect)
+    order = sorted(pid for pid in products if not only or pid in only)
+    random.Random(date.today().toordinal() if seed is None else seed).shuffle(order)
+    steps = [s for pid in order if (s := start_product(
+        products[pid], ctx, report, budget, force, dry_run, only_versions, bisect))]
+    for _ in range(BISECT_ROUNDS):
+        steps = [s for s in steps if budget[0] > 0 and s()]
+        if not steps:
+            break
     if budget[0] <= 0:
         _log(ctx, "check budget exhausted; remaining work continues on the next run")
     return report
