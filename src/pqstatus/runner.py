@@ -10,7 +10,7 @@ from . import HARNESS_VERSION
 from .checks import CheckError, Context, cleanup_script_work, prune_image, run_check
 from .discover import discover, is_complete
 from .model import CapabilityResult, Product, VersionRecord, now_iso
-from .versions import key, select
+from .versions import at_least, key, select
 
 MAX_ATTEMPTS = 5
 
@@ -171,8 +171,14 @@ def update_product(
     args = (vspec.get("include"), vspec.get("exclude"), vspec.get("min"))
     candidates = select(found, *args, "all")
     complete = is_complete(source)
-    if not dry_run and (candidates != p.releases or complete != p.releases_complete):
-        p.save_releases(candidates, complete)
+    from .summary import line_of
+
+    floor = vspec.get("min")
+    below = sorted({line_of(p, v) for v in select(found, *args[:2], None, "all")
+                    if floor and not at_least(v, floor)})
+    if not dry_run and (candidates != p.releases or complete != p.releases_complete
+                        or below != p.lines_below_min):
+        p.save_releases(candidates, complete, below)
     chosen = select(found, *args, vspec.get("select", "latest-patch-per-minor"), vspec.get("variant_strip"))
     if only_versions:
         chosen = [v for v in chosen if v in only_versions] or [v for v in only_versions if v in found]
