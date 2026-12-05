@@ -76,6 +76,7 @@ def test_pull_falls_back_to_upstream_when_the_mirror_refuses(monkeypatch):
     import pqstatus.checks as checks
 
     calls = []
+    ref = "mirror.gcr.io/library/nginx:1.29.3"
 
     def fake_run(cmd, timeout, **kw):
         calls.append(cmd)
@@ -84,12 +85,11 @@ def test_pull_falls_back_to_upstream_when_the_mirror_refuses(monkeypatch):
             if "--format" in cmd:
                 return subprocess.CompletedProcess(cmd, 0, '["nginx@sha256:abc"]', "")
             return subprocess.CompletedProcess(cmd, 1, "", "no such image")
-        if cmd[:2] == ["docker", "pull"] and cmd[-1].startswith("mirror.gcr.io/"):
+        if cmd == ["docker", "pull", "-q", ref]:  # the mirror refuses
             return subprocess.CompletedProcess(cmd, 1, "", "Quota exceeded for quota metric")
         return ok
 
     monkeypatch.setattr(checks, "_run", fake_run)
-    ref = "mirror.gcr.io/library/nginx:1.29.3"
     assert checks._pull(ref, Context(), "nginx:1.29.3") == "sha256:abc"
     assert ["docker", "pull", "-q", "nginx:1.29.3"] in calls
     assert ["docker", "tag", "nginx:1.29.3", ref] in calls  # the check keeps using `ref`
