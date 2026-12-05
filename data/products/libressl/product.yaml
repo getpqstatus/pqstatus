@@ -1,0 +1,107 @@
+id: libressl
+name: LibreSSL
+category: library
+homepage: https://www.libressl.org/
+description: >-
+  OpenBSD's fork of OpenSSL, also the system TLS library on macOS (the `openssl` and `curl`
+  that ship with it). Each release is built from its source tarball; TLS is tested with the
+  bundled openssl s_server, ML-KEM with a C program against its public mlkem.h API. LibreSSL
+  has no ML-DSA or SLH-DSA.
+versions:
+  source: {type: github-tags, repo: libressl/portable, strip_prefix: "v"}
+  include: '^\d+\.\d+\.\d+$'
+  min: "4.0.0"
+  select: latest-patch-per-minor
+_build: &build
+  cache_key: libressl
+  setup_timeout: 2400
+  setup: |
+    curl -fsSL --retry 3 -o src.tar.gz "https://cdn.openbsd.org/pub/OpenBSD/LibreSSL/libressl-$VERSION.tar.gz"
+    tar xzf src.tar.gz && mv "libressl-$VERSION" src
+    # -include limits.h: 4.3.0's tls_keypair.c uses INT_MAX without it (fixed upstream in 4.3.1).
+    (cd src && CFLAGS="-O2 -include limits.h" ./configure --disable-shared >configure.log 2>&1 && make -j"$JOBS" >make.log 2>&1) \
+      || { tail -n 20 src/configure.log src/make.log; exit 1; }
+    ln -sf "$PWD/src/apps/openssl/openssl" openssl
+    ./openssl version
+  files:
+    mlkem.c: |
+      // pqstatus ML-KEM check for LibreSSL's public API (prints PQSTATUS markers).
+      #include <stdio.h>
+      #include <string.h>
+      #include <openssl/sha.h>
+      #if __has_include(<openssl/mlkem.h>)
+      #include <openssl/mlkem.h>
+      #endif
+      #if !defined(MLKEM768_RANK) && defined(RANK768)  // its name in 4.2, the first public API
+      #define MLKEM768_RANK RANK768
+      #endif
+
+      int main(void) {
+      #ifndef MLKEM768_RANK
+        puts("PQSTATUS:UNSUPPORTED no public ML-KEM API (openssl/mlkem.h) in this release");
+        return 0;
+      #else
+        uint8_t seed[64], h[32], *pub = NULL, *ct = NULL, *ss1 = NULL, *ss2 = NULL;
+        size_t plen = 0, ctlen = 0, l1 = 0, l2 = 0;
+        char hex[65];
+        for (int i = 0; i < 64; i++) seed[i] = (uint8_t)i;
+        MLKEM_private_key *sk = MLKEM_private_key_new(MLKEM768_RANK);
+        MLKEM_public_key *pk = MLKEM_public_key_new(MLKEM768_RANK);
+        if (!sk || !pk || !MLKEM_private_key_from_seed(sk, seed, sizeof seed) ||
+            !MLKEM_public_from_private(sk, pk) || !MLKEM_marshal_public_key(pk, &pub, &plen)) {
+          fprintf(stderr, "error: ML-KEM-768 key from seed\n"); return 1;
+        }
+        if (!MLKEM_encap(pk, &ct, &ctlen, &ss1, &l1) || !MLKEM_decap(sk, ct, ctlen, &ss2, &l2) ||
+            ctlen != 1088 || l1 != l2 || memcmp(ss1, ss2, l1) != 0) {
+          fprintf(stderr, "error: ML-KEM-768 encapsulate/decapsulate round trip\n"); return 1;
+        }
+        // Known answer (FIPS 203 final): seed 00..3f -> SHA-256 of the 1184-byte encapsulation key.
+        SHA256(pub, plen, h);
+        for (int i = 0; i < 32; i++) sprintf(hex + 2 * i, "%02x", h[i]);
+        if (plen != 1184 || strcmp(hex, "0b7934c83125c788995e2ba6bd761e33046b3e40571be53e023309a29f398cc9")) {
+          puts("PQSTATUS:UNSUPPORTED does not match the FIPS 203 final known-answer test");
+          return 0;
+        }
+        puts("PQSTATUS:DETAIL conformance=FIPS 203 known-answer test");
+        puts("PQSTATUS:SUPPORTED");
+        return 0;
+      #endif
+      }
+capabilities:
+  tls-hybrid-kex:
+    check:
+      <<: *build
+      type: script
+      code: |
+        O=./openssl
+        echo "PQSTATUS:DETAIL build=$($O version)"
+        serve() {  # $@: extra s_server options; prints the probe's JSON line
+          $O s_server -accept "$PQ_PORT" -cert "$PQ_CERTS/cert.pem" -key "$PQ_CERTS/key.pem" \
+             -tls1_3 -www "$@" >srv.log 2>&1 &
+          pid=$!
+          "$PQPROBE" tls -addr "127.0.0.1:$PQ_PORT" -wait 15s; kill $pid 2>/dev/null; wait $pid 2>/dev/null
+        }
+        r=$(serve)
+        if echo "$r" | grep -q '"result":"supported"'; then
+          echo "PQSTATUS:DETAIL negotiated=$(echo "$r" | sed -n 's/.*"group":"\([^"]*\)".*/\1/p')"
+          echo "PQSTATUS:DEFAULT=true"; echo "PQSTATUS:SUPPORTED"; exit 0
+        fi
+        r=$(serve -groups X25519MLKEM768:X25519:P-256)
+        if echo "$r" | grep -q '"result":"supported"'; then
+          echo "PQSTATUS:DETAIL negotiated=$(echo "$r" | sed -n 's/.*"group":"\([^"]*\)".*/\1/p')"
+          echo "PQSTATUS:DEFAULT=false"; echo "PQSTATUS:CONFIG=SSL_CTX_set1_groups_list(ctx, \"X25519MLKEM768:X25519:P-256\")"
+          echo "PQSTATUS:SUPPORTED"; exit 0
+        fi
+        rx='error setting|unknown group|invalid group|failed to set'
+        if grep -qiE "$rx" srv.log; then
+          echo "PQSTATUS:UNSUPPORTED rejected -groups X25519MLKEM768: $(grep -iE "$rx" srv.log | head -1)"; exit 0
+        fi
+        if echo "$r" | grep -q '"result":"unsupported"'; then
+          echo "PQSTATUS:UNSUPPORTED accepted -groups X25519MLKEM768 but negotiated no PQ group"; exit 0
+        fi
+        echo "unexpected: $r"; cat srv.log; exit 1
+  ml-kem:
+    check:
+      <<: *build
+      type: script
+      code: gcc -O1 -o mlkem mlkem.c -Isrc/include src/crypto/.libs/libcrypto.a -lpthread && ./mlkem

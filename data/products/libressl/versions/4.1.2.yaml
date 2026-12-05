@@ -1,0 +1,20 @@
+product: libressl
+version: 4.1.2
+capabilities:
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T18:02:02+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: no public ML-KEM API (openssl/mlkem.h) in this release
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T18:02:02+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      build: LibreSSL 4.1.2
+      reason: 'rejected -groups X25519MLKEM768: Failed to set groups ''X25519MLKEM768:X25519:P-256'''
