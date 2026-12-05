@@ -1,0 +1,21 @@
+product: alpine
+version: 3.19.9
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-05T09:38:15+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: alpine:3.19.9
+      digest: sha256:6baf43584bcb78f2e5847d1de515f23499913ac9f12bdf834811a3145eb11ca1
+      linked: 'OpenSSL 3.1.8 11 Feb 2025 (Library: OpenSSL 3.1.8 11 Feb 2025)'
+      note: server refused to start with the PQ group configured
+      log: ' Feb 2025)
+
+        Call to SSL_CONF_cmd(-groups, X25519MLKEM768:X25519) failed
+
+        08BB6EA1EE7C0000:error:0A080106:SSL routines:gid_cb:passed invalid argument:ssl/t1_lib.c:751:group
+        ''X25519MLKEM768'' cannot be set'
