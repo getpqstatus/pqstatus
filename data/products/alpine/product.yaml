@@ -1,0 +1,45 @@
+id: alpine
+name: Alpine Linux (base image)
+category: os
+homepage: https://alpinelinux.org
+description: >-
+  The official alpine base image and its system OpenSSL (libssl/libcrypto, which the base image
+  ships and apk itself uses). Tested with the openssl package from that release's repository:
+  what a program on this base image gets when it links the system TLS library.
+match:
+  docker: [alpine]
+versions:
+  source: {type: dockerhub, repository: library/alpine}
+  include: '^\d+\.\d+\.\d+$'
+  min: "3.16.0"
+  select: latest-patch-per-minor
+  since_per: minor   # each release branch gets its own point releases
+notes: >-
+  Version strings are image tags. The openssl CLI is installed from the release branch's
+  repository when the check runs (the base image has the libraries but no CLI); the OpenSSL
+  version that answered is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "alpine:{version}"
+      port: 8443
+      wait: 150s
+      files:
+        /srv/run.sh: |
+          # A TLS server on the system OpenSSL. If the package can't be installed, keep the
+          # container up without a listener so the check is inconclusive (retried), never a
+          # verdict. With the PQ group configured, OpenSSL versions that don't know it refuse
+          # the -groups list and s_server exits: that refusal is the "unsupported" verdict.
+          if ! apk add --no-cache openssl >/tmp/install.log 2>&1; then
+            cat /tmp/install.log
+            echo "pqstatus: openssl install failed"
+            exec sleep 3600
+          fi
+          openssl version
+          exec openssl s_server -accept 8443 -cert /pq/cert.pem -key /pq/key.pem -www {{groups}}
+      cmd: ["sh", "/srv/run.sh"]
+      configured:
+        groups: "-groups X25519MLKEM768:X25519"
+      config_hint: 'SSL_CTX_set1_groups_list(ctx, "X25519MLKEM768:X25519") (openssl s_server -groups X25519MLKEM768:X25519)'
+      fingerprint: ["openssl", "version"]

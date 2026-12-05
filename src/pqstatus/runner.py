@@ -114,10 +114,13 @@ def _record(p: Product, version: str, found: dict[str, str | None]) -> tuple[Ver
     return VersionRecord(product=p.id, version=version, released=found.get(version)), True
 
 
-def bisect_targets(p: Product, cap: str, candidates: list[str]) -> list[str]:
+def bisect_targets(p: Product, cap: str, candidates: list[str], skip: set[str] | frozenset[str] = frozenset()
+                   ) -> list[str]:
     """For every release line whose 'supported since' boundary is not confirmed, return
     the midpoint between the newest known-unsupported (or oldest release) and the
-    oldest known-supported version. Testing it halves the unknown range."""
+    oldest known-supported version. Testing it halves the unknown range.
+    Versions in `skip` (inconclusive earlier in this run) and versions whose retries are
+    used up are left out, so one broken version can't stall the search."""
     from .summary import line_of, since
 
     targets = []
@@ -138,6 +141,9 @@ def bisect_targets(p: Product, cap: str, candidates: list[str]) -> list[str]:
             older = [v for v in older if key(v) > key(floor)]
         older = [v for v in older if not (v in p.versions and cap in p.versions[v].capabilities
                                           and p.versions[v].capabilities[cap].status != "unknown")]
+        older = [v for v in older if v not in skip and not (
+            v in p.versions and cap in p.versions[v].capabilities
+            and p.versions[v].capabilities[cap].attempts >= MAX_ATTEMPTS)]
         if older:
             targets.append(older[len(older) // 2])
     return targets
@@ -194,11 +200,25 @@ def update_product(
             if (checks.get(cap) or {}).get("type") == "script":
                 cleanup_script_work(checks[cap], version, ctx)
 
+    # (capability -> versions) that came back inconclusive in THIS run: retrying them in a
+    # later bisection round would only burn their attempts, so bisection steps around them.
+    failed: dict[str, set[str]] = {}
+
+    def attempt(version: str, caps: list[str]) -> None:
+        def tries(cap: str) -> int:
+            r = p.versions.get(version)
+            return r.capabilities[cap].attempts if r and cap in r.capabilities else 0
+        before = {cap: tries(cap) for cap in caps}
+        run_version(version, caps)
+        for cap in caps:
+            if tries(cap) > before[cap]:
+                failed.setdefault(cap, set()).add(version)
+
     # 1) Newest first: fresh releases matter most; older ones fill in over later runs.
     for version in sorted(chosen, key=key, reverse=True):
         if budget[0] <= 0:
             return
-        run_version(version, list(p.capabilities))
+        attempt(version, list(p.capabilities))
 
     # 2) Pin down exact "supported since" boundaries by bisecting unconfirmed ones.
     if not bisect or only_versions or dry_run:
@@ -207,7 +227,7 @@ def update_product(
         work: dict[str, list[str]] = {}
         for cap, check in checks.items():
             if check:
-                for v in bisect_targets(p, cap, candidates):
+                for v in bisect_targets(p, cap, candidates, failed.get(cap, set())):
                     work.setdefault(v, []).append(cap)
         if not work or budget[0] <= 0:
             return
@@ -215,7 +235,7 @@ def update_product(
         for version, caps in sorted(work.items(), key=lambda t: key(t[0])):
             if budget[0] <= 0:
                 return
-            run_version(version, caps)
+            attempt(version, caps)
 
 
 def update(

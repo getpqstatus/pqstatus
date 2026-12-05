@@ -1,0 +1,18 @@
+product: debian
+version: '11.11'
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-05T09:36:03+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: debian:11.11
+      digest: sha256:6f519a81440354a85eb592c5f32109ab80605f6b892455983a6f618bf87fabe9
+      linked: OpenSSL 1.1.1w  11 Sep 2023
+      note: server refused to start with the PQ group configured
+      log: 'OpenSSL 1.1.1w  11 Sep 2023
+
+        Error with command: "-groups X25519MLKEM768:X25519"'

@@ -598,3 +598,30 @@ def test_gate_reads_the_pull_request_diff_from_git(tmp_path):
     assert sorted(changed_files("main", tmp_path)) == [("A", "b.txt"), ("M", "a.txt")]
     read = base_reader("main", tmp_path)
     assert read("a.txt") == "old\n" and read("b.txt") is None
+
+
+def test_bisection_steps_around_an_inconclusive_version(tmp_path, monkeypatch):
+    # Regression: an inconclusive bisection midpoint was re-picked every round, burning all
+    # its retries in one run and stalling the search (seen on amazoncorretto 17.0.10).
+    pdir = tmp_path / "products" / "bx"
+    pdir.mkdir(parents=True)
+    versions = [f"1.0.{i}" for i in range(16)]
+    (pdir / "product.yaml").write_text(yaml.safe_dump({
+        "id": "bx", "name": "BX", "category": "library",
+        "versions": {"source": {"type": "static", "versions": versions}, "select": "latest-per-major"},
+        "capabilities": {"ml-kem": {"check": {"type": "fake"}}},
+    }))
+    tested = []
+
+    def fake(spec, version, ctx):
+        tested.append(version)
+        if version == "1.0.7":  # the first midpoint
+            raise CheckError("build failed")
+        return Outcome("supported" if int(version.split(".")[2]) >= 11 else "unsupported")
+
+    monkeypatch.setattr(runner, "run_check", fake)
+    runner.update(load_all(tmp_path), Context(log=open("/dev/null", "w")))
+    p = load_all(tmp_path)["bx"]
+    assert tested.count("1.0.7") == 1
+    assert p.versions["1.0.7"].capabilities["ml-kem"].attempts == 1
+    assert since(p, "ml-kem")[""] == {"supported": "1.0.11", "default": None, "confirmed": True}
