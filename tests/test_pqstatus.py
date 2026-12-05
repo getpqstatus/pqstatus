@@ -625,3 +625,30 @@ def test_bisection_steps_around_an_inconclusive_version(tmp_path, monkeypatch):
     assert tested.count("1.0.7") == 1
     assert p.versions["1.0.7"].capabilities["ml-kem"].attempts == 1
     assert since(p, "ml-kem")[""] == {"supported": "1.0.11", "default": None, "confirmed": True}
+
+
+def test_check_budget_is_shared_across_products(tmp_path, monkeypatch):
+    # Both products need several bisection steps; the budget can't cover them all.
+    for pid in ("aaa", "zzz"):
+        pdir = tmp_path / "products" / pid
+        pdir.mkdir(parents=True)
+        (pdir / "product.yaml").write_text(yaml.safe_dump({
+            "id": pid, "name": pid, "category": "runtime",
+            "versions": {"source": {"type": "static", "versions": [f"21.0.{i}" for i in range(1, 17)]},
+                         "select": "latest-per-major"},
+            "capabilities": {"ml-kem": {"check": {"type": "fake", "product": pid}}},
+        }))
+    tested: dict[str, list[str]] = {"aaa": [], "zzz": []}
+
+    def fake(spec, version, ctx):
+        tested[spec["product"]].append(version)
+        return Outcome("supported" if int(version.split(".")[2]) >= 11 else "unsupported")
+
+    monkeypatch.setattr(runner, "run_check", fake)
+    for seed in (0, 1):  # whichever product comes first, the other one isn't starved
+        for pid in tested:
+            tested[pid].clear()
+            for f in (tmp_path / "products" / pid / "versions").glob("*.yaml"):
+                f.unlink()
+        runner.update(load_all(tmp_path), Context(log=open("/dev/null", "w")), max_checks=6, seed=seed)
+        assert len(tested["aaa"]) == len(tested["zzz"]) == 3  # 1 newest + 2 bisection steps each
