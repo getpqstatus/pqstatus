@@ -1,0 +1,14 @@
+product: redis
+version: 7.4.11-alpine
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-05T17:03:44+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: redis:7.4.11-alpine
+      digest: sha256:d9436322172a5b482c187bf1f363d3c4fea086fcca6b9c8a94de8f0f39ed3193
+      linked: libssl3-3.3.7-r2

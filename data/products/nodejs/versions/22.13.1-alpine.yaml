@@ -1,0 +1,33 @@
+product: nodejs
+version: 22.13.1-alpine
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-05T17:00:02+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: ERR_INVALID_ARG_VALUE
+      image: node:22.13.1-alpine
+      digest: sha256:e2b39f7b64281324929257d0f8004fb6cb4bf0fdfb9aa8cedb235a766aec31da
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-05T17:00:02+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: ERR_INVALID_ARG_VALUE
+      image: node:22.13.1-alpine
+      digest: sha256:e2b39f7b64281324929257d0f8004fb6cb4bf0fdfb9aa8cedb235a766aec31da
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-05T17:00:02+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: Failed to set ECDH curve
+      image: node:22.13.1-alpine
+      digest: sha256:e2b39f7b64281324929257d0f8004fb6cb4bf0fdfb9aa8cedb235a766aec31da

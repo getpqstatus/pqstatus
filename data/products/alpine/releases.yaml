@@ -1,7 +1,19 @@
 # Releases in scope, from upstream discovery (maintained by the bot).
 # complete: false means the source may omit releases (e.g. a registry mirror),
 # so no 'supported since' boundary can be confirmed from it.
+# lines_below_min: release lines that also have releases older than `min`.
 complete: true
+lines_below_min:
+- 3.10.x
+- 3.11.x
+- 3.12.x
+- 3.13.x
+- 3.14.x
+- 3.15.x
+- 3.6.x
+- 3.7.x
+- 3.8.x
+- 3.9.x
 versions:
 - 3.16.0
 - 3.16.1

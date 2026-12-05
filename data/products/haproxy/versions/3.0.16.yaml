@@ -1,0 +1,15 @@
+product: haproxy
+version: 3.0.16
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-05T17:05:07+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: haproxy:3.0.16
+      digest: sha256:6d97c67ce09106f5f4afaba229ddc554ed3e51c5563142a64e552d787c0956fe
+      linked: 'Built with OpenSSL version : OpenSSL 3.5.4 30 Sep 2025'
+      negotiated: X25519MLKEM768

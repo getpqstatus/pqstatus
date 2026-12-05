@@ -2,10 +2,20 @@ product: apache-httpd
 version: 2.4.58-alpine
 capabilities:
   tls-hybrid-kex:
-    status: unknown
-    checked_at: '2026-12-04T08:40:43+00:00'
-    attempts: 1
-    last_error: 'docker pull mirror.gcr.io/library/httpd:2.4.58-alpine failed: Error
-      response from daemon: unknown: failed to resolve reference "mirror.gcr.io/library/httpd:2.4.58-alpine":
-      unexpected status from HEAD request to https://mirror.gcr.io/v2/library/httpd/manifests/2.4.58-alpine:
-      429 Too Many Requests'
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-05T16:45:27+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: httpd:2.4.58-alpine
+      digest: sha256:92535cf7f151901ba91b04186292c3bd5bf82aa6ffa6eb7bc405fefbffedd480
+      linked: libssl3-3.1.4-r5
+      note: server refused to start with the PQ group configured
+      log: 'ument (group ''X25519MLKEM768'' cannot be set)
+
+        [Sat Dec 05 16:44:46.974948 2026] [ssl:emerg] [pid 1:tid 125707192388360]
+        AH02312: Fatal error initialising mod_ssl, exiting.
+
+        AH00016: Configuration Failed'

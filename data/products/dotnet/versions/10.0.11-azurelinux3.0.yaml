@@ -1,0 +1,15 @@
+product: dotnet
+version: 10.0.11-azurelinux3.0
+capabilities:
+  ml-kem:
+    status: supported
+    method: certified
+    checked_at: '2026-12-05T17:03:14+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      runtime: .NET 10.0.11
+      openssl: '0x30300070'
+      conformance: FIPS 203 known-answer test
+      image: mcr.microsoft.com/dotnet/runtime:10.0.11-azurelinux3.0
+      digest: sha256:487cd067b8b58cf03a0ff5daed4212e66f33a68e0ee630d2bd65604cef88e034

@@ -1,0 +1,22 @@
+product: haproxy
+version: 3.1.5-alpine
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-05T17:12:31+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: haproxy:3.1.5-alpine
+      digest: sha256:5090db844ab40e648ad485eefc7cf469b4aee3c9fe6c4c65cbb19d99d13a0952
+      linked: 'Built with OpenSSL version : OpenSSL 3.3.3 11 Feb 2025'
+      note: server refused to start with the PQ group configured
+      log: ' bind '':8443'' at [/usr/local/etc/haproxy/haproxy.cfg:9].
+
+        [ALERT]    (8) : Fatal errors found in configuration.
+
+        [NOTICE]   (1) : haproxy version is 3.1.5-076df02
+
+        [WARNING]  (1) : Failed to load worker!'

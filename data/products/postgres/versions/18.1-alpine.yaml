@@ -1,0 +1,18 @@
+product: postgres
+version: 18.1-alpine
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: ssl_groups = 'X25519MLKEM768:X25519:prime256v1'   (PostgreSQL 18+)
+    checked_at: '2026-12-05T17:06:02+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: postgres:18.1-alpine
+      digest: sha256:aa6eb304ddb6dd26df23d05db4e5cb05af8951cda3e0dc57731b771e0ef4ab29
+      linked: 'postgres (PostgreSQL) 18.1
+
+        libssl3-3.5.5-r0'
+      negotiated: X25519MLKEM768

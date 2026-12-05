@@ -2,10 +2,13 @@ product: haproxy
 version: 3.3.19-alpine
 capabilities:
   tls-hybrid-kex:
-    status: unknown
-    checked_at: '2026-12-04T05:53:10+00:00'
-    attempts: 2
-    last_error: 'docker pull mirror.gcr.io/library/haproxy:3.3.19-alpine failed: error
-      from registry: Quota exceeded for quota metric ''Read requests to external upstream
-      hosts per organization per host in the US multi-region'' and limit ''Read requests
-      to external upstream hosts per organization per host in the US mul'
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-05T16:56:05+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: haproxy:3.3.19-alpine
+      digest: sha256:ed7218fea84fecd417e68150d9d87dbfdabb3ac210c87217397ec7389a49012b
+      negotiated: X25519MLKEM768

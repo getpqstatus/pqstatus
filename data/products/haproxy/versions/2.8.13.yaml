@@ -1,0 +1,21 @@
+product: haproxy
+version: 2.8.13
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-05T17:16:32+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: haproxy:2.8.13
+      digest: sha256:00a84176f41b2902281bf2eb82ddf1588dabbe6b6013b14bd11c9de0951ea3e8
+      linked: 'Built with OpenSSL version : OpenSSL 3.0.15 3 Sep 2024'
+      note: server refused to start with the PQ group configured
+      log: '].
+
+        Proxy ''fe'': unable to set SSL curves list to ''X25519MLKEM768:X25519:P-256''
+        for bind '':8443'' at [/usr/local/etc/haproxy/haproxy.cfg:9].
+
+        [ALERT]    (1) : config : Fatal errors found in configuration.'
