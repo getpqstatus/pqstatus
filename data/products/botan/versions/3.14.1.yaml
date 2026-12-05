@@ -1,0 +1,36 @@
+product: botan
+version: 3.14.1
+capabilities:
+  ml-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-05T05:13:11+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: FIPS 204 known-answer test
+  ml-kem:
+    status: supported
+    method: certified
+    checked_at: '2026-12-05T05:13:10+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: FIPS 203 known-answer test
+  slh-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-05T05:13:12+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: sign/verify round trip (FIPS 205 sizes)
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-05T05:13:09+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      negotiated: X25519MLKEM768

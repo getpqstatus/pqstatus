@@ -1,0 +1,166 @@
+id: botan
+name: Botan (C++)
+category: library
+homepage: https://botan.randombit.net
+description: >-
+  C++ cryptography and TLS library (used by RNP/Thunderbird OpenPGP, Monero, and as the BSI's
+  reference library). Each release is built from source as a minimized build with the tested
+  modules; TLS is tested with the bundled `botan tls_server`, the algorithms with a small C++
+  program using the generic key API.
+versions:
+  source: {type: github-tags, repo: randombit/botan}
+  include: '^3\.\d+\.\d+$'
+  min: "3.0.0"
+  # Minor releases every few months; test the newest and let bisection find each boundary.
+  select: latest-per-major
+_build: &build
+  type: script
+  cache_key: botan
+  setup_timeout: 3600
+  setup: |
+    curl -fsSL --retry 3 -o src.tar.gz "https://github.com/randombit/botan/archive/refs/tags/$VERSION.tar.gz"
+    tar xzf src.tar.gz && mv "botan-$VERSION" src
+    cd src
+    # Modules a release doesn't have (e.g. ml_kem before 3.6) are left out rather than failing
+    # configure; the checks then report the algorithm as missing.
+    avail=" $(python3 configure.py --list-modules | tr '\n' ' ') "
+    mods=""
+    for m in tls13 tls13_pqc tls12 x509 pem ecdsa ecdh x25519 aes gcm chacha20poly1305 sha2_32 sha2_64 \
+             hkdf hmac system_rng auto_rng hmac_drbg socket pcurves_secp256r1 sha3 shake \
+             ml_kem ml_dsa slh_dsa_shake; do
+      case "$avail" in *" $m "*) mods="$mods,$m";; esac
+    done
+    echo "${mods#,}" > ../modules.txt
+    tool=(); command -v ninja >/dev/null && tool=(--build-tool=ninja)
+    python3 configure.py --minimized-build --enable-modules="${mods#,}" --without-documentation \
+      --disable-shared-library --build-targets=static,cli "${tool[@]}" >/dev/null
+    if command -v ninja >/dev/null; then ninja -j"$JOBS" >/dev/null; else make -j"$JOBS" >/dev/null; fi
+    test -x botan && ls libbotan-3.a >/dev/null
+  files:
+    pq.cpp: |
+      // pqstatus check for Botan: ./pq ml-kem|ml-dsa|slh-dsa. Known answers come from a counting
+      // RNG (00 01 02 ...), which is exactly the FIPS seed when key generation draws it first.
+      #include <botan/auto_rng.h>
+      #include <botan/hash.h>
+      #include <botan/hex.h>
+      #include <botan/pk_algs.h>
+      #include <botan/pubkey.h>
+      #include <iostream>
+      #include <string>
+
+      class Counting final : public Botan::RandomNumberGenerator {
+        public:
+          bool accepts_input() const override { return false; }
+          bool is_seeded() const override { return true; }
+          void clear() override {}
+          std::string name() const override { return "counting"; }
+        private:
+          uint8_t m_c = 0;
+          void fill_bytes_with_input(std::span<uint8_t> out, std::span<const uint8_t>) override {
+            for(auto& b : out) b = m_c++;
+          }
+      };
+
+      static std::string sha256(const std::vector<uint8_t>& v) {
+        auto h = Botan::HashFunction::create_or_throw("SHA-256");
+        return Botan::hex_encode(h->process(v), false);
+      }
+
+      static int kem() {
+        Botan::AutoSeeded_RNG rng;
+        auto key = Botan::create_private_key("ML-KEM", rng, "ML-KEM-768");
+        if(!key) { std::cout << "PQSTATUS:UNSUPPORTED no ML-KEM-768 (create_private_key returned null)\n"; return 0; }
+        Botan::PK_KEM_Encryptor enc(*key->public_key(), "Raw");
+        auto e = enc.encrypt(rng);
+        Botan::PK_KEM_Decryptor dec(*key, rng, "Raw");
+        auto ss = dec.decrypt(e.encapsulated_shared_key());
+        if(e.encapsulated_shared_key().size() != 1088 || ss != e.shared_key()) { std::cerr << "round trip\n"; return 1; }
+        Counting c;
+        auto kat = Botan::create_private_key("ML-KEM", c, "ML-KEM-768");
+        if(sha256(kat->public_key_bits()) != "0b7934c83125c788995e2ba6bd761e33046b3e40571be53e023309a29f398cc9") {
+          std::cout << "PQSTATUS:UNSUPPORTED does not match the FIPS 203 final known-answer test\n"; return 0;
+        }
+        std::cout << "PQSTATUS:DETAIL conformance=FIPS 203 known-answer test\nPQSTATUS:SUPPORTED\n";
+        return 0;
+      }
+
+      static int sig(const std::string& alg, const std::string& params, size_t size, const char* kat_hash, int fips) {
+        Botan::AutoSeeded_RNG rng;
+        auto key = Botan::create_private_key(alg, rng, params);
+        if(!key) { std::cout << "PQSTATUS:UNSUPPORTED no " << params << " (create_private_key returned null)\n"; return 0; }
+        const std::vector<uint8_t> msg = {'p', 'q', 's', 't', 'a', 't', 'u', 's'};
+        Botan::PK_Signer signer(*key, rng, "");
+        auto s = signer.sign_message(msg, rng);
+        Botan::PK_Verifier verifier(*key->public_key(), "");
+        if(!verifier.verify_message(msg, s)) { std::cerr << "verify\n"; return 1; }
+        if(s.size() != size) {
+          std::cout << "PQSTATUS:UNSUPPORTED " << params << " signature is " << s.size() << " bytes, not the FIPS " << size << "\n";
+          return 0;
+        }
+        if(kat_hash) {
+          Counting c;
+          auto kat = Botan::create_private_key(alg, c, params);
+          if(sha256(kat->public_key_bits()) != kat_hash) {
+            std::cout << "PQSTATUS:UNSUPPORTED does not match the FIPS " << fips << " final known-answer test\n"; return 0;
+          }
+          std::cout << "PQSTATUS:DETAIL conformance=FIPS " << fips << " known-answer test\n";
+        } else {
+          std::cout << "PQSTATUS:DETAIL conformance=sign/verify round trip (FIPS " << fips << " sizes)\n";
+        }
+        std::cout << "PQSTATUS:SUPPORTED\n";
+        return 0;
+      }
+
+      int main(int, char** argv) {
+        const std::string cap = argv[1];
+        if(cap == "ml-kem") return kem();
+        if(cap == "ml-dsa")
+          return sig("ML-DSA", "ML-DSA-6x5", 3309, "d666806e11cee19a7c989f7445f90dd419cf4d2d51db8c0fdb4c0f0a542238c9", 204);
+        return sig("SLH-DSA", "SLH-DSA-SHAKE-128s", 7856, nullptr, 205);
+      }
+    build.sh: |
+      # The public headers moved to build/include/public in later 3.x releases.
+      inc=src/build/include/public; [ -d "$inc" ] || inc=src/build/include
+      g++ -std=c++20 -O1 -I"$inc" -o pq pq.cpp src/libbotan-3.a -lpthread
+capabilities:
+  tls-hybrid-kex:
+    check:
+      <<: *build
+      code: |
+        serve() {  # $1: policy; prints the probe's JSON line
+          # A fresh port per attempt: older tls_server doesn't set SO_REUSEADDR, so reusing the
+          # previous server's port fails with "server bind failed" while it sits in TIME_WAIT.
+          port=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
+          ./src/botan tls_server "$PQ_CERTS/cert.pem" "$PQ_CERTS/key.pem" --port="$port" --policy="$1" >srv.log 2>&1 &
+          pid=$!
+          "$PQPROBE" tls -addr "127.0.0.1:$port" -wait 15s; kill $pid 2>/dev/null; wait $pid 2>/dev/null
+        }
+        neg() { echo "$1" | sed -n 's/.*"group":"\([^"]*\)".*/\1/p'; }
+        r=$(serve default)
+        if echo "$r" | grep -q '"result":"supported"'; then
+          echo "PQSTATUS:DETAIL negotiated=$(neg "$r")"; echo "PQSTATUS:DEFAULT=true"; echo "PQSTATUS:SUPPORTED"; exit 0
+        fi
+        printf 'allow_tls12 = false\nkey_exchange_groups = x25519/ML-KEM-768 x25519 secp256r1\n' > pq.policy
+        r=$(serve pq.policy)
+        if echo "$r" | grep -q '"result":"supported"'; then
+          echo "PQSTATUS:DETAIL negotiated=$(neg "$r")"; echo "PQSTATUS:DEFAULT=false"
+          echo "PQSTATUS:CONFIG=TLS policy key_exchange_groups = x25519/ML-KEM-768 x25519 secp256r1"
+          echo "PQSTATUS:SUPPORTED"; exit 0
+        fi
+        if echo "$r" | grep -q '"result":"unsupported"'; then
+          echo "PQSTATUS:DETAIL modules=$(cat modules.txt)"
+          echo "PQSTATUS:UNSUPPORTED no X25519MLKEM768 with the default policy or with key_exchange_groups = x25519/ML-KEM-768"; exit 0
+        fi
+        echo "unexpected: $r"; cat srv.log; exit 1
+  ml-kem:
+    check:
+      <<: *build
+      code: bash build.sh && ./pq ml-kem
+  ml-dsa:
+    check:
+      <<: *build
+      code: bash build.sh && ./pq ml-dsa
+  slh-dsa:
+    check:
+      <<: *build
+      code: bash build.sh && ./pq slh-dsa
