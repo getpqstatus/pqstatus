@@ -1,0 +1,48 @@
+product: erlang
+version: 29.0.2-slim
+capabilities:
+  ml-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-05T05:09:58+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      linked: OpenSSL 3.5.6 7 Apr 2026
+      conformance: sign/verify round trip (FIPS sizes)
+      image: erlang:29.0.2-slim
+      digest: sha256:734b398bff16610848c324180ed72e1d3244b8533a3ce0c667a9934f90d4ae2c
+  ml-kem:
+    status: supported
+    method: certified
+    checked_at: '2026-12-05T05:09:58+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      linked: OpenSSL 3.5.6 7 Apr 2026
+      conformance: encapsulate/decapsulate round trip (FIPS 203 sizes)
+      image: erlang:29.0.2-slim
+      digest: sha256:734b398bff16610848c324180ed72e1d3244b8533a3ce0c667a9934f90d4ae2c
+  slh-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-05T05:09:59+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      linked: OpenSSL 3.5.6 7 Apr 2026
+      conformance: sign/verify round trip (FIPS sizes)
+      image: erlang:29.0.2-slim
+      digest: sha256:734b398bff16610848c324180ed72e1d3244b8533a3ce0c667a9934f90d4ae2c
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-05T05:09:57+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: erlang:29.0.2-slim
+      digest: sha256:734b398bff16610848c324180ed72e1d3244b8533a3ce0c667a9934f90d4ae2c
+      linked: OpenSSL 3.5.6 7 Apr 2026
+      negotiated: X25519MLKEM768

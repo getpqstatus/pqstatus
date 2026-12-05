@@ -1,0 +1,110 @@
+id: erlang
+name: Erlang/OTP (crypto and ssl)
+category: runtime
+homepage: https://www.erlang.org
+description: >-
+  Erlang/OTP's crypto and ssl applications, also used by Elixir, Gleam, RabbitMQ and ejabberd.
+  ssl implements TLS itself, while crypto delegates the algorithms to the linked OpenSSL, so
+  support depends on the build. Tested in the official erlang:<version>-slim images; the
+  OpenSSL version is recorded.
+match:
+  docker: [erlang, elixir]
+versions:
+  source: {type: dockerhub, repository: library/erlang, name_filter: "-slim"}
+  include: '^\d+\.\d+(\.\d+){0,2}-slim$'
+  min: "26.0"
+  select: latest-patch-per-minor
+  since_per: major   # each OTP release line's images are rebuilt independently
+notes: Version strings are image tags (<OTP version>-slim).
+_crypto: &crypto
+  type: docker-run
+  image: "erlang:{version}"
+  files:
+    /src/check.escript: |
+      %% pqstatus check for Erlang/OTP crypto. crypto has no seeded key generation, so instead
+      %% of a known-answer test this checks the FIPS sizes; the algorithms are OpenSSL's (3.5+,
+      %% which has only the final FIPS 203/204/205 versions).
+      main([Cap]) ->
+          Sup = crypto:supports(),
+          Lib = case crypto:info_lib() of [{_, _, L} | _] -> L; _ -> <<"?">> end,
+          io:format("PQSTATUS:DETAIL linked=~s~n", [Lib]),
+          check(Cap, proplists:get_value(kems, Sup, []), proplists:get_value(public_keys, Sup, []), Lib).
+
+      check("ml-kem", Kems, _, Lib) ->
+          case lists:member(mlkem768, Kems) of
+              false -> io:format("PQSTATUS:UNSUPPORTED no mlkem768 in crypto:supports(kems) (~s)~n", [Lib]);
+              true ->
+                  {Pub, Priv} = crypto:generate_key(mlkem768, []),
+                  {Secret, Ct} = crypto:encapsulate_key(mlkem768, Pub),
+                  Secret = crypto:decapsulate_key(mlkem768, Priv, Ct),
+                  1184 = byte_size(Pub), 1088 = byte_size(Ct),
+                  io:format("PQSTATUS:DETAIL conformance=encapsulate/decapsulate round trip (FIPS 203 sizes)~n"),
+                  io:format("PQSTATUS:SUPPORTED~n")
+          end;
+      check("ml-dsa", _, PKs, Lib) -> sig(mldsa65, 3309, PKs, Lib);
+      check("slh-dsa", _, PKs, Lib) -> sig(slh_dsa_shake_128s, 7856, PKs, Lib).
+
+      sig(Alg, Size, PKs, Lib) ->
+          case lists:member(Alg, PKs) of
+              false -> io:format("PQSTATUS:UNSUPPORTED no ~s in crypto:supports(public_keys) (~s)~n", [Alg, Lib]);
+              true ->
+                  {Pub, Priv} = crypto:generate_key(Alg, []),
+                  Sig = crypto:sign(Alg, none, <<"pqstatus">>, Priv),
+                  true = crypto:verify(Alg, none, <<"pqstatus">>, Sig, Pub),
+                  case byte_size(Sig) of
+                      Size ->
+                          io:format("PQSTATUS:DETAIL conformance=sign/verify round trip (FIPS sizes)~n"),
+                          io:format("PQSTATUS:SUPPORTED~n");
+                      N -> io:format("PQSTATUS:UNSUPPORTED ~s signature is ~b bytes, not ~b~n", [Alg, N, Size])
+                  end
+          end.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "erlang:{version}"
+      port: 8443
+      files:
+        /srv/server.escript: |
+          %% Minimal TLS server on OTP's ssl application.
+          main(_) ->
+              ok = ssl:start(),
+              Opts = [{certfile, "/pq/cert.pem"}, {keyfile, "/pq/key.pem"}, {reuseaddr, true}, {active, false}]
+                     ++ {{groups}},
+              case ssl:listen(8443, Opts) of
+                  {ok, L} -> io:format("listening~n"), loop(L);
+                  Err -> io:format("listen failed: ~p~n", [Err]), halt(1)
+              end.
+
+          loop(L) ->
+              case ssl:transport_accept(L) of
+                  {ok, S} ->
+                      spawn(fun() ->
+                          case ssl:handshake(S, 10000) of
+                              {ok, T} -> ssl:send(T, <<"HTTP/1.0 200 OK\r\n\r\nok\n">>), ssl:close(T);
+                              E -> io:format("handshake: ~p~n", [E])
+                          end
+                      end);
+                  E -> io:format("accept: ~p~n", [E])
+              end,
+              loop(L).
+      cmd: ["escript", "/srv/server.escript"]
+      default:
+        groups: "[]"
+      configured:
+        # An OTP release without the group rejects the option and the server exits.
+        groups: "[{supported_groups, [x25519mlkem768, x25519, secp256r1]}]"
+      config_hint: "{supported_groups, [x25519mlkem768, x25519, secp256r1]} in the ssl options"
+      fingerprint: ["erl", "-noshell", "-eval", "[{_,_,L}|_] = crypto:info_lib(), io:format(\"~s\", [L]), halt()."]
+  ml-kem:
+    check:
+      <<: *crypto
+      cmd: ["escript", "/src/check.escript", "ml-kem"]
+  ml-dsa:
+    check:
+      <<: *crypto
+      cmd: ["escript", "/src/check.escript", "ml-dsa"]
+  slh-dsa:
+    check:
+      <<: *crypto
+      cmd: ["escript", "/src/check.escript", "slh-dsa"]
