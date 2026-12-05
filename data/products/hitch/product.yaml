@@ -1,0 +1,47 @@
+id: hitch
+name: Hitch (official Docker image)
+category: server
+homepage: https://hitch-tls.org
+description: >-
+  Varnish Software's TLS-terminating proxy (library/hitch). It links the OpenSSL of the Debian
+  release the image was built on (buster for 1.7.0, bullseye for 1.7.2/1.7.3, bookworm for the
+  current 1.8.0 build), so PQ support follows that OpenSSL; its ecdh-curve setting passes a
+  group list to OpenSSL.
+match:
+  docker: [hitch]
+versions:
+  source: {type: dockerhub, repository: library/hitch}
+  # Release tags; the -N package-revision tags (same image) and the moving 1, 1.8 and latest
+  # tags are left out. Only four releases exist, so all are tested.
+  include: '^\d+\.\d+\.\d+$'
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The check replaces /etc/hitch/hitch.conf (the file the image's
+  entrypoint passes to hitch) with a single TLS 1.2/1.3 frontend; no backend has to answer, since
+  the probe only completes the handshake. The default run sets no ecdh-curve, so it reflects the
+  OpenSSL defaults of the image; the configured run sets ecdh-curve = "X25519MLKEM768:X25519".
+  Hitch does not exit when OpenSSL refuses that list (it logs "Configuring ecdh curves ...
+  failed" and keeps its defaults), so such a build answers the probe without the PQ group: the
+  "unsupported" verdict. Workers drop to nobody/nogroup (hitch refuses to run them as root).
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "hitch:{version}"
+      port: 8443
+      files:
+        /etc/hitch/hitch.conf: |
+          frontend = "[*]:8443"
+          backend = "[127.0.0.1]:8080"
+          pem-file = "/pq/combined.pem"
+          tls-protos = TLSv1.2 TLSv1.3
+          workers = 1
+          user = "nobody"
+          group = "nogroup"
+          daemon = off
+          {{curves}}
+      configured:
+        curves: 'ecdh-curve = "X25519MLKEM768:X25519"'
+      config_hint: 'ecdh-curve = "X25519MLKEM768:X25519"'
+      config_rejected: "Configuring ecdh curves .* failed"
+      fingerprint: ["sh", "-c", "hitch -V 2>&1 | head -1; dpkg-query -W -f '${Package} ${Version}\\n' 'libssl*' 2>/dev/null | head -2"]
