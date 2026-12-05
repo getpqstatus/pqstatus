@@ -1,0 +1,47 @@
+product: wolfssl
+version: 5.8.4
+capabilities:
+  ml-dsa:
+    status: supported
+    method: certified
+    default: false
+    config: ./configure --enable-experimental --enable-curve25519 --enable-mlkem --enable-mldsa
+    checked_at: '2026-12-04T17:52:43+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: FIPS 204 known-answer test
+      tried: ./configure --enable-experimental --enable-curve25519 --enable-mlkem
+        --enable-mldsa
+  ml-kem:
+    status: supported
+    method: certified
+    default: false
+    config: ./configure --enable-experimental --enable-curve25519 --enable-mlkem --enable-mldsa
+    checked_at: '2026-12-04T17:52:43+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: FIPS 203 known-answer test
+      tried: ./configure --enable-experimental --enable-curve25519 --enable-mlkem
+        --enable-mldsa
+  slh-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T17:52:44+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      tried: ./configure --enable-experimental --enable-curve25519 --enable-mlkem
+        --enable-mldsa
+      reason: SLH-DSA is not compiled into this build
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: ./configure --enable-experimental --enable-curve25519 --enable-mlkem --enable-mldsa
+    checked_at: '2026-12-04T17:52:43+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      negotiated: X25519MLKEM768
