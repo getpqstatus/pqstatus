@@ -1,0 +1,37 @@
+product: botan
+version: 3.5.0
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-05T05:45:48+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: no ML-DSA-6x5 (create_private_key returned null)
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-05T05:45:46+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: no ML-KEM-768 (create_private_key returned null)
+  slh-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-05T05:45:50+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: no SLH-DSA-SHAKE-128s (create_private_key returned null)
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-05T05:57:38+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      modules: tls13,tls13_pqc,tls12,x509,pem,ecdsa,ecdh,x25519,aes,gcm,chacha20poly1305,sha2_32,sha2_64,hkdf,hmac,system_rng,auto_rng,hmac_drbg,socket,sha3,shake
+      reason: no X25519MLKEM768 with the default policy or with key_exchange_groups
+        = x25519/ML-KEM-768
