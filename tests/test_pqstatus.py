@@ -483,7 +483,8 @@ def test_guide_uses_only_certified_facts(tmp_path):
         "log": "2026-12-04 09:11:33.379 GMT [47] FATAL:  unrecognized configuration parameter \"pq_groups\""}
     md = markdown(p)
     assert "pq_groups X25519MLKEM768" in md and "verified on 2.0" in md
-    assert "| all builds | ≤ 2.0 | 3.0 |" in md
+    assert "| all builds | 2.0 (earlier releases not tested) | 3.0 |" in md
+    assert "≤" not in md
     assert "- FATAL:  unrecognized configuration parameter \"pq_groups\"" in md
     page = to_html(md, p.name)
     assert "<table>" in page and "<pre><code>pq_groups X25519MLKEM768</code></pre>" in page
@@ -731,4 +732,4 @@ def test_gate_blocks_a_start_of_support_that_cant_be_confirmed(tmp_path, monkeyp
     (tmp_path / "products" / "gp" / "versions" / "1.0.0.yaml").unlink()
     runner.update(load_all(tmp_path), ctx)
     problems = evaluate(changes, lambda _: None, load_all(tmp_path), pending)
-    assert len(problems) == 1 and "supported since <= 1.1.0 can't be confirmed" in problems[0]
+    assert len(problems) == 1 and "supported since 1.1.0, earlier releases not tested, and can't be" in problems[0]

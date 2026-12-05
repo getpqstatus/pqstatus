@@ -11,7 +11,7 @@ import re
 from typing import Any
 
 from .model import CAPABILITIES, Product
-from .summary import since
+from .summary import since, since_text
 from .versions import key
 
 TITLES = {
@@ -115,9 +115,9 @@ def markdown(p: Product) -> str:
             continue
         md += ["| Release line / build | Supported from | On by default from |", "|---|---|---|"]
         for ln in c["lines"]:
-            frm = ("" if ln["confirmed"] else "≤ ") + ln["supported"]
+            frm = since_text(ln)
             md.append(f"| {_line_label(ln['line'])} | {frm} | {ln['default'] or 'needs configuration'} |")
-        md += ["", "\"≤\" means older releases of that line were not all tested; it may have arrived earlier.", ""]
+        md += [""]
         nw = c["newest"]
         if nw["status"] == "supported" and nw["default"]:
             md += [f"**On by default** in the newest tested version ({nw['version']}): upgrading is all it takes.", ""]
