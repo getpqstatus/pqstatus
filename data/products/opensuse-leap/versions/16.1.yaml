@@ -1,0 +1,15 @@
+product: opensuse-leap
+version: '16.1'
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-05T12:37:12+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: opensuse/leap:16.1
+      digest: sha256:014c0d14ea2165c66b540eace11b997f0d6628cc69774d83e29b86b67963f229
+      linked: 'OpenSSL 3.5.0 8 Apr 2025 (Library: OpenSSL 3.5.0 8 Apr 2025)'
+      negotiated: X25519MLKEM768

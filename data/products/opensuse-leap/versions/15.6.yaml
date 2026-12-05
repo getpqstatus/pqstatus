@@ -1,0 +1,21 @@
+product: opensuse-leap
+version: '15.6'
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-05T12:38:20+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: opensuse/leap:15.6
+      digest: sha256:79be7751205ea84559990fb76b1bec71e38d6fad41c70a4f6c921b803b58f421
+      linked: 'OpenSSL 3.1.4 24 Oct 2023 (Library: OpenSSL 3.1.4 24 Oct 2023)'
+      note: server refused to start with the PQ group configured
+      log: ' Oct 2023)
+
+        Call to SSL_CONF_cmd(-groups, X25519MLKEM768:X25519) failed
+
+        80FBE62694770000:error:0A080106:SSL routines:gid_cb:passed invalid argument:ssl/t1_lib.c:752:group
+        ''X25519MLKEM768'' cannot be set'
