@@ -1,0 +1,15 @@
+product: gost
+version: 3.2.1
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-05T20:34:32+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: gogost/gost:3.2.1
+      digest: sha256:e881128702d288aa94b369daf845734a73ce4ecdf8e611d5b3d0478c4d033de8
+      linked: gost 3.2.1 (go1.24.5 linux/amd64)
+      negotiated: X25519MLKEM768

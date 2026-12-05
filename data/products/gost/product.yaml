@@ -1,0 +1,32 @@
+id: gost
+name: GOST v3 (official Docker image)
+category: server
+homepage: https://gost.run
+description: >-
+  Tunnel and proxy server written in Go (gogost/gost). Its TLS listeners build a crypto/tls
+  config with only the certificate (and optional client CA) set and expose no group/curve
+  setting, so PQ key exchange follows the Go toolchain the release was built with
+  (X25519MLKEM768 is on by default from Go 1.24).
+match:
+  docker: [gogost/gost]
+versions:
+  source: {type: dockerhub, repository: gogost/gost}
+  # Release tags; alpha/beta/rc and nightly tags, the moving 3, 3.x and latest tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "3.0.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The image's entrypoint is the gost binary; the check runs it
+  with one HTTP proxy service on a TLS listener (-L "http+tls://:8443?certFile=...&keyFile=...")
+  and the test certificate. The probe only completes the handshake, so nothing is proxied.
+  GOST has no setting for TLS groups, so only the stock configuration is tested: PQ is
+  supported exactly when it is on by default. The fingerprint records "gost -V", which names
+  the Go version the binary was built with.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "gogost/gost:{version}"
+      port: 8443
+      cmd: ["-L", "http+tls://:8443?certFile=/pq/cert.pem&keyFile=/pq/key.pem"]
+      fingerprint: ["sh", "-c", "/bin/gost -V 2>&1 | head -1"]
