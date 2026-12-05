@@ -1,0 +1,21 @@
+product: photon
+version: 5.0-20260214
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-05T16:44:01+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: photon:5.0-20260214
+      digest: sha256:1c4f1a00f97a3d5276c6a4f6e1fe1e4372e5b5c4107e813030f716666dd2fb5a
+      linked: 'OpenSSL 3.0.18 30 Sep 2025 (Library: OpenSSL 3.0.18 30 Sep 2025)'
+      note: server refused to start with the PQ group configured
+      log: ' Sep 2025)
+
+        Call to SSL_CONF_cmd(-groups, X25519MLKEM768:X25519) failed
+
+        4007A0DEEA760000:error:0A080106:SSL routines:gid_cb:passed invalid argument:ssl/t1_lib.c:751:group
+        ''X25519MLKEM768'' cannot be set'

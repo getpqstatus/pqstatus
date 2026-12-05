@@ -1,0 +1,18 @@
+product: photon
+version: 3.0-20250316
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-05T16:33:06+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: photon:3.0-20250316
+      digest: sha256:5563657a87e2dacd4f19c5a1fd52a52b2c40bec0a55577436abae496ea76c0f6
+      linked: OpenSSL 1.0.2zl-fips  11 Feb 2025
+      note: server refused to start with the PQ group configured
+      log: "espond to certificate status requests\n -status_verbose   - enable status\
+        \ request verbose printout\n -status_timeout n - status request responder\
+        \ timeout\n -status_url URL   - status request fallback URL"
