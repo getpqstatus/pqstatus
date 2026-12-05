@@ -1,0 +1,27 @@
+product: circl
+version: 1.3.9
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-05T04:38:41+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: no ML-DSA-65 in sign/schemes
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-05T04:38:41+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: no ML-KEM-768 in kem/schemes
+  slh-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-05T04:38:41+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: no SLH-DSA-SHAKE-128s in sign/schemes

@@ -205,11 +205,23 @@ def test_site_build(tmp_path):
 def test_deps(tmp_path):
     (tmp_path / "requirements.txt").write_text("cryptography==46.0.1\nrequests==2.0\n")
     (tmp_path / "Dockerfile").write_text("FROM python:3.12 AS build\nFROM nginx:1.27.4\n")
-    (tmp_path / "go.mod").write_text("module x\n\ngo 1.23.4\n")
+    (tmp_path / "go.mod").write_text("module x\n\ngo 1.23.4\n\nrequire (\n"
+                                     "\tgithub.com/cloudflare/circl v1.6.1 // indirect\n\tgolang.org/x/net v0.3.0\n)\n")
     rows = analyze(tmp_path, load_all(REPO_DATA))
     got = {(r["dependency"], r["capability"]): r for r in rows}
     assert ("cryptography", "ml-kem") in got and ("nginx", "tls-hybrid-kex") in got
     assert ("go", "ml-kem") in got
+    assert ("github.com/cloudflare/circl", "ml-kem") in got
+
+
+def test_gomod_reads_required_modules(tmp_path):
+    from pqstatus.deps import _gomod
+
+    f = tmp_path / "go.mod"
+    f.write_text("module x\n\ngo 1.24\n\nrequire github.com/a/b v1.2.3\n\n"
+                 "require (\n\tgithub.com/c/d v0.4.0+incompatible\n)\n")
+    got = [(e, n, v) for e, n, v, _ in _gomod(f)]
+    assert got == [("runtime", "go", "1.24"), ("go", "github.com/a/b", "1.2.3"), ("go", "github.com/c/d", "0.4.0")]
 
 
 def test_cli_smoke(capsys):

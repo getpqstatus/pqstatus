@@ -52,10 +52,22 @@ def _dockerfile(path: Path) -> Iterator[Dep]:
 
 
 def _gomod(path: Path) -> Iterator[Dep]:
+    in_require = False
     for i, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         m = re.match(r"^(go|toolchain)\s+(?:go)?(\d+\.\d+(?:\.\d+)?)", line)
         if m:
             yield "runtime", "go", m.group(2), f"{path.name}:{i}"
+            continue
+        # Modules: `require mod v1.2.3` or one per line inside `require ( ... )`.
+        if re.match(r"^require\s*\(", line):
+            in_require = True
+            continue
+        if in_require and line.strip() == ")":
+            in_require = False
+            continue
+        m = re.match(r"^\s*(?:require\s+)?(\S+)\s+v(\d+\.\d+\.\d+\S*)", line)
+        if m and (in_require or line.startswith("require")):
+            yield "go", m.group(1), m.group(2).removesuffix("+incompatible"), f"{path.name}:{i}"
 
 
 def _cargo_lock(path: Path) -> Iterator[Dep]:

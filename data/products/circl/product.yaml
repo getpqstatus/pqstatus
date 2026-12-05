@@ -1,0 +1,163 @@
+id: circl
+name: CIRCL (Cloudflare, Go)
+category: library
+homepage: https://github.com/cloudflare/circl
+description: >-
+  Cloudflare's Interoperable Reusable Cryptographic Library for Go. Its ML-KEM backed
+  Cloudflare's Go fork and many Go projects before Go 1.24 had crypto/mlkem. CIRCL has no TLS
+  stack. Each release is fetched as a Go module and tested through its generic kem/sign scheme
+  registries, by algorithm name.
+match:
+  go: [github.com/cloudflare/circl]
+versions:
+  source: {type: github-tags, repo: cloudflare/circl, strip_prefix: "v"}
+  include: '^\d+\.\d+\.\d+$'
+  min: "1.3.0"
+  select: latest-patch-per-minor
+_check: &check
+  type: script
+  cache_key: circl
+  setup_timeout: 900
+  files:
+    go.mod: |
+      module pqcheck
+
+      go 1.21
+
+      require github.com/cloudflare/circl v{{version}}
+    main.go: |
+      // pqstatus check for CIRCL: one binary, the capability is the first argument.
+      // Uses the scheme registries (kem/schemes, sign/schemes) so the same code builds on every
+      // release; a nil scheme means this release doesn't have the algorithm.
+      package main
+
+      import (
+      	"bytes"
+      	"crypto/sha256"
+      	"fmt"
+      	"os"
+
+      	kems "github.com/cloudflare/circl/kem/schemes"
+      	signs "github.com/cloudflare/circl/sign/schemes"
+      )
+
+      func seq(n int) []byte {
+      	b := make([]byte, n)
+      	for i := range b {
+      		b[i] = byte(i)
+      	}
+      	return b
+      }
+
+      func hash(b []byte) string { return fmt.Sprintf("%x", sha256.Sum256(b)) }
+
+      func mlkem() {
+      	s := kems.ByName("ML-KEM-768")
+      	if s == nil {
+      		fmt.Println("PQSTATUS:UNSUPPORTED no ML-KEM-768 in kem/schemes")
+      		return
+      	}
+      	pk, sk, err := s.GenerateKeyPair()
+      	if err != nil {
+      		panic(err)
+      	}
+      	ct, ss, err := s.Encapsulate(pk)
+      	if err != nil {
+      		panic(err)
+      	}
+      	ss2, err := s.Decapsulate(sk, ct)
+      	if err != nil || !bytes.Equal(ss, ss2) || len(ct) != 1088 {
+      		panic("ML-KEM-768 round trip failed")
+      	}
+      	// Known answer (FIPS 203 final): seed 00..3f -> SHA-256 of the 1184-byte encapsulation key.
+      	kpk, _ := s.DeriveKeyPair(seq(64))
+      	raw, _ := kpk.MarshalBinary()
+      	if hash(raw) != "0b7934c83125c788995e2ba6bd761e33046b3e40571be53e023309a29f398cc9" {
+      		fmt.Println("PQSTATUS:UNSUPPORTED ML-KEM-768 does not match the FIPS 203 final known-answer test (pre-final draft)")
+      		return
+      	}
+      	fmt.Println("PQSTATUS:DETAIL conformance=FIPS 203 known-answer test")
+      	fmt.Println("PQSTATUS:SUPPORTED")
+      }
+
+      func mldsa() {
+      	s := signs.ByName("ML-DSA-65")
+      	if s == nil {
+      		fmt.Println("PQSTATUS:UNSUPPORTED no ML-DSA-65 in sign/schemes")
+      		return
+      	}
+      	pk, sk, err := s.GenerateKey()
+      	if err != nil {
+      		panic(err)
+      	}
+      	msg := []byte("pqstatus")
+      	sig := s.Sign(sk, msg, nil)
+      	if !s.Verify(pk, msg, sig, nil) {
+      		panic("ML-DSA-65 verify failed")
+      	}
+      	if len(sig) != 3309 { // Dilithium3 (round 3) signatures are 3293 bytes
+      		fmt.Printf("PQSTATUS:UNSUPPORTED ML-DSA-65 signature is %d bytes, not the FIPS 204 3309\n", len(sig))
+      		return
+      	}
+      	// Known answer (FIPS 204 final): seed 00..1f -> SHA-256 of the 1952-byte public key.
+      	kpk, _ := s.DeriveKey(seq(32))
+      	raw, _ := kpk.MarshalBinary()
+      	if hash(raw) != "d666806e11cee19a7c989f7445f90dd419cf4d2d51db8c0fdb4c0f0a542238c9" {
+      		fmt.Println("PQSTATUS:UNSUPPORTED ML-DSA-65 does not match the FIPS 204 final known-answer test (pre-final draft)")
+      		return
+      	}
+      	fmt.Println("PQSTATUS:DETAIL conformance=FIPS 204 known-answer test")
+      	fmt.Println("PQSTATUS:SUPPORTED")
+      }
+
+      func slhdsa() {
+      	s := signs.ByName("SLH-DSA-SHAKE-128s")
+      	if s == nil {
+      		fmt.Println("PQSTATUS:UNSUPPORTED no SLH-DSA-SHAKE-128s in sign/schemes")
+      		return
+      	}
+      	pk, sk, err := s.GenerateKey()
+      	if err != nil {
+      		panic(err)
+      	}
+      	msg := []byte("pqstatus")
+      	sig := s.Sign(sk, msg, nil)
+      	if !s.Verify(pk, msg, sig, nil) {
+      		panic("SLH-DSA verify failed")
+      	}
+      	if len(sig) != 7856 {
+      		fmt.Printf("PQSTATUS:UNSUPPORTED SLH-DSA-SHAKE-128s signature is %d bytes, not the FIPS 205 7856\n", len(sig))
+      		return
+      	}
+      	fmt.Println("PQSTATUS:DETAIL conformance=sign/verify round trip (FIPS 205 sizes)")
+      	fmt.Println("PQSTATUS:SUPPORTED")
+      }
+
+      func main() {
+      	switch os.Args[1] {
+      	case "ml-kem":
+      		mlkem()
+      	case "ml-dsa":
+      		mldsa()
+      	case "slh-dsa":
+      		slhdsa()
+      	}
+      }
+  setup: |
+    export GOFLAGS=-mod=mod  # GOTOOLCHAIN stays auto: newer releases need a newer Go
+    go mod tidy >/dev/null
+    go build -o pqcheck .
+    test -x pqcheck
+capabilities:
+  ml-kem:
+    check:
+      <<: *check
+      code: ./pqcheck ml-kem
+  ml-dsa:
+    check:
+      <<: *check
+      code: ./pqcheck ml-dsa
+  slh-dsa:
+    check:
+      <<: *check
+      code: ./pqcheck slh-dsa
