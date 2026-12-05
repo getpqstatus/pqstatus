@@ -21,6 +21,7 @@ from pathlib import Path
 import yaml
 
 from .model import Product, validate
+from .summary import since
 
 PREFIX = "data/products/"
 ALSO_ALLOWED = ("automation/backlog.yaml",)  # the agent marks skipped candidates there
@@ -98,6 +99,15 @@ def evaluate(changes: Iterable[tuple[str, str]], read_base: Callable[[str], str 
         n = pending(p)
         if n:
             problems.append(f"{pid}: {n} check(s) still to run")
+        else:  # every check ran, yet the start of support is still a guess ("since <= X")
+            for cap in p.capabilities:
+                for line, info in sorted(since(p, cap).items()):
+                    if info.get("supported") and not info.get("confirmed"):
+                        problems.append(
+                            f"{pid}: {cap} supported since <= {info['supported']}"
+                            f"{f' ({line})' if line else ''} can't be confirmed: older releases"
+                            " are out of scope (set min to a release before support began)"
+                            " or the release list is incomplete")
         problems += [e for e in validate({pid: p})]
     if not touched and not problems:
         problems.append(f"no product changes under {PREFIX}")

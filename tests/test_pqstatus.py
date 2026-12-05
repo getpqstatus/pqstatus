@@ -662,3 +662,20 @@ def test_update_records_release_lines_cut_off_by_min(tmp_path, monkeypatch):
     s = since(p, "ml-kem")
     assert s["25.x"] == {"supported": "25.0.1", "default": None, "confirmed": True}
     assert s["17.x"]["confirmed"] is False  # 17.0.1 exists upstream and was never tested
+
+
+def test_gate_blocks_a_start_of_support_that_cant_be_confirmed(tmp_path, monkeypatch):
+    from pqstatus.gate import evaluate
+
+    ctx, pending = _gate_product(tmp_path, monkeypatch, lambda v: Outcome("supported"))
+    changes = [("A", "data/products/gp/product.yaml")]
+    runner.update(load_all(tmp_path), ctx)
+    # Supported from the oldest release upstream has: nothing older exists, so it's confirmed.
+    assert evaluate(changes, lambda _: None, load_all(tmp_path), pending) == []
+    # min cuts off 1.0.0: support may have started before 1.1.0, and nothing will ever test it.
+    f = tmp_path / "products" / "gp" / "product.yaml"
+    f.write_text(f.read_text().replace("versions:\n", "versions:\n  min: 1.1.0\n", 1))
+    (tmp_path / "products" / "gp" / "versions" / "1.0.0.yaml").unlink()
+    runner.update(load_all(tmp_path), ctx)
+    problems = evaluate(changes, lambda _: None, load_all(tmp_path), pending)
+    assert len(problems) == 1 and "supported since <= 1.1.0 can't be confirmed" in problems[0]

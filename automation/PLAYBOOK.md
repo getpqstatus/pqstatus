@@ -85,6 +85,8 @@ For each one:
      a broken check.
 4. **Keep the matrix small:** `min`, `select: latest-patch-per-minor` (or `latest-per-major`),
    `since_per` for release lines maintained in parallel. Aim for at most ~25 versions.
+   Set `min` to a release **before** support began (or leave it out), never to the first
+   supported one: the gate refuses a "supported since ≤ X" that nothing older can confirm.
 5. **Try it if you can:** with Docker, `pqstatus update --product <id> --max-checks 2 --no-bisect`
    and fix anything inconclusive. Then **delete** `data/products/<id>/versions/` and
    `releases.yaml`: GitHub Actions certifies everything itself.
