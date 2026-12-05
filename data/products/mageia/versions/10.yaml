@@ -1,0 +1,15 @@
+product: mageia
+version: '10'
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-05T14:30:25+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: mageia:10
+      digest: sha256:384eb924d1eea66f835e87aaed1463316da5e8c4b58fdf96831060e783b3db0c
+      linked: 'OpenSSL 3.5.9 29 Sep 2026 (Library: OpenSSL 3.5.9 29 Sep 2026)'
+      negotiated: X25519MLKEM768
