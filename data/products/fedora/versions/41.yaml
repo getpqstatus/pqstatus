@@ -1,0 +1,18 @@
+product: fedora
+version: '41'
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-05T14:31:44+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: fedora:41
+      digest: sha256:f1a3fab47bcb3c3ddf3135d5ee7ba8b7b25f2e809a47440936212a3a50957f3d
+      linked: 'OpenSSL 3.2.6 30 Sep 2025 (Library: OpenSSL 3.2.6 30 Sep 2025)'
+      note: server refused to start with the PQ group configured
+      log: 'OpenSSL 3.2.6 30 Sep 2025 (Library: OpenSSL 3.2.6 30 Sep 2025)
+
+        Call to SSL_CONF_cmd(-groups, X25519MLKEM768:X25519) failed'

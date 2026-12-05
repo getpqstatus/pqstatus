@@ -1,0 +1,21 @@
+product: fedora
+version: '36'
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-05T14:47:12+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: fedora:36
+      digest: sha256:64cd00a0e2b92d527c0a0954162a73e85f160e3a53c38325b51e87d6aab4e266
+      linked: 'OpenSSL 3.0.8 7 Feb 2023 (Library: OpenSSL 3.0.8 7 Feb 2023)'
+      note: server refused to start with the PQ group configured
+      log: ' Feb 2023)
+
+        Call to SSL_CONF_cmd(-groups, X25519MLKEM768:X25519) failed
+
+        007E9C0F18750000:error:0A080106:SSL routines:gid_cb:passed invalid argument:ssl/t1_lib.c:733:group
+        ''X25519MLKEM768'' cannot be set'
