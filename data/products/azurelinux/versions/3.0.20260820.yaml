@@ -1,0 +1,17 @@
+product: azurelinux
+version: 3.0.20260820
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: SSL_CTX_set1_groups_list(ctx, "X25519MLKEM768:X25519") (openssl s_server
+      -groups X25519MLKEM768:X25519)
+    checked_at: '2026-12-05T12:40:19+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: mcr.microsoft.com/azurelinux/base/core:3.0.20260820
+      digest: sha256:76325dbdd581f039ac2edffca3ff40aef88951da7aa24cf0c07b40992e6d6bd2
+      linked: 'OpenSSL 3.3.7 7 Apr 2026 (Library: OpenSSL 3.3.7 7 Apr 2026)'
+      negotiated: X25519MLKEM768
