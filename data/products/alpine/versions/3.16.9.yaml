@@ -1,0 +1,18 @@
+product: alpine
+version: 3.16.9
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-05T09:45:53+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: alpine:3.16.9
+      digest: sha256:452e7292acee0ee16c332324d7de05fa2c99f9994ecc9f0779c602916a672ae4
+      linked: OpenSSL 1.1.1w  11 Sep 2023
+      note: server refused to start with the PQ group configured
+      log: 'OpenSSL 1.1.1w  11 Sep 2023
+
+        Error with command: "-groups X25519MLKEM768:X25519"'

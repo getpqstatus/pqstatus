@@ -1,0 +1,15 @@
+product: alpine
+version: 3.24.2
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-05T09:46:01+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: alpine:3.24.2
+      digest: sha256:294b683cb724975bec92580e1e685676bd4b50bda910ddb8c51d4cabeaec77e6
+      linked: 'OpenSSL 3.5.10 1 Dec 2026 (Library: OpenSSL 3.5.10 1 Dec 2026)'
+      negotiated: X25519MLKEM768
