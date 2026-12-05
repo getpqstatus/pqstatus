@@ -1,0 +1,34 @@
+id: ghostunnel
+name: Ghostunnel (official Docker image)
+category: server
+homepage: https://github.com/ghostunnel/ghostunnel
+description: >-
+  TLS proxy with mutual authentication, written in Go. It has no setting for TLS key-exchange
+  groups and leaves Go's crypto/tls defaults in place, so PQ key exchange follows the Go
+  toolchain the release was built with (X25519MLKEM768 is on by default from Go 1.24).
+match:
+  docker: [ghostunnel/ghostunnel]
+versions:
+  source: {type: dockerhub, repository: ghostunnel/ghostunnel}
+  # Release tags (the default Alpine-based image); -alpine/-debian/-distroless variants of the
+  # same binary, release candidates and latest are left out.
+  include: '^v\d+\.\d+\.\d+$'
+  min: "v1.7.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The image's entrypoint is the ghostunnel binary; the check
+  runs it in server mode on 0.0.0.0:8443 with the test certificate and key (--cert/--key) and
+  --disable-authentication (no client certificate required). Ghostunnel completes
+  the TLS handshake before it dials the target, so no backend is needed. Ghostunnel exposes no
+  group/curve setting, so only the stock configuration is tested: PQ is supported exactly when
+  it is on by default. The fingerprint records "ghostunnel --version", which names the Go
+  version the binary was built with.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "ghostunnel/ghostunnel:{version}"
+      port: 8443
+      cmd: ["server", "--listen", "0.0.0.0:8443", "--target", "127.0.0.1:8080",
+            "--cert", "/pq/cert.pem", "--key", "/pq/key.pem", "--disable-authentication"]
+      fingerprint: ["sh", "-c", "/usr/bin/ghostunnel --version 2>&1 | head -1"]
