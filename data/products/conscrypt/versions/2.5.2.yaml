@@ -1,0 +1,35 @@
+product: conscrypt
+version: 2.5.2
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-05T05:39:57+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: no ML-DSA-65 in the provider
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-05T05:39:33+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: no ML-KEM-768 KeyPairGenerator in the provider
+  slh-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-05T05:40:15+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: no SLH-DSA-SHA2-128S in the provider
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-05T05:39:08+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: not negotiated by default, and no Conscrypt.setNamedGroups API
