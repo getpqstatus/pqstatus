@@ -1,0 +1,19 @@
+product: libsodium
+version: 1.0.22
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-05T05:30:53+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: no ML-DSA API (signatures are Ed25519 only)
+  ml-kem:
+    status: supported
+    method: certified
+    checked_at: '2026-12-05T05:30:53+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: FIPS 203 known-answer test

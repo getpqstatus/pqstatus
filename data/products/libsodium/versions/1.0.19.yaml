@@ -1,0 +1,19 @@
+product: libsodium
+version: 1.0.19
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-05T05:37:14+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: no ML-DSA API (signatures are Ed25519 only)
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-05T05:37:14+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: no crypto_kem_mlkem768 API in this release

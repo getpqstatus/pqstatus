@@ -1,0 +1,74 @@
+id: libsodium
+name: libsodium
+category: library
+homepage: https://libsodium.org
+description: >-
+  The portable NaCl-based crypto library behind countless language bindings (PyNaCl,
+  sodium-native, libsodium-wrappers, RbNaCl, Sodium for PHP's ext/sodium...). Each release
+  tarball is built from source and tested with a small C program.
+versions:
+  source:
+    type: github-tags
+    repo: jedisct1/libsodium
+    rewrite: [["-RELEASE$", ""]]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  min: "1.0.18"
+  select: all
+_build: &build
+  type: script
+  cache_key: libsodium
+  setup_timeout: 1800
+  setup: |
+    curl -fsSL --retry 3 -o src.tar.gz "https://github.com/jedisct1/libsodium/releases/download/$VERSION-RELEASE/libsodium-$VERSION.tar.gz"
+    mkdir src && tar xzf src.tar.gz -C src --strip-components=1  # 1.0.19 unpacks as libsodium-stable/
+    # 1.0.21's aarch64 NEON code mixes vector types, which GCC 13 rejects; let it convert implicitly.
+    case "$(uname -m)" in aarch64|arm64) export CFLAGS="-O2 -flax-vector-conversions";; esac
+    (cd src && ./configure --disable-shared --prefix="$PWD/../out" >/dev/null && make -j"$JOBS" >/dev/null && make install >/dev/null)
+    test -f out/lib/libsodium.a
+  files:
+    pq.c: |
+      // pqstatus check for libsodium ML-KEM-768.
+      #include <stdio.h>
+      #include <string.h>
+      #include <sodium.h>
+
+      int main(void) {
+      #ifndef crypto_kem_mlkem768_PUBLICKEYBYTES
+        puts("PQSTATUS:UNSUPPORTED no crypto_kem_mlkem768 API in this release");
+        return 0;
+      #else
+        if (sodium_init() < 0) return 1;
+        static unsigned char pk[crypto_kem_mlkem768_PUBLICKEYBYTES], sk[crypto_kem_mlkem768_SECRETKEYBYTES];
+        static unsigned char ct[crypto_kem_mlkem768_CIPHERTEXTBYTES], ss1[32], ss2[32], seed[64], h[32];
+        char hex[65];
+        if (crypto_kem_mlkem768_keypair(pk, sk) || crypto_kem_mlkem768_enc(ct, ss1, pk) || crypto_kem_mlkem768_dec(ss2, ct, sk) ||
+            memcmp(ss1, ss2, 32) || sizeof ct != 1088) { fprintf(stderr, "round trip failed\n"); return 1; }
+        // Known answer (FIPS 203 final): seed 00..3f -> SHA-256 of the 1184-byte encapsulation key.
+        for (int i = 0; i < 64; i++) seed[i] = (unsigned char)i;
+        if (crypto_kem_mlkem768_seed_keypair(pk, sk, seed)) return 1;
+        crypto_hash_sha256(h, pk, sizeof pk);
+        sodium_bin2hex(hex, sizeof hex, h, sizeof h);
+        if (strcmp(hex, "0b7934c83125c788995e2ba6bd761e33046b3e40571be53e023309a29f398cc9")) {
+          puts("PQSTATUS:UNSUPPORTED does not match the FIPS 203 final known-answer test");
+          return 0;
+        }
+        puts("PQSTATUS:DETAIL conformance=FIPS 203 known-answer test");
+        puts("PQSTATUS:SUPPORTED");
+        return 0;
+      #endif
+      }
+capabilities:
+  ml-kem:
+    check:
+      <<: *build
+      code: gcc -O1 -o pq pq.c -Iout/include out/lib/libsodium.a && ./pq
+  ml-dsa:
+    check:
+      <<: *build
+      # libsodium's signatures are Ed25519; this records when (if ever) an ML-DSA API appears.
+      code: |
+        if grep -rqiE "crypto_sign_mldsa|crypto_sign_ml_dsa" out/include; then
+          echo "an ML-DSA API appeared: this check needs a real test"; grep -rliE "mldsa|ml_dsa" out/include; exit 1
+        fi
+        echo "PQSTATUS:UNSUPPORTED no ML-DSA API (signatures are Ed25519 only)"
