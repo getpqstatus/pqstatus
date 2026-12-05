@@ -1,0 +1,72 @@
+id: nss
+name: NSS (Mozilla Network Security Services)
+category: library
+homepage: https://firefox-source-docs.mozilla.org/security/nss/
+description: >-
+  Mozilla's TLS and crypto library, used by Firefox and Thunderbird, and on RHEL/Fedora by
+  curl, the system crypto policies and many daemons. Each release is built from the official
+  NSS+NSPR source tarball and tested with its own selfserv TLS server; Firefox may enable groups
+  that plain NSS leaves off by default.
+versions:
+  source:
+    type: github-tags
+    repo: nss-dev/nss
+    rewrite: [['^NSS_(\d+)_(\d+)_(\d+)_RTM$', '\1.\2.\3'], ['^NSS_(\d+)_(\d+)_RTM$', '\1.\2']]
+    rewrite_only: true
+  include: '^3\.\d+(\.\d+)?$'
+  min: "3.90"
+  # Monthly releases; test the newest and let bisection find the boundary.
+  select: latest-per-major
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: script
+      cache_key: nss
+      setup_timeout: 3600
+      setup: |
+        # selfserv includes zlib.h (certificate compression).
+        if ! echo '#include <zlib.h>' | cc -E - >/dev/null 2>&1; then
+          SUDO=$(command -v sudo || true)
+          $SUDO apt-get update -qq >/dev/null && $SUDO apt-get install -y -qq zlib1g-dev >/dev/null
+        fi
+        tag="NSS_$(echo "$VERSION" | tr . _)_RTM"
+        base="https://ftp.mozilla.org/pub/security/nss/releases/$tag/src"
+        name=$(curl -fsSL --retry 3 "$base/" | grep -oE "nss-$VERSION-with-nspr-[0-9.]+\.tar\.gz" | head -1)
+        test -n "$name"
+        curl -fsSL --retry 3 -o "$name" "$base/$name"
+        curl -fsSL --retry 3 -o SHA256SUMS "$base/SHA256SUMS"
+        grep " $name\$" SHA256SUMS | sha256sum -c - >/dev/null
+        tar xzf "$name" && mv "nss-$VERSION" src
+        # NSS's make build isn't parallel-safe; NSS_ENABLE_WERROR=0 because newer compilers warn more.
+        (cd src/nss && make nss_build_all USE_64=1 BUILD_OPT=1 NSS_DISABLE_GTESTS=1 NSS_ENABLE_WERROR=0 >../../build.log 2>&1)
+        dist=$(ls -d "$PWD"/src/dist/Linux*_OPT.OBJ | head -1)
+        test -x "$dist/bin/selfserv"
+        printf '#!/bin/sh\nLD_LIBRARY_PATH=%s/lib exec %s/bin/"$@"\n' "$dist" "$dist" > nss; chmod +x nss
+      timeout: 300
+      code: |
+        rm -rf db && mkdir db
+        openssl pkcs12 -export -in "$PQ_CERTS/cert.pem" -inkey "$PQ_CERTS/key.pem" -name server -out s.p12 -passout pass:
+        ./nss certutil -N -d sql:db --empty-password
+        ./nss pk12util -i s.p12 -d sql:db -W "" >/dev/null
+        serve() {  # $@: extra selfserv options; prints the probe's JSON line
+          port=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
+          ./nss selfserv -d sql:db -n server -p "$port" -V tls1.3:tls1.3 "$@" >srv.log 2>&1 &
+          pid=$!
+          "$PQPROBE" tls -addr "127.0.0.1:$port" -wait 15s; kill $pid 2>/dev/null; wait $pid 2>/dev/null
+        }
+        neg() { echo "$1" | sed -n 's/.*"group":"\([^"]*\)".*/\1/p'; }
+        r=$(serve)
+        if echo "$r" | grep -q '"result":"supported"'; then
+          echo "PQSTATUS:DETAIL negotiated=$(neg "$r")"; echo "PQSTATUS:DEFAULT=true"; echo "PQSTATUS:SUPPORTED"; exit 0
+        fi
+        echo "$r" | grep -q '"result":"unsupported"' || { echo "unexpected (default): $r"; cat srv.log; exit 1; }
+        r=$(serve -I mlkem768x25519,x25519)
+        if echo "$r" | grep -q '"result":"supported"'; then
+          echo "PQSTATUS:DETAIL negotiated=$(neg "$r")"; echo "PQSTATUS:DEFAULT=false"
+          echo "PQSTATUS:CONFIG=SSL_NamedGroupConfig with ssl_grp_kem_mlkem768x25519 (selfserv -I mlkem768x25519)"
+          echo "PQSTATUS:SUPPORTED"; exit 0
+        fi
+        if echo "$r" | grep -q '"result":"unsupported"' || grep -qiE "bad group|unknown group|invalid group|not supported" srv.log; then
+          echo "PQSTATUS:UNSUPPORTED not negotiated by default or with -I mlkem768x25519 ($(head -c 120 srv.log | tr '\n' ' '))"; exit 0
+        fi
+        echo "unexpected (configured): $r"; cat srv.log; exit 1
