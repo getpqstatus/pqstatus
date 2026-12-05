@@ -1,0 +1,18 @@
+product: almalinux
+version: '10.0'
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-05T12:46:57+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: almalinux:10.0
+      digest: sha256:32f37b0ffeba33dba04d08437f2ae86429cb5d8caa5f86c447c19ddc4b7e30d9
+      linked: 'OpenSSL 3.2.2 4 Jun 2024 (Library: OpenSSL 3.2.2 4 Jun 2024)'
+      note: server refused to start with the PQ group configured
+      log: 'OpenSSL 3.2.2 4 Jun 2024 (Library: OpenSSL 3.2.2 4 Jun 2024)
+
+        Call to SSL_CONF_cmd(-groups, X25519MLKEM768:X25519) failed'

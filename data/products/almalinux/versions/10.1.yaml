@@ -1,0 +1,15 @@
+product: almalinux
+version: '10.1'
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-05T12:44:43+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: almalinux:10.1
+      digest: sha256:5e1f19a1fc018dcb17f042411bff68c64cb06131ff1a71356d0be011f87c7baa
+      linked: 'OpenSSL 3.5.1 1 Jul 2025 (Library: OpenSSL 3.5.1 1 Jul 2025)'
+      negotiated: X25519MLKEM768
