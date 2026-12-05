@@ -1,0 +1,18 @@
+product: rockylinux
+version: '8.10'
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-05T12:42:42+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: rockylinux/rockylinux:8.10
+      digest: sha256:e8a49c5403b687db05d4d67333fa45808fbe74f36e683cec7abb1f7d0f2338c6
+      linked: OpenSSL 1.1.1k  FIPS 25 Mar 2021
+      note: server refused to start with the PQ group configured
+      log: 'OpenSSL 1.1.1k  FIPS 25 Mar 2021
+
+        Error with command: "-groups X25519MLKEM768:X25519"'
