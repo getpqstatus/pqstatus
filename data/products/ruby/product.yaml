@@ -1,0 +1,71 @@
+id: ruby
+name: Ruby (openssl extension, official images)
+category: runtime
+homepage: https://www.ruby-lang.org
+description: >-
+  CRuby's openssl extension (OpenSSL::SSL), which Net::HTTP, Faraday, Puma and most Ruby TLS
+  code use. It is a binding over the OpenSSL the interpreter links, so support depends on the
+  build: tested in the official ruby:<version>-slim images (Debian; the OpenSSL version is
+  recorded).
+match:
+  docker: [ruby]
+versions:
+  source: {type: dockerhub, repository: library/ruby, name_filter: "-slim"}
+  # Release tags of the default slim variant; -slim-bookworm/-slim-trixie, the moving
+  # <major.minor>-slim tags and previews are left out.
+  include: '^\d+\.\d+\.\d+-slim$'
+  min: "3.0.0"
+  select: latest-patch-per-minor
+  since_per: minor   # each branch's images are rebuilt on newer Debian releases independently
+notes: >-
+  Version strings are image tags (<ruby version>-slim). The check runs a minimal TLS server on
+  OpenSSL::SSL::SSLSocket with the test certificate. The default run sets no group list, so it
+  reflects the build's defaults; the configured run sets SSLContext#groups= (#ecdh_curves= in
+  openssl gem releases before groups= was added; both call SSL_CTX_set1_groups_list). A build
+  whose OpenSSL doesn't know X25519MLKEM768 raises on that call and the server exits: the
+  "unsupported" verdict. The Ruby and linked OpenSSL versions are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "ruby:{version}"
+      port: 8443
+      files:
+        /srv/server.rb: |
+          # Minimal TLS server on the openssl extension (the code path Net::HTTP uses).
+          require "socket"
+          require "openssl"
+          require "timeout"
+
+          ctx = OpenSSL::SSL::SSLContext.new
+          ctx.cert = OpenSSL::X509::Certificate.new(File.read("/pq/cert.pem"))
+          ctx.key = OpenSSL::PKey.read(File.read("/pq/key.pem"))
+          {{groups}}
+          srv = TCPServer.new("0.0.0.0", 8443)
+          puts "listening, #{RUBY_DESCRIPTION}, #{OpenSSL::OPENSSL_LIBRARY_VERSION}"
+          $stdout.flush
+          loop do
+            sock = srv.accept
+            begin
+              tls = OpenSSL::SSL::SSLSocket.new(sock, ctx)
+              tls.sync_close = true
+              Timeout.timeout(10) do
+                tls.accept
+                tls.readpartial(64)
+                tls.write("HTTP/1.0 200 OK\r\n\r\nok\n")
+              end
+              tls.close
+            rescue StandardError, Timeout::Error => e
+              # the probe's TCP readiness check, handshake failures
+              puts "connection: #{e.class}: #{e.message}"
+              $stdout.flush
+              sock.close rescue nil
+            end
+          end
+      cmd: ["ruby", "/srv/server.rb"]
+      configured:
+        # groups= (alias ecdh_curves=) raises OpenSSL::SSL::SSLError when the linked OpenSSL
+        # doesn't know a group, so the script exits before listening.
+        groups: 'g = "X25519MLKEM768:X25519:prime256v1"; ctx.respond_to?(:groups=) ? (ctx.groups = g) : (ctx.ecdh_curves = g)'
+      config_hint: 'ctx.groups = "X25519MLKEM768:X25519:prime256v1" (OpenSSL::SSL::SSLContext; ecdh_curves= in older openssl gems)'
+      fingerprint: ["ruby", "-ropenssl", "-e", "print RUBY_VERSION, ' ', OpenSSL::OPENSSL_LIBRARY_VERSION"]

@@ -1,0 +1,17 @@
+product: ruby
+version: 3.0.7-slim
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-05T22:33:05+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: ruby:3.0.7-slim
+      digest: sha256:c522461d7031f98131532c8bf5cb2156b4ec015f990274241ec1571c1dd04ab3
+      linked: 3.0.7 OpenSSL 1.1.1w  11 Sep 2023
+      note: server refused to start with the PQ group configured
+      log: "/srv/server.rb:9:in `ecdh_curves=': OpenSSL::SSL::SSLError\n\tfrom /srv/server.rb:9:in\
+        \ `<main>'"
