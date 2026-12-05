@@ -1,0 +1,15 @@
+product: photon
+version: 5.0-20261022
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-05T16:28:59+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: photon:5.0-20261022
+      digest: sha256:3d7e9a35fd55277a056d9e1c54841e6b862a8df7e0caa56fa9c0453969f5329d
+      linked: 'OpenSSL 3.5.9 29 Sep 2026 (Library: OpenSSL 3.5.9 29 Sep 2026)'
+      negotiated: X25519MLKEM768
