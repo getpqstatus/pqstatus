@@ -1,0 +1,47 @@
+product: wolfssl
+version: 5.7.6
+capabilities:
+  ml-dsa:
+    status: supported
+    method: certified
+    default: false
+    config: ./configure --enable-experimental --enable-curve25519 --enable-kyber --enable-dilithium
+    checked_at: '2026-12-04T17:54:15+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: FIPS 204 known-answer test
+      tried: ./configure --enable-experimental --enable-curve25519 --enable-kyber
+        --enable-dilithium
+  ml-kem:
+    status: supported
+    method: certified
+    default: false
+    config: ./configure --enable-experimental --enable-curve25519 --enable-kyber --enable-dilithium
+    checked_at: '2026-12-04T17:54:15+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: FIPS 203 known-answer test
+      tried: ./configure --enable-experimental --enable-curve25519 --enable-kyber
+        --enable-dilithium
+  slh-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T17:54:15+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      tried: ./configure --enable-experimental --enable-curve25519 --enable-kyber
+        --enable-dilithium
+      reason: SLH-DSA is not compiled into this build
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T17:54:15+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: 'no standard hybrid group accepted ( stock/X25519MLKEM768: SSL_accept
+        error -308, error state on socket; stock/SecP256r1MLKEM768: SSL_accept error
+        -308, error state on socket; stock/SecP384r1MLKEM1024:'

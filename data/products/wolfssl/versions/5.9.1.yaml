@@ -1,0 +1,16 @@
+product: wolfssl
+version: 5.9.1
+capabilities:
+  slh-dsa:
+    status: supported
+    method: certified
+    default: false
+    config: ./configure --enable-experimental --enable-curve25519 --enable-mlkem --enable-mldsa
+      --enable-slhdsa
+    checked_at: '2026-12-04T17:56:36+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: sign/verify round trip (FIPS 205 sizes)
+      tried: ./configure --enable-experimental --enable-curve25519 --enable-mlkem
+        --enable-mldsa --enable-slhdsa
