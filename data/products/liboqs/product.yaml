@@ -1,0 +1,140 @@
+id: liboqs
+name: liboqs (Open Quantum Safe)
+category: library
+homepage: https://openquantumsafe.org
+description: >-
+  The Open Quantum Safe project's C library of post-quantum algorithms (Linux Foundation PQCA).
+  It backs oqs-provider for OpenSSL, liboqs-python/-go/-java and many research and early
+  production integrations. Each release is built from source with just the tested algorithms
+  enabled; it is a primitives library, with no TLS stack.
+versions:
+  source: {type: github-tags, repo: open-quantum-safe/liboqs}
+  include: '^\d+\.\d+\.\d+$'
+  min: "0.9.0"
+  select: latest-patch-per-minor
+_build: &build
+  type: script
+  cache_key: liboqs
+  setup_timeout: 2400
+  setup: |
+    curl -fsSL --retry 3 -o src.tar.gz "https://github.com/open-quantum-safe/liboqs/archive/refs/tags/$VERSION.tar.gz"
+    tar xzf src.tar.gz && mv "liboqs-$VERSION" src
+    gen=(); command -v ninja >/dev/null && gen=(-G Ninja)
+    # Only the algorithms tested (names unknown to a release are ignored), which keeps the build short.
+    cmake "${gen[@]}" -S src -B build -DCMAKE_BUILD_TYPE=Release -DOQS_BUILD_ONLY_LIB=ON -DOQS_USE_OPENSSL=OFF \
+      -DOQS_MINIMAL_BUILD="KEM_ml_kem_768;SIG_ml_dsa_65;SIG_slh_dsa_pure_shake_128s" >/dev/null
+    cmake --build build -j"$JOBS" >/dev/null
+    test -f build/lib/liboqs.a
+  files:
+    pq.c: |
+      // pqstatus check for liboqs, built with -DCAP_MLKEM, -DCAP_MLDSA or -DCAP_SLHDSA.
+      // Known answers: liboqs draws key-generation seeds from OQS_randombytes, so a counting RNG
+      // (00 01 02 ...) reproduces the FIPS seeds; the public key is written to kat.bin for hashing.
+      #include <stdio.h>
+      #include <stdlib.h>
+      #include <string.h>
+      #include <oqs/oqs.h>
+
+      static uint8_t ctr;
+      static void counting(uint8_t *out, size_t n) { for (size_t i = 0; i < n; i++) out[i] = ctr++; }
+      static void save(const uint8_t *b, size_t n) { FILE *f = fopen("kat.bin", "wb"); fwrite(b, 1, n, f); fclose(f); }
+      static int fail(const char *what) { fprintf(stderr, "error: %s\n", what); return 1; }
+
+      #ifdef CAP_MLKEM
+      static int run(void) {
+      #ifndef OQS_KEM_alg_ml_kem_768
+        puts("PQSTATUS:UNSUPPORTED no ML-KEM-768 (OQS_KEM_alg_ml_kem_768) in this release");
+        return 0;
+      #else
+        OQS_KEM *k = OQS_KEM_new(OQS_KEM_alg_ml_kem_768);
+        if (!k) return fail("ML-KEM-768 not built");
+        uint8_t *pk = malloc(k->length_public_key), *sk = malloc(k->length_secret_key);
+        uint8_t *ct = malloc(k->length_ciphertext), ss1[64], ss2[64];
+        if (OQS_KEM_keypair(k, pk, sk) || OQS_KEM_encaps(k, ct, ss1, pk) || OQS_KEM_decaps(k, ss2, ct, sk))
+          return fail("ML-KEM-768 round trip");
+        if (k->length_ciphertext != 1088 || memcmp(ss1, ss2, k->length_shared_secret)) return fail("ML-KEM-768 mismatch");
+        OQS_randombytes_custom_algorithm(counting);
+        ctr = 0;
+        if (OQS_KEM_keypair(k, pk, sk)) return fail("ML-KEM-768 seeded keygen");
+        save(pk, k->length_public_key);
+        return 0;
+      #endif
+      }
+      #endif
+
+      #if defined(CAP_MLDSA) || defined(CAP_SLHDSA)
+      static int sig(const char *alg, size_t want) {
+        OQS_SIG *s = OQS_SIG_new(alg);
+        if (!s) return fail("algorithm not built");
+        uint8_t *pk = malloc(s->length_public_key), *sk = malloc(s->length_secret_key), *sg = malloc(s->length_signature);
+        const uint8_t msg[] = "pqstatus";
+        size_t len = 0;
+        if (OQS_SIG_keypair(s, pk, sk) || OQS_SIG_sign(s, sg, &len, msg, sizeof msg, sk) ||
+            OQS_SIG_verify(s, msg, sizeof msg, sg, len, pk))
+          return fail("sign/verify");
+        if (len != want) {
+          printf("PQSTATUS:UNSUPPORTED %s signature is %zu bytes, not the FIPS %zu\n", alg, len, want);
+          return 2;
+        }
+        OQS_randombytes_custom_algorithm(counting);
+        ctr = 0;
+        if (OQS_SIG_keypair(s, pk, sk)) return fail("seeded keygen");
+        save(pk, s->length_public_key);
+        return 0;
+      }
+      #endif
+
+      #ifdef CAP_MLDSA
+      static int run(void) {
+      #ifndef OQS_SIG_alg_ml_dsa_65
+        puts("PQSTATUS:UNSUPPORTED no ML-DSA-65 (OQS_SIG_alg_ml_dsa_65) in this release");
+        return 0;
+      #else
+        return sig(OQS_SIG_alg_ml_dsa_65, 3309);
+      #endif
+      }
+      #endif
+
+      #ifdef CAP_SLHDSA
+      static int run(void) {
+      #ifndef OQS_SIG_alg_slh_dsa_pure_shake_128s
+        puts("PQSTATUS:UNSUPPORTED no SLH-DSA (OQS_SIG_alg_slh_dsa_pure_shake_128s) in this release; SPHINCS+ is the pre-standard version");
+        return 0;
+      #else
+        return sig(OQS_SIG_alg_slh_dsa_pure_shake_128s, 7856);
+      #endif
+      }
+      #endif
+
+      int main(void) { return run(); }
+    verdict.sh: |
+      # $1 = -DCAP_..., $2 = expected SHA-256 of the seeded public key ("" = no known answer), $3 = FIPS number
+      set -o pipefail
+      rm -f kat.bin
+      gcc -O1 "$1" -o pq pq.c -Ibuild/include build/lib/liboqs.a -lpthread || exit 1
+      out=$(./pq); rc=$?; echo "$out"
+      [ $rc -eq 2 ] && exit 0                         # unsupported (size) already printed
+      [ $rc -ne 0 ] && exit 1
+      echo "$out" | grep -q PQSTATUS:UNSUPPORTED && exit 0
+      test -f kat.bin || exit 1
+      if [ -n "$2" ]; then
+        got=$(sha256sum kat.bin | cut -d' ' -f1)
+        if [ "$got" != "$2" ]; then echo "PQSTATUS:UNSUPPORTED does not match the FIPS $3 final known-answer test"; exit 0; fi
+        echo "PQSTATUS:DETAIL conformance=FIPS $3 known-answer test"
+      else
+        echo "PQSTATUS:DETAIL conformance=sign/verify round trip (FIPS $3 sizes)"
+      fi
+      echo "PQSTATUS:SUPPORTED"
+capabilities:
+  ml-kem:
+    check:
+      <<: *build
+      code: bash verdict.sh -DCAP_MLKEM 0b7934c83125c788995e2ba6bd761e33046b3e40571be53e023309a29f398cc9 203
+  ml-dsa:
+    check:
+      <<: *build
+      code: bash verdict.sh -DCAP_MLDSA d666806e11cee19a7c989f7445f90dd419cf4d2d51db8c0fdb4c0f0a542238c9 204
+  slh-dsa:
+    check:
+      <<: *build
+      code: bash verdict.sh -DCAP_SLHDSA "" 205
