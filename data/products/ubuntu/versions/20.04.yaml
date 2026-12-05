@@ -1,0 +1,18 @@
+product: ubuntu
+version: '20.04'
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-05T09:38:30+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: ubuntu:20.04
+      digest: sha256:8feb4d8ca5354def3d8fce243717141ce31e2c428701f6682bd2fafe15388214
+      linked: OpenSSL 1.1.1f  31 Mar 2020
+      note: server refused to start with the PQ group configured
+      log: 'OpenSSL 1.1.1f  31 Mar 2020
+
+        Error with command: "-groups X25519MLKEM768:X25519"'

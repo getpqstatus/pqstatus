@@ -1,0 +1,50 @@
+id: ubuntu
+name: Ubuntu (base image)
+category: os
+homepage: https://ubuntu.com
+description: >-
+  The official ubuntu base image (LTS releases) and its system OpenSSL, installed from that
+  release's archive: what a program on this base image gets when it links the system TLS
+  library.
+match:
+  docker: [ubuntu]
+versions:
+  source: {type: dockerhub, repository: library/ubuntu}
+  include: '^\d[02468]\.04$'   # LTS releases; interim and development tags are left out
+  min: "20.04"
+  select: all
+notes: >-
+  Version strings are image tags (LTS releases). The base image has no OpenSSL, so the openssl
+  package is installed from the release's archive when the check runs; the OpenSSL version that
+  answered is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "ubuntu:{version}"
+      port: 8443
+      wait: 150s
+      files:
+        /srv/run.sh: |
+          # A TLS server on the system OpenSSL. If the package can't be installed, or the tag is
+          # still a development snapshot, keep the container up without a listener so the check
+          # is inconclusive (retried), never a verdict. With the PQ group configured, OpenSSL
+          # versions that don't know it refuse the -groups list and s_server exits: that
+          # refusal is the "unsupported" verdict.
+          if grep -q 'development branch' /etc/os-release; then
+            echo "pqstatus: development snapshot, not a release"
+            exec sleep 3600
+          fi
+          export DEBIAN_FRONTEND=noninteractive
+          if ! { apt-get update -qq && apt-get install -y -qq --no-install-recommends openssl; } >/tmp/install.log 2>&1; then
+            cat /tmp/install.log
+            echo "pqstatus: openssl install failed"
+            exec sleep 3600
+          fi
+          openssl version
+          exec openssl s_server -accept 8443 -cert /pq/cert.pem -key /pq/key.pem -www {{groups}}
+      cmd: ["sh", "/srv/run.sh"]
+      configured:
+        groups: "-groups X25519MLKEM768:X25519"
+      config_hint: 'SSL_CTX_set1_groups_list(ctx, "X25519MLKEM768:X25519") (openssl s_server -groups X25519MLKEM768:X25519)'
+      fingerprint: ["openssl", "version"]
