@@ -1,0 +1,15 @@
+product: python
+version: 3.12.11-slim
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-05T04:55:44+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: python:3.12.11-slim
+      digest: sha256:47ae396f09c1303b8653019811a8498470603d7ffefc29cb07c88f1f8cb3d19f
+      linked: OpenSSL 3.5.1 1 Jul 2025
+      negotiated: X25519MLKEM768
