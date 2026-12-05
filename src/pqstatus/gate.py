@@ -99,13 +99,13 @@ def evaluate(changes: Iterable[tuple[str, str]], read_base: Callable[[str], str 
         n = pending(p)
         if n:
             problems.append(f"{pid}: {n} check(s) still to run")
-        else:  # every check ran, yet the start of support is still a guess ("since <= X")
+        else:  # every check ran, yet earlier releases than the first supported one are untested
             for cap in p.capabilities:
                 for line, info in sorted(since(p, cap).items()):
                     if info.get("supported") and not info.get("confirmed"):
                         problems.append(
-                            f"{pid}: {cap} supported since <= {info['supported']}"
-                            f"{f' ({line})' if line else ''} can't be confirmed: older releases"
+                            f"{pid}: {cap}{f' ({line})' if line else ''} supported since"
+                            f" {info['supported']}, earlier releases not tested, and can't be: they"
                             " are out of scope (set min to a release before support began)"
                             " or the release list is incomplete")
         problems += [e for e in validate({pid: p})]

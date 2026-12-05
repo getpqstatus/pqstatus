@@ -13,7 +13,7 @@ function statusPill(status, dflt) {
 
 function sinceText(since, max) {
   let parts = Object.entries(since || {}).filter(([, s]) => s.supported)
-    .map(([variant, s]) => `${variant ? esc(variant) + ": " : ""}since ${s.confirmed ? "" : "≤ "}${esc(s.supported)}` +
+    .map(([variant, s]) => `${variant ? esc(variant) + ": " : ""}since ${esc(s.supported)}${s.confirmed ? "" : " (earlier releases not tested)"}` +
       (s.default && s.default !== s.supported ? `, default since ${esc(s.default)}` : ""));
   if (max && parts.length > max) parts = [...parts.slice(0, max), `+${parts.length - max} more lines`];
   return parts.length ? `<span class="since">${parts.join(" · ")}</span>` : "";

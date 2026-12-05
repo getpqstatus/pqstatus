@@ -21,7 +21,7 @@ from pathlib import Path
 from . import __version__
 from .checks import Context
 from .model import load_all, validate
-from .summary import lookup, product_summary
+from .summary import lookup, product_summary, since_text
 from .versions import key
 
 
@@ -118,7 +118,7 @@ def cmd_show(args: argparse.Namespace) -> int:
     s = product_summary(p)
     print(f"{p.name} ({p.category}) - {len(p.versions)} versions tracked")
     for cap, c in s["capabilities"].items():
-        since = ", ".join(f"{var + ': ' if var else ''}since {'' if v['confirmed'] else '<= '}{v['supported']}"
+        since = ", ".join(f"{var + ': ' if var else ''}since {since_text(v)}"
                           for var, v in c["since"].items() if v["supported"])
         print(f"  {cap:<15} latest {c['latest_checked'] or '-'}: {_pill(c['latest_status'], c['latest_default'])}"
               f"{'  (' + since + ')' if since else ''}")

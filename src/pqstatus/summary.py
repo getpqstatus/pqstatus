@@ -44,7 +44,7 @@ def since(p: Product, cap: str) -> dict[str, dict[str, Any]]:
     'First' means the oldest supported version after which no *newer* checked
     version is unsupported, so a regression doesn't produce a misleading answer.
     `confirmed` is True only when the tracked version right before it was checked
-    and found unsupported; otherwise older versions are simply untested ("since <= X").
+    and found unsupported; otherwise older versions are simply untested ("since X, earlier releases not tested").
     """
     out: dict[str, dict[str, Any]] = {}
     by_var: dict[str, list[tuple[str, Any]]] = {}
@@ -87,6 +87,14 @@ def since(p: Product, cap: str) -> dict[str, dict[str, Any]]:
             confirmed = not any(key(v) < key(first) and line_of(p, v) == var for v in p.releases)
         out[var] = {"supported": first, "default": first_default, "confirmed": confirmed}
     return out
+
+
+UNTESTED_EARLIER = "earlier releases not tested"
+
+
+def since_text(info: dict[str, Any]) -> str:
+    """'18.7', or '18.7 (earlier releases not tested)' when support may have started earlier."""
+    return info["supported"] if info.get("confirmed") else f"{info['supported']} ({UNTESTED_EARLIER})"
 
 
 def latest(p: Product) -> str | None:
