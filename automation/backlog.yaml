@@ -83,9 +83,9 @@ candidates:
   # --- Language runtimes and SDK images ---------------------------------------------------
   - {id: php, kind: runtime, hint: "library/php; openssl ext stream server with ssl ctx 'curves'? check; or openssl_pkey ML-KEM"}
   - {id: ruby, kind: runtime, hint: "library/ruby; OpenSSL::SSL::SSLContext#groups="}
-  - {id: perl, kind: runtime, hint: "library/perl; IO::Socket::SSL SSL_ecdh_curve"}
-  - {id: elixir, kind: runtime, hint: "library/elixir; same as erlang check via :ssl"}
-  - {id: rust, kind: runtime, hint: "library/rust: toolchain only, no crypto of its own -> skip unless testing a crate"}
+  - {id: perl, kind: runtime, skip: "no TLS in core Perl: IO::Socket::SSL/Net::SSLeay are CPAN modules over the system OpenSSL, which the base-image products already test (2026-12-05)", hint: "library/perl; IO::Socket::SSL SSL_ecdh_curve"}
+  - {id: elixir, kind: runtime, skip: "Elixir's TLS is Erlang/OTP's :ssl, already tested by the erlang product; nothing Elixir-specific to test (2026-12-05)", hint: "library/elixir; same as erlang check via :ssl"}
+  - {id: rust, kind: runtime, skip: "the rust image is a toolchain with no TLS or PQ crypto of its own; crates (rustls...) are tracked separately (2026-12-05)", hint: "library/rust: toolchain only, no crypto of its own -> skip unless testing a crate"}
   - {id: deno, kind: runtime, hint: "denoland/deno; Deno.listenTls (rustls)"}
   - {id: bun, kind: runtime, hint: "oven/bun; Bun.serve tls (BoringSSL)"}
   - {id: amazoncorretto, kind: runtime, hint: "library/amazoncorretto; copy java-temurin check"}
