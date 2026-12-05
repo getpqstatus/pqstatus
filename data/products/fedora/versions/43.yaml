@@ -1,0 +1,15 @@
+product: fedora
+version: '43'
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-05T10:29:11+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: fedora:43
+      digest: sha256:f01112b9a1f1d0504ad962d9adfa401425033f8ab067e0a821904ebdde5b8ca5
+      linked: 'OpenSSL 3.5.9 29 Sep 2026 (Library: OpenSSL 3.5.9 29 Sep 2026)'
+      negotiated: X25519MLKEM768
