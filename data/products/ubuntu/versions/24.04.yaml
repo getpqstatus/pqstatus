@@ -1,0 +1,21 @@
+product: ubuntu
+version: '24.04'
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-05T09:33:15+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: ubuntu:24.04
+      digest: sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
+      linked: 'OpenSSL 3.0.13 30 Jan 2024 (Library: OpenSSL 3.0.13 30 Jan 2024)'
+      note: server refused to start with the PQ group configured
+      log: 'n 2024)
+
+        Call to SSL_CONF_cmd(-groups, X25519MLKEM768:X25519) failed
+
+        4007FEF1DB710000:error:0A080106:SSL routines:gid_cb:passed invalid argument:../ssl/t1_lib.c:750:group
+        ''X25519MLKEM768'' cannot be set'
