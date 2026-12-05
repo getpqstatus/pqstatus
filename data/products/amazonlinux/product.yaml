@@ -1,0 +1,72 @@
+id: amazonlinux
+name: Amazon Linux (base image)
+category: os
+homepage: https://aws.amazon.com/linux/
+description: >-
+  The official amazonlinux base image (Amazon Linux 2 and Amazon Linux 2023) and its system
+  OpenSSL, under the system-wide crypto policy, installed from that release's repositories:
+  what a program on this base image gets when it links the system TLS library.
+match:
+  docker: [amazonlinux]
+versions:
+  source: {type: dockerhub, repository: library/amazonlinux}
+  # Full release tags (2.0.<date>.<n>, 2023.<minor>.<date>.<n>). Amazon Linux 1 (2018.03) is
+  # left out, and so is 2027 while it is a public preview (VARIANT_ID=preview): add it to this
+  # regex when it is generally available.
+  include: '^(2|2023)\.\d+\.\d{8}\.\d+$'
+  min: "2.0"
+  select: latest-patch-per-minor
+  since_per: major   # Amazon Linux 2 and 2023 are maintained in parallel
+notes: >-
+  Version strings are image tags (full release versions). The base image has no openssl CLI, so
+  it is installed when the check runs: on Amazon Linux 2023 dnf is locked to the image's own
+  release (--releasever from the system-release package), so an older release is never tested
+  with a newer one's packages; Amazon Linux 2's repositories are not versioned, so its yum
+  installs the openssl current at test time. The OpenSSL version that answered is recorded. The
+  default run starts openssl s_server without a groups setting, so it reflects the system
+  crypto policy (DEFAULT on 2023).
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "amazonlinux:{version}"
+      port: 8443
+      # Below the harness's 180s limit on the probe: when s_server refuses -groups and exits,
+      # Docker's port proxy still accepts and the probe retries until this deadline, then
+      # reports the exit (the "unsupported" verdict).
+      wait: 120s
+      files:
+        /srv/run.sh: |
+          # A TLS server on the system OpenSSL. If the CLI can't be installed, or the image is a
+          # preview release, keep the container up without a listener so the check is
+          # inconclusive (retried), never a verdict. With the PQ group configured, OpenSSL
+          # versions that don't know it refuse the -groups list (or the option) and s_server
+          # exits: that refusal is the "unsupported" verdict.
+          . /etc/os-release
+          if [ "${VARIANT_ID:-}" = preview ]; then
+            echo "pqstatus: preview release, not a release"
+            exec sleep 3600
+          fi
+          if ! command -v openssl >/dev/null 2>&1; then
+            if command -v dnf >/dev/null 2>&1; then
+              # Amazon Linux 2023: pin the repositories to this image's release.
+              rel=$(rpm -q --qf '%{VERSION}' system-release)
+              echo "releasever: $rel"
+              dnf -y -q --releasever="$rel" --setopt=install_weak_deps=False install openssl \
+                >/tmp/install.log 2>&1
+            else
+              yum -y -q install openssl >/tmp/install.log 2>&1
+            fi
+            if [ $? -ne 0 ] || ! command -v openssl >/dev/null 2>&1; then
+              cat /tmp/install.log
+              echo "pqstatus: openssl install failed"
+              exec sleep 3600
+            fi
+          fi
+          openssl version
+          exec openssl s_server -accept 8443 -cert /pq/cert.pem -key /pq/key.pem -www {{groups}}
+      cmd: ["sh", "/srv/run.sh"]
+      configured:
+        groups: "-groups X25519MLKEM768:X25519"
+      config_hint: 'SSL_CTX_set1_groups_list(ctx, "X25519MLKEM768:X25519") (openssl s_server -groups X25519MLKEM768:X25519)'
+      fingerprint: ["openssl", "version"]

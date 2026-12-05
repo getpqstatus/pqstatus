@@ -1,0 +1,17 @@
+product: amazonlinux
+version: 2023.11.20260526.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: SSL_CTX_set1_groups_list(ctx, "X25519MLKEM768:X25519") (openssl s_server
+      -groups X25519MLKEM768:X25519)
+    checked_at: '2026-12-05T12:34:58+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: amazonlinux:2023.11.20260526.0
+      digest: sha256:d09f1353c3c0844852cff7bf103498a205532f5bca444e1ed6406e3c5402bb26
+      linked: 'OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)'
+      negotiated: X25519MLKEM768

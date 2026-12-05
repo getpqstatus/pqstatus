@@ -1,0 +1,21 @@
+product: amazonlinux
+version: 2023.1.20230825.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-05T12:55:15+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: amazonlinux:2023.1.20230825.0
+      digest: sha256:ba5522360eea0f350e8f4444f0d49a4df0f824037144f7412193bd87dcd5e0fc
+      linked: 'OpenSSL 3.0.8 7 Feb 2023 (Library: OpenSSL 3.0.8 7 Feb 2023)'
+      note: server refused to start with the PQ group configured
+      log: ' Feb 2023)
+
+        Call to SSL_CONF_cmd(-groups, X25519MLKEM768:X25519) failed
+
+        803BB65C68790000:error:0A080106:SSL routines:gid_cb:passed invalid argument:ssl/t1_lib.c:731:group
+        ''X25519MLKEM768'' cannot be set'
