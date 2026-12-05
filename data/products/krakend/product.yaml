@@ -1,0 +1,55 @@
+id: krakend
+name: KrakenD CE (official Docker image)
+category: server
+homepage: https://www.krakend.io
+description: >-
+  API gateway written in Go (library/krakend). Its TLS listener does not keep Go's crypto/tls
+  defaults: when "curve_preferences" is not set, the Lura framework pins the groups to P-521,
+  P-384 and P-256. PQ key exchange therefore has to be enabled in the configuration, and it can
+  only work when the Go toolchain the release was built with knows X25519MLKEM768 (Go 1.24+).
+match:
+  docker: [krakend, devopsfaith/krakend]
+versions:
+  source: {type: dockerhub, repository: library/krakend}
+  # Release tags; the moving 2, 2.x, 3, 3.x and latest tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  select: latest-patch-per-minor
+  since_per: minor   # 2.13 keeps getting patch releases next to 3.x
+notes: >-
+  Version strings are image tags. The check writes a minimal configuration with one HTTPS
+  listener on 0.0.0.0:8443 (tls.public_key/private_key set to the test certificate) and no
+  endpoints; the probe only completes the handshake. The configuration format version is 3 for
+  KrakenD 2.x and 4 for 3.x, picked from "krakend version"; an unknown major leaves no listener,
+  so the check stays inconclusive instead of giving a verdict. The default run sets no
+  curve_preferences, so it reflects KrakenD's own default (P-521/P-384/P-256 only); the
+  configured run sets curve_preferences [4588, 29, 23] (X25519MLKEM768, X25519, P-256; KrakenD
+  takes Go CurveID numbers). A build whose Go toolchain doesn't know 4588 aborts that handshake
+  ("CurvePreferences includes unsupported curve"): the "unsupported" verdict. The KrakenD and
+  Go versions are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "krakend:{version}"
+      port: 8443
+      files:
+        /srv/run.sh: |
+          # The config format version follows the KrakenD major (2.x: 3, 3.x: 4).
+          case "$(krakend version 2>&1)" in
+            *"KrakenD Version: 2."*) v=3 ;;
+            *"KrakenD Version: 3."*) v=4 ;;
+            *) krakend version; echo "pqstatus: unknown KrakenD major"; exec sleep 3600 ;;
+          esac
+          cat > /tmp/krakend.json <<CFG
+          {"version": $v, "port": 8443, "endpoints": [],
+           "tls": {"public_key": "/pq/cert.pem", "private_key": "/pq/key.pem"{{curves}}}}
+          CFG
+          cat /tmp/krakend.json
+          # Same as the image's entrypoint: drop to the krakend user.
+          exec su-exec krakend krakend run -c /tmp/krakend.json
+      entrypoint: sh
+      cmd: ["/srv/run.sh"]
+      configured:
+        curves: ', "curve_preferences": [4588, 29, 23]'
+      config_hint: '"tls": {"curve_preferences": [4588, 29, 23]} (4588 = X25519MLKEM768)'
+      fingerprint: ["sh", "-c", "krakend version 2>&1 | head -2 | tr '\\n' ' '"]
