@@ -22,21 +22,35 @@ capabilities:
       image: amazoncorretto:{version}
       files:
         /src/Main.java: |
+          import java.lang.reflect.Method;
           import java.security.*;
           import java.util.Arrays;
-          import javax.crypto.KEM;
+          import javax.crypto.SecretKey;
 
+          // javax.crypto.KEM (JEP 452) only exists from JDK 21 (and in backports), so it is
+          // reached by reflection: on older JDKs its absence is the verdict, not a compile error.
           public class Main {
             public static void main(String[] a) throws Exception {
               KeyPair kp;
               try { kp = KeyPairGenerator.getInstance("ML-KEM-768").generateKeyPair(); }
               catch (NoSuchAlgorithmException e) { System.out.println("PQSTATUS:UNSUPPORTED " + e.getMessage()); return; }
-              KEM kem = KEM.getInstance("ML-KEM");
-              KEM.Encapsulated enc = kem.newEncapsulator(kp.getPublic()).encapsulate();
-              byte[] back = kem.newDecapsulator(kp.getPrivate()).decapsulate(enc.encapsulation()).getEncoded();
-              if (!Arrays.equals(enc.key().getEncoded(), back)) throw new RuntimeException("round-trip failed");
-              System.out.println("PQSTATUS:DETAIL conformance=round-trip (JDK implementation postdates FIPS final)");
-                System.out.println("PQSTATUS:SUPPORTED");
+              Class<?> kemC;
+              try { kemC = Class.forName("javax.crypto.KEM"); }
+              catch (ClassNotFoundException e) { System.out.println("PQSTATUS:UNSUPPORTED no javax.crypto.KEM API"); return; }
+              Object kem = kemC.getMethod("getInstance", String.class).invoke(null, "ML-KEM");
+              Object encr = kemC.getMethod("newEncapsulator", PublicKey.class).invoke(kem, kp.getPublic());
+              Object enc = encr.getClass().getMethod("encapsulate").invoke(encr);
+              Method key = enc.getClass().getMethod("key"), ct = enc.getClass().getMethod("encapsulation");
+              key.setAccessible(true); ct.setAccessible(true);
+              byte[] shared = ((SecretKey) key.invoke(enc)).getEncoded();
+              byte[] ctBytes = (byte[]) ct.invoke(enc);
+              Object decr = kemC.getMethod("newDecapsulator", PrivateKey.class).invoke(kem, kp.getPrivate());
+              Method dec = decr.getClass().getMethod("decapsulate", byte[].class);
+              dec.setAccessible(true);
+              byte[] back = ((SecretKey) dec.invoke(decr, (Object) ctBytes)).getEncoded();
+              if (ctBytes.length != 1088 || !Arrays.equals(shared, back)) throw new RuntimeException("round-trip failed");
+              System.out.println("PQSTATUS:DETAIL conformance=round-trip+fips-sizes (no seeded keygen in the JCA)");
+              System.out.println("PQSTATUS:SUPPORTED");
             }
           }
       cmd:
