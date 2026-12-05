@@ -1,0 +1,15 @@
+product: openresty
+version: 1.27.1.2-bookworm
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-05T16:29:07+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: openresty/openresty:1.27.1.2-bookworm
+      digest: sha256:7267a1aaff46b32f850d40770eac2b4899bdc8e6a29aea7bff40d7727dae4fbb
+      linked: built with OpenSSL 3.4.1
+      negotiated: X25519MLKEM768
