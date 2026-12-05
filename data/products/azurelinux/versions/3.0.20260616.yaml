@@ -1,0 +1,18 @@
+product: azurelinux
+version: 3.0.20260616
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-05T12:41:23+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: mcr.microsoft.com/azurelinux/base/core:3.0.20260616
+      digest: sha256:1c56f09437dfc2910faad39abaaed336265d246cf183e2adb362d4cb3b881ab6
+      linked: 'OpenSSL 3.3.5 30 Sep 2025 (Library: OpenSSL 3.3.5 30 Sep 2025)'
+      note: server refused to start with the PQ group configured
+      log: 'OpenSSL 3.3.5 30 Sep 2025 (Library: OpenSSL 3.3.5 30 Sep 2025)
+
+        Call to SSL_CONF_cmd(-groups, X25519MLKEM768:X25519) failed'
