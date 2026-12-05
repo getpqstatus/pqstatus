@@ -1,0 +1,20 @@
+product: openresty
+version: 1.25.3.2-bookworm
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-05T16:29:51+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: openresty/openresty:1.25.3.2-bookworm
+      digest: sha256:b6f0266876f7af273829f02aca2e291d2e00ca5b2aeb5f99a5e348ce21af10a3
+      linked: built with OpenSSL 1.1.1w
+      note: server refused to start with the PQ group configured
+      log: '2026/12/05 16:29:11 [emerg] 1#1: SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1")
+        failed
+
+        nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1")
+        failed'
