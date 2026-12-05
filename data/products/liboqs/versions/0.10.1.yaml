@@ -1,0 +1,28 @@
+product: liboqs
+version: 0.10.1
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-05T05:07:57+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: does not match the FIPS 204 final known-answer test
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-05T05:07:57+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: does not match the FIPS 203 final known-answer test
+  slh-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-05T05:07:57+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: no SLH-DSA (OQS_SIG_alg_slh_dsa_pure_shake_128s) in this release; SPHINCS+
+        is the pre-standard version

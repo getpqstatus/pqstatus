@@ -1,0 +1,28 @@
+product: liboqs
+version: 0.9.2
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-05T05:08:02+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: no ML-DSA-65 (OQS_SIG_alg_ml_dsa_65) in this release
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-05T05:08:02+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: no ML-KEM-768 (OQS_KEM_alg_ml_kem_768) in this release
+  slh-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-05T05:08:02+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: no SLH-DSA (OQS_SIG_alg_slh_dsa_pure_shake_128s) in this release; SPHINCS+
+        is the pre-standard version
