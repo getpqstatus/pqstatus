@@ -1,0 +1,129 @@
+# Products added by the scheduled agent (automation/PLAYBOOK.md) arrive as pushed branches.
+# This workflow opens the pull request, certifies the new products on GitHub's runner,
+# pushes the results to the branch, and merges only when `pqstatus gate` says no human is
+# needed (data-only change, everything certified, nothing inconclusive, required checks green).
+# Anything else gets a comment with the reasons and the `needs-human` label.
+name: auto-product
+on:
+  push:
+    branches: ["claude/**", "auto/**"]
+permissions:
+  contents: read
+jobs:
+  certify:
+    # Our own result commits re-trigger the push event: nothing to do for them.
+    if: "${{ !startsWith(github.event.head_commit.message, 'data: certify') }}"
+    # Job level, so the skipped run for our own result push never cancels a certification.
+    concurrency:
+      group: auto-product-${{ github.ref_name }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    env:
+      BRANCH: ${{ github.ref_name }}
+      GH_TOKEN: ${{ secrets.PQSTATUS_BOT_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.PQSTATUS_BOT_TOKEN }}
+      - name: Which products does this branch add or change?
+        id: scope
+        run: |
+          git fetch -q origin main
+          ids=$(git diff --name-only origin/main...HEAD -- 'data/products/*/product.yaml' | cut -d/ -f3 | sort -u | xargs)
+          other=$(git diff --name-only origin/main...HEAD | grep -v -e '^data/products/' -e '^automation/backlog.yaml$' || true)
+          echo "ids=$ids" >> "$GITHUB_OUTPUT"
+          if [ -z "$ids" ] || [ -n "$other" ]; then
+            echo "Not an automated product branch (products: '${ids}', other files: '${other}'): skipping."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Open or find the pull request
+        if: steps.scope.outputs.skip != 'true'
+        id: pr
+        env:
+          IDS: ${{ steps.scope.outputs.ids }}
+        run: |
+          n=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
+          if [ -z "$n" ]; then
+            git log -1 --format=%B > body.md
+            printf '\n---\nOpened by the auto-product workflow. It merges on its own only if `pqstatus gate` passes.\n' >> body.md
+            gh pr create --base main --head "$BRANCH" --title "Track products: ${IDS// /, }" \
+              --body-file body.md --label automated --label data --label auto-product
+            n=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')
+          fi
+          echo "number=$n" >> "$GITHUB_OUTPUT"
+          # A newer branch for the same product supersedes older open ones.
+          for id in $IDS; do
+            gh pr list --label auto-product --state open --json number,title \
+              --jq ".[] | select(.number != $n) | select(.title | test(\"[ :,]${id}(,|$)\")) | .number" |
+            while read -r old; do
+              gh pr close "$old" --delete-branch --comment "Superseded by #$n." || true
+            done
+          done
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: steps.scope.outputs.skip != 'true'
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        if: steps.scope.outputs.skip != 'true'
+        with:
+          go-version-file: probe/go.mod
+          cache-dependency-path: probe/go.sum
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.scope.outputs.skip != 'true'
+        with:
+          node-version: "22"
+      - name: Certify
+        if: steps.scope.outputs.skip != 'true'
+        env:
+          IDS: ${{ steps.scope.outputs.ids }}
+        run: |
+          go build -C probe -o ../bin/pqprobe .
+          pip install -q -e ".[certify]"
+          args=(--max-checks 400 --prune-images --report report.md)
+          for id in $IDS; do args+=(--product "$id"); done
+          pqstatus update "${args[@]}" 2> update.log || true
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Push the results to the branch
+        if: steps.scope.outputs.skip != 'true'
+        env:
+          IDS: ${{ steps.scope.outputs.ids }}
+        run: |
+          git add data/
+          git diff --cached --quiet && exit 0
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -qm "data: certify $IDS"
+          git push -q origin "HEAD:$BRANCH"
+      - name: Gate
+        if: steps.scope.outputs.skip != 'true'
+        id: gate
+        run: |
+          if pqstatus gate --base origin/main > gate.txt; then echo "ok=true" >> "$GITHUB_OUTPUT"; fi
+          cat gate.txt | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Merge when the required checks pass
+        if: steps.gate.outputs.ok == 'true'
+        env:
+          N: ${{ steps.pr.outputs.number }}
+        run: |
+          sleep 20  # let the checks for the pushed results register
+          for _ in 1 2 3 4 5 6; do gh pr checks "$N" --required --watch --fail-fast && ok=1 && break; sleep 30; done
+          [ -n "${ok:-}" ] || { echo "required checks failed"; exit 1; }
+          gh pr merge "$N" --squash --admin --delete-branch
+      - name: Explain why a human is needed
+        if: failure() || (steps.scope.outputs.skip != 'true' && steps.gate.outputs.ok != 'true')
+        env:
+          N: ${{ steps.pr.outputs.number }}
+        run: |
+          [ -n "$N" ] || exit 0
+          {
+            echo "## Needs a human (or a fix from the next agent run)"
+            echo; echo '```'; cat gate.txt 2>/dev/null || echo "gate did not run"; echo '```'
+            echo; cat report.md 2>/dev/null
+            echo; echo "<details><summary>Certification log (inconclusive checks)</summary>"; echo; echo '```'
+            grep -B2 -A40 "inconclusive" update.log 2>/dev/null | tail -c 50000
+            echo '```'; echo "</details>"
+          } > comment.md
+          gh pr comment "$N" --body-file comment.md
+          gh pr edit "$N" --add-label needs-human

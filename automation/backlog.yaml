@@ -1,0 +1,371 @@
+# Ranked candidates for the scheduled agent (see automation/PLAYBOOK.md). Most used first
+# within each block; blocks are ordered by how cheaply they certify with today's checks.
+#
+# A candidate is DONE when data/products/<id>/ exists on main. To give up on one, set
+# `skip: "<one-line reason>"` on its line (the agent may do that in its product branch).
+# Hints are starting points, not facts: verify image names, tags and config before use.
+#
+# kinds: tls-server = Docker image that terminates TLS (docker-tls-server, tls-hybrid-kex)
+#        runtime    = image whose built-in crypto we exercise (docker-run)
+#        os         = base image: its system OpenSSL/GnuTLS (docker-run)
+#        library    = crypto library or binding (script / python / npm / docker-run)
+#        ssh        = SSH server or library (ssh-hybrid-kex)
+#        needs-code = needs a pqstatus change first (e.g. a probe STARTTLS mode, a new
+#                     version source): open a separate code PR for a human, never auto-merged
+
+candidates:
+  # --- Base images: "does my base image's crypto support ML-KEM?" ------------------------
+  - {id: alpine, kind: os, hint: "library/alpine; apk add openssl; openssl s_server/s_client -groups X25519MLKEM768 inside the container"}
+  - {id: debian, kind: os, hint: "library/debian (bookworm, trixie...); system openssl"}
+  - {id: ubuntu, kind: os, hint: "library/ubuntu (22.04, 24.04, 25.x)"}
+  - {id: fedora, kind: os, hint: "library/fedora"}
+  - {id: rockylinux, kind: os, hint: "rockylinux/rockylinux (8, 9, 10)"}
+  - {id: almalinux, kind: os, hint: "library/almalinux"}
+  - {id: amazonlinux, kind: os, hint: "library/amazonlinux (2, 2023)"}
+  - {id: oraclelinux, kind: os, hint: "library/oraclelinux"}
+  - {id: centos-stream, kind: os, hint: "quay.io/centos/centos (oci source)"}
+  - {id: ubi, kind: os, hint: "registry.access.redhat.com/ubi9/ubi, ubi10 (oci source)"}
+  - {id: opensuse-leap, kind: os, hint: "opensuse/leap"}
+  - {id: opensuse-tumbleweed, kind: os, hint: "opensuse/tumbleweed (rolling: date tags)"}
+  - {id: archlinux, kind: os, hint: "library/archlinux (base-YYYYMMDD tags)"}
+  - {id: azurelinux, kind: os, hint: "mcr.microsoft.com/azurelinux/base/core (oci)"}
+  - {id: wolfi, kind: os, hint: "cgr.dev/chainguard/wolfi-base (latest only)"}
+  - {id: photon, kind: os, hint: "library/photon"}
+  - {id: gentoo, kind: os, hint: "gentoo/stage3"}
+  - {id: kali, kind: os, hint: "kalilinux/kali-rolling"}
+  - {id: clearlinux, kind: os, hint: "library/clearlinux"}
+  - {id: mageia, kind: os, hint: "library/mageia"}
+
+  # --- Web servers, proxies, gateways (direct TLS) ----------------------------------------
+  - {id: lighttpd, kind: tls-server, hint: "no official image; build from source tarball (script) or a maintained image"}
+  - {id: openresty, kind: tls-server, hint: "openresty/openresty (bundles its own OpenSSL)"}
+  - {id: tengine, kind: tls-server, hint: "build from github alibaba/tengine tags"}
+  - {id: angie, kind: tls-server, hint: "docker.angie.software/angie (oci)"}
+  - {id: freenginx, kind: tls-server, hint: "source tarballs from freenginx.org"}
+  - {id: h2o, kind: tls-server, hint: "lkwg82/h2o-http2-server or build github h2o/h2o (picotls/OpenSSL)"}
+  - {id: apache-traffic-server, kind: tls-server, hint: "build from source or trafficserver image"}
+  - {id: squid, kind: tls-server, hint: "ubuntu/squid; https_port with tls-cert"}
+  - {id: stunnel, kind: tls-server, hint: "dweomer/stunnel or alpine apk stunnel versions"}
+  - {id: hitch, kind: tls-server, hint: "library/hitch? verify; Varnish's TLS proxy"}
+  - {id: kong, kind: tls-server, hint: "library/kong; KONG_PROXY_LISTEN 0.0.0.0:8443 ssl; KONG_SSL_CERT"}
+  - {id: apisix, kind: tls-server, hint: "apache/apisix"}
+  - {id: tyk-gateway, kind: tls-server, hint: "tykio/tyk-gateway (Go)"}
+  - {id: krakend, kind: tls-server, hint: "devopsfaith/krakend (Go)"}
+  - {id: nginx-unit, kind: tls-server, hint: "unit (official image tags like 1.34.2-minimal)"}
+  - {id: openlitespeed, kind: tls-server, hint: "litespeedtech/openlitespeed"}
+  - {id: varnish, kind: tls-server, hint: "Varnish 7.x has no TLS; Varnish Enterprise not testable -> likely skip"}
+  - {id: pound, kind: tls-server, hint: "build github graygnuorg/pound"}
+  - {id: ghostunnel, kind: tls-server, hint: "ghostunnel/ghostunnel (Go)"}
+  - {id: oauth2-proxy, kind: tls-server, hint: "quay.io/oauth2-proxy/oauth2-proxy --tls-cert-file"}
+  - {id: pomerium, kind: tls-server, hint: "pomerium/pomerium (Go, envoy inside)"}
+  - {id: sozu, kind: tls-server, hint: "clevercloud/sozu (rustls)"}
+  - {id: linkerd2-proxy, kind: tls-server, hint: "hard to run standalone -> maybe skip"}
+  - {id: istio-proxyv2, kind: tls-server, hint: "istio/proxyv2 (envoy build)"}
+  - {id: contour, kind: tls-server, hint: "uses envoy; may duplicate envoy -> skip if no own TLS"}
+  - {id: ingress-nginx, kind: tls-server, hint: "registry.k8s.io/ingress-nginx/controller (oci) runs nginx; run nginx inside image"}
+  - {id: skipper, kind: tls-server, hint: "zalando skipper (Go)"}
+  - {id: frp, kind: tls-server, hint: "snowdreamtech/frps (Go)"}
+  - {id: gost, kind: tls-server, hint: "gogost/gost (Go)"}
+  - {id: cloudflared, kind: tls-server, hint: "cloudflare/cloudflared; check its local TLS listener if any, else client -> needs-code"}
+  - {id: tomcat, kind: tls-server, hint: "library/tomcat; HTTPS connector with JSSE (JDK) and with OpenSSL (tcnative/Panama)"}
+  - {id: jetty, kind: tls-server, hint: "library/jetty; --module=ssl"}
+  - {id: wildfly, kind: tls-server, hint: "quay.io/wildfly/wildfly (oci)"}
+  - {id: open-liberty, kind: tls-server, hint: "icr.io/appcafe/open-liberty or openliberty/open-liberty"}
+  - {id: payara, kind: tls-server, hint: "payara/server-full"}
+  - {id: gunicorn, kind: tls-server, hint: "pypi gunicorn on a fixed python image; --certfile/--keyfile"}
+  - {id: uvicorn, kind: tls-server, hint: "pypi uvicorn --ssl-certfile"}
+  - {id: hypercorn, kind: tls-server, hint: "pypi hypercorn"}
+  - {id: puma, kind: tls-server, hint: "rubygems puma on ruby image (needs a rubygems version source -> needs-code?)"}
+  - {id: frankenphp, kind: tls-server, hint: "dunglas/frankenphp (Caddy + Go)"}
+  - {id: roadrunner, kind: tls-server, hint: "ghcr.io/roadrunner-server/roadrunner (Go)"}
+  - {id: mitmproxy, kind: tls-server, hint: "mitmproxy/mitmproxy (Python ssl / OpenSSL)"}
+
+  # --- Language runtimes and SDK images ---------------------------------------------------
+  - {id: php, kind: runtime, hint: "library/php; openssl ext stream server with ssl ctx 'curves'? check; or openssl_pkey ML-KEM"}
+  - {id: ruby, kind: runtime, hint: "library/ruby; OpenSSL::SSL::SSLContext#groups="}
+  - {id: perl, kind: runtime, hint: "library/perl; IO::Socket::SSL SSL_ecdh_curve"}
+  - {id: elixir, kind: runtime, hint: "library/elixir; same as erlang check via :ssl"}
+  - {id: rust, kind: runtime, hint: "library/rust: toolchain only, no crypto of its own -> skip unless testing a crate"}
+  - {id: deno, kind: runtime, hint: "denoland/deno; Deno.listenTls (rustls)"}
+  - {id: bun, kind: runtime, hint: "oven/bun; Bun.serve tls (BoringSSL)"}
+  - {id: amazoncorretto, kind: runtime, hint: "library/amazoncorretto; copy java-temurin check"}
+  - {id: azul-zulu, kind: runtime, hint: "azul/zulu-openjdk"}
+  - {id: ibm-semeru, kind: runtime, hint: "library/ibm-semeru-runtimes (OpenJ9)"}
+  - {id: liberica, kind: runtime, hint: "bellsoft/liberica-openjdk-debian"}
+  - {id: sapmachine, kind: runtime, hint: "library/sapmachine"}
+  - {id: microsoft-openjdk, kind: runtime, hint: "mcr.microsoft.com/openjdk/jdk (oci)"}
+  - {id: graalvm, kind: runtime, hint: "ghcr.io/graalvm/jdk-community (oci)"}
+  - {id: oracle-openjdk, kind: runtime, hint: "container-registry.oracle.com/java/openjdk (oci)"}
+  - {id: dart, kind: runtime, hint: "library/dart; SecureServerSocket (BoringSSL)"}
+  - {id: swift, kind: runtime, hint: "library/swift; swift-crypto / swift-nio-ssl -> library check"}
+  - {id: haskell, kind: runtime, hint: "library/haskell; tls package -> likely skip"}
+  - {id: julia, kind: runtime, hint: "library/julia; bundled OpenSSL via MbedTLS/OpenSSL_jll"}
+  - {id: r-base, kind: runtime, hint: "library/r-base; openssl R package -> likely skip"}
+  - {id: zig, kind: runtime, hint: "zig std.crypto.kem.ml_kem; download tarballs from ziglang.org (script)"}
+  - {id: powershell, kind: runtime, hint: "mcr.microsoft.com/powershell (.NET) -> may duplicate dotnet"}
+  - {id: mono, kind: runtime, hint: "library/mono (legacy) -> low value"}
+  - {id: kotlin-native, kind: runtime, hint: "low value -> skip"}
+
+  # --- Databases and data stores ----------------------------------------------------------
+  - {id: mongodb, kind: tls-server, hint: "library/mongo; --tlsMode requireTLS --tlsCertificateKeyFile"}
+  - {id: mariadb, kind: needs-code, hint: "library/mariadb; MySQL protocol upgrades in-band -> probe needs -starttls mysql"}
+  - {id: mysql, kind: needs-code, hint: "library/mysql; probe -starttls mysql"}
+  - {id: percona-server, kind: needs-code, hint: "percona/percona-server; probe -starttls mysql"}
+  - {id: elasticsearch, kind: tls-server, hint: "library/elasticsearch; xpack.security.http.ssl (JDK)"}
+  - {id: opensearch, kind: tls-server, hint: "opensearchproject/opensearch; demo TLS config"}
+  - {id: cassandra, kind: tls-server, hint: "library/cassandra; client_encryption_options (JDK)"}
+  - {id: scylladb, kind: tls-server, hint: "scylladb/scylla; client encryption (GnuTLS)"}
+  - {id: cockroachdb, kind: needs-code, hint: "cockroachdb/cockroach; postgres wire -> starttls postgres works"}
+  - {id: yugabytedb, kind: tls-server, hint: "yugabytedb/yugabyte; YSQL starttls postgres"}
+  - {id: timescaledb, kind: tls-server, hint: "timescale/timescaledb; starttls postgres (inherits postgres image openssl)"}
+  - {id: postgis, kind: tls-server, hint: "postgis/postgis; starttls postgres"}
+  - {id: clickhouse, kind: tls-server, hint: "clickhouse/clickhouse-server; https_port 8443"}
+  - {id: couchdb, kind: tls-server, hint: "library/couchdb; [ssl] enable (Erlang ssl)"}
+  - {id: couchbase, kind: tls-server, hint: "library/couchbase; 18091 TLS"}
+  - {id: neo4j, kind: tls-server, hint: "library/neo4j; dbms.ssl.policy.https"}
+  - {id: arangodb, kind: tls-server, hint: "library/arangodb; --server.endpoint ssl://"}
+  - {id: influxdb, kind: tls-server, hint: "library/influxdb; --tls-cert (Go)"}
+  - {id: questdb, kind: tls-server, hint: "questdb/questdb (open source has no TLS?) -> verify"}
+  - {id: etcd, kind: tls-server, hint: "quay.io/coreos/etcd (oci) --cert-file (Go)"}
+  - {id: consul, kind: tls-server, hint: "hashicorp/consul (Go)"}
+  - {id: zookeeper, kind: tls-server, hint: "library/zookeeper; secureClientPort (JDK/netty)"}
+  - {id: memcached, kind: tls-server, hint: "library/memcached; -Z -o ssl_chain_cert (OpenSSL)"}
+  - {id: keydb, kind: tls-server, hint: "eqalpha/keydb; copy redis check"}
+  - {id: dragonfly, kind: tls-server, hint: "docker.dragonflydb.io/dragonflydb/dragonfly (oci) --tls"}
+  - {id: garnet, kind: tls-server, hint: "ghcr.io/microsoft/garnet (.NET)"}
+  - {id: tidb, kind: needs-code, hint: "pingcap/tidb; MySQL protocol"}
+  - {id: vitess, kind: needs-code, hint: "MySQL protocol"}
+  - {id: proxysql, kind: needs-code, hint: "MySQL protocol"}
+  - {id: pgbouncer, kind: tls-server, hint: "bitnami or edoburu/pgbouncer; client_tls_* ; starttls postgres"}
+  - {id: pgpool, kind: tls-server, hint: "starttls postgres"}
+  - {id: rqlite, kind: tls-server, hint: "rqlite/rqlite (Go) -http-cert"}
+  - {id: dgraph, kind: tls-server, hint: "dgraph/dgraph (Go)"}
+  - {id: meilisearch, kind: tls-server, hint: "getmeili/meilisearch --ssl-cert-path (rustls)"}
+  - {id: typesense, kind: tls-server, hint: "typesense/typesense --ssl-certificate"}
+  - {id: solr, kind: tls-server, hint: "library/solr; SOLR_SSL_ENABLED (JDK)"}
+  - {id: qdrant, kind: tls-server, hint: "qdrant/qdrant (rustls)"}
+  - {id: weaviate, kind: tls-server, hint: "verify TLS support"}
+  - {id: milvus, kind: tls-server, hint: "milvusdb/milvus tls mode"}
+  - {id: surrealdb, kind: tls-server, hint: "surrealdb/surrealdb --web-crt (rustls)"}
+  - {id: foundationdb, kind: tls-server, hint: "foundationdb/foundationdb TLS plugin -> hard, maybe skip"}
+  - {id: victoriametrics, kind: tls-server, hint: "victoriametrics/victoria-metrics -tls (Go)"}
+  - {id: prometheus, kind: tls-server, hint: "prom/prometheus --web.config.file tls_server_config (Go)"}
+  - {id: alertmanager, kind: tls-server, hint: "prom/alertmanager --web.config.file"}
+  - {id: node-exporter, kind: tls-server, hint: "prom/node-exporter --web.config.file"}
+  - {id: thanos, kind: tls-server, hint: "quay.io/thanos/thanos (oci)"}
+  - {id: loki, kind: tls-server, hint: "grafana/loki http_tls_config (Go)"}
+  - {id: tempo, kind: tls-server, hint: "grafana/tempo"}
+  - {id: mimir, kind: tls-server, hint: "grafana/mimir"}
+  - {id: jaeger, kind: tls-server, hint: "jaegertracing/jaeger"}
+  - {id: otel-collector, kind: tls-server, hint: "otel/opentelemetry-collector-contrib; otlp receiver tls"}
+
+  # --- Messaging --------------------------------------------------------------------------
+  - {id: rabbitmq, kind: tls-server, hint: "library/rabbitmq; listeners.ssl (Erlang ssl)"}
+  - {id: kafka, kind: tls-server, hint: "apache/kafka; SSL listener (JDK)"}
+  - {id: nats, kind: tls-server, hint: "library/nats; TLS handshake after INFO -> may need -starttls nats (needs-code) unless handshake_first"}
+  - {id: mosquitto, kind: tls-server, hint: "eclipse-mosquitto; listener 8883 certfile"}
+  - {id: emqx, kind: tls-server, hint: "emqx/emqx; ssl listener 8883 (Erlang)"}
+  - {id: hivemq-ce, kind: tls-server, hint: "hivemq/hivemq-ce (JDK)"}
+  - {id: vernemq, kind: tls-server, hint: "vernemq/vernemq (Erlang)"}
+  - {id: activemq-artemis, kind: tls-server, hint: "apache/activemq-artemis; sslEnabled acceptor"}
+  - {id: activemq-classic, kind: tls-server, hint: "apache/activemq-classic"}
+  - {id: pulsar, kind: tls-server, hint: "apachepulsar/pulsar; tls ports"}
+  - {id: redpanda, kind: tls-server, hint: "redpandadata/redpanda; kafka_api_tls"}
+  - {id: nsq, kind: tls-server, hint: "nsqio/nsq; --tls-cert (Go)"}
+  - {id: centrifugo, kind: tls-server, hint: "centrifugo/centrifugo (Go)"}
+  - {id: mqtt-nanomq, kind: tls-server, hint: "emqx/nanomq"}
+
+  # --- Identity, secrets, security --------------------------------------------------------
+  - {id: vault, kind: tls-server, hint: "hashicorp/vault; listener tcp tls_cert_file (Go)"}
+  - {id: openbao, kind: tls-server, hint: "openbao/openbao (Go)"}
+  - {id: keycloak, kind: tls-server, hint: "quay.io/keycloak/keycloak --https-certificate-file (JDK)"}
+  - {id: authentik, kind: tls-server, hint: "ghcr.io/goauthentik/server (Go outpost)"}
+  - {id: zitadel, kind: tls-server, hint: "ghcr.io/zitadel/zitadel --tlsMode enabled (Go)"}
+  - {id: dex, kind: tls-server, hint: "ghcr.io/dexidp/dex (Go)"}
+  - {id: ory-hydra, kind: tls-server, hint: "oryd/hydra (Go)"}
+  - {id: ory-kratos, kind: tls-server, hint: "oryd/kratos (Go)"}
+  - {id: casdoor, kind: tls-server, hint: "casbin/casdoor (Go)"}
+  - {id: step-ca, kind: tls-server, hint: "smallstep/step-ca (Go)"}
+  - {id: openldap, kind: tls-server, hint: "bitnami/openldap or osixia/openldap; ldaps 636"}
+  - {id: 389ds, kind: tls-server, hint: "389ds/dirsrv; ldaps (NSS)"}
+  - {id: freeradius, kind: tls-server, hint: "freeradius/freeradius-server; RadSec 2083 (OpenSSL)"}
+  - {id: teleport, kind: tls-server, hint: "public.ecr.aws/gravitational/teleport (Go)"}
+  - {id: boundary, kind: tls-server, hint: "hashicorp/boundary (Go)"}
+  - {id: spire-server, kind: tls-server, hint: "ghcr.io/spiffe/spire-server (Go)"}
+  - {id: cfssl, kind: tls-server, hint: "cfssl/cfssl serve -tls (Go)"}
+  - {id: headscale, kind: tls-server, hint: "headscale/headscale tls_cert_path (Go)"}
+
+  # --- DevOps, CI, registries, Kubernetes -------------------------------------------------
+  - {id: gitea, kind: tls-server, hint: "gitea/gitea PROTOCOL=https (Go)"}
+  - {id: forgejo, kind: tls-server, hint: "codeberg.org/forgejo/forgejo (oci)"}
+  - {id: gitlab-ce, kind: tls-server, hint: "gitlab/gitlab-ce (bundled nginx/OpenSSL) - heavy image"}
+  - {id: jenkins, kind: tls-server, hint: "jenkins/jenkins --httpsPort (JDK)"}
+  - {id: nexus, kind: tls-server, hint: "sonatype/nexus3 jetty https"}
+  - {id: harbor, kind: tls-server, hint: "goharbor/harbor-core (Go) - multi-container, maybe skip"}
+  - {id: distribution, kind: tls-server, hint: "library/registry; REGISTRY_HTTP_TLS_CERTIFICATE (Go)"}
+  - {id: zot, kind: tls-server, hint: "ghcr.io/project-zot/zot (Go)"}
+  - {id: sonarqube, kind: tls-server, hint: "no native TLS -> skip"}
+  - {id: grafana, kind: tls-server, hint: "grafana/grafana GF_SERVER_PROTOCOL=https (Go)"}
+  - {id: kibana, kind: tls-server, hint: "library/kibana server.ssl (Node)"}
+  - {id: argocd, kind: tls-server, hint: "quay.io/argoproj/argocd argocd-server (Go)"}
+  - {id: portainer, kind: tls-server, hint: "portainer/portainer-ce --sslcert (Go)"}
+  - {id: rancher, kind: tls-server, hint: "rancher/rancher (Go) - heavy"}
+  - {id: kube-apiserver, kind: tls-server, hint: "registry.k8s.io/kube-apiserver (oci); needs etcd -> maybe k3s instead"}
+  - {id: k3s, kind: tls-server, hint: "rancher/k3s server, port 6443 (Go)"}
+  - {id: coredns, kind: tls-server, hint: "coredns/coredns tls:// DoT plugin (Go)"}
+  - {id: minio, kind: tls-server, hint: "minio/minio; certs dir (Go)"}
+  - {id: seaweedfs, kind: tls-server, hint: "chrislusf/seaweedfs (Go)"}
+  - {id: garage, kind: tls-server, hint: "dxflrs/garage; no TLS? verify"}
+  - {id: traefik-mesh, kind: tls-server, hint: "low value -> skip"}
+  - {id: drone, kind: tls-server, hint: "drone/drone DRONE_TLS_CERT (Go)"}
+  - {id: woodpecker, kind: tls-server, hint: "woodpeckerci/woodpecker-server (Go)"}
+  - {id: concourse, kind: tls-server, hint: "concourse/concourse --tls-cert (Go)"}
+  - {id: buildkit, kind: tls-server, hint: "moby/buildkit --tlscert (Go)"}
+  - {id: docker-engine, kind: tls-server, hint: "library/docker:dind with --tlsverify (Go)"}
+  - {id: podman, kind: tls-server, hint: "quay.io/podman/stable; no TLS listener -> skip"}
+  - {id: syncthing, kind: tls-server, hint: "syncthing/syncthing GUI https (Go)"}
+  - {id: filebrowser, kind: tls-server, hint: "filebrowser/filebrowser --cert (Go)"}
+  - {id: caddy-l4, kind: tls-server, hint: "duplicate of caddy -> skip"}
+  - {id: nomad, kind: tls-server, hint: "hashicorp/nomad tls stanza (Go)"}
+  - {id: terraform-enterprise, kind: tls-server, hint: "not public -> skip"}
+
+  # --- Collaboration, mail, voice ---------------------------------------------------------
+  - {id: nextcloud, kind: tls-server, hint: "library/nextcloud apache variant; enable mod_ssl (Debian OpenSSL)"}
+  - {id: wordpress, kind: tls-server, hint: "library/wordpress apache; a2enmod ssl"}
+  - {id: drupal, kind: tls-server, hint: "library/drupal apache; a2enmod ssl"}
+  - {id: joomla, kind: tls-server, hint: "library/joomla apache"}
+  - {id: ghost, kind: tls-server, hint: "Node, no native TLS -> skip"}
+  - {id: mattermost, kind: tls-server, hint: "mattermost/mattermost-team-edition ConnectionSecurity TLS (Go)"}
+  - {id: rocketchat, kind: tls-server, hint: "no native TLS -> skip"}
+  - {id: synapse, kind: tls-server, hint: "matrixdotorg/synapse tls listener (Twisted/OpenSSL)"}
+  - {id: conduit, kind: tls-server, hint: "matrixconduit/matrix-conduit (rustls)"}
+  - {id: ejabberd, kind: tls-server, hint: "ejabberd/ecs; direct TLS 5223 (Erlang/OpenSSL fast_tls)"}
+  - {id: prosody, kind: tls-server, hint: "prosody/prosody direct TLS 5223 (LuaSec/OpenSSL)"}
+  - {id: openfire, kind: tls-server, hint: "JDK direct TLS 5223"}
+  - {id: postfix, kind: tls-server, hint: "boky/postfix or build; smtps 465 direct TLS"}
+  - {id: dovecot, kind: tls-server, hint: "dovecot/dovecot; imaps 993"}
+  - {id: exim, kind: tls-server, hint: "build or debian exim4; tls_on_connect_ports 465 (GnuTLS on Debian)"}
+  - {id: opensmtpd, kind: tls-server, hint: "alpine opensmtpd; smtps (LibreSSL/OpenSSL)"}
+  - {id: stalwart-mail, kind: tls-server, hint: "stalwartlabs/stalwart; imaps (rustls)"}
+  - {id: maddy, kind: tls-server, hint: "foxcpp/maddy (Go)"}
+  - {id: mailpit, kind: tls-server, hint: "axllent/mailpit --ui-tls-cert (Go)"}
+  - {id: asterisk, kind: tls-server, hint: "SIP TLS 5061 (OpenSSL); andrius/asterisk"}
+  - {id: freeswitch, kind: tls-server, hint: "SIP TLS; heavy"}
+  - {id: kamailio, kind: tls-server, hint: "kamailio/kamailio tls module"}
+  - {id: coturn, kind: tls-server, hint: "coturn/coturn TURN over TLS 5349"}
+  - {id: livekit, kind: tls-server, hint: "livekit/livekit-server (Go)"}
+  - {id: jitsi-prosody, kind: tls-server, hint: "duplicate of prosody -> skip"}
+  - {id: home-assistant, kind: tls-server, hint: "homeassistant/home-assistant http ssl_certificate (Python)"}
+  - {id: n8n, kind: tls-server, hint: "n8nio/n8n N8N_PROTOCOL=https (Node)"}
+  - {id: metabase, kind: tls-server, hint: "metabase/metabase MB_JETTY_SSL (JDK)"}
+  - {id: superset, kind: tls-server, hint: "no native TLS -> skip"}
+  - {id: airflow, kind: tls-server, hint: "apache/airflow webserver --ssl-cert (Python)"}
+  - {id: jupyter, kind: tls-server, hint: "quay.io/jupyter/base-notebook --certfile (Python/tornado)"}
+  - {id: code-server, kind: tls-server, hint: "codercom/code-server --cert (Node)"}
+  - {id: vaultwarden, kind: tls-server, hint: "vaultwarden/server ROCKET_TLS (rustls)"}
+  - {id: pihole, kind: tls-server, hint: "pihole/pihole lighttpd/ftl TLS"}
+  - {id: adguardhome, kind: tls-server, hint: "adguard/adguardhome DoT/DoH (Go)"}
+
+  # --- DNS ----------------------------------------------------------------------------------
+  - {id: bind9, kind: tls-server, hint: "internetsystemsconsortium/bind9; tls block + listen-on tls (DoT 853)"}
+  - {id: unbound, kind: tls-server, hint: "mvance/unbound or klutchell/unbound; tls-service-key (DoT)"}
+  - {id: powerdns-recursor, kind: tls-server, hint: "powerdns/pdns-recursor; dnsdist for DoT"}
+  - {id: dnsdist, kind: tls-server, hint: "powerdns/dnsdist; addTLSLocal (OpenSSL or GnuTLS)"}
+  - {id: knot-resolver, kind: tls-server, hint: "cznic/knot-resolver DoT (GnuTLS)"}
+  - {id: knot-dns, kind: tls-server, hint: "cznic/knot (GnuTLS, QUIC/TLS)"}
+  - {id: technitium, kind: tls-server, hint: "technitium/dns-server DoT (.NET)"}
+  - {id: blocky, kind: tls-server, hint: "spx01/blocky (Go)"}
+
+  # --- VPN and tunnels -------------------------------------------------------------------
+  - {id: strongswan, kind: needs-code, hint: "IKEv2 ML-KEM (6.0+); needs an IKE probe or swanctl-to-swanctl self test (docker-run)"}
+  - {id: libreswan, kind: needs-code, hint: "IKEv2 ML-KEM; self test between two pluto instances (docker-run)"}
+  - {id: openvpn, kind: tls-server, hint: "OpenVPN TLS is inside its own protocol -> self test with --tls-groups in docker-run"}
+  - {id: rosenpass, kind: library, hint: "PQ by design; versions from github tags; verify binary runs"}
+  - {id: wireguard-go, kind: library, hint: "no PQ (static result) -> skip unless documented"}
+  - {id: tailscale, kind: library, hint: "closed control plane; WireGuard data plane -> skip"}
+  - {id: softether, kind: tls-server, hint: "softethervpn TLS 443 (OpenSSL)"}
+  - {id: ocserv, kind: tls-server, hint: "OpenConnect server (GnuTLS)"}
+
+  # --- SSH (ssh-hybrid-kex) --------------------------------------------------------------
+  - {id: dropbear, kind: ssh, hint: "build from github mkj/dropbear tags; check kex list for mlkem768x25519-sha256 / sntrup761"}
+  - {id: libssh, kind: ssh, hint: "libssh.org tarballs; ssh server example or kex list"}
+  - {id: libssh2, kind: ssh, hint: "client library; kex method list"}
+  - {id: paramiko, kind: ssh, hint: "pypi paramiko; Transport kex list"}
+  - {id: asyncssh, kind: ssh, hint: "pypi asyncssh; kex algorithms list"}
+  - {id: golang-x-crypto-ssh, kind: ssh, hint: "go module golang.org/x/crypto; ssh.SupportedAlgorithms().KeyExchanges"}
+  - {id: russh, kind: ssh, hint: "crates russh; kex list"}
+  - {id: apache-mina-sshd, kind: ssh, hint: "maven org.apache.sshd:sshd-core"}
+  - {id: jsch-mwiede, kind: ssh, hint: "maven com.github.mwiede:jsch"}
+  - {id: sshj, kind: ssh, hint: "maven com.hierynomus:sshj"}
+  - {id: putty, kind: ssh, hint: "tarballs from the.earth.li; plink kex list"}
+  - {id: wolfssh, kind: ssh, hint: "github wolfSSL/wolfssh tags"}
+  - {id: tinyssh, kind: ssh, hint: "github janmojzis/tinyssh (sntrup761 only)"}
+  - {id: gitea-ssh, kind: ssh, hint: "gitea built-in SSH server (Go x/crypto)"}
+  - {id: teleport-ssh, kind: ssh, hint: "duplicate -> skip"}
+
+  # --- Crypto libraries and bindings ---------------------------------------------------------
+  - {id: s2n-tls, kind: library, hint: "github aws/s2n-tls tags; build against aws-lc; s2nd server (docker-tls-server style script)"}
+  - {id: aws-lc-rs, kind: library, hint: "crates aws-lc-rs; kem ML_KEM_768"}
+  - {id: ring, kind: library, hint: "crates ring; no ML-KEM -> unsupported via missing API"}
+  - {id: rustcrypto-ml-kem, kind: library, hint: "crates ml-kem; KAT with seed"}
+  - {id: rustcrypto-ml-dsa, kind: library, hint: "crates ml-dsa"}
+  - {id: rustcrypto-slh-dsa, kind: library, hint: "crates slh-dsa"}
+  - {id: libcrux-ml-kem, kind: library, hint: "crates libcrux-ml-kem"}
+  - {id: libcrux-ml-dsa, kind: library, hint: "crates libcrux-ml-dsa"}
+  - {id: pqcrypto, kind: library, hint: "crates pqcrypto-mlkem / pqcrypto-mldsa"}
+  - {id: fips203-crate, kind: library, hint: "crates fips203"}
+  - {id: fips204-crate, kind: library, hint: "crates fips204"}
+  - {id: oqs-rust, kind: library, hint: "crates oqs"}
+  - {id: liboqs-python, kind: library, hint: "pypi liboqs-python (needs liboqs build)"}
+  - {id: kyber-py, kind: library, hint: "pypi kyber-py"}
+  - {id: dilithium-py, kind: library, hint: "pypi dilithium-py"}
+  - {id: quantcrypt, kind: library, hint: "pypi quantcrypt"}
+  - {id: pqcrypto-python, kind: library, hint: "pypi pqcrypto"}
+  - {id: pyopenssl, kind: library, hint: "pypi pyOpenSSL; Context.set_groups? verify; inherits cryptography's OpenSSL"}
+  - {id: oqs-provider, kind: library, hint: "github open-quantum-safe/oqs-provider; build against openssl 3"}
+  - {id: tongsuo, kind: library, hint: "github Tongsuo-Project/Tongsuo tags (OpenSSL fork)"}
+  - {id: quictls, kind: library, hint: "github quictls/openssl (archived?) verify"}
+  - {id: picotls, kind: library, hint: "github h2o/picotls (no tags?) verify"}
+  - {id: nettle, kind: library, hint: "ftp.gnu.org nettle tarballs; ML-KEM in 4.0?"}
+  - {id: cryptopp, kind: library, hint: "github weidai11/cryptopp tags"}
+  - {id: libtomcrypt, kind: library, hint: "github libtom/libtomcrypt"}
+  - {id: monocypher, kind: library, hint: "no PQ -> low value"}
+  - {id: libgcrypt, kind: library, skip: "1.11.x ships the FIPS 203 draft and seeded keygen only arrived in 1.12.3; a decaps KAT can't tell draft from final (2026-12-05)"}
+  - {id: openpgpjs, kind: library, hint: "npm openpgp; v6 ML-KEM+X25519 / ML-DSA keys"}
+  - {id: mlkem-npm, kind: library, hint: "npm mlkem"}
+  - {id: crystals-kyber-js, kind: library, hint: "npm crystals-kyber-js"}
+  - {id: pqc-npm, kind: library, hint: "npm @dashlane/pqc-kem-kyber768-browser etc -> verify popularity"}
+  - {id: node-forge, kind: library, hint: "npm node-forge; no PQ -> unsupported (missing API)"}
+  - {id: jose-npm, kind: library, hint: "npm jose; ML-DSA JWS? verify"}
+  - {id: nimbus-jose-jwt, kind: library, hint: "maven com.nimbusds:nimbus-jose-jwt"}
+  - {id: tink-java, kind: library, hint: "maven com.google.crypto.tink:tink; ML-KEM HPKE / ML-DSA"}
+  - {id: tink-go, kind: library, hint: "go module github.com/tink-crypto/tink-go/v2"}
+  - {id: tink-python, kind: library, hint: "pypi tink"}
+  - {id: filippo-mlkem768, kind: library, hint: "go module filippo.io/mlkem768"}
+  - {id: gopenpgp, kind: library, hint: "go module github.com/ProtonMail/gopenpgp/v3"}
+  - {id: go-crypto-protonmail, kind: library, hint: "go module github.com/ProtonMail/go-crypto"}
+  - {id: gnupg, kind: library, hint: "gnupg.org tarballs; gpg --quick-gen-key ky768_cv25519 (2.5+)"}
+  - {id: sequoia-pgp, kind: library, hint: "crates sequoia-openpgp / sq"}
+  - {id: rnp, kind: library, hint: "github rnpgp/rnp; PQC build flag"}
+  - {id: bouncycastle-dotnet, kind: needs-code, hint: "nuget BouncyCastle.Cryptography -> needs a nuget version source"}
+  - {id: swift-crypto, kind: library, hint: "github apple/swift-crypto tags; MLKEM768 / MLDSA65 via swift image"}
+  - {id: openssl-ruby, kind: library, hint: "rubygems openssl -> needs rubygems source (needs-code)"}
+  - {id: net-ssleay, kind: library, hint: "cpan Net::SSLeay -> low value"}
+  - {id: phpseclib, kind: library, hint: "packagist phpseclib -> needs packagist source (needs-code)"}
+  - {id: wolfcrypt-py, kind: library, hint: "pypi wolfcrypt"}
+  - {id: wolfssl-py, kind: library, hint: "pypi wolfssl"}
+  - {id: mbedtls-python, kind: library, hint: "pypi python-mbedtls"}
+  - {id: hacl-star, kind: library, hint: "github hacl-star/hacl-star; ML-KEM in libcrux"}
+  - {id: pqclean, kind: library, hint: "reference implementations, no releases -> skip"}
+  - {id: mlkem-native, kind: library, hint: "github pq-code-package/mlkem-native tags"}
+  - {id: mldsa-native, kind: library, hint: "github pq-code-package/mldsa-native tags"}
+  - {id: sp800-185, kind: library, hint: "not PQ -> skip"}
+
+  # --- TLS clients (needs-code: the probe tests servers; client checks need a local PQ server) ----
+  - {id: curl, kind: library, hint: "curlimages/curl; run against `openssl s_server -groups X25519MLKEM768` in the same container and grep the negotiated group (docker-run)"}
+  - {id: wget, kind: library, hint: "same approach as curl"}
+  - {id: chromium, kind: needs-code, hint: "headless browser client check"}
+  - {id: firefox, kind: needs-code, hint: "headless browser client check"}
+  - {id: python-requests, kind: library, skip: "no crypto of its own: inherits Python ssl / OpenSSL (user decision 2026-12-05)"}
+  - {id: spring-boot, kind: library, skip: "no crypto of its own: inherits the JDK / Tomcat / Bouncy Castle (user decision 2026-12-05)"}
+  - {id: express, kind: library, skip: "no crypto of its own: inherits Node.js (user decision 2026-12-05)"}

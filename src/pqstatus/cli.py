@@ -4,6 +4,7 @@
   pqstatus show     nginx[@1.29.3-alpine]
   pqstatus deps     [PATH]            # what in my project supports post-quantum crypto?
   pqstatus guide    nginx             # how to enable it (from certified results)
+  pqstatus gate     --base origin/main  # may an automated product PR merge on its own?
   pqstatus validate
   pqstatus site     -o _site
 """
@@ -239,6 +240,19 @@ def _deps_markdown(rows: list[dict]) -> tuple[str, int]:
     return "\n".join(out), bad
 
 
+def cmd_gate(args: argparse.Namespace) -> int:
+    from .gate import base_reader, changed_files, evaluate, pending_checks
+
+    products = load_all(_data_dir(args.data))
+    ctx = Context(docker_mirror=os.environ.get("PQSTATUS_DOCKER_MIRROR"))
+    problems = evaluate(changed_files(args.base), base_reader(args.base), products,
+                        lambda p: pending_checks(p, ctx))
+    for msg in problems:
+        print(f"- {msg}")
+    print("gate: " + ("may merge" if not problems else f"needs a human ({len(problems)} problem(s))"))
+    return 1 if problems else 0
+
+
 def cmd_validate(args: argparse.Namespace) -> int:
     products = load_all(_data_dir(args.data))
     errs = validate(products)
@@ -301,6 +315,10 @@ def main(argv: list[str] | None = None) -> int:
     g = sub.add_parser("guide", help="how to enable post-quantum crypto in a product (markdown)")
     g.add_argument("product")
     g.set_defaults(fn=cmd_guide)
+
+    gt = sub.add_parser("gate", help="may this automated product PR merge without a human? (exit 0 = yes)")
+    gt.add_argument("--base", default="origin/main", help="git ref the pull request merges into")
+    gt.set_defaults(fn=cmd_gate)
 
     v = sub.add_parser("validate", help="validate the data directory")
     v.set_defaults(fn=cmd_validate)

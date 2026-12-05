@@ -527,3 +527,74 @@ def test_endpoint_reset_on_pq_only_offer_is_an_answer(monkeypatch):
     assert obs["status"] == "unsupported" and "classical handshake works" in obs["note"]
     monkeypatch.setattr(ep, "_probe", lambda *a: {"result": "error", "error": "i/o timeout"})
     assert "error" in ep.observe({"host": "h", "name": "n"}, "probe")  # unreachable stays unknown
+
+
+# ------------------------------------------------------------------ gate (auto-merge)
+def _gate_product(tmp_path, monkeypatch, outcome):
+    from pqstatus.gate import pending_checks
+
+    pdir = tmp_path / "products" / "gp"
+    pdir.mkdir(parents=True)
+    (pdir / "product.yaml").write_text(yaml.safe_dump({
+        "id": "gp", "name": "GP", "category": "library",
+        "versions": {"source": {"type": "static", "versions": ["1.0.0", "1.1.0", "1.2.0"]}},
+        "capabilities": {"ml-kem": {"check": {"type": "fake"}}},
+    }))
+    monkeypatch.setattr(runner, "run_check", lambda spec, version, ctx: outcome(version))
+    ctx = Context(log=open("/dev/null", "w"))
+    return ctx, (lambda p: pending_checks(p, ctx))
+
+
+def test_gate_lets_a_fully_certified_new_product_merge(tmp_path, monkeypatch):
+    from pqstatus.gate import evaluate
+
+    ctx, pending = _gate_product(tmp_path, monkeypatch,
+                                 lambda v: Outcome("supported" if v >= "1.1.0" else "unsupported"))
+    changes = [("A", "data/products/gp/product.yaml")]
+    # Not certified yet: every version is still to be checked.
+    assert any("still to run" in m for m in evaluate(changes, lambda _: None, load_all(tmp_path), pending))
+    runner.update(load_all(tmp_path), ctx)
+    assert evaluate(changes, lambda _: None, load_all(tmp_path), pending) == []
+
+
+def test_gate_blocks_code_rewrites_and_inconclusive_results(tmp_path, monkeypatch):
+    from pqstatus.gate import evaluate
+
+    def flaky(v):
+        if v == "1.0.0":
+            raise CheckError("build failed")
+        return Outcome("supported")
+
+    ctx, pending = _gate_product(tmp_path, monkeypatch, flaky)
+    runner.update(load_all(tmp_path), ctx)
+    products = load_all(tmp_path)
+    got = evaluate([("A", "data/products/gp/product.yaml")], lambda _: None, products, pending)
+    assert any("not certified for 1.0.0" in m for m in got)
+    assert any("still to run" in m for m in got)  # an inconclusive result is retried
+    certified = "capabilities:\n  ml-kem:\n    status: supported\n    method: certified\n"
+    got = evaluate([("M", "src/pqstatus/checks.py"), ("D", "data/products/gp/versions/1.2.0.yaml")],
+                   lambda path: certified, products, pending)
+    assert any("outside data/products/" in m for m in got)
+    assert any("changes a certified result" in m for m in got)
+    assert evaluate([], lambda _: None, products, pending) == ["no product changes under data/products/"]
+    assert evaluate([("M", "automation/backlog.yaml")], lambda _: None, products,
+                    pending) == ["no product changes under data/products/"]
+
+
+def test_gate_reads_the_pull_request_diff_from_git(tmp_path):
+    from pqstatus.gate import base_reader, changed_files
+
+    def git(*a):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false",
+                        *a], cwd=tmp_path, check=True, capture_output=True)
+
+    git("init", "-q", "-b", "main")
+    (tmp_path / "a.txt").write_text("old\n")
+    git("add", "."), git("commit", "-qm", "base")
+    git("checkout", "-qb", "pr")
+    (tmp_path / "a.txt").write_text("new\n")
+    (tmp_path / "b.txt").write_text("b\n")
+    git("add", "."), git("commit", "-qm", "pr")
+    assert sorted(changed_files("main", tmp_path)) == [("A", "b.txt"), ("M", "a.txt")]
+    read = base_reader("main", tmp_path)
+    assert read("a.txt") == "old\n" and read("b.txt") is None

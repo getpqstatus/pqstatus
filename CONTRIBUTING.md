@@ -41,6 +41,14 @@ a released version.
 4. Try it: `pqstatus update --product <id> --max-checks 3`, then `pqstatus show <id>`.
 5. `pytest -q && pqstatus validate`, open a PR. Commit the generated `versions/*.yaml` too.
 
+## Automated additions
+
+A scheduled agent adds products from `automation/backlog.yaml` by following
+`automation/PLAYBOOK.md`. `.github/workflows/auto-product.yml` certifies each pushed branch and
+merges it only when `pqstatus gate` passes: the change touches only `data/products/` (and the
+backlog), every result is certified and nothing is inconclusive. Anything else is labelled
+`needs-human`.
+
 ## Add a documented/reported result
 
 Create `data/products/<id>/versions/<version>.yaml`:
