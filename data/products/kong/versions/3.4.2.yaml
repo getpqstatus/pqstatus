@@ -1,0 +1,20 @@
+product: kong
+version: 3.4.2
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-05T18:41:21+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: kong:3.4.2
+      digest: sha256:b4910181e95454bf63a89ae08ec70813c4abc5770d87d6d4a3731cab96a997fa
+      linked: '3.4.2
+
+        built with OpenSSL 3.1.1'
+      note: server refused to start with the PQ group configured
+      log: "SSL routines::passed invalid argument:group 'X25519MLKEM768' cannot be\
+        \ set)\nnginx: configuration file /usr/local/kong/nginx.conf test failed\n\
+        \n\n  Run with --v (verbose) or --vv (debug) for more details"

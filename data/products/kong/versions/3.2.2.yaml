@@ -1,0 +1,20 @@
+product: kong
+version: 3.2.2
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-05T18:44:34+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: kong:3.2.2
+      digest: sha256:e2ce6e08c62a41ae062fb49ea9a785964966ae5d375ad0ba0664e5dc48af64d1
+      linked: '3.2.2
+
+        built with OpenSSL 1.1.1t'
+      note: server refused to start with the PQ group configured
+      log: "[emerg] SSL_CTX_set1_curves_list(\"X25519MLKEM768:X25519:prime256v1\"\
+        ) failed\nnginx: configuration file /usr/local/kong/nginx.conf test failed\n\
+        \n\n  Run with --v (verbose) or --vv (debug) for more details"
