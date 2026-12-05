@@ -72,6 +72,32 @@ def _product_dir(tmp_path, revision=1):
     return tmp_path
 
 
+def test_pull_falls_back_to_upstream_when_the_mirror_refuses(monkeypatch):
+    import pqstatus.checks as checks
+
+    calls = []
+    ref = "mirror.gcr.io/library/nginx:1.29.3"
+
+    def fake_run(cmd, timeout, **kw):
+        calls.append(cmd)
+        ok = subprocess.CompletedProcess(cmd, 0, "", "")
+        if cmd[:3] == ["docker", "image", "inspect"]:
+            if "--format" in cmd:
+                return subprocess.CompletedProcess(cmd, 0, '["nginx@sha256:abc"]', "")
+            return subprocess.CompletedProcess(cmd, 1, "", "no such image")
+        if cmd == ["docker", "pull", "-q", ref]:  # the mirror refuses
+            return subprocess.CompletedProcess(cmd, 1, "", "Quota exceeded for quota metric")
+        return ok
+
+    monkeypatch.setattr(checks, "_run", fake_run)
+    assert checks._pull(ref, Context(), "nginx:1.29.3") == "sha256:abc"
+    assert ["docker", "pull", "-q", "nginx:1.29.3"] in calls
+    assert ["docker", "tag", "nginx:1.29.3", ref] in calls  # the check keeps using `ref`
+    # Without an upstream to fall back to, the mirror's error is reported as before.
+    with pytest.raises(CheckError, match="Quota exceeded"):
+        checks._pull(ref, Context())
+
+
 def test_certified_results_are_never_rechecked(tmp_path, monkeypatch):
     calls = []
     seen = {"2.1.0": 0}
@@ -324,7 +350,7 @@ def test_server_rejecting_pq_setting_is_unsupported(monkeypatch):
                  "container_log": "\x1b[31mERR\x1b[0m building TLS config: invalid CurveID in curvePreferences"},
                 "", True)
 
-    monkeypatch.setattr(checks, "_pull", lambda ref, ctx: "sha256:x")
+    monkeypatch.setattr(checks, "_pull", lambda ref, ctx, upstream=None: "sha256:x")
     monkeypatch.setattr(checks, "_serve_and_probe", fake_serve)
     spec = {"image": "srv:{version}", "configured": {"curves": "X25519MLKEM768"}}
     with pytest.raises(CheckError):  # without a rejection pattern, an EOF stays inconclusive

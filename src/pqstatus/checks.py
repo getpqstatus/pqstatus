@@ -146,11 +146,20 @@ def image_ref(template: str, version: str, ctx: Context) -> str:
     return ref
 
 
-def _pull(ref: str, ctx: Context) -> str:
+def _pull(ref: str, ctx: Context, upstream: str | None = None) -> str:
     """Pull the image and return its content digest. Tags can be rebuilt, so the digest
-    is what a certified result really refers to."""
+    is what a certified result really refers to. When `ref` goes through a registry
+    mirror and the mirror refuses (quota, outage), pull `upstream` directly and tag it
+    as `ref`: a mirror problem says nothing about the product."""
     if _run(["docker", "image", "inspect", ref], 60).returncode != 0:
         p = _run(["docker", "pull", "-q", ref], ctx.timeout)
+        if p.returncode != 0 and upstream and upstream != ref:
+            q = _run(["docker", "pull", "-q", upstream], ctx.timeout)
+            if q.returncode == 0 and _run(["docker", "tag", upstream, ref], 60).returncode == 0:
+                p = q
+            else:
+                raise CheckError(f"docker pull {ref} failed: {_tail(p.stderr)}; "
+                                 f"docker pull {upstream} failed: {_tail(q.stderr)}")
         if p.returncode != 0:
             raise CheckError(f"docker pull {ref} failed: {_tail(p.stderr)}")
     out = _run(["docker", "image", "inspect", "--format", "{{json .RepoDigests}}", ref], 60).stdout
@@ -215,7 +224,7 @@ def _prebuild(spec: dict[str, Any], ctx: Context) -> Path:
 def check_docker_run(spec: dict[str, Any], version: str, ctx: Context) -> Outcome:
     """Run a snippet inside the product's own image (runtimes: Go, Java, Node...)."""
     ref = image_ref(spec["image"], version, ctx)
-    digest = _pull(ref, ctx)
+    digest = _pull(ref, ctx, spec["image"].replace("{version}", version))
     with tempfile.TemporaryDirectory(prefix="pqstatus-run-") as tmp:
         base = Path(tmp)
         base.chmod(0o755)
@@ -327,7 +336,7 @@ def check_docker_server(spec: dict[str, Any], version: str, ctx: Context, kind: 
     1. stock/default PQ settings -> is PQ on by default?
     2. with the PQ group explicitly configured -> can it be enabled?"""
     ref = image_ref(spec["image"], version, ctx)
-    digest = _pull(ref, ctx)
+    digest = _pull(ref, ctx, spec["image"].replace("{version}", version))
     default_vars = {**{k: "" for k in (spec.get("configured") or {})}, **(spec.get("default") or {})}
     res, fp, running = _serve_and_probe(spec, ref, default_vars, ctx, kind)
     details: dict[str, Any] = {"image": spec["image"].replace("{version}", version)}
