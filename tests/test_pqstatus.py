@@ -389,6 +389,24 @@ def test_maven_discovery_lists_published_versions(monkeypatch):
     assert urls == ["https://repo1.maven.org/maven2/org/bouncycastle/bcprov-jdk18on/maven-metadata.xml"]
 
 
+def test_git_tags_discovery_reads_any_host(monkeypatch):
+    import pqstatus.discover as disc
+
+    calls = []
+
+    def fake_run(cmd, **kw):
+        calls.append(cmd)
+        out = ("aaa\trefs/tags/3.8.13\nbbb\trefs/tags/3.8.14\nccc\trefs/tags/gnutls_3_7_0\n")
+        return subprocess.CompletedProcess(cmd, 0, stdout=out, stderr="")
+
+    monkeypatch.setattr(disc.subprocess, "run", fake_run)
+    got = disc.discover({"type": "git-tags", "url": "https://gitlab.com/gnutls/gnutls.git"})
+    assert set(got) == {"3.8.13", "3.8.14", "gnutls_3_7_0"}
+    assert calls[0][-1] == "https://gitlab.com/gnutls/gnutls.git"
+    assert set(disc.discover({"type": "github-tags", "repo": "o/r", "strip_prefix": "3.8."})) == {"13", "14"}
+    assert calls[-1][-1] == "https://github.com/o/r"
+
+
 def test_guide_uses_only_certified_facts(tmp_path):
     from pqstatus.guide import markdown, to_html
 

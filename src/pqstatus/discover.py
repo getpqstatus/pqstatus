@@ -98,8 +98,14 @@ def dockerhub(repository: str, name_filter: str | None = None, max_pages: int = 
 
 
 def github_tags(repo: str, strip_prefix: str = "") -> dict[str, str | None]:
-    """Every tag of a public GitHub repository via `git ls-remote` (no API token, no paging)."""
-    p = subprocess.run(["git", "ls-remote", "--tags", "--refs", f"https://github.com/{repo}"],
+    """Every tag of a public GitHub repository."""
+    return git_tags(f"https://github.com/{repo}", strip_prefix)
+
+
+def git_tags(url: str, strip_prefix: str = "") -> dict[str, str | None]:
+    """Every tag of any public git repository (GitHub, GitLab, self-hosted) via `git ls-remote`:
+    no API token, no paging."""
+    p = subprocess.run(["git", "ls-remote", "--tags", "--refs", url],
                        capture_output=True, text=True, timeout=120, check=True)
     out: dict[str, str | None] = {}
     for line in p.stdout.splitlines():
@@ -188,6 +194,8 @@ def _discover(source: dict[str, Any]) -> dict[str, str | None]:
         return oci(source["registry"], source["repository"])
     if t == "github-tags":
         return github_tags(source["repo"], source.get("strip_prefix", ""))
+    if t == "git-tags":
+        return git_tags(source["url"], source.get("strip_prefix", ""))
     if t == "static":
         return {str(v): None for v in source.get("versions", [])}
     raise ValueError(f"unknown version source type: {t!r}")

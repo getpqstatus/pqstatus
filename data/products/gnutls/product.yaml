@@ -1,0 +1,100 @@
+id: gnutls
+name: GnuTLS (with leancrypto)
+category: library
+homepage: https://www.gnutls.org/
+description: >-
+  The GNU TLS library (default TLS stack of many Linux tools and distros). GnuTLS has no
+  post-quantum code of its own: since 3.8.9 it gets ML-KEM and ML-DSA from leancrypto, only
+  when built with --with-leancrypto (as Fedora/RHEL do). A stock ./configure has none, so every
+  "supported" here needs that build option. Each release is built from its tarball against
+  leancrypto (pinned, recorded with each result); TLS is tested with gnutls-serv, ML-DSA with
+  certtool. GnuTLS has no public ML-KEM API (it is used only inside TLS).
+versions:
+  source: {type: git-tags, url: "https://gitlab.com/gnutls/gnutls.git"}
+  include: '^3\.\d+\.\d+$'
+  min: "3.8.9"
+  select: latest-patch-per-minor
+_build: &build
+  cache_key: gnutls
+  setup_timeout: 3600
+  setup: |
+    LC_VERSION=1.9.1
+    echo "$LC_VERSION" > leancrypto-version
+    need=""
+    pkg-config --exists gmp 2>/dev/null || need="$need libgmp-dev"
+    pkg-config --exists libtasn1 2>/dev/null || need="$need libtasn1-6-dev"
+    command -v meson >/dev/null || need="$need meson"
+    command -v ninja >/dev/null || need="$need ninja-build"
+    if [ -n "$need" ]; then
+      SUDO=$(command -v sudo || true)
+      $SUDO apt-get update -qq >/dev/null && $SUDO apt-get install -y -qq $need >/dev/null
+    fi
+    # GnuTLS 3.8.10+ needs nettle >= 3.10; Ubuntu 24.04 ships 3.9.1, so build it when too old.
+    export PKG_CONFIG_PATH="$PWD/deps/lib/pkgconfig:$PWD/lc/lib/pkgconfig"
+    if ! pkg-config --atleast-version=3.10 nettle 2>/dev/null; then
+      curl -fsSL --retry 3 -o nettle.tar.gz https://ftp.gnu.org/gnu/nettle/nettle-3.10.2.tar.gz
+      tar xzf nettle.tar.gz
+      (cd nettle-3.10.2 && ./configure --prefix="$PWD/../deps" --libdir="$PWD/../deps/lib" --disable-documentation \
+         >configure.log 2>&1 && make -j"$JOBS" install >make.log 2>&1) || { tail -n 20 nettle-3.10.2/*.log; exit 1; }
+    fi
+    curl -fsSL --retry 3 -L -o lc.tar.gz "https://github.com/smuellerDD/leancrypto/archive/refs/tags/v$LC_VERSION.tar.gz"
+    tar xzf lc.tar.gz
+    meson setup lc-build "leancrypto-$LC_VERSION" -Dtests=disabled -Dapps=disabled \
+      --prefix="$PWD/lc" --libdir=lib >lc.log 2>&1 && ninja -C lc-build install >>lc.log 2>&1 || { tail -n 20 lc.log; exit 1; }
+    curl -fsSL --retry 3 -o src.tar.xz "https://www.gnupg.org/ftp/gcrypt/gnutls/v${VERSION%.*}/gnutls-$VERSION.tar.xz"
+    tar xJf src.tar.xz && mv "gnutls-$VERSION" g
+    (cd g && ./configure --with-leancrypto --disable-doc --disable-tests \
+       --without-p11-kit --with-included-unistring --without-tpm2 --without-tpm \
+       >configure.log 2>&1 && make -j"$JOBS" >make.log 2>&1) || { tail -n 20 g/configure.log g/make.log; exit 1; }
+    printf '#!/bin/sh\nLD_LIBRARY_PATH="%s/lc/lib:%s/deps/lib" exec "%s/g/src/$(basename "$0")" "$@"\n' "$PWD" "$PWD" "$PWD" > gnutls-serv
+    cp gnutls-serv certtool && chmod +x gnutls-serv certtool
+    ./certtool --version | head -1
+capabilities:
+  tls-hybrid-kex:
+    check:
+      <<: *build
+      type: script
+      code: |
+        echo "PQSTATUS:DETAIL build=GnuTLS $VERSION, leancrypto $(cat leancrypto-version)"
+        serve() {  # $@: extra gnutls-serv options; prints the probe's JSON line
+          ./gnutls-serv -p "$PQ_PORT" --x509certfile "$PQ_CERTS/cert.pem" --x509keyfile "$PQ_CERTS/key.pem" "$@" >srv.log 2>&1 &
+          pid=$!
+          "$PQPROBE" tls -addr "127.0.0.1:$PQ_PORT" -wait 15s; kill $pid 2>/dev/null; wait $pid 2>/dev/null
+        }
+        group() { echo "$1" | sed -n 's/.*"group":"\([^"]*\)".*/\1/p'; }
+        r=$(serve)
+        if echo "$r" | grep -q '"result":"supported"'; then
+          echo "PQSTATUS:DETAIL negotiated=$(group "$r")"; echo "PQSTATUS:DEFAULT=false"
+          echo "PQSTATUS:CONFIG=./configure --with-leancrypto"; echo "PQSTATUS:SUPPORTED"; exit 0
+        fi
+        prio="NORMAL:+GROUP-X25519-MLKEM768:+GROUP-SECP256R1-MLKEM768:+GROUP-SECP384R1-MLKEM1024"
+        r=$(serve --priority "$prio")
+        if echo "$r" | grep -q '"result":"supported"'; then
+          echo "PQSTATUS:DETAIL negotiated=$(group "$r")"; echo "PQSTATUS:DEFAULT=false"
+          echo "PQSTATUS:CONFIG=./configure --with-leancrypto; priority $prio"; echo "PQSTATUS:SUPPORTED"; exit 0
+        fi
+        if grep -qiE "syntax error|unknown|invalid|could not" srv.log; then
+          echo "PQSTATUS:UNSUPPORTED rejected priority with the ML-KEM groups: $(grep -iE 'syntax error|unknown|invalid|could not' srv.log | head -1 | cut -c1-120)"; exit 0
+        fi
+        if echo "$r" | grep -q '"result":"unsupported"'; then
+          echo "PQSTATUS:UNSUPPORTED accepted the ML-KEM groups in its priority but negotiated none"; exit 0
+        fi
+        echo "unexpected: $r"; tail -n 20 srv.log; exit 1
+  ml-dsa:
+    check:
+      <<: *build
+      type: script
+      code: |
+        echo "PQSTATUS:DETAIL build=GnuTLS $VERSION, leancrypto $(cat leancrypto-version)"
+        if ! ./certtool --generate-privkey --key-type mldsa65 --outfile k.pem >gen.log 2>&1; then
+          echo "PQSTATUS:UNSUPPORTED certtool cannot generate an ML-DSA-65 key: $(tail -1 gen.log | cut -c1-120)"; exit 0
+        fi
+        printf 'cn = pqstatus\nexpiration_days = 1\nsigning_key\ncert_signing_key\nca\n' > t.tmpl
+        ./certtool --generate-self-signed --load-privkey k.pem --template t.tmpl --outfile c.pem >/dev/null 2>&1
+        ./certtool --verify --load-ca-certificate c.pem --infile c.pem >verify.log 2>&1
+        grep -q "Verified" verify.log || { echo "self-signed ML-DSA-65 certificate did not verify"; cat verify.log; exit 1; }
+        n=$(python3 -c 'import sys; from cryptography import x509; print(len(x509.load_pem_x509_certificate(open("c.pem","rb").read()).signature))')
+        if [ "$n" != 3309 ]; then echo "PQSTATUS:UNSUPPORTED ML-DSA-65 signature is $n bytes, not the FIPS 204 3309"; exit 0; fi
+        echo "PQSTATUS:DETAIL conformance=certificate sign/verify round trip (FIPS 204 sizes)"
+        echo "PQSTATUS:DEFAULT=false"; echo "PQSTATUS:CONFIG=./configure --with-leancrypto"
+        echo "PQSTATUS:SUPPORTED"

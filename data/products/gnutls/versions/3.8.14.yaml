@@ -1,0 +1,25 @@
+product: gnutls
+version: 3.8.14
+capabilities:
+  ml-dsa:
+    status: supported
+    method: certified
+    default: false
+    config: ./configure --with-leancrypto
+    checked_at: '2026-12-05T03:13:06+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      build: GnuTLS 3.8.14, leancrypto 1.9.1
+      conformance: certificate sign/verify round trip (FIPS 204 sizes)
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: ./configure --with-leancrypto; priority NORMAL:+GROUP-X25519-MLKEM768:+GROUP-SECP256R1-MLKEM768:+GROUP-SECP384R1-MLKEM1024
+    checked_at: '2026-12-05T03:13:06+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      build: GnuTLS 3.8.14, leancrypto 1.9.1
+      negotiated: X25519MLKEM768
