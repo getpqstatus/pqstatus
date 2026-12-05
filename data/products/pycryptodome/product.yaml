@@ -1,0 +1,76 @@
+id: pycryptodome
+name: PyCryptodome (Python)
+category: library
+homepage: https://www.pycryptodome.org
+description: >-
+  Self-contained Python crypto library (the maintained successor of PyCrypto), with its own C
+  implementations rather than OpenSSL. Each release's wheel is installed and tested with FIPS
+  203/204 known-answer values.
+match:
+  pypi: [pycryptodome, pycryptodomex]
+versions:
+  source: {type: pypi, package: pycryptodome}
+  include: '^\d+\.\d+\.\d+$'
+  min: "3.20.0"
+  select: latest-patch-per-minor
+capabilities:
+  ml-kem:
+    check:
+      type: python
+      package: pycryptodome
+      code: |
+        import hashlib
+        try:
+            from Crypto.PublicKey import MLKEM
+        except ImportError:
+            print("PQSTATUS:UNSUPPORTED no Crypto.PublicKey.MLKEM module"); raise SystemExit(0)
+        # Known answer (FIPS 203 final): seed 00..3f -> SHA-256 of the 1184-byte encapsulation key.
+        kat = MLKEM.construct(param_set=MLKEM.ML_KEM_768, seed=bytes(range(64)))
+        if hashlib.sha256(kat.ek).hexdigest() != "0b7934c83125c788995e2ba6bd761e33046b3e40571be53e023309a29f398cc9":
+            print("PQSTATUS:UNSUPPORTED does not match the FIPS 203 final known-answer test"); raise SystemExit(0)
+        # Encapsulation has no public function of its own (HPKE uses it); check the round trip.
+        key = MLKEM.generate(param_set=MLKEM.ML_KEM_768)
+        ss, ct = key.public_key()._encaps()
+        assert len(ct) == 1088 and key._decaps(ct) == ss
+        print("PQSTATUS:DETAIL conformance=FIPS 203 known-answer test")
+        print("PQSTATUS:DETAIL api=ML-KEM keys (Crypto.PublicKey.MLKEM), used through HPKE")
+        print("PQSTATUS:SUPPORTED")
+  ml-dsa:
+    check:
+      type: python
+      package: pycryptodome
+      code: |
+        import hashlib
+        try:
+            from Crypto.PublicKey import MLDSA
+            from Crypto.Signature import mldsa
+        except ImportError:
+            print("PQSTATUS:UNSUPPORTED no Crypto.PublicKey.MLDSA module"); raise SystemExit(0)
+        key = MLDSA.generate(param_set=MLDSA.ML_DSA_65)
+        sig = mldsa.new(key).sign(b"pqstatus")
+        mldsa.new(key.public_key()).verify(b"pqstatus", sig)
+        assert len(sig) == 3309, len(sig)
+        # Known answer (FIPS 204 final): seed 00..1f -> SHA-256 of the 1952-byte public key.
+        kat = MLDSA.construct(param_set=MLDSA.ML_DSA_65, seed=bytes(range(32)))
+        if hashlib.sha256(kat.pk).hexdigest() != "d666806e11cee19a7c989f7445f90dd419cf4d2d51db8c0fdb4c0f0a542238c9":
+            print("PQSTATUS:UNSUPPORTED does not match the FIPS 204 final known-answer test"); raise SystemExit(0)
+        print("PQSTATUS:DETAIL conformance=FIPS 204 known-answer test")
+        print("PQSTATUS:SUPPORTED")
+  slh-dsa:
+    check:
+      type: python
+      package: pycryptodome
+      code: |
+        try:
+            from Crypto.PublicKey import SLHDSA
+            from Crypto.Signature import slhdsa
+        except ImportError:
+            print("PQSTATUS:UNSUPPORTED no Crypto.PublicKey.SLHDSA module"); raise SystemExit(0)
+        key = SLHDSA.generate(param_set=SLHDSA.ParamSet.SLH_DSA_SHAKE_128s)
+        sig = slhdsa.new(key).sign(b"pqstatus")
+        slhdsa.new(key.public_key()).verify(b"pqstatus", sig)
+        if len(sig) != 7856:
+            print(f"PQSTATUS:UNSUPPORTED SLH-DSA-SHAKE-128s signature is {len(sig)} bytes, not the FIPS 205 7856")
+            raise SystemExit(0)
+        print("PQSTATUS:DETAIL conformance=sign/verify round trip (FIPS 205 sizes)")
+        print("PQSTATUS:SUPPORTED")

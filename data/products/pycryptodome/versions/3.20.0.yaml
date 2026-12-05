@@ -1,0 +1,31 @@
+product: pycryptodome
+version: 3.20.0
+released: '2024-01-10'
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-05T05:00:17+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: no Crypto.PublicKey.MLDSA module
+      python: 3.12.3
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-05T05:00:16+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: no Crypto.PublicKey.MLKEM module
+      python: 3.12.3
+  slh-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-05T05:00:17+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: no Crypto.PublicKey.SLHDSA module
+      python: 3.12.3
