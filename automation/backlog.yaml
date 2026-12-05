@@ -22,7 +22,7 @@ candidates:
   - {id: rockylinux, kind: os, hint: "rockylinux/rockylinux (8, 9, 10)"}
   - {id: almalinux, kind: os, hint: "library/almalinux"}
   - {id: amazonlinux, kind: os, hint: "library/amazonlinux (2, 2023)"}
-  - {id: oraclelinux, kind: os, hint: "library/oraclelinux"}
+  - {id: oraclelinux, kind: needs-code, hint: "library/oraclelinux; 9 and 10 have only rolling major tags (9, 10, 9-slim), no minor-release tags, so a certified-final result would not name a release: needs a version source that reads the release from the image (/etc/oracle-release) or another way to pin minor releases. 7.x/8.x have minor tags."}
   - {id: centos-stream, kind: os, hint: "quay.io/centos/centos (oci source)"}
   - {id: ubi, kind: os, hint: "registry.access.redhat.com/ubi9/ubi, ubi10 (oci source)"}
   - {id: opensuse-leap, kind: os, hint: "opensuse/leap"}
