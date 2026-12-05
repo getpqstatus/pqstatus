@@ -1,0 +1,67 @@
+id: php
+name: PHP (openssl extension, official images)
+category: runtime
+homepage: https://www.php.net
+description: >-
+  PHP's openssl extension and its tls:// stream wrapper, which stream_socket_server/client,
+  file_get_contents("https://...") and many PHP servers (ReactPHP, AMPHP, Workerman) use. It is
+  a binding over the OpenSSL PHP links, so support depends on the build: tested in the official
+  php:<version>-cli images (Debian; the OpenSSL version is recorded).
+match:
+  docker: [php]
+versions:
+  source: {type: dockerhub, repository: library/php, name_filter: "-cli"}
+  # Release tags of the default (Debian) cli variant; -cli-trixie/-cli-bookworm/-cli-alpine,
+  # the moving <major.minor>-cli tags and RCs are left out.
+  include: '^\d+\.\d+\.\d+-cli$'
+  min: "8.1.0"
+  select: latest-patch-per-minor
+  since_per: minor   # each branch's images are rebuilt on newer Debian releases independently
+notes: >-
+  Version strings are image tags (<php version>-cli). The check runs a minimal TLS server with
+  stream_socket_server("tls://0.0.0.0:8443") and the test certificate (local_cert/local_pk).
+  PHP's ssl stream context has no TLS group setting: "ecdh_curve" only applies when PHP is
+  built against OpenSSL older than 1.1.0 and is ignored otherwise (ext/openssl/xp_ssl.c,
+  checked in PHP-8.4, PHP-8.5 and master), so only the stock configuration is tested: PQ is
+  supported exactly when the linked OpenSSL turns X25519MLKEM768 on by default. The PHP and
+  OpenSSL versions are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "php:{version}"
+      port: 8443
+      files:
+        /srv/server.php: |
+          <?php
+          // Minimal TLS server on the openssl stream wrapper (no group setting exists).
+          $ctx = stream_context_create(['ssl' => [
+              'local_cert' => '/pq/cert.pem',
+              'local_pk' => '/pq/key.pem',
+              'verify_peer' => false,
+          ]]);
+          $srv = stream_socket_server('tls://0.0.0.0:8443', $errno, $errstr,
+              STREAM_SERVER_BIND | STREAM_SERVER_LISTEN, $ctx);
+          if (!$srv) {
+              // No listener: the check stays inconclusive (retried), never a verdict.
+              echo "pqstatus: listen failed: $errstr\n";
+              exit(1);
+          }
+          echo "listening, PHP ", PHP_VERSION, ", ", OPENSSL_VERSION_TEXT, "\n";
+          while (true) {
+              // The handshake happens in accept; the probe's TCP readiness check and failed
+              // handshakes return false.
+              $c = @stream_socket_accept($srv, 30);
+              if (!$c) {
+                  $e = error_get_last();
+                  echo "connection: ", $e ? $e['message'] : 'no connection', "\n";
+                  error_clear_last();
+                  continue;
+              }
+              stream_set_timeout($c, 10);
+              fread($c, 64);
+              fwrite($c, "HTTP/1.0 200 OK\r\n\r\nok\n");
+              fclose($c);
+          }
+      cmd: ["php", "/srv/server.php"]
+      fingerprint: ["php", "-r", "echo PHP_VERSION, ' ', OPENSSL_VERSION_TEXT;"]
