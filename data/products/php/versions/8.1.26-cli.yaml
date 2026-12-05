@@ -1,0 +1,14 @@
+product: php
+version: 8.1.26-cli
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-05T22:33:28+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: php:8.1.26-cli
+      digest: sha256:d639e0d4caf7e8f3b948ead83becd5b77c87c36821fdf9079bcde8c9a0583a61
+      linked: 8.1.26 OpenSSL 3.0.11 19 Sep 2023
