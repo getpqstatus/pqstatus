@@ -1,0 +1,37 @@
+product: boringssl
+version: 0.20251124.0
+capabilities:
+  ml-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-05T06:01:48+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: FIPS 204 known-answer test
+  ml-kem:
+    status: supported
+    method: certified
+    checked_at: '2026-12-05T06:01:48+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: FIPS 203 known-answer test
+  slh-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-05T06:01:48+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: sign/verify round trip (FIPS 205 sizes; SLH-DSA-SHA2-128s)
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: SSL_CTX_set1_groups_list(ctx, "X25519MLKEM768:X25519:P-256")
+    checked_at: '2026-12-05T06:01:48+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      negotiated: X25519MLKEM768
