@@ -1,0 +1,68 @@
+id: amazoncorretto
+name: Java (Amazon Corretto)
+category: runtime
+homepage: https://aws.amazon.com/corretto/
+description: Amazon's OpenJDK distribution; JDK security providers (JCA/JSSE), tested in the official amazoncorretto image.
+match:
+  docker:
+  - amazoncorretto
+versions:
+  source:
+    type: dockerhub
+    repository: library/amazoncorretto
+  include: ^\d+\.\d+\.\d+$
+  min: '17'
+  select: latest-per-major
+  since_per: major   # LTS lines receive backports
+notes: Version strings are image tags (<jdk version>, Amazon Linux base).
+capabilities:
+  ml-kem:
+    check:
+      type: docker-run
+      image: amazoncorretto:{version}
+      files:
+        /src/Main.java: |
+          import java.security.*;
+          import java.util.Arrays;
+          import javax.crypto.KEM;
+
+          public class Main {
+            public static void main(String[] a) throws Exception {
+              KeyPair kp;
+              try { kp = KeyPairGenerator.getInstance("ML-KEM-768").generateKeyPair(); }
+              catch (NoSuchAlgorithmException e) { System.out.println("PQSTATUS:UNSUPPORTED " + e.getMessage()); return; }
+              KEM kem = KEM.getInstance("ML-KEM");
+              KEM.Encapsulated enc = kem.newEncapsulator(kp.getPublic()).encapsulate();
+              byte[] back = kem.newDecapsulator(kp.getPrivate()).decapsulate(enc.encapsulation()).getEncoded();
+              if (!Arrays.equals(enc.key().getEncoded(), back)) throw new RuntimeException("round-trip failed");
+              System.out.println("PQSTATUS:DETAIL conformance=round-trip (JDK implementation postdates FIPS final)");
+                System.out.println("PQSTATUS:SUPPORTED");
+            }
+          }
+      cmd:
+      - java
+      - /src/Main.java
+  ml-dsa:
+    check:
+      type: docker-run
+      image: amazoncorretto:{version}
+      files:
+        /src/Main.java: |
+          import java.security.*;
+
+          public class Main {
+            public static void main(String[] a) throws Exception {
+              KeyPair kp;
+              try { kp = KeyPairGenerator.getInstance("ML-DSA-65").generateKeyPair(); }
+              catch (NoSuchAlgorithmException e) { System.out.println("PQSTATUS:UNSUPPORTED " + e.getMessage()); return; }
+              Signature s = Signature.getInstance("ML-DSA");
+              s.initSign(kp.getPrivate()); s.update("pqstatus".getBytes()); byte[] sig = s.sign();
+              s.initVerify(kp.getPublic()); s.update("pqstatus".getBytes());
+              if (!s.verify(sig)) throw new RuntimeException("verify failed");
+              System.out.println("PQSTATUS:DETAIL conformance=round-trip (JDK implementation postdates FIPS final)");
+                System.out.println("PQSTATUS:SUPPORTED");
+            }
+          }
+      cmd:
+      - java
+      - /src/Main.java
