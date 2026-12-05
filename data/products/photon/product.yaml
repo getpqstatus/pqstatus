@@ -1,0 +1,74 @@
+id: photon
+name: VMware Photon OS (base image)
+category: os
+homepage: https://vmware.github.io/photon/
+description: >-
+  The official photon base image (VMware/Broadcom Photon OS) and the OpenSSL it ships
+  (openssl-libs): what a program on this base image gets when it links the system TLS library.
+match:
+  docker: [photon]
+versions:
+  source: {type: dockerhub, repository: library/photon}
+  # Dated image builds (<release>-<YYYYMMDD>); the moving 3.0/4.0/5.0/latest tags and the
+  # GA/RC/beta/dev tags are left out. 1.0 and 2.0 are long end of life (OpenSSL 1.0.x).
+  include: '^\d+\.\d+-\d{8}$'
+  min: "3.0"
+  # The newest build of each release; bisection over the dated builds finds the first one
+  # that supports the PQ group.
+  select: latest-patch-per-minor
+  variant_strip: '^-\d{8}$'
+  since_per: minor   # 4.0 and 5.0 get image rebuilds in parallel
+notes: >-
+  Version strings are dated image tags (<release>-<YYYYMMDD>). The check tests the image's own
+  libssl (openssl-libs): 3.0 and 4.0 images contain the openssl CLI; 5.0 images ship only
+  openssl-libs (and no awk), so the openssl CLI package of exactly the same version-release is installed
+  from the Photon repositories (never a newer openssl-libs). The OpenSSL version that answered
+  is recorded. The default run starts openssl s_server without a groups setting, so it reflects
+  the image's default configuration.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "photon:{version}"
+      port: 8443
+      # Below the harness's 180s limit on the probe: when s_server refuses -groups and exits,
+      # Docker's port proxy still accepts and the probe retries until this deadline, then
+      # reports the exit (the "unsupported" verdict). Installing the CLI takes ~30s.
+      wait: 120s
+      files:
+        /srv/run.sh: |
+          # A TLS server on the image's own OpenSSL. If the CLI can't be installed at the exact
+          # version-release of the image's openssl-libs, keep the container up without a
+          # listener so the check is inconclusive (retried), never a verdict (and never a
+          # verdict about a newer libssl than the image ships). With the PQ group configured,
+          # OpenSSL builds that don't know it refuse the -groups list and s_server exits: that
+          # refusal is the "unsupported" verdict.
+          # The installed openssl-libs version-release, read with the shell alone (5.0 images
+          # have no awk): tdnf lists "openssl-libs.<arch> <version-release> <repo>".
+          libs_evr() {
+            tdnf -q list installed openssl-libs 2>/dev/null | while read -r name evr _; do
+              case "$name" in openssl-libs.*) echo "$evr"; break ;; esac
+            done
+          }
+          if ! command -v openssl >/dev/null 2>&1; then
+            evr=$(libs_evr)
+            if [ -z "$evr" ] || ! tdnf -y -q --enablerepo=photon --enablerepo=photon-updates \
+                 install "openssl-$evr" >/tmp/install.log 2>&1; then
+              cat /tmp/install.log 2>/dev/null
+              echo "pqstatus: openssl CLI install failed (openssl-libs '$evr')"
+              exec sleep 3600
+            fi
+            # Fail closed if the install pulled in a different libssl than the image's.
+            now=$(libs_evr)
+            if [ "$now" != "$evr" ]; then
+              echo "pqstatus: openssl-libs changed from $evr to $now during install"
+              exec sleep 3600
+            fi
+          fi
+          openssl version
+          exec openssl s_server -accept 8443 -cert /pq/cert.pem -key /pq/key.pem -www {{groups}}
+      cmd: ["sh", "/srv/run.sh"]
+      configured:
+        groups: "-groups X25519MLKEM768:X25519"
+      config_hint: 'SSL_CTX_set1_groups_list(ctx, "X25519MLKEM768:X25519") (openssl s_server -groups X25519MLKEM768:X25519)'
+      fingerprint: ["openssl", "version"]
