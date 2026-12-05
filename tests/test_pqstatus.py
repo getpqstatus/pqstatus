@@ -72,6 +72,32 @@ def _product_dir(tmp_path, revision=1):
     return tmp_path
 
 
+def test_pull_falls_back_to_upstream_when_the_mirror_refuses(monkeypatch):
+    import pqstatus.checks as checks
+
+    calls = []
+
+    def fake_run(cmd, timeout, **kw):
+        calls.append(cmd)
+        ok = subprocess.CompletedProcess(cmd, 0, "", "")
+        if cmd[:3] == ["docker", "image", "inspect"]:
+            if "--format" in cmd:
+                return subprocess.CompletedProcess(cmd, 0, '["nginx@sha256:abc"]', "")
+            return subprocess.CompletedProcess(cmd, 1, "", "no such image")
+        if cmd[:2] == ["docker", "pull"] and cmd[-1].startswith("mirror.gcr.io/"):
+            return subprocess.CompletedProcess(cmd, 1, "", "Quota exceeded for quota metric")
+        return ok
+
+    monkeypatch.setattr(checks, "_run", fake_run)
+    ref = "mirror.gcr.io/library/nginx:1.29.3"
+    assert checks._pull(ref, Context(), "nginx:1.29.3") == "sha256:abc"
+    assert ["docker", "pull", "-q", "nginx:1.29.3"] in calls
+    assert ["docker", "tag", "nginx:1.29.3", ref] in calls  # the check keeps using `ref`
+    # Without an upstream to fall back to, the mirror's error is reported as before.
+    with pytest.raises(CheckError, match="Quota exceeded"):
+        checks._pull(ref, Context())
+
+
 def test_certified_results_are_never_rechecked(tmp_path, monkeypatch):
     calls = []
     seen = {"2.1.0": 0}
@@ -625,29 +651,3 @@ def test_bisection_steps_around_an_inconclusive_version(tmp_path, monkeypatch):
     assert tested.count("1.0.7") == 1
     assert p.versions["1.0.7"].capabilities["ml-kem"].attempts == 1
     assert since(p, "ml-kem")[""] == {"supported": "1.0.11", "default": None, "confirmed": True}
-
-
-def test_pull_falls_back_to_upstream_when_the_mirror_refuses(monkeypatch):
-    import pqstatus.checks as checks
-
-    calls = []
-
-    def fake_run(cmd, timeout, **kw):
-        calls.append(cmd)
-        ok = subprocess.CompletedProcess(cmd, 0, "", "")
-        if cmd[:3] == ["docker", "image", "inspect"]:
-            if "--format" in cmd:
-                return subprocess.CompletedProcess(cmd, 0, '["nginx@sha256:abc"]', "")
-            return subprocess.CompletedProcess(cmd, 1, "", "no such image")
-        if cmd[:2] == ["docker", "pull"] and cmd[-1].startswith("mirror.gcr.io/"):
-            return subprocess.CompletedProcess(cmd, 1, "", "Quota exceeded for quota metric")
-        return ok
-
-    monkeypatch.setattr(checks, "_run", fake_run)
-    ref = "mirror.gcr.io/library/nginx:1.29.3"
-    assert checks._pull(ref, Context(), "nginx:1.29.3") == "sha256:abc"
-    assert ["docker", "pull", "-q", "nginx:1.29.3"] in calls
-    assert ["docker", "tag", "nginx:1.29.3", ref] in calls  # the check keeps using `ref`
-    # Without an upstream to fall back to, the mirror's error is reported as before.
-    with pytest.raises(CheckError, match="Quota exceeded"):
-        checks._pull(ref, Context())
