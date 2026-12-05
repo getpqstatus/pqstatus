@@ -1,0 +1,17 @@
+product: ruby
+version: 3.3.8-slim
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-05T22:37:26+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: ruby:3.3.8-slim
+      digest: sha256:307aed56240959e9cd3fcc10740ae8d0e6c461e9b42efc076100d4f8126b87b9
+      linked: 3.3.8 OpenSSL 3.0.16 11 Feb 2025
+      note: server refused to start with the PQ group configured
+      log: "/srv/server.rb:9:in `ecdh_curves=': passed invalid argument (group 'X25519MLKEM768'\
+        \ cannot be set) (OpenSSL::SSL::SSLError)\n\tfrom /srv/server.rb:9:in `<main>'"

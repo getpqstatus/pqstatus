@@ -1,0 +1,15 @@
+product: ruby
+version: 3.3.11-slim
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-05T22:35:32+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: ruby:3.3.11-slim
+      digest: sha256:6043d86f12575b1f4a5cf28b93fd664413a1a24b43c361a14d20a071617e7806
+      linked: 3.3.11 OpenSSL 3.5.6 7 Apr 2026
+      negotiated: X25519MLKEM768
