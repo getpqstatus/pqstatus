@@ -1,0 +1,23 @@
+product: amazoncorretto
+version: 21.0.10
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-05T09:12:41+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: ML-DSA-65 KeyPairGenerator not available
+      image: amazoncorretto:21.0.10
+      digest: sha256:704f62cb32e0850ef3bc8d589eb926780bd3a51611df49cc0a0d432f90615372
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-05T09:12:40+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: ML-KEM-768 KeyPairGenerator not available
+      image: amazoncorretto:21.0.10
+      digest: sha256:704f62cb32e0850ef3bc8d589eb926780bd3a51611df49cc0a0d432f90615372

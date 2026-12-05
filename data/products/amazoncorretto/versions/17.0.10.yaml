@@ -1,0 +1,22 @@
+product: amazoncorretto
+version: 17.0.10
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-05T09:11:48+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: ML-DSA-65 KeyPairGenerator not available
+      image: amazoncorretto:17.0.10
+      digest: sha256:70bc16a8e1473da4efff24782c83abe02af73f63fc2c2e36936e7a2342ffdb90
+  ml-kem:
+    status: unknown
+    checked_at: '2026-12-05T09:13:43+00:00'
+    attempts: 5
+    last_error: "no verdict (exit 1): ain.java:3: error: cannot find symbol\nimport\
+      \ javax.crypto.KEM;\n                   ^\n  symbol:   class KEM\n  location:\
+      \ package javax.crypto\n/src/Main.java:10: error: cannot find symbol\n    KEM\
+      \ kem = KEM.getInstance(\"ML-KEM\");\n    ^\n  symbol:   class KEM\n  location:\
+      \ class Main\n/sr"
