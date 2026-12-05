@@ -72,6 +72,32 @@ def _product_dir(tmp_path, revision=1):
     return tmp_path
 
 
+def test_pull_falls_back_to_upstream_when_the_mirror_refuses(monkeypatch):
+    import pqstatus.checks as checks
+
+    calls = []
+    ref = "mirror.gcr.io/library/nginx:1.29.3"
+
+    def fake_run(cmd, timeout, **kw):
+        calls.append(cmd)
+        ok = subprocess.CompletedProcess(cmd, 0, "", "")
+        if cmd[:3] == ["docker", "image", "inspect"]:
+            if "--format" in cmd:
+                return subprocess.CompletedProcess(cmd, 0, '["nginx@sha256:abc"]', "")
+            return subprocess.CompletedProcess(cmd, 1, "", "no such image")
+        if cmd == ["docker", "pull", "-q", ref]:  # the mirror refuses
+            return subprocess.CompletedProcess(cmd, 1, "", "Quota exceeded for quota metric")
+        return ok
+
+    monkeypatch.setattr(checks, "_run", fake_run)
+    assert checks._pull(ref, Context(), "nginx:1.29.3") == "sha256:abc"
+    assert ["docker", "pull", "-q", "nginx:1.29.3"] in calls
+    assert ["docker", "tag", "nginx:1.29.3", ref] in calls  # the check keeps using `ref`
+    # Without an upstream to fall back to, the mirror's error is reported as before.
+    with pytest.raises(CheckError, match="Quota exceeded"):
+        checks._pull(ref, Context())
+
+
 def test_certified_results_are_never_rechecked(tmp_path, monkeypatch):
     calls = []
     seen = {"2.1.0": 0}
@@ -119,6 +145,33 @@ def test_raising_check_revision_reopens_certified(tmp_path, monkeypatch):
     assert runner.update(load_all(data), ctx).checks_run == 3
     assert runner.update(load_all(data), ctx).checks_run == 0
     assert load_all(data)["demo"].versions["1.0.0"].capabilities["ml-kem"].revision == 2
+
+
+def test_check_budget_is_shared_across_products(tmp_path, monkeypatch):
+    # Both products need several bisection steps; the budget can't cover them all.
+    for pid in ("aaa", "zzz"):
+        pdir = tmp_path / "products" / pid
+        pdir.mkdir(parents=True)
+        (pdir / "product.yaml").write_text(yaml.safe_dump({
+            "id": pid, "name": pid, "category": "runtime",
+            "versions": {"source": {"type": "static", "versions": [f"21.0.{i}" for i in range(1, 17)]},
+                         "select": "latest-per-major"},
+            "capabilities": {"ml-kem": {"check": {"type": "fake", "product": pid}}},
+        }))
+    tested: dict[str, list[str]] = {"aaa": [], "zzz": []}
+
+    def fake(spec, version, ctx):
+        tested[spec["product"]].append(version)
+        return Outcome("supported" if int(version.split(".")[2]) >= 11 else "unsupported")
+
+    monkeypatch.setattr(runner, "run_check", fake)
+    for seed in (0, 1):  # whichever product comes first, the other one isn't starved
+        for pid in tested:
+            tested[pid].clear()
+            for f in (tmp_path / "products" / pid / "versions").glob("*.yaml"):
+                f.unlink()
+        runner.update(load_all(tmp_path), Context(log=open("/dev/null", "w")), max_checks=6, seed=seed)
+        assert len(tested["aaa"]) == len(tested["zzz"]) == 3  # 1 newest + 2 bisection steps each
 
 
 def test_budget_limits_checks(tmp_path, monkeypatch):
@@ -297,7 +350,7 @@ def test_server_rejecting_pq_setting_is_unsupported(monkeypatch):
                  "container_log": "\x1b[31mERR\x1b[0m building TLS config: invalid CurveID in curvePreferences"},
                 "", True)
 
-    monkeypatch.setattr(checks, "_pull", lambda ref, ctx: "sha256:x")
+    monkeypatch.setattr(checks, "_pull", lambda ref, ctx, upstream=None: "sha256:x")
     monkeypatch.setattr(checks, "_serve_and_probe", fake_serve)
     spec = {"image": "srv:{version}", "configured": {"curves": "X25519MLKEM768"}}
     with pytest.raises(CheckError):  # without a rejection pattern, an EOF stays inconclusive
