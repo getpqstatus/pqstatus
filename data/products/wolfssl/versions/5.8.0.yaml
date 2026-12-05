@@ -1,0 +1,13 @@
+product: wolfssl
+version: 5.8.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: ./configure --enable-experimental --enable-curve25519 --enable-mlkem --enable-dilithium
+    checked_at: '2026-12-04T17:57:44+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      negotiated: X25519MLKEM768

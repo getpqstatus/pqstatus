@@ -1,0 +1,45 @@
+product: wolfssl
+version: 5.6.6
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T18:13:59+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      options: 'no built-in post-quantum implementation (configure: the default implementation
+        for kyber is liboqs)'
+      reason: ML-DSA is not compiled into this build
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T18:13:58+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      options: 'no built-in post-quantum implementation (configure: the default implementation
+        for kyber is liboqs)'
+      reason: ML-KEM is not compiled into this build
+  slh-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T18:13:59+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      options: 'no built-in post-quantum implementation (configure: the default implementation
+        for kyber is liboqs)'
+      reason: SLH-DSA is not compiled into this build
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T18:13:58+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      options: 'no built-in post-quantum implementation (configure: the default implementation
+        for kyber is liboqs)'
+      reason: 'no standard hybrid group accepted ( stock/X25519MLKEM768: SSL_accept
+        error -308, error state on socket; stock/SecP256r1MLKEM768: SSL_accept error
+        -308, error state on socket; stock/SecP384r1MLKEM1024:'

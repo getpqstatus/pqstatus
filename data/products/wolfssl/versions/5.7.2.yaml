@@ -1,0 +1,24 @@
+product: wolfssl
+version: 5.7.2
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T18:14:39+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      tried: ./configure --enable-experimental --enable-curve25519 --enable-kyber
+        --enable-dilithium
+      reason: does not match the FIPS 204 final known-answer test
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-04T18:14:39+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      tried: ./configure --enable-experimental --enable-curve25519 --enable-kyber
+        --enable-dilithium
+      reason: its 768-level KEM does not match the FIPS 203 final known-answer test
+        (pre-standard Kyber)

@@ -1,0 +1,253 @@
+id: wolfssl
+name: wolfSSL
+category: library
+homepage: https://www.wolfssl.com/
+description: >-
+  Embedded/IoT TLS library (wolfCrypt underneath). Each release is built from source twice: with
+  the stock ./configure, and with the post-quantum options turned on. A capability that works
+  in the stock build is "on by default"; one that needs the options is supported "with config",
+  and the config shows the exact ./configure flags. TLS is tested with the bundled example
+  server, ML-KEM/ML-DSA/SLH-DSA with a C program against wolfCrypt.
+versions:
+  source:
+    type: github-tags
+    repo: wolfSSL/wolfssl
+    strip_prefix: "v"
+    rewrite: [['-stable$', '']]
+    rewrite_only: true
+  include: '^5\.\d+\.\d+$'
+  min: "5.6.0"
+  select: latest-patch-per-minor
+_build: &build
+  cache_key: wolfssl
+  setup_timeout: 3000
+  setup: |
+    curl -fsSL --retry 3 -o src.tar.gz "https://github.com/wolfSSL/wolfssl/archive/refs/tags/v$VERSION-stable.tar.gz"
+    tar xzf src.tar.gz && mv "wolfssl-$VERSION-stable" src
+    (cd src && ./autogen.sh >/dev/null 2>&1)
+    build() {  # $1: dir, rest: extra ./configure flags
+      local dir=$1; shift
+      cp -r src "$dir"
+      (cd "$dir" && ./configure --disable-shared "$@" >configure.log 2>&1 && make -j"$JOBS" >make.log 2>&1)
+    }
+    build stock
+    # The opt-in build: every PQ option this release's configure knows (it rejects unknown ones).
+    # Old and new spellings are both tried, so the recorded config is exactly what users need.
+    for f in --enable-experimental --enable-curve25519 --enable-kyber --enable-mlkem \
+             --enable-dilithium --enable-mldsa --enable-slhdsa; do
+      if grep -qE -- "^ *$f(\[|=|,|[[:space:]]|$)" <(src/configure --help); then printf '%s ' "$f"; fi
+    done | sed 's/ $//' > pq-flags
+    # Prefer the current spelling when both are known (they are aliases).
+    if grep -q -- --enable-mlkem pq-flags; then sed -i 's/--enable-kyber //' pq-flags; fi
+    if grep -q -- --enable-mldsa pq-flags; then sed -i 's/--enable-dilithium //' pq-flags; fi
+    # A failed opt-in build is never a verdict: checks that need it report inconclusive.
+    if ! build pq $(cat pq-flags); then
+      if grep -q "default implementation for kyber is liboqs" pq/configure.log 2>/dev/null; then
+        # Early 5.x: no built-in PQ code at all, only pre-standard Kyber via the external liboqs.
+        echo "no built-in post-quantum implementation (configure: the default implementation for kyber is liboqs)" > pq-none
+      else
+        echo "PQ build failed: $(tail -3 pq/configure.log pq/make.log 2>/dev/null | tr '\n' ' ')" > pq-failed
+      fi
+    fi
+    test -x stock/examples/server/server
+  files:
+    pq.c: |
+      // pqstatus check for wolfSSL, built with -DCAP_MLKEM / -DCAP_MLDSA / -DCAP_SLHDSA against one build
+      // of the library (prints PQSTATUS markers). API names changed across releases (kyber.h -> wc_mlkem.h,
+      // #define -> enum constants), so ML-KEM finds the 768 parameter set by trying the type values and
+      // keeping the one whose seeded key matches the FIPS 203 final known answer.
+      #include <wolfssl/options.h>
+      #include <wolfssl/wolfcrypt/settings.h>
+      #include <wolfssl/wolfcrypt/random.h>
+      #include <wolfssl/wolfcrypt/sha256.h>
+      #include <wolfssl/wolfcrypt/hash.h>
+      #include <wolfssl/version.h>
+      #include <stdio.h>
+      #include <string.h>
+      
+      static int kat(const byte *raw, word32 len, const char *want) {
+        byte h[32]; char hex[65];
+        wc_Sha256Hash(raw, len, h);
+        for (int i = 0; i < 32; i++) sprintf(hex + 2 * i, "%02x", h[i]);
+        return strcmp(hex, want) == 0;
+      }
+      static int fail(const char *what, int rc) { fprintf(stderr, "error: %s (%d)\n", what, rc); return 1; }
+      
+      #if defined(CAP_MLKEM)
+      #if defined(WOLFSSL_HAVE_MLKEM) || defined(WOLFSSL_HAVE_KYBER)  // else wc_kyber.h may be a stub
+      #if __has_include(<wolfssl/wolfcrypt/wc_mlkem.h>)
+      #include <wolfssl/wolfcrypt/wc_mlkem.h>
+      #else
+      #include <wolfssl/wolfcrypt/wc_kyber.h>
+      #endif
+      #endif
+      static int check(void) {
+      #if !defined(WOLFSSL_HAVE_MLKEM) && !defined(WOLFSSL_HAVE_KYBER)
+        puts("PQSTATUS:UNSUPPORTED ML-KEM is not compiled into this build");
+        return 0;
+      #else
+        byte seed[64], pub[2048], ct[2048], ss1[32], ss2[32];
+        for (int i = 0; i < 64; i++) seed[i] = (byte)i;
+        int level3 = 0;
+        WC_RNG rng;
+        if (wc_InitRng(&rng) != 0) return fail("wc_InitRng", 0);
+        for (int type = 0; type < 32; type++) {
+          KyberKey key;
+          word32 plen = 0, ctlen = 0;
+          if (wc_KyberKey_Init(type, &key, NULL, INVALID_DEVID) != 0) continue;
+          if (wc_KyberKey_MakeKeyWithRandom(&key, seed, sizeof seed) != 0 ||
+              wc_KyberKey_PublicKeySize(&key, &plen) != 0 || plen != 1184 ||
+              wc_KyberKey_EncodePublicKey(&key, pub, plen) != 0) { wc_KyberKey_Free(&key); continue; }
+          level3 = 1;
+          // Known answer (FIPS 203 final): seed 00..3f -> SHA-256 of the 1184-byte encapsulation key.
+          if (!kat(pub, plen, "0b7934c83125c788995e2ba6bd761e33046b3e40571be53e023309a29f398cc9")) {
+            wc_KyberKey_Free(&key); continue;
+          }
+          int rc;
+          if ((rc = wc_KyberKey_CipherTextSize(&key, &ctlen)) != 0 || ctlen != 1088 ||
+              (rc = wc_KyberKey_Encapsulate(&key, ct, ss1, &rng)) != 0 ||
+              (rc = wc_KyberKey_Decapsulate(&key, ss2, ct, ctlen)) != 0 || memcmp(ss1, ss2, 32) != 0)
+            return fail("ML-KEM-768 encapsulate/decapsulate round trip", rc);
+          puts("PQSTATUS:DETAIL conformance=FIPS 203 known-answer test");
+          puts("PQSTATUS:SUPPORTED");
+          return 0;
+        }
+        puts(level3 ? "PQSTATUS:UNSUPPORTED its 768-level KEM does not match the FIPS 203 final known-answer test (pre-standard Kyber)"
+                    : "PQSTATUS:UNSUPPORTED no ML-KEM-768 parameter set in this build");
+        return 0;
+      #endif
+      }
+      
+      #elif defined(CAP_MLDSA)
+      #include <wolfssl/wolfcrypt/dilithium.h>
+      static int check(void) {
+      #if !defined(WOLFSSL_HAVE_MLDSA) && !defined(HAVE_DILITHIUM)
+        puts("PQSTATUS:UNSUPPORTED ML-DSA is not compiled into this build");
+        return 0;
+      #elif !defined(WC_ML_DSA_65)
+        puts("PQSTATUS:UNSUPPORTED only pre-standard Dilithium (no WC_ML_DSA_65 parameter set)");
+        return 0;
+      #else
+        dilithium_key key;
+        byte seed[32], pub[4096], sig[8192];
+        const byte msg[] = "pqstatus";
+        word32 plen = sizeof pub, siglen = sizeof sig;
+        int res = 0, rc;
+        for (int i = 0; i < 32; i++) seed[i] = (byte)i;
+        WC_RNG rng;
+        if (wc_InitRng(&rng) != 0 || wc_dilithium_init(&key) != 0) return fail("init", 0);
+        if ((rc = wc_dilithium_set_level(&key, WC_ML_DSA_65)) != 0) return fail("set_level(WC_ML_DSA_65)", rc);
+        if ((rc = wc_dilithium_make_key_from_seed(&key, seed)) != 0 || (rc = wc_dilithium_export_public(&key, pub, &plen)) != 0)
+          return fail("ML-DSA-65 keygen from seed", rc);
+      #if LIBWOLFSSL_VERSION_HEX >= 0x05007006  // FIPS 204 context API; the old names may be compiled out
+        rc = wc_dilithium_sign_ctx_msg(NULL, 0, msg, sizeof msg, sig, &siglen, &key, &rng);
+        if (rc == 0) rc = wc_dilithium_verify_ctx_msg(sig, siglen, NULL, 0, msg, sizeof msg, &res, &key);
+      #else
+        rc = wc_dilithium_sign_msg(msg, sizeof msg, sig, &siglen, &key, &rng);
+        if (rc == 0) rc = wc_dilithium_verify_msg(sig, siglen, msg, sizeof msg, &res, &key);
+      #endif
+        if (rc != 0 || res != 1) return fail("ML-DSA-65 sign/verify", rc);
+        if (plen != 1952 || siglen != 3309) {
+          printf("PQSTATUS:UNSUPPORTED ML-DSA-65 sizes are %u/%u bytes, not the FIPS 204 1952/3309\n", plen, siglen);
+          return 0;
+        }
+        // Known answer (FIPS 204 final): seed 00..1f -> SHA-256 of the 1952-byte public key.
+        if (!kat(pub, plen, "d666806e11cee19a7c989f7445f90dd419cf4d2d51db8c0fdb4c0f0a542238c9")) {
+          puts("PQSTATUS:UNSUPPORTED does not match the FIPS 204 final known-answer test");
+          return 0;
+        }
+        puts("PQSTATUS:DETAIL conformance=FIPS 204 known-answer test");
+        puts("PQSTATUS:SUPPORTED");
+        return 0;
+      #endif
+      }
+      
+      #elif defined(CAP_SLHDSA)
+      #if __has_include(<wolfssl/wolfcrypt/wc_slhdsa.h>)
+      #include <wolfssl/wolfcrypt/wc_slhdsa.h>
+      #endif
+      static int check(void) {
+      #if !defined(WOLFSSL_HAVE_SLHDSA)
+        puts("PQSTATUS:UNSUPPORTED SLH-DSA is not compiled into this build");
+        return 0;
+      #else
+        SlhDsaKey key;
+        byte sig[8192];
+        const byte msg[] = "pqstatus";
+        word32 siglen = sizeof sig;
+        int rc;
+        WC_RNG rng;
+        if (wc_InitRng(&rng) != 0) return fail("wc_InitRng", 0);
+        if ((rc = wc_SlhDsaKey_Init(&key, SLHDSA_SHAKE128S, NULL, INVALID_DEVID)) != 0 ||
+            (rc = wc_SlhDsaKey_MakeKey(&key, &rng)) != 0)
+          return fail("SLH-DSA-SHAKE-128s keygen", rc);
+        if ((rc = wc_SlhDsaKey_Sign(&key, NULL, 0, msg, sizeof msg, sig, &siglen, &rng)) != 0 ||
+            (rc = wc_SlhDsaKey_Verify(&key, NULL, 0, msg, sizeof msg, sig, siglen)) != 0)
+          return fail("SLH-DSA-SHAKE-128s sign/verify", rc);
+        if (siglen != 7856) {
+          printf("PQSTATUS:UNSUPPORTED SLH-DSA-SHAKE-128s signature is %u bytes, not the FIPS 205 7856\n", siglen);
+          return 0;
+        }
+        puts("PQSTATUS:DETAIL conformance=sign/verify round trip (FIPS 205 sizes)");
+        puts("PQSTATUS:SUPPORTED");
+        return 0;
+      #endif
+      }
+      #endif
+      
+      int main(void) { return check(); }
+    crypto.sh: |
+      # $1: CAP_MLKEM | CAP_MLDSA | CAP_SLHDSA. Stock build first, then the PQ-options build.
+      run() { gcc -O1 -D"$1" -o "pq-$2" pq.c -I"$2" "$2/src/.libs/libwolfssl.a" -lm -lpthread && "./pq-$2"; }
+      out=$(run "$1" stock) || { echo "$out"; exit 1; }
+      if echo "$out" | grep -q "PQSTATUS:SUPPORTED"; then echo "$out"; echo "PQSTATUS:DEFAULT=true"; exit 0; fi
+      if [ -f pq-failed ]; then cat pq-failed; exit 1; fi  # can't tell without the opt-in build
+      if [ -f pq-none ]; then echo "$out" | grep -v '^PQSTATUS:DETAIL'; echo "PQSTATUS:DETAIL options=$(cat pq-none)"; exit 0; fi
+      out2=$(run "$1" pq) || { echo "$out2"; exit 1; }
+      echo "$out2"; echo "PQSTATUS:DETAIL tried=./configure $(cat pq-flags)"
+      if echo "$out2" | grep -q "PQSTATUS:SUPPORTED"; then
+        echo "PQSTATUS:DEFAULT=false"; echo "PQSTATUS:CONFIG=./configure $(cat pq-flags)"
+      fi
+capabilities:
+  tls-hybrid-kex:
+    check:
+      <<: *build
+      type: script
+      code: |
+        serve() {  # $1: build dir, rest: extra server options; prints the probe's JSON line
+          local dir=$1; shift
+          # The example server must start from the source root ("wolf root not found" otherwise), and
+          # it exits on any failed accept, including the probe's plain TCP readiness check: restart it.
+          (cd "$dir" && for _ in 1 2 3 4 5; do ./examples/server/server -p "$PQ_PORT" -c "$PQ_CERTS/cert.pem" \
+            -k "$PQ_CERTS/key.pem" -d -i -v 4 "$@"; done) >srv.log 2>&1 &
+          pid=$!
+          "$PQPROBE" tls -addr "127.0.0.1:$PQ_PORT" -wait 15s
+          kill $pid 2>/dev/null; pkill -f "examples/server/server -p $PQ_PORT " 2>/dev/null; wait $pid 2>/dev/null
+        }
+        ok() { echo "$1" | grep -q '"result":"supported"'; }
+        found() {  # $1: negotiated JSON, $2: default true/false, $3: config
+          echo "PQSTATUS:DETAIL negotiated=$(echo "$1" | sed -n 's/.*"group":"\([^"]*\)".*/\1/p')"
+          echo "PQSTATUS:DEFAULT=$2"; [ -n "$3" ] && echo "PQSTATUS:CONFIG=$3"; echo "PQSTATUS:SUPPORTED"; exit 0
+        }
+        r=$(serve stock); ok "$r" && found "$r" true ""
+        [ -f pq-failed ] && { cat pq-failed; exit 1; }  # can't tell without the opt-in build
+        builds="stock pq"; [ -f pq-none ] && builds=stock
+        notes=""
+        for b in $builds; do
+          build_cfg=""; [ "$b" = pq ] && build_cfg="./configure $(cat pq-flags)"
+          if [ "$b" = pq ]; then r=$(serve pq); ok "$r" && found "$r" false "$build_cfg"; fi
+          # The standard hybrid groups the probe offers, by the example server's names.
+          for g in X25519MLKEM768 SecP256r1MLKEM768 SecP384r1MLKEM1024; do
+            r=$(serve "$b" --pqc "$g")
+            ok "$r" && found "$r" false "${build_cfg:+$build_cfg + }wolfSSL_UseKeyShare(ssl, <$g group>)"
+            notes="$notes $b/$g: $(grep -m1 -iE 'error|invalid' srv.log | cut -c1-80);"
+          done
+        done
+        [ -f pq-none ] && echo "PQSTATUS:DETAIL options=$(cat pq-none)"
+        echo "PQSTATUS:UNSUPPORTED no standard hybrid group accepted ($(echo "$notes" | cut -c1-170))"
+  ml-kem:
+    check: {<<: *build, type: script, code: bash crypto.sh CAP_MLKEM}
+  ml-dsa:
+    check: {<<: *build, type: script, code: bash crypto.sh CAP_MLDSA}
+  slh-dsa:
+    check: {<<: *build, type: script, code: bash crypto.sh CAP_SLHDSA}

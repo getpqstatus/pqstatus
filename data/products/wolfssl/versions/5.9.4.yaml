@@ -1,0 +1,47 @@
+product: wolfssl
+version: 5.9.4
+capabilities:
+  ml-dsa:
+    status: supported
+    method: certified
+    default: false
+    config: ./configure --enable-experimental --enable-curve25519 --enable-mlkem --enable-mldsa
+      --enable-slhdsa
+    checked_at: '2026-12-04T17:51:54+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: FIPS 204 known-answer test
+      tried: ./configure --enable-experimental --enable-curve25519 --enable-mlkem
+        --enable-mldsa --enable-slhdsa
+  ml-kem:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-04T17:51:54+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: FIPS 203 known-answer test
+  slh-dsa:
+    status: supported
+    method: certified
+    default: false
+    config: ./configure --enable-experimental --enable-curve25519 --enable-mlkem --enable-mldsa
+      --enable-slhdsa
+    checked_at: '2026-12-04T17:51:55+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: sign/verify round trip (FIPS 205 sizes)
+      tried: ./configure --enable-experimental --enable-curve25519 --enable-mlkem
+        --enable-mldsa --enable-slhdsa
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-04T17:51:54+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      negotiated: SecP384r1MLKEM1024
