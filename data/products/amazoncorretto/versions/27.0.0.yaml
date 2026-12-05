@@ -1,0 +1,23 @@
+product: amazoncorretto
+version: 27.0.0
+capabilities:
+  ml-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-05T09:12:21+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: round-trip (JDK implementation postdates FIPS final)
+      image: amazoncorretto:27.0.0
+      digest: sha256:f58d4541b3aab1fd90493bbcb0ea2448ff57469d044dbb463e22fdecc2eee25c
+  ml-kem:
+    status: supported
+    method: certified
+    checked_at: '2026-12-05T09:12:20+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: round-trip (JDK implementation postdates FIPS final)
+      image: amazoncorretto:27.0.0
+      digest: sha256:f58d4541b3aab1fd90493bbcb0ea2448ff57469d044dbb463e22fdecc2eee25c
