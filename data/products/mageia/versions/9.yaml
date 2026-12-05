@@ -1,0 +1,21 @@
+product: mageia
+version: '9'
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-05T14:33:25+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: mageia:9
+      digest: sha256:a2fc9d2077dd746a26096d6e90bfd99a30e56ade04105e1ff7eb249930e92f66
+      linked: 'OpenSSL 3.0.22 25 Aug 2026 (Library: OpenSSL 3.0.22 25 Aug 2026)'
+      note: server refused to start with the PQ group configured
+      log: ' Aug 2026)
+
+        Call to SSL_CONF_cmd(-groups, X25519MLKEM768:X25519) failed
+
+        004E65F76B780000:error:0A080106:SSL routines:gid_cb:passed invalid argument:ssl/t1_lib.c:750:group
+        ''X25519MLKEM768'' cannot be set'
