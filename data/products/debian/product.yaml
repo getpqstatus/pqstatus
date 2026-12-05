@@ -1,0 +1,56 @@
+id: debian
+name: Debian (base image)
+category: os
+homepage: https://www.debian.org
+description: >-
+  The official debian base image and its system OpenSSL (libssl3 / libssl1.1), installed from
+  that release's archive: what a program on this base image gets when it links the system TLS
+  library.
+match:
+  docker: [debian]
+versions:
+  source: {type: dockerhub, repository: library/debian}
+  include: '^\d+\.\d+$'
+  min: "10"
+  select: latest-per-major
+  since_per: major   # each stable release gets its own point releases
+notes: >-
+  Version strings are image tags (<major>.<point release>). The base image has no OpenSSL, so
+  the openssl package is installed from the release's archive when the check runs (from
+  archive.debian.org once a release is archived); the OpenSSL version that answered is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "debian:{version}"
+      port: 8443
+      wait: 150s
+      files:
+        /srv/run.sh: |
+          # A TLS server on the system OpenSSL. If the package can't be installed, keep the
+          # container up without a listener so the check is inconclusive (retried), never a
+          # verdict. With the PQ group configured, OpenSSL versions that don't know it refuse
+          # the -groups list and s_server exits: that refusal is the "unsupported" verdict.
+          export DEBIAN_FRONTEND=noninteractive
+          pq_install() {
+            apt-get -o Acquire::Check-Valid-Until=false update -qq &&
+              apt-get install -y -qq --no-install-recommends openssl
+          }
+          if ! pq_install >/tmp/install.log 2>&1; then
+            # Releases past their end of life move to archive.debian.org.
+            . /etc/os-release
+            rm -f /etc/apt/sources.list.d/*.sources
+            echo "deb http://archive.debian.org/debian $VERSION_CODENAME main" > /etc/apt/sources.list
+            if ! pq_install >>/tmp/install.log 2>&1; then
+              cat /tmp/install.log
+              echo "pqstatus: openssl install failed"
+              exec sleep 3600
+            fi
+          fi
+          openssl version
+          exec openssl s_server -accept 8443 -cert /pq/cert.pem -key /pq/key.pem -www {{groups}}
+      cmd: ["sh", "/srv/run.sh"]
+      configured:
+        groups: "-groups X25519MLKEM768:X25519"
+      config_hint: 'SSL_CTX_set1_groups_list(ctx, "X25519MLKEM768:X25519") (openssl s_server -groups X25519MLKEM768:X25519)'
+      fingerprint: ["openssl", "version"]
