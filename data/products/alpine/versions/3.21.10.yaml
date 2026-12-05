@@ -1,0 +1,18 @@
+product: alpine
+version: 3.21.10
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-05T09:33:09+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: alpine:3.21.10
+      digest: sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab
+      linked: 'OpenSSL 3.3.7 7 Apr 2026 (Library: OpenSSL 3.3.7 7 Apr 2026)'
+      note: server refused to start with the PQ group configured
+      log: 'OpenSSL 3.3.7 7 Apr 2026 (Library: OpenSSL 3.3.7 7 Apr 2026)
+
+        Call to SSL_CONF_cmd(-groups, X25519MLKEM768:X25519) failed'
