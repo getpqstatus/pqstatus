@@ -1,0 +1,20 @@
+product: ubi8
+version: '8.0'
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-06T04:50:35+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: registry.access.redhat.com/ubi8/ubi:8.0
+      digest: sha256:f3d42effb75ef738fbb89b26f6c971de4049626eddc367c4332fbc6a3a168d83
+      linked: "OpenSSL 1.1.1 FIPS  11 Sep 2018\nopenssl-libs-1.1.1-8.el8.x86_64\n\
+        # This file should contain a single keyword, the crypto policy to\n# be applied\
+        \ by default to applications. The available policies are \n#"
+      note: server refused to start with the PQ group configured
+      log: 'pqstatus: OpenSSL 1.1.1 FIPS  11 Sep 2018
+
+        pqstatus: libssl rejected groups list X25519MLKEM768:X25519'
