@@ -1,0 +1,23 @@
+product: sapmachine
+version: 25.0.5.1
+capabilities:
+  ml-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-06T06:30:21+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: round-trip+fips-sizes (no seeded keygen in the JCA)
+      image: sapmachine:25.0.5.1
+      digest: sha256:28946d085fd83a83c5cfbbcd90afeea09e2fed074bd0780f7a855952615b723e
+  ml-kem:
+    status: supported
+    method: certified
+    checked_at: '2026-12-06T06:30:21+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: round-trip+fips-sizes (no seeded keygen in the JCA)
+      image: sapmachine:25.0.5.1
+      digest: sha256:28946d085fd83a83c5cfbbcd90afeea09e2fed074bd0780f7a855952615b723e

@@ -46,8 +46,8 @@ candidates:
   - {id: freenginx, kind: tls-server, hint: "source tarballs from freenginx.org"}
   - {id: h2o, kind: tls-server, hint: "lkwg82/h2o-http2-server or build github h2o/h2o (picotls/OpenSSL)"}
   - {id: apache-traffic-server, kind: tls-server, hint: "build from source or trafficserver image"}
-  - {id: squid, kind: tls-server, hint: "ubuntu/squid; https_port with tls-cert"}
-  - {id: stunnel, kind: tls-server, hint: "dweomer/stunnel or alpine apk stunnel versions"}
+  - {id: squid, kind: tls-server, hint: "ubuntu/squid (tags <squid>-<ubuntu>_beta, e.g. 6.6-24.04_beta, 7.2-26.04_beta). The current rocks (github canonical/squid-rock) are the GnuTLS flavour (/usr/sbin/squid-gnutls, Pebble entrypoint, bare base: no shell for a fingerprint, runs as _daemon_); older tags may differ. Squid has no TLS group-list setting (squid master cf.data.pre: only tls-dh=[curve:]file), so only the default can be tested. Needs a Docker run to confirm https_port works in the GnuTLS build (checked 2026-12-06)."}
+  - {id: stunnel, kind: tls-server, hint: "dweomer/stunnel has only latest (checked 2026-12-06), so it cannot name a version; find a versioned image or build from stunnel.org tarballs. stunnel sets groups with curves = X25519MLKEM768:X25519 (OpenSSL 3)."}
   - {id: hitch, kind: tls-server, hint: "library/hitch? verify; Varnish's TLS proxy"}
   - {id: kong, kind: tls-server, hint: "library/kong; KONG_PROXY_LISTEN 0.0.0.0:8443 ssl; KONG_SSL_CERT"}
   - {id: apisix, kind: tls-server, hint: "apache/apisix"}
@@ -92,7 +92,7 @@ candidates:
   - {id: bun, kind: runtime, hint: "oven/bun; Bun.serve tls (BoringSSL)"}
   - {id: amazoncorretto, kind: runtime, hint: "library/amazoncorretto; copy java-temurin check"}
   - {id: azul-zulu, kind: runtime, hint: "azul/zulu-openjdk"}
-  - {id: ibm-semeru, kind: runtime, hint: "library/ibm-semeru-runtimes (OpenJ9)"}
+  - {id: ibm-semeru, kind: runtime, hint: "library/ibm-semeru-runtimes (OpenJ9). Tags are open-<ver>-jdk, except JDK 25 which is open-jdk-<ver>-jdk (open-jdk-25.0.5.0-jdk, checked 2026-12-06); one {version} image template cannot cover both, so pick e.g. open-<major>-jdk moving tags only if a human accepts that, or wait for consistent tags. Old patch tags are deleted."}
   - {id: liberica, kind: runtime, hint: "bellsoft/liberica-openjdk-debian"}
   - {id: sapmachine, kind: runtime, hint: "library/sapmachine"}
   - {id: microsoft-openjdk, kind: runtime, hint: "mcr.microsoft.com/openjdk/jdk (oci)"}
