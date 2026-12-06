@@ -1,0 +1,46 @@
+id: prometheus
+name: Prometheus (official container image)
+category: server
+homepage: https://prometheus.io
+description: >-
+  Monitoring server, written in Go. Its HTTPS endpoint (--web.config.file, tls_server_config
+  from prometheus/exporter-toolkit) uses crypto/tls. With no curve_preferences the Go
+  defaults apply, so PQ key exchange follows the Go toolchain and go.mod language version of
+  each release (X25519MLKEM768 is on by default from Go 1.24 for modules that declare go 1.24
+  or later). curve_preferences accepts only CurveP256, CurveP384, CurveP521 and X25519.
+match:
+  docker: [prom/prometheus, quay.io/prometheus/prometheus]
+versions:
+  source: {type: dockerhub, repository: prom/prometheus}
+  # Release tags; release candidates, the main/latest tags and the pre-1.0 tags without a
+  # "v" are left out.
+  include: '^v\d+\.\d+\.\d+$'
+  min: "v2.50.0"    # early 2024, built with Go 1.22: long before Go's default ML-KEM
+  select: latest-patch-per-minor
+  since_per: minor  # long-term-support lines (2.53, 3.5...) receive patches in parallel
+notes: >-
+  Version strings are image tags. The check starts Prometheus with its stock prometheus.yml and
+  --web.config.file pointing at a tls_server_config with the test certificate and key. The
+  default run sets no curve_preferences, so it shows the Go defaults of that build. The
+  configured run sets curve_preferences: [X25519MLKEM768, X25519]; exporter-toolkit versions
+  that don't know the name fail with "unknown curve" and Prometheus refuses to start (the
+  "unsupported" verdict). "prometheus --version" (which names the Go version) is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "prom/prometheus:{version}"
+      port: 9090
+      files:
+        /etc/pq/web.yml: |
+          tls_server_config:
+            cert_file: /pq/cert.pem
+            key_file: /pq/key.pem
+            {{curves}}
+      cmd: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.path=/prometheus",
+            "--web.listen-address=:9090", "--web.config.file=/etc/pq/web.yml"]
+      configured:
+        curves: "curve_preferences: [X25519MLKEM768, X25519]"
+      config_hint: "web.yml: tls_server_config: curve_preferences: [X25519MLKEM768, X25519]"
+      config_rejected: "unknown curve"
+      fingerprint: ["sh", "-c", "/bin/prometheus --version 2>&1 | head -3"]
