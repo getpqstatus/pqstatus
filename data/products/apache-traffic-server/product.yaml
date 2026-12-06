@@ -1,0 +1,73 @@
+id: apache-traffic-server
+name: Apache Traffic Server (official Docker image)
+category: server
+homepage: https://trafficserver.apache.org
+description: >-
+  Apache's caching reverse proxy (trafficserver/trafficserver). The 10.0.x and 10.1.x images
+  (Ubuntu 24.04) are built against a bundled BoringSSL in /opt/boringssl (RUNPATH of
+  traffic_server; its headers know only X25519Kyber768Draft00), while 10.2.x (Ubuntu 26.04)
+  links the system OpenSSL 3.5. proxy.config.ssl.server.groups_list passes a group list to
+  that TLS library.
+match:
+  docker: [trafficserver/trafficserver]
+versions:
+  source: {type: dockerhub, repository: trafficserver/trafficserver}
+  # Release tags; latest is left out. The image exists from 10.0.1 on (11 tags), so every
+  # release line is tested.
+  include: '^\d+\.\d+\.\d+$'
+  select: latest-patch-per-minor
+  since_per: minor   # 10.0, 10.1 and 10.2 have received patch releases in parallel
+notes: >-
+  Version strings are image tags. The check replaces records.yaml (one TLS port, 8443:ssl,
+  certificate and key read from /pq) and ssl_multicert.config (the test certificate for every
+  address) in /opt/etc/trafficserver, and sends error/warning/note diagnostics to stderr so they
+  reach the container log. No remap rule is needed: the probe only completes the handshake. The
+  default run sets no groups_list, so it reflects the TLS library defaults of the image; the
+  configured run sets ssl.server.groups_list to X25519MLKEM768:X25519:P-256. When the TLS
+  library refuses that list (BoringSSL: UNSUPPORTED_ELLIPTIC_CURVE), Traffic Server logs
+  "invalid groups list for server in records.yaml" (SSLUtils.cc _set_curves) at startup and
+  keeps running with a NULL SSL_CTX, resetting every handshake: the "unsupported" verdict.
+  Every reset handshake logs two more ERROR lines, so notes go to diags.log and the probe
+  wait is 15s, which keeps that startup line inside the container log tail the harness reads.
+  The Traffic Server version, the libssl package and a bundled BoringSSL are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "trafficserver/trafficserver:{version}"
+      port: 8443
+      wait: 15s
+      files:
+        /opt/etc/trafficserver/records.yaml: |
+          records:
+            diags:
+              output:
+                error: E
+                warning: E
+                note: L
+                fatal: E
+                alert: E
+                emergency: E
+            http:
+              server_ports: 8443:ssl
+            reverse_proxy:
+              enabled: 1
+            ssl:
+              client:
+                verify:
+                  server:
+                    policy: PERMISSIVE
+              server:
+                cert:
+                  path: /pq
+                private_key:
+                  path: /pq
+                {{groups}}
+        /opt/etc/trafficserver/ssl_multicert.config: |
+          dest_ip=* ssl_cert_name=cert.pem ssl_key_name=key.pem
+      cmd: ["traffic_server"]
+      configured:
+        groups: 'groups_list: "X25519MLKEM768:X25519:P-256"'
+      config_hint: 'records.yaml: ssl.server.groups_list: "X25519MLKEM768:X25519:P-256" (proxy.config.ssl.server.groups_list)'
+      config_rejected: "invalid groups list for server|SSL_CTX_set1_groups_list failed"
+      fingerprint: ["sh", "-c", "traffic_server -V 2>&1 | grep -io 'traffic server [0-9.]*' | head -1; dpkg-query -W -f '${Package} ${Version}\\n' 'libssl3*' 2>/dev/null; ls -d /opt/boringssl 2>/dev/null"]

@@ -1,0 +1,16 @@
+product: apache-traffic-server
+version: 10.0.5
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-06T04:32:59+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: trafficserver/trafficserver:10.0.5
+      digest: sha256:02bed717c04728030a7cee7ae2784d68e7d8aaf3abab968db0e829a4c10cd582
+      linked: "Traffic Server 10.0.5\nlibssl3 \nlibssl3t64 3.0.13-0ubuntu3.5\n/opt/boringssl"
+      note: server rejected the PQ group setting
+      log: '4:32:44.587] traffic_server ERROR: invalid groups list for server in records.yaml'
