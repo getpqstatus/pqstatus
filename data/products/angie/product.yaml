@@ -1,0 +1,46 @@
+id: angie
+name: Angie (official Docker image)
+category: server
+homepage: https://angie.software
+description: >-
+  Web server and reverse proxy forked from nginx (docker.angie.software/angie). The images
+  install Angie's packages on a base distribution and link that distribution's OpenSSL, so
+  PQ support follows the base image: the default tag (Alpine) and the -debian variant are
+  tracked separately.
+match:
+  docker: [docker.angie.software/angie]
+versions:
+  source: {type: oci, registry: docker.angie.software, repository: angie}
+  # Release tags of the default (Alpine) image and the -debian variant; -alpine (same as the
+  # default tag), -ubuntu, -centos, -rocky, -oracle, -minimal, -templated, the per-architecture
+  # tags and the moving *-latest tags are left out.
+  include: '^\d+\.\d+\.\d+(-debian)?$'
+  min: "1.4.0"   # December 2023, base images with OpenSSL 3.0/3.1, before ML-KEM
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The image's angie.conf includes /etc/angie/http.d/*.conf, so
+  the check adds one TLS 1.3 server there (port 8443, the test certificate from /pq). The
+  default run sets no ssl_ecdh_curve, so it reflects Angie's and the linked OpenSSL's defaults;
+  the configured run sets ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1. When the linked
+  OpenSSL doesn't know the group, Angie refuses the configuration at startup and exits: the
+  "unsupported" verdict. The OpenSSL Angie was built with is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "docker.angie.software/angie:{version}"
+      port: 8443
+      files:
+        /etc/angie/http.d/default.conf: |
+          server {
+            listen 8443 ssl;
+            ssl_certificate /pq/cert.pem;
+            ssl_certificate_key /pq/key.pem;
+            ssl_protocols TLSv1.3;
+            {{groups}}
+            return 200 "ok\n";
+          }
+      configured:
+        groups: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;"
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;"
+      fingerprint: ["sh", "-c", "angie -V 2>&1 | grep -io 'built with openssl [0-9.a-z]*\\|running with openssl [0-9.a-z]*'"]
