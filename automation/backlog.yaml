@@ -92,10 +92,10 @@ candidates:
   - {id: bun, kind: runtime, hint: "oven/bun; Bun.serve tls (BoringSSL)"}
   - {id: amazoncorretto, kind: runtime, hint: "library/amazoncorretto; copy java-temurin check"}
   - {id: azul-zulu, kind: runtime, hint: "azul/zulu-openjdk"}
-  - {id: ibm-semeru, kind: runtime, hint: "library/ibm-semeru-runtimes (OpenJ9). Tags are open-<ver>-jdk, except JDK 25 which is open-jdk-<ver>-jdk (open-jdk-25.0.5.0-jdk, checked 2026-12-06); one {version} image template cannot cover both, so pick e.g. open-<major>-jdk moving tags only if a human accepts that, or wait for consistent tags. Old patch tags are deleted."}
+  - {id: ibm-semeru, kind: needs-code, hint: "library/ibm-semeru-runtimes (OpenJ9). Tags are open-<ver>-jdk (open-26.0.2.0-jdk, open-27.0.1.0-jdk), except JDK 24 and 25 which are open-jdk-<ver>-jdk (open-jdk-25.0.5.0-jdk, checked 2026-12-06), so one {version} image template cannot cover the release where JDK ML-KEM begins: needs a per-version image tag (e.g. the discovered tag kept next to the rewritten version). Old patch tags are deleted."}
   - {id: liberica, kind: runtime, hint: "bellsoft/liberica-openjdk-debian"}
   - {id: sapmachine, kind: runtime, hint: "library/sapmachine"}
-  - {id: microsoft-openjdk, kind: runtime, hint: "mcr.microsoft.com/openjdk/jdk (oci)"}
+  - {id: microsoft-openjdk, kind: needs-code, hint: "mcr.microsoft.com/openjdk/jdk (oci) has only moving <major>-<os> tags (21-ubuntu, 25-azurelinux, 25-distroless..., checked 2026-12-06), no release tags, so a certified result could not name a JDK version: needs a version source that reads the release from the image (java -version / $JAVA_VERSION) or another pinned source."}
   - {id: graalvm, kind: runtime, hint: "ghcr.io/graalvm/jdk-community (oci)"}
   - {id: oracle-openjdk, kind: runtime, hint: "container-registry.oracle.com/java/openjdk (oci)"}
   - {id: dart, kind: runtime, hint: "library/dart; SecureServerSocket (BoringSSL)"}
