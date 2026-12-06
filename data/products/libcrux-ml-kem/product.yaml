@@ -1,0 +1,70 @@
+id: libcrux-ml-kem
+name: libcrux ML-KEM (Rust crate)
+category: library
+homepage: https://github.com/cryspen/libcrux
+description: >-
+  Cryspen's formally verified ML-KEM (FIPS 203) implementation in Rust, published as the
+  libcrux-ml-kem crate (its C extraction also ships in Mozilla NSS and OpenSSH's
+  mlkem768x25519). Each release is built from crates.io and tested through its own API.
+match:
+  crates: [libcrux-ml-kem]
+versions:
+  source: {type: crates, package: libcrux-ml-kem}
+  # Every release is 0.0.x, so per-minor selection would keep only the newest: test them all
+  # (about ten). 0.0.3 is yanked; pre-releases (-alpha, -beta, -pre, -rc) are left out.
+  select: all
+notes: >-
+  Version strings are crate versions. The check calls mlkem768::generate_key_pair with the
+  64-byte seed 00..3f (d = 00..1f, z = 20..3f) and compares the SHA-256 of the 1184-byte
+  encapsulation key with the FIPS 203 final known answer, so a release implementing the
+  pre-final draft would be reported unsupported instead of passing on a round trip alone. It
+  also checks an encapsulate/decapsulate round trip and the 1088-byte ciphertext. The crate's
+  default features (portable code with runtime SIMD detection) are used.
+capabilities:
+  ml-kem:
+    check:
+      type: script
+      cache_key: libcrux-ml-kem
+      setup_timeout: 1800
+      files:
+        Cargo.toml: |
+          [package]
+          name = "pqcheck"
+          version = "0.0.0"
+          edition = "2021"
+          publish = false
+          [dependencies]
+          libcrux-ml-kem = "={{version}}"
+          sha2 = "0.10"
+          [workspace]
+        src/main.rs: |
+          // pqstatus check for libcrux-ml-kem: FIPS 203 known answer + round trip for ML-KEM-768.
+          use libcrux_ml_kem::mlkem768;
+          use sha2::{Digest, Sha256};
+
+          fn main() {
+              let seed: [u8; 64] = core::array::from_fn(|i| i as u8);
+              let kp = mlkem768::generate_key_pair(seed);
+              let ek = kp.public_key().as_slice();
+              let (ct, ss) = mlkem768::encapsulate(kp.public_key(), [7u8; 32]);
+              let ss2 = mlkem768::decapsulate(kp.private_key(), &ct);
+              assert!(ss == ss2, "ML-KEM-768 round trip failed");
+              let h: String = Sha256::digest(ek).iter().map(|b| format!("{b:02x}")).collect();
+              println!("PQSTATUS:DETAIL ek_sha256={h}");
+              if ek.len() != 1184 || ct.as_slice().len() != 1088 {
+                  println!("PQSTATUS:UNSUPPORTED ML-KEM-768 sizes are ek={} ct={}, not the FIPS 203 1184/1088",
+                           ek.len(), ct.as_slice().len());
+                  return;
+              }
+              if h != "0b7934c83125c788995e2ba6bd761e33046b3e40571be53e023309a29f398cc9" {
+                  println!("PQSTATUS:UNSUPPORTED ML-KEM-768 does not match the FIPS 203 final known-answer test (pre-final draft)");
+                  return;
+              }
+              println!("PQSTATUS:DETAIL conformance=FIPS 203 known-answer test");
+              println!("PQSTATUS:SUPPORTED");
+          }
+      setup: |
+        cargo build --quiet --release
+        test -x target/release/pqcheck
+      timeout: 120
+      code: ./target/release/pqcheck
