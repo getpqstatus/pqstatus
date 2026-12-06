@@ -1,0 +1,23 @@
+product: azul-zulu
+version: 17.0.20.1
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-06T06:33:55+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: ML-DSA-65 KeyPairGenerator not available
+      image: azul/zulu-openjdk:17.0.20.1
+      digest: sha256:67d8dffdd0efed237b51ac931eb9812bb2397b4c554a60df2a5e9819f340acb2
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-06T06:33:54+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: ML-KEM-768 KeyPairGenerator not available
+      image: azul/zulu-openjdk:17.0.20.1
+      digest: sha256:67d8dffdd0efed237b51ac931eb9812bb2397b4c554a60df2a5e9819f340acb2
