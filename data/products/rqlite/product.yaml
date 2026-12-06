@@ -1,0 +1,41 @@
+id: rqlite
+name: rqlite (official Docker image)
+category: server
+homepage: https://rqlite.io
+description: >-
+  Distributed relational database built on SQLite and Raft, written in Go. Its HTTPS API uses
+  crypto/tls with no curve setting (rtls sets only a TLS 1.2 minimum), so PQ key exchange
+  follows the Go toolchain and go.mod language version each release was built with
+  (X25519MLKEM768 is on by default from Go 1.24 for modules that declare go 1.24 or later).
+match:
+  docker: [rqlite/rqlite]
+versions:
+  source: {type: dockerhub, repository: rqlite/rqlite}
+  # Release tags; latest and dev are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "8.0.0"      # Dec 2023, go.mod go 1.16, long before Go's X25519MLKEM768
+  select: latest-per-major
+  since_per: major  # one release line at a time; bisection finds the first PQ release
+notes: >-
+  Version strings are image tags. The image's entrypoint script differs between releases, so
+  the check bypasses it and starts rqlited itself (sh -c, rqlited from PATH) as a single node
+  with its HTTP API on TLS (-http-addr 0.0.0.0:4001, -http-cert/-http-key from /pq; Raft and
+  the advertised addresses on 127.0.0.1) and its data in /tmp. rqlite exposes no group or
+  curve setting, so there is no configured run: the default handshake is the whole answer,
+  and a release whose Go build doesn't offer X25519MLKEM768 by default is "unsupported".
+  "rqlited -version" (which names the Go version) is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "rqlite/rqlite:{version}"
+      port: 4001
+      entrypoint: sh
+      cmd:
+        - "-c"
+        - >-
+          exec rqlited -node-id pq
+          -http-addr 0.0.0.0:4001 -http-adv-addr 127.0.0.1:4001
+          -raft-addr 127.0.0.1:4002 -raft-adv-addr 127.0.0.1:4002
+          -http-cert /pq/cert.pem -http-key /pq/key.pem /tmp/rqlite-data
+      fingerprint: ["sh", "-c", "rqlited -version 2>&1 | head -1"]
