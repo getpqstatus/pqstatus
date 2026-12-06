@@ -1,0 +1,35 @@
+id: memcached
+name: memcached (official Docker image)
+category: server
+homepage: https://memcached.org
+description: >-
+  In-memory key-value cache. Its TLS (built with --enable-tls, -Z) is OpenSSL, linked from the
+  Debian release the image was built on (OpenSSL 1.1.1 on buster/bullseye, 3.0 on bookworm,
+  3.5 on trixie). memcached has no setting for TLS key-exchange groups, so PQ is on exactly
+  when the image's OpenSSL enables it by default.
+match:
+  docker: [memcached]
+versions:
+  source: {type: dockerhub, repository: library/memcached}
+  # Release tags of the default (Debian) image; -alpine and -<debian release> variants, the
+  # moving 1, 1.6 and latest tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "1.6.0"     # 2020 buster/bullseye builds with OpenSSL 1.1.1, long before ML-KEM
+  select: latest-patch-per-minor
+  since_per: minor # every 1.6.x patch tag is its own build; bisection finds the first PQ one
+notes: >-
+  Version strings are image tags. The check runs memcached with TLS on its port 11211
+  (-Z -o ssl_chain_cert=/pq/cert.pem,ssl_key=/pq/key.pem; the image's entrypoint prefixes
+  "memcached" when the first argument is an option). memcached's TLS options (ssl_chain_cert,
+  ssl_key, ssl_ciphers, ssl_min_version, ...) include no group or curve list, so there is no
+  configured run: the default handshake is the whole answer, and a build whose OpenSSL
+  doesn't offer X25519MLKEM768 by default is "unsupported". The memcached version and the
+  image's libssl package are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "memcached:{version}"
+      port: 11211
+      cmd: ["-Z", "-o", "ssl_chain_cert=/pq/cert.pem,ssl_key=/pq/key.pem"]
+      fingerprint: ["sh", "-c", "memcached -V; dpkg-query -W -f='${db:Status-Abbrev} ${Package} ${Version}\\n' 'libssl*' 2>/dev/null | awk '/^ii/{print $2, $3}'"]
