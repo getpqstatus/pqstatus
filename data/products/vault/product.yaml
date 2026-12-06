@@ -1,0 +1,36 @@
+id: vault
+name: HashiCorp Vault (official Docker image)
+category: server
+homepage: https://www.vaultproject.io
+description: >-
+  Secrets manager, written in Go. Its TCP listener uses crypto/tls with no curve setting (the
+  listener takes tls_min_version, tls_max_version and tls_cipher_suites only), so PQ key
+  exchange follows the Go toolchain and go.mod language version each release was built with
+  (X25519MLKEM768 is on by default from Go 1.24 for modules that declare go 1.24 or later).
+match:
+  docker: [hashicorp/vault, vault]
+versions:
+  source: {type: dockerhub, repository: hashicorp/vault}
+  # Release tags; latest and the -ent/-hsm/-fips variants are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "1.12.0"     # late 2022, built with Go 1.19: long before Go's default ML-KEM
+  select: latest-patch-per-minor
+  since_per: minor  # several minors receive patch releases in parallel
+notes: >-
+  Version strings are image tags. The check starts "vault server" through the image's
+  entrypoint with a configuration passed in VAULT_LOCAL_CONFIG: in-memory storage, mlock
+  disabled, and one TCP listener on 8200 with the test certificate and key. Vault stays sealed
+  and uninitialised; the probe only completes the TLS handshake. The listener has no group or
+  curve setting, so there is no configured run: the default handshake is the whole answer.
+  "vault version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "hashicorp/vault:{version}"
+      port: 8200
+      env:
+        SKIP_SETCAP: "1"
+        VAULT_LOCAL_CONFIG: '{"storage": {"inmem": {}}, "disable_mlock": true, "listener": [{"tcp": {"address": "0.0.0.0:8200", "tls_cert_file": "/pq/cert.pem", "tls_key_file": "/pq/key.pem"}}]}'
+      cmd: ["server"]
+      fingerprint: ["vault", "version"]
