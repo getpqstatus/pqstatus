@@ -23,7 +23,7 @@ notes: >-
   reach the container log. No remap rule is needed: the probe only completes the handshake. The
   default run sets no groups_list, so it reflects the OpenSSL defaults of the image; the
   configured run sets ssl.server.groups_list to X25519MLKEM768:X25519:P-256. When OpenSSL
-  refuses that list, Traffic Server logs "SSL_CTX_set1_groups_list failed" and cannot load
+  refuses that list, Traffic Server logs "invalid groups list for server in records.yaml" (SSLUtils.cc _set_curves) and cannot load
   ssl_multicert.config (it exits, or keeps running without a TLS context): the "unsupported"
   verdict. The Traffic Server version and the libssl package that answered are recorded.
 capabilities:
@@ -65,5 +65,5 @@ capabilities:
       configured:
         groups: 'groups_list: "X25519MLKEM768:X25519:P-256"'
       config_hint: 'records.yaml: ssl.server.groups_list: "X25519MLKEM768:X25519:P-256" (proxy.config.ssl.server.groups_list)'
-      config_rejected: "SSL_CTX_set1_groups_list failed|Invalid server_groups_list"
+      config_rejected: "invalid groups list for server|SSL_CTX_set1_groups_list failed"
       fingerprint: ["sh", "-c", "traffic_server -V 2>&1 | grep -io 'traffic server [0-9.]*' | head -1; dpkg-query -W -f '${Package} ${Version}\\n' 'libssl3*' 2>/dev/null"]
