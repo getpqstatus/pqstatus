@@ -1,0 +1,23 @@
+product: liberica
+version: 26.0.1
+capabilities:
+  ml-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-06T06:33:52+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: round-trip+fips-sizes (no seeded keygen in the JCA)
+      image: bellsoft/liberica-openjdk-debian:26.0.1
+      digest: sha256:832d5737296e9ef070292e25bbe1dfda4a626f44095d13a9ac789e3a7363213b
+  ml-kem:
+    status: supported
+    method: certified
+    checked_at: '2026-12-06T06:33:52+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: round-trip+fips-sizes (no seeded keygen in the JCA)
+      image: bellsoft/liberica-openjdk-debian:26.0.1
+      digest: sha256:832d5737296e9ef070292e25bbe1dfda4a626f44095d13a9ac789e3a7363213b

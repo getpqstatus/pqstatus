@@ -1,0 +1,23 @@
+product: liberica
+version: 21.0.8
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-06T06:32:57+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: ML-DSA-65 KeyPairGenerator not available
+      image: bellsoft/liberica-openjdk-debian:21.0.8
+      digest: sha256:3dfa02e9a6fe9c08e64407aa58b33eb2e3b65a84c3dc06e367ecc6ca85d1657e
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-06T06:32:56+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: ML-KEM-768 KeyPairGenerator not available
+      image: bellsoft/liberica-openjdk-debian:21.0.8
+      digest: sha256:3dfa02e9a6fe9c08e64407aa58b33eb2e3b65a84c3dc06e367ecc6ca85d1657e
