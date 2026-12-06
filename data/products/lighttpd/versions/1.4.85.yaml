@@ -1,0 +1,17 @@
+product: lighttpd
+version: 1.4.85
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-06T10:32:42+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: jitesoft/lighttpd:1.4.85
+      digest: sha256:672787e052f1cfc8985097b9bc864b250eebf90c1f1665c14db6dca4254c1d2b
+      linked: 'lighttpd/1.4.85 (ssl) - a light and fast webserver
+
+        libssl3 3.5.9-r0'
+      negotiated: X25519MLKEM768
