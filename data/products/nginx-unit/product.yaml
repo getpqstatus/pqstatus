@@ -1,0 +1,59 @@
+id: nginx-unit
+name: NGINX Unit (official Docker image)
+category: server
+homepage: https://unit.nginx.org
+description: >-
+  NGINX Unit, a polyglot application server that terminates TLS itself (library/unit). It
+  links the OpenSSL of the Debian release the image was built on, so PQ support follows that
+  OpenSSL; a listener's tls.conf_commands passes OpenSSL SSL_CONF commands such as "groups".
+  The project was archived upstream in 2025; 1.34.2 is the last release.
+match:
+  docker: [unit]
+versions:
+  source:
+    type: dockerhub
+    repository: library/unit
+    # The -minimal variant (Unit without a language module): the TLS stack is the same in
+    # every language variant of a release, so one variant per release is tested. The moving
+    # tags and the language variants are dropped by the rewrite.
+    rewrite: [['-minimal$', '']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are Unit releases; the image tested is <version>-minimal. The image's
+  entrypoint applies /docker-entrypoint.d/ on first start: the check copies the test
+  certificate and key (one PEM bundle) there as bundle.pem and adds a config with a single TLS
+  listener on *:8443 that returns 200. The default run sets no conf_commands, so it reflects
+  the OpenSSL defaults of the image; the configured run adds
+  "conf_commands": {"groups": "X25519MLKEM768:X25519"}. When OpenSSL refuses that group list,
+  Unit rejects the configuration and the entrypoint exits (set -e) before Unit starts serving:
+  the "unsupported" verdict. The Unit version and the libssl package that answered are
+  recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "unit:{version}-minimal"
+      port: 8443
+      wait: 60s
+      files:
+        /docker-entrypoint.d/config.json: |
+          {
+            "listeners": {
+              "*:8443": {
+                "pass": "routes",
+                "tls": {"certificate": "bundle"{{conf}}}
+              }
+            },
+            "routes": [{"action": {"return": 200}}]
+          }
+      # The bundle must be in /docker-entrypoint.d/ before the entrypoint runs; the entrypoint
+      # passes anything that isn't "unitd" straight to exec, so this wrapper runs first and
+      # then hands over to the entrypoint with the image's own command.
+      cmd: ["sh", "-c", "cp /pq/combined.pem /docker-entrypoint.d/bundle.pem && exec /usr/local/bin/docker-entrypoint.sh unitd --no-daemon --control unix:/var/run/control.unit.sock"]
+      configured:
+        conf: ', "conf_commands": {"groups": "X25519MLKEM768:X25519"}'
+      config_hint: '"tls": {"certificate": "<bundle>", "conf_commands": {"groups": "X25519MLKEM768:X25519"}} (listener config)'
+      config_rejected: 'SSL_CONF_cmd'
+      fingerprint: ["sh", "-c", "unitd --version 2>&1 | head -1; dpkg-query -W -f '${Package} ${Version}\\n' 'libssl3*' 2>/dev/null"]
