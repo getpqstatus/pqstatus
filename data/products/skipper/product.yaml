@@ -1,0 +1,38 @@
+id: skipper
+name: Skipper (official Docker image)
+category: server
+homepage: https://opensource.zalando.com/skipper/
+description: >-
+  Zalando's HTTP router and reverse proxy (also a Kubernetes ingress controller). Written in Go:
+  its TLS listener uses crypto/tls with no curve setting, so PQ key exchange follows the Go
+  toolchain and go.mod language version each release was built with.
+match:
+  docker: [ghcr.io/zalando/skipper, registry.opensource.zalan.do/teapot/skipper]
+versions:
+  source: {type: oci, registry: ghcr.io, repository: zalando/skipper}
+  # Release tags; the moving v<major.minor> tags, latest and gh-packages are left out.
+  include: '^v\d+\.\d+\.\d+$'
+  min: "v0.14.0"   # 2022 Go 1.17/1.18 builds, long before Go's X25519MLKEM768
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags (ghcr.io/zalando/skipper, the multi-arch image built by the
+  project's release workflow). The check runs skipper with one TLS listener
+  (-address=:8443 -tls-cert/-tls-key from /pq) and a single inline route that answers 200
+  itself (* -> status(200) -> <shunt>), so no backend or route source is needed. Skipper
+  exposes no curve or group setting (only -tls-min-version; its tls.Config sets no
+  CurvePreferences), so there is no configured run: the default handshake is the whole answer,
+  and a release whose Go build doesn't offer X25519MLKEM768 by default is "unsupported". The
+  version and Go runtime that answered (skipper -version) are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "ghcr.io/zalando/skipper:{version}"
+      port: 8443
+      cmd:
+        - "/usr/bin/skipper"
+        - "-address=:8443"
+        - "-tls-cert=/pq/cert.pem"
+        - "-tls-key=/pq/key.pem"
+        - "-inline-routes=* -> status(200) -> <shunt>"
+      fingerprint: ["/usr/bin/skipper", "-version"]
