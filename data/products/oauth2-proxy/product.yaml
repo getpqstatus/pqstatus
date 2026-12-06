@@ -1,0 +1,44 @@
+id: oauth2-proxy
+name: OAuth2 Proxy (official Docker image)
+category: server
+homepage: https://oauth2-proxy.github.io/oauth2-proxy/
+description: >-
+  Reverse proxy that puts OAuth2/OIDC login in front of an application
+  (quay.io/oauth2-proxy/oauth2-proxy). Written in Go: its HTTPS listener uses crypto/tls with
+  no curve setting, so PQ key exchange follows the Go toolchain and the go.mod language version
+  each release was built with.
+match:
+  docker: [quay.io/oauth2-proxy/oauth2-proxy]
+versions:
+  source: {type: oci, registry: quay.io, repository: oauth2-proxy/oauth2-proxy}
+  # Release tags; -alpine, the per-architecture tags and latest are left out.
+  include: '^v\d+\.\d+\.\d+$'
+  min: "v7.5.0"   # 2023, Go 1.19/1.21 builds, long before Go's X25519MLKEM768
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The check starts oauth2-proxy with an HTTPS listener on 8443
+  (--https-address, --tls-cert-file/--tls-key-file from /pq) and placeholder OAuth settings
+  (google provider, dummy client id/secret, a 32-byte cookie secret, a static upstream): the
+  provider is never contacted, since the probe only completes the handshake. oauth2-proxy
+  exposes no curve or group setting (only --tls-min-version and --tls-cipher-suite; its
+  tls.Config sets no CurvePreferences), so there is no configured run: the default handshake is
+  the whole answer, and a release whose Go build doesn't offer X25519MLKEM768 by default is
+  "unsupported". The version and Go toolchain that answered (oauth2-proxy --version) are
+  recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "quay.io/oauth2-proxy/oauth2-proxy:{version}"
+      port: 8443
+      cmd:
+        - "--https-address=:8443"
+        - "--tls-cert-file=/pq/cert.pem"
+        - "--tls-key-file=/pq/key.pem"
+        - "--provider=google"
+        - "--client-id=pqstatus"
+        - "--client-secret=pqstatus"
+        - "--cookie-secret=0123456789abcdef0123456789abcdef"
+        - "--email-domain=*"
+        - "--upstream=static://200"
+      fingerprint: ["/bin/oauth2-proxy", "--version"]
