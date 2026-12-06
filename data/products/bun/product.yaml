@@ -1,0 +1,47 @@
+id: bun
+name: Bun (official Docker image)
+category: runtime
+homepage: https://bun.sh
+description: >-
+  JavaScript/TypeScript runtime written in Zig on JavaScriptCore. Its TLS (Bun.serve,
+  Bun.connect, fetch, node:tls) is built on the BoringSSL compiled into the bun binary, not on a
+  system library, so support follows the Bun release.
+match:
+  docker: [oven/bun]
+versions:
+  source: {type: dockerhub, repository: oven/bun}
+  # Release tags of the default (Debian) image; the -alpine/-debian/-slim/-distroless variants
+  # (same bun binary), the moving <major>/<major.minor> tags, canary and latest are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "1.0.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The check runs a minimal HTTPS server with Bun.serve and the
+  test certificate (bun run). Bun.serve's tls options take certificates, keys, CA and
+  passphrase but no key exchange group list, so only the stock configuration is tested: PQ is
+  supported exactly when the bundled BoringSSL offers it by default. "bun --revision" (the
+  release and its commit) is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "oven/bun:{version}"
+      port: 8443
+      files:
+        /srv/server.js: |
+          // Minimal HTTPS server on Bun.serve (BoringSSL inside the bun binary).
+          const server = Bun.serve({
+            hostname: "0.0.0.0",
+            port: 8443,
+            tls: {
+              cert: Bun.file("/pq/cert.pem"),
+              key: Bun.file("/pq/key.pem"),
+            },
+            fetch() {
+              return new Response("ok\n");
+            },
+          });
+          console.log("listening on", server.port, "bun", Bun.version);
+      entrypoint: bun
+      cmd: ["run", "/srv/server.js"]
+      fingerprint: ["sh", "-c", "bun --revision 2>&1"]
