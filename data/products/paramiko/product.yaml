@@ -1,0 +1,112 @@
+id: paramiko
+name: Paramiko (Python SSH)
+category: library
+homepage: https://www.paramiko.org
+description: >-
+  Pure-Python SSHv2 client and server, the SSH layer under Fabric, Ansible's paramiko
+  connection, many network-automation tools and SFTP clients. Paramiko implements the SSH key
+  exchange itself (paramiko/kex_*.py); for mlkem768x25519-sha256 it takes only the ML-KEM-768
+  and X25519 primitives from pyca/cryptography. Each release is installed from PyPI and its
+  SSH server is tested with an independent client.
+match:
+  pypi: [paramiko]
+versions:
+  source: {type: pypi, package: paramiko}
+  include: '^\d+\.\d+\.\d+$'
+  min: "3.0.0"   # January 2023, long before any ML-KEM key exchange
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are PyPI releases. The setup installs paramiko==<version> as a wheel with the
+  newest dependencies pip resolves (the cryptography version is recorded; paramiko's ML-KEM
+  key exchange needs cryptography 48+). The check runs a paramiko SSH server (Transport +
+  ServerInterface, RSA host key, every password rejected) and connects the pqprobe client
+  (Go x/crypto/ssh) offering only mlkem768x25519-sha256: if the key exchange completes and only
+  authentication fails, the server supports it. The stock server settings are tried first
+  (on by default?); if refused, the server is restarted with mlkem768x25519-sha256 put first
+  in Transport.get_security_options().kex, and a release that doesn't know the name rejects
+  that setting (ValueError), which is the unsupported verdict. Paramiko's client default list
+  is recorded too.
+capabilities:
+  ssh-hybrid-kex:
+    check:
+      type: script
+      cache_key: paramiko
+      setup_timeout: 600
+      setup: |
+        python3 -m pip install --quiet --disable-pip-version-check --no-input --only-binary=:all: \
+          --target site "paramiko==$VERSION"
+      files:
+        server.py: |
+          # Minimal paramiko SSH server: every connection gets its own Transport.
+          # argv[1]: "default" (stock security options) or "configured" (ML-KEM kex first).
+          import os, socket, sys, threading
+          import paramiko
+
+          KEX = "mlkem768x25519-sha256"
+          host_key = paramiko.RSAKey.generate(2048)
+
+          class Server(paramiko.ServerInterface):
+              def get_allowed_auths(self, username):
+                  return "password"
+              def check_auth_password(self, username, password):
+                  return paramiko.AUTH_FAILED
+
+          def handle(conn):
+              t = paramiko.Transport(conn)
+              t.add_server_key(host_key)
+              if sys.argv[1] == "configured":
+                  opts = t.get_security_options()
+                  opts.kex = (KEX,) + tuple(k for k in opts.kex if k != KEX)
+              try:
+                  t.start_server(server=Server())
+                  t.accept(20)  # wait for the client to give up authenticating
+              except Exception as e:  # readiness checks connect and close without SSH
+                  print(f"connection: {type(e).__name__}: {e}", flush=True)
+              finally:
+                  print(f"kex_engine={type(t.kex_engine).__name__ if t.kex_engine else None}", flush=True)
+                  t.close()
+
+          s = socket.socket()
+          s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+          s.bind(("127.0.0.1", int(os.environ["PQ_PORT"])))
+          s.listen(16)
+          print("listening", flush=True)
+          while True:
+              c, _ = s.accept()
+              threading.Thread(target=handle, args=(c,), daemon=True).start()
+      code: |
+        export PYTHONPATH=$PWD/site
+        py() { python3 -s -W ignore "$@"; }
+        info=$(py -c 'import paramiko, cryptography; print(f"paramiko {paramiko.__version__}, cryptography {cryptography.__version__}")') \
+          || { echo "paramiko does not import"; exit 1; }
+        echo "PQSTATUS:DETAIL build=$info"
+        echo "PQSTATUS:DETAIL client_default_kex=$(py -c 'import paramiko; print(",".join(paramiko.Transport._preferred_kex[:3]))')"
+        run() {  # $1: default | configured
+          py server.py "$1" > server.log 2>&1 & sp=$!
+          r=$("$PQPROBE" ssh -addr "127.0.0.1:$PQ_PORT" -wait 20s); kill $sp 2>/dev/null; wait $sp 2>/dev/null; echo "$r"
+        }
+        r=$(run default)
+        if echo "$r" | grep -q '"result":"supported"'; then
+          echo "PQSTATUS:DETAIL negotiated=mlkem768x25519-sha256"; echo "PQSTATUS:DEFAULT=true"; echo "PQSTATUS:SUPPORTED"; exit 0
+        fi
+        if ! echo "$r" | grep -q '"result":"unsupported"'; then echo "unexpected: $r"; cat server.log; exit 1; fi
+        # Refused with the stock settings: does this release accept the key exchange when configured?
+        # The same setter server.py uses; paramiko raises ValueError for a name it doesn't know.
+        err=$(py -c '
+        import socket, paramiko
+        a, b = socket.socketpair()
+        try:
+            paramiko.Transport(a).get_security_options().kex = ("mlkem768x25519-sha256",)
+        except ValueError as e:
+            print(f"ValueError: {e}")
+        ' 2>&1) || { echo "setting the kex list failed: $err"; exit 1; }
+        if [ -n "$err" ]; then
+          echo "PQSTATUS:UNSUPPORTED paramiko rejects kex mlkem768x25519-sha256 ($(echo "$err" | tail -1 | head -c 150))"; exit 0
+        fi
+        r=$(run configured)
+        if echo "$r" | grep -q '"result":"supported"'; then
+          echo "PQSTATUS:DEFAULT=false"
+          echo "PQSTATUS:CONFIG=Transport.get_security_options().kex = ('mlkem768x25519-sha256', ...)"
+          echo "PQSTATUS:SUPPORTED"; exit 0
+        fi
+        echo "unexpected: $r"; cat server.log; exit 1
