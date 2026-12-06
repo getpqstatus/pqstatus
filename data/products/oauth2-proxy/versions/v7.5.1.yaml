@@ -1,0 +1,14 @@
+product: oauth2-proxy
+version: v7.5.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-06T02:36:09+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: quay.io/oauth2-proxy/oauth2-proxy:v7.5.1
+      digest: sha256:3c6012940d3cd71ecc67fd7783916df6d27972b520209af36e9567b9bdbc0c79
+      linked: oauth2-proxy v7.5.1 (built with go1.19.10)
