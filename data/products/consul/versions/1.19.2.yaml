@@ -1,0 +1,11 @@
+product: consul
+version: 1.19.2
+capabilities:
+  tls-hybrid-kex:
+    status: unknown
+    checked_at: '2026-12-06T22:38:16+00:00'
+    attempts: 1
+    last_error: 'default config: server not reachable: dial tcp 127.0.0.1:53181: connect:
+      connection refused ==> the `ports.grpc` listener no longer supports TLS. Use
+      `ports.grpc_tls` instead. This message is appearing because GRPC is configured
+      to use TLS, but `ports.grpc_tls` is not defined'
