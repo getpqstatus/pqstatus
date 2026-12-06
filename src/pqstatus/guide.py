@@ -11,7 +11,7 @@ import re
 from typing import Any
 
 from .model import CAPABILITIES, Product
-from .summary import since, since_text
+from .summary import line_of, since, since_text
 from .versions import key
 
 TITLES = {
@@ -83,7 +83,10 @@ def guide(p: Product) -> dict[str, Any]:
         unsup = [v for v, r in results if r.status == "unsupported"]
         out["capabilities"][cap] = {
             "title": TITLES.get(cap, CAPABILITIES.get(cap, cap)),
-            "lines": [{"line": ln, **s} for ln, s in _sorted_lines(lines)],
+            # A library API has no on/off state (default None): calling it is all it takes.
+            "switchable": any(r.default is not None for _, r in sup),
+            "lines": [{"line": ln, **s, "needs_config": any(
+                r.default is False for v, r in sup if line_of(p, v) == ln)} for ln, s in _sorted_lines(lines)],
             "config": cfg[1].config if cfg else None,
             "config_tested_on": cfg[0] if cfg else None,
             "newest": {"version": newest[0], "status": newest[1].status, "default": newest[1].default},
@@ -113,11 +116,16 @@ def markdown(p: Product) -> str:
             if c["notes"]:
                 md += ["What the tests saw:", ""] + [f"- {n}" for n in c["notes"]] + [""]
             continue
-        md += ["| Release line / build | Supported from | On by default from |", "|---|---|---|"]
-        for ln in c["lines"]:
-            frm = since_text(ln)
-            md.append(f"| {_line_label(ln['line'])} | {frm} | {ln['default'] or 'needs configuration'} |")
-        md += [""]
+        if c["switchable"]:
+            md += ["| Release line / build | Supported from | On by default from |", "|---|---|---|"]
+            for ln in c["lines"]:
+                dflt = ln["default"] or ("needs configuration" if ln["needs_config"] else "-")
+                md.append(f"| {_line_label(ln['line'])} | {since_text(ln)} | {dflt} |")
+            md += [""]
+        else:
+            md += ["| Release line / build | Supported from |", "|---|---|"]
+            md += [f"| {_line_label(ln['line'])} | {since_text(ln)} |" for ln in c["lines"]]
+            md += ["", "Nothing to switch on: it is an API your code calls, and it works from these versions.", ""]
         nw = c["newest"]
         if nw["status"] == "supported" and nw["default"]:
             md += [f"**On by default** in the newest tested version ({nw['version']}): upgrading is all it takes.", ""]
