@@ -1,0 +1,21 @@
+product: nginx-unit
+version: 1.33.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-06T00:33:18+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: unit:1.33.0-minimal
+      digest: sha256:3bb2c27bc7bb9a8db22b4f137f978457fe5b39588132d1cecec27c1d6e2658d1
+      linked: 'unit version: 1.33.0
+
+        libssl3 3.0.15-1~deb12u1'
+      note: server refused to start with the PQ group configured
+      log: 'passed invalid argument:group ''X25519MLKEM768'' cannot be set; error:0A000180:SSL
+        routines::bad value:cmd=groups, value=X25519MLKEM768:X25519)
+
+        2026/12/06 00:32:18 [alert] 16#16 failed to apply new conf'

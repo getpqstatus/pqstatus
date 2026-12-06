@@ -1,0 +1,18 @@
+product: nginx-unit
+version: 1.31.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-06T00:35:31+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: unit:1.31.1-minimal
+      digest: sha256:834088d2c284a77730e7ffa59ca4ea8948568ac79cdb402a9f3b77d19c893739
+      linked: 'unit version: 1.31.1'
+      note: server refused to start with the PQ group configured
+      log: "apply new conf\n/usr/local/bin/docker-entrypoint.sh: Error: HTTP response\
+        \ status code is '500'\n{\n \"error\": \"Failed to apply new configuration.\"\
+        \n }\n \n2026/12/06 00:34:31 [info] 10#10 unit 1.31.1 started"

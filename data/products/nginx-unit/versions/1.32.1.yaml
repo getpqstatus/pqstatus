@@ -1,0 +1,19 @@
+product: nginx-unit
+version: 1.32.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-06T00:34:24+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: unit:1.32.1-minimal
+      digest: sha256:14311e2c55eea8d18832d90b6558309e6bad598cd4415a66437823589cc9d27d
+      linked: 'unit version: 1.32.1'
+      note: server refused to start with the PQ group configured
+      log: '"conf_commands" option (384: bad value) (OpenSSL: error:1414E180:SSL routines:SSL_CONF_cmd:bad
+        value:cmd=groups, value=X25519MLKEM768:X25519)
+
+        2026/12/06 00:33:24 [alert] 15#15 failed to apply new conf'
