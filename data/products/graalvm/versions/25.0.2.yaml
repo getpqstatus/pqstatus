@@ -1,0 +1,23 @@
+product: graalvm
+version: 25.0.2
+capabilities:
+  ml-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-06T08:29:05+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: round-trip+fips-sizes (no seeded keygen in the JCA)
+      image: ghcr.io/graalvm/jdk-community:25.0.2
+      digest: sha256:a3bdba6a313cddc89f7e1b2649140e898c68ba356994a9c317b96b01bcb9f982
+  ml-kem:
+    status: supported
+    method: certified
+    checked_at: '2026-12-06T08:29:04+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: round-trip+fips-sizes (no seeded keygen in the JCA)
+      image: ghcr.io/graalvm/jdk-community:25.0.2
+      digest: sha256:a3bdba6a313cddc89f7e1b2649140e898c68ba356994a9c317b96b01bcb9f982

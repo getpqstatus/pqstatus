@@ -1,0 +1,97 @@
+id: graalvm
+name: Java (GraalVM Community Edition JDK)
+category: runtime
+homepage: https://www.graalvm.org
+description: >-
+  Oracle's GraalVM Community Edition, an OpenJDK build with the Graal compiler; JDK security
+  providers (JCA/JSSE), tested in the ghcr.io/graalvm/jdk-community image.
+match:
+  docker:
+  - ghcr.io/graalvm/jdk-community
+versions:
+  source:
+    type: oci
+    registry: ghcr.io
+    repository: graalvm/jdk-community
+  # Plain JDK release tags (<jdk version>, e.g. 24.0.2). The -ol7/-ol8/-ol9/-ol10 and dated
+  # variants (same JDK on another Oracle Linux base), the moving <major> tags and the
+  # "evolution" tags of the 25 line (25iN, 25iN-25.0.x...) are left out: their tag carries a
+  # prefix that a {version} image template cannot rebuild, so the 25 line is tested at its last
+  # plain tag. 17..23 are older than the JDK ML-KEM/ML-DSA (JEP 496/497, JDK 24), so the matrix
+  # shows where support starts.
+  include: ^\d+\.\d+\.\d+$
+  min: '17'
+  select: latest-per-major
+  since_per: major   # LTS lines receive updates in parallel
+notes: >-
+  Version strings are image tags (<jdk version>). The check runs a single-file Java program with
+  the JDK source launcher (java Main.java). javax.crypto.KEM is reached by reflection so that
+  JDK 17-20, which lack that API, report its absence instead of failing to compile.
+capabilities:
+  ml-kem:
+    check:
+      type: docker-run
+      image: ghcr.io/graalvm/jdk-community:{version}
+      files:
+        /src/Main.java: |
+          import java.lang.reflect.Method;
+          import java.security.*;
+          import java.util.Arrays;
+          import javax.crypto.SecretKey;
+
+          // javax.crypto.KEM (JEP 452) only exists from JDK 21 (and in backports), so it is
+          // reached by reflection: on older JDKs its absence is the verdict, not a compile error.
+          public class Main {
+            public static void main(String[] a) throws Exception {
+              KeyPair kp;
+              try { kp = KeyPairGenerator.getInstance("ML-KEM-768").generateKeyPair(); }
+              catch (NoSuchAlgorithmException e) { System.out.println("PQSTATUS:UNSUPPORTED " + e.getMessage()); return; }
+              Class<?> kemC;
+              try { kemC = Class.forName("javax.crypto.KEM"); }
+              catch (ClassNotFoundException e) { System.out.println("PQSTATUS:UNSUPPORTED no javax.crypto.KEM API"); return; }
+              Object kem = kemC.getMethod("getInstance", String.class).invoke(null, "ML-KEM");
+              Object encr = kemC.getMethod("newEncapsulator", PublicKey.class).invoke(kem, kp.getPublic());
+              Object enc = encr.getClass().getMethod("encapsulate").invoke(encr);
+              Method key = enc.getClass().getMethod("key"), ct = enc.getClass().getMethod("encapsulation");
+              key.setAccessible(true); ct.setAccessible(true);
+              byte[] shared = ((SecretKey) key.invoke(enc)).getEncoded();
+              byte[] ctBytes = (byte[]) ct.invoke(enc);
+              Object decr = kemC.getMethod("newDecapsulator", PrivateKey.class).invoke(kem, kp.getPrivate());
+              Method dec = decr.getClass().getMethod("decapsulate", byte[].class);
+              dec.setAccessible(true);
+              byte[] back = ((SecretKey) dec.invoke(decr, (Object) ctBytes)).getEncoded();
+              if (ctBytes.length != 1088 || !Arrays.equals(shared, back)) throw new RuntimeException("round-trip failed");
+              System.out.println("PQSTATUS:DETAIL conformance=round-trip+fips-sizes (no seeded keygen in the JCA)");
+              System.out.println("PQSTATUS:SUPPORTED");
+            }
+          }
+      cmd:
+      - java
+      - /src/Main.java
+  ml-dsa:
+    check:
+      type: docker-run
+      image: ghcr.io/graalvm/jdk-community:{version}
+      files:
+        /src/Main.java: |
+          import java.security.*;
+
+          public class Main {
+            public static void main(String[] a) throws Exception {
+              KeyPair kp;
+              try { kp = KeyPairGenerator.getInstance("ML-DSA-65").generateKeyPair(); }
+              catch (NoSuchAlgorithmException e) { System.out.println("PQSTATUS:UNSUPPORTED " + e.getMessage()); return; }
+              Signature s = Signature.getInstance("ML-DSA");
+              s.initSign(kp.getPrivate()); s.update("pqstatus".getBytes()); byte[] sig = s.sign();
+              s.initVerify(kp.getPublic()); s.update("pqstatus".getBytes());
+              if (!s.verify(sig)) throw new RuntimeException("verify failed");
+              // No seeded keygen in the JCA, so the known-answer test is not possible: check the
+              // FIPS 204 ML-DSA-65 signature size instead.
+              if (sig.length != 3309) throw new RuntimeException("signature is " + sig.length + " bytes, not 3309");
+              System.out.println("PQSTATUS:DETAIL conformance=round-trip+fips-sizes (no seeded keygen in the JCA)");
+              System.out.println("PQSTATUS:SUPPORTED");
+            }
+          }
+      cmd:
+      - java
+      - /src/Main.java
