@@ -1,0 +1,20 @@
+product: angie
+version: 1.6.2
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-06T02:52:24+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: docker.angie.software/angie:1.6.2
+      digest: sha256:84b0fe6f05b2f27193061b6c384538f69de56c708f8e7afefe9c7aae1ef259c4
+      linked: built with OpenSSL 3.3.1
+      note: server refused to start with the PQ group configured
+      log: '2026/12/06 02:51:44 [emerg] 1#1: SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1")
+        failed
+
+        angie: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1")
+        failed'
