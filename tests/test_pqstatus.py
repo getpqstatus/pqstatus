@@ -490,6 +490,17 @@ def test_guide_uses_only_certified_facts(tmp_path):
     assert "<table>" in page and "<pre><code>pq_groups X25519MLKEM768</code></pre>" in page
 
 
+def test_guide_does_not_ask_to_configure_an_api(tmp_path):
+    from pqstatus.guide import markdown
+
+    # A library API has no on/off state: results carry default None.
+    p = _prod_with(tmp_path, {"1.0": ("unsupported", None), "2.0": ("supported", None)})
+    md = markdown(p)
+    assert "needs configuration" not in md and "On by default" not in md
+    assert "| all builds | 2.0 (earlier releases not tested) |" in md
+    assert "Nothing to switch on: it is an API your code calls" in md
+
+
 def test_endpoint_history_and_errors():
     from pqstatus.endpoints import merge
 
