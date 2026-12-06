@@ -1,0 +1,12 @@
+product: aws-lc-rs
+version: 1.8.1
+released: '2024-07-18'
+capabilities:
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-06T16:48:17+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: 'error[E0432]: unresolved import `aws_lc_rs::unstable::kem::ML_KEM_768`'

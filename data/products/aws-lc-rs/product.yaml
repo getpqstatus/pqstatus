@@ -1,0 +1,113 @@
+id: aws-lc-rs
+name: aws-lc-rs (Rust crate)
+category: library
+homepage: https://github.com/aws/aws-lc-rs
+description: >-
+  AWS's Rust cryptography crate (a ring-compatible API over AWS-LC), and the default crypto
+  provider of rustls. Its ML-KEM comes from the AWS-LC C library that the aws-lc-sys crate
+  builds into it, so support follows the aws-lc-rs release. Each release is built from
+  crates.io (non-FIPS build, default features) and tested through its own kem API.
+match:
+  crates: [aws-lc-rs]
+versions:
+  source: {type: crates, package: aws-lc-rs}
+  # 1.8 and 1.9 only have Kyber R3 (unstable::kem): they are the "before" releases.
+  min: "1.8.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are crate versions. ML-KEM-768 is aws_lc_rs::kem::ML_KEM_768 from 1.12 and
+  aws_lc_rs::unstable::kem::ML_KEM_768 (feature "unstable") in 1.10 and 1.11; a release where
+  that import does not exist fails to compile and is reported unsupported. aws-lc-rs has no
+  seeded key generation or encapsulation, so the check proves FIPS 203 final conformance by
+  interoperating in both directions with libcrux-ml-kem 0.0.12, a FIPS 203 implementation
+  whose encapsulation key from seed 00..3f is first checked against the known answer (SHA-256
+  0b7934c8...): aws-lc-rs encapsulates to that key and libcrux must decapsulate the same shared
+  secret, then libcrux encapsulates to a fresh aws-lc-rs key and aws-lc-rs must decapsulate the
+  same shared secret. A pre-final draft derives a different shared secret and would be reported
+  unsupported. It also checks the FIPS 203 sizes (encapsulation key 1184, ciphertext 1088).
+capabilities:
+  ml-kem:
+    check:
+      type: script
+      cache_key: aws-lc-rs
+      setup_timeout: 2400
+      files:
+        Cargo.toml: |
+          [package]
+          name = "pqcheck"
+          version = "0.0.0"
+          edition = "2021"
+          publish = false
+          [dependencies]
+          aws-lc-rs = { version = "={{version}}", features = ["unstable"] }
+          libcrux-ml-kem = "=0.0.12"
+          sha2 = "0.10"
+          [workspace]
+        alg-stable.rs: |
+          pub use aws_lc_rs::kem::ML_KEM_768;
+        alg-unstable.rs: |
+          pub use aws_lc_rs::unstable::kem::ML_KEM_768;
+        src/main.rs: |
+          // pqstatus check for aws-lc-rs: ML-KEM-768 interop in both directions with a
+          // FIPS 203 reference (libcrux-ml-kem, anchored by the seed 00..3f known answer).
+          mod alg;
+          use alg::ML_KEM_768;
+          use aws_lc_rs::kem::{Ciphertext, DecapsulationKey, EncapsulationKey};
+          use libcrux_ml_kem::mlkem768;
+          use sha2::{Digest, Sha256};
+
+          fn main() {
+              // Reference key pair from seed 00..3f, checked against the FIPS 203 known answer.
+              let seed: [u8; 64] = core::array::from_fn(|i| i as u8);
+              let refkp = mlkem768::generate_key_pair(seed);
+              let ref_ek = refkp.public_key().as_slice();
+              let h: String = Sha256::digest(ref_ek).iter().map(|b| format!("{b:02x}")).collect();
+              assert!(h == "0b7934c83125c788995e2ba6bd761e33046b3e40571be53e023309a29f398cc9",
+                      "reference ML-KEM-768 does not match the FIPS 203 known answer");
+
+              // 1. aws-lc-rs encapsulates to the reference key.
+              let ek = EncapsulationKey::new(&ML_KEM_768, ref_ek).expect("aws-lc-rs rejected the encapsulation key");
+              let (ct, ss) = ek.encapsulate().expect("aws-lc-rs encapsulation failed");
+              let ct_len = ct.as_ref().len();
+              let ref_ct = mlkem768::MlKem768Ciphertext::try_from(ct.as_ref());
+              let enc_ok = match ref_ct {
+                  Ok(c) => mlkem768::decapsulate(refkp.private_key(), &c).as_slice() == ss.as_ref(),
+                  Err(_) => false,
+              };
+
+              // 2. The reference encapsulates to a fresh aws-lc-rs key.
+              let dk = DecapsulationKey::generate(&ML_KEM_768).expect("aws-lc-rs key generation failed");
+              let ek_bytes = dk.encapsulation_key().unwrap().key_bytes().unwrap();
+              let ek_len = ek_bytes.as_ref().len();
+              let dec_ok = match mlkem768::MlKem768PublicKey::try_from(ek_bytes.as_ref()) {
+                  Ok(pk) => {
+                      let (c2, ss2) = mlkem768::encapsulate(&pk, [7u8; 32]);
+                      let got = dk.decapsulate(Ciphertext::from(c2.as_slice().as_slice()))
+                          .expect("aws-lc-rs decapsulation failed");
+                      got.as_ref() == ss2.as_slice()
+                  }
+                  Err(_) => false,
+              };
+
+              println!("PQSTATUS:DETAIL ek_len={ek_len} ct_len={ct_len}");
+              if ek_len != 1184 || ct_len != 1088 {
+                  println!("PQSTATUS:UNSUPPORTED ML-KEM-768 sizes are ek={ek_len} ct={ct_len}, not the FIPS 203 1184/1088");
+                  return;
+              }
+              if !enc_ok || !dec_ok {
+                  println!("PQSTATUS:UNSUPPORTED ML-KEM-768 does not interoperate with a FIPS 203 final implementation (encapsulate ok={enc_ok}, decapsulate ok={dec_ok})");
+                  return;
+              }
+              println!("PQSTATUS:DETAIL conformance=FIPS 203 interop with a known-answer-checked reference");
+              println!("PQSTATUS:SUPPORTED");
+          }
+      setup: |
+        case "$VERSION" in
+          1.8.*|1.9.*|1.10.*|1.11.*) cp alg-unstable.rs src/alg.rs ;;
+          *)                         cp alg-stable.rs src/alg.rs ;;
+        esac
+        cargo build --quiet --release
+        test -x target/release/pqcheck
+      setup_unsupported: "no `ML_KEM_768` in `unstable::kem`|unresolved import `aws_lc_rs::unstable::kem::ML_KEM_768`"
+      timeout: 120
+      code: ./target/release/pqcheck
