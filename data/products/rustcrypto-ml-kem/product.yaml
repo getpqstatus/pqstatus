@@ -1,0 +1,112 @@
+id: rustcrypto-ml-kem
+name: RustCrypto ml-kem (Rust crate)
+category: library
+homepage: https://github.com/RustCrypto/KEMs/tree/master/ml-kem
+description: >-
+  Pure-Rust implementation of ML-KEM (FIPS 203) from the RustCrypto project, published as the
+  ml-kem crate: the most downloaded ML-KEM crate on crates.io, used by hybrid-KEM, HPKE and
+  OpenPGP crates. Each release is built from crates.io and tested through its own API.
+match:
+  crates: [ml-kem]
+versions:
+  source: {type: crates, package: ml-kem}
+  # 0.1.0 and older are yanked; pre-releases are left out by discovery.
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are crate versions. The API changed in 0.3 (DecapsulationKey::from_seed and
+  the kem 0.3 traits instead of KemCore::generate_deterministic behind the "deterministic"
+  feature), so the setup picks the matching test program by release line; both test the same
+  thing. The check derives an ML-KEM-768 key pair from the 64-byte seed 00..3f (d = 00..1f,
+  z = 20..3f) and compares the SHA-256 of the 1184-byte encapsulation key with the FIPS 203
+  final known answer, so a release implementing the pre-final draft is reported unsupported
+  instead of passing on a round trip alone. It also checks an encapsulate/decapsulate round
+  trip and the 1088-byte ciphertext.
+capabilities:
+  ml-kem:
+    check:
+      type: script
+      cache_key: rustcrypto-ml-kem
+      setup_timeout: 1800
+      files:
+        Cargo-v02.toml: |
+          [package]
+          name = "pqcheck"
+          version = "0.0.0"
+          edition = "2021"
+          publish = false
+          [dependencies]
+          ml-kem = { version = "={{version}}", features = ["deterministic"] }
+          kem = "=0.3.0-pre.0"
+          sha2 = "0.10"
+          [workspace]
+        Cargo-v03.toml: |
+          [package]
+          name = "pqcheck"
+          version = "0.0.0"
+          edition = "2021"
+          publish = false
+          [dependencies]
+          ml-kem = { version = "={{version}}", features = ["getrandom"] }
+          sha2 = "0.10"
+          [workspace]
+        main-v02.rs: |
+          // ml-kem 0.1.x / 0.2.x API: KemCore::generate_deterministic(d, z) ("deterministic" feature).
+          use kem::Decapsulate;
+          use ml_kem::{B32, EncapsulateDeterministic, EncodedSizeUser, KemCore, MlKem768};
+          use sha2::{Digest, Sha256};
+
+          fn main() {
+              let d: B32 = core::array::from_fn::<u8, 32, _>(|i| i as u8).into();
+              let z: B32 = core::array::from_fn::<u8, 32, _>(|i| (i + 32) as u8).into();
+              let (dk, ek) = MlKem768::generate_deterministic(&d, &z);
+              let raw = ek.as_bytes();
+              let m: B32 = [7u8; 32].into();
+              let (ct, ss) = ek.encapsulate_deterministic(&m).unwrap();
+              let ss2 = dk.decapsulate(&ct).unwrap();
+              assert!(ss == ss2, "ML-KEM-768 round trip failed");
+              finish(raw.as_slice(), ct.as_slice().len());
+          }
+          include!("verdict.rs");
+        main-v03.rs: |
+          // ml-kem 0.3+ API: DecapsulationKey::from_seed(64-byte seed) and the kem 0.3 traits.
+          use ml_kem::{Decapsulate, DecapsulationKey, Encapsulate, KeyExport, MlKem768, Seed};
+          use sha2::{Digest, Sha256};
+
+          fn main() {
+              let seed: Seed = core::array::from_fn::<u8, 64, _>(|i| i as u8).into();
+              let dk = DecapsulationKey::<MlKem768>::from_seed(seed);
+              let ek = dk.encapsulation_key().clone();
+              let raw = ek.to_bytes();
+              let (ct, ss) = ek.encapsulate();
+              let ss2 = dk.decapsulate(&ct);
+              assert!(ss == ss2, "ML-KEM-768 round trip failed");
+              finish(raw.as_slice(), ct.as_slice().len());
+          }
+          include!("verdict.rs");
+        verdict.rs: |
+          // Shared verdict: FIPS 203 final known answer for seed 00..3f, then the ciphertext size.
+          fn finish(ek: &[u8], ct_len: usize) {
+              let h: String = Sha256::digest(ek).iter().map(|b| format!("{b:02x}")).collect();
+              println!("PQSTATUS:DETAIL ek_sha256={h}");
+              if ek.len() != 1184 || ct_len != 1088 {
+                  println!("PQSTATUS:UNSUPPORTED ML-KEM-768 sizes are ek={} ct={}, not the FIPS 203 1184/1088", ek.len(), ct_len);
+                  return;
+              }
+              if h != "0b7934c83125c788995e2ba6bd761e33046b3e40571be53e023309a29f398cc9" {
+                  println!("PQSTATUS:UNSUPPORTED ML-KEM-768 does not match the FIPS 203 final known-answer test (pre-final draft)");
+                  return;
+              }
+              println!("PQSTATUS:DETAIL conformance=FIPS 203 known-answer test");
+              println!("PQSTATUS:SUPPORTED");
+          }
+      setup: |
+        mkdir -p src
+        case "$VERSION" in
+          0.1.*|0.2.*) cp Cargo-v02.toml Cargo.toml; cp main-v02.rs src/main.rs ;;
+          *)           cp Cargo-v03.toml Cargo.toml; cp main-v03.rs src/main.rs ;;
+        esac
+        cp verdict.rs src/verdict.rs
+        cargo build --quiet --release
+        test -x target/release/pqcheck
+      timeout: 120
+      code: ./target/release/pqcheck

@@ -1,0 +1,14 @@
+product: rustcrypto-ml-kem
+version: 0.1.1
+released: '2024-06-04'
+capabilities:
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-06T14:36:17+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      ek_sha256: 32992ebf18a03bc8efb6dc12782f0ec788dda3599580f5ffc8a52f761c7fbe5a
+      reason: ML-KEM-768 does not match the FIPS 203 final known-answer test (pre-final
+        draft)
