@@ -1,0 +1,15 @@
+product: apache-traffic-server
+version: 10.2.1
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-06T04:32:08+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: trafficserver/trafficserver:10.2.1
+      digest: sha256:f39a4bce59984fe97a916e99ec15ddfa8c22cdaa7c5843aeff37526ef5d24220
+      linked: "Traffic Server 10.2.1\nlibssl3 \nlibssl3t64 3.5.5-1ubuntu3.7"
+      negotiated: X25519MLKEM768
