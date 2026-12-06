@@ -1,0 +1,50 @@
+id: mlkem-npm
+name: mlkem (JavaScript, formerly crystals-kyber-js)
+category: library
+homepage: https://github.com/dajiaji/crystals-kyber-js
+description: >-
+  Pure TypeScript/JavaScript ML-KEM (FIPS 203) for Node.js, Deno, Bun and browsers, used by
+  the hpke-js family for post-quantum HPKE. Published as "mlkem"; the same releases also go
+  out under the old name "crystals-kyber-js" (Kyber round 3 until 2.0). Each release is
+  installed from npm and tested with the FIPS 203 known-answer value.
+match:
+  npm: [mlkem, crystals-kyber-js]
+versions:
+  source: {type: npm, package: mlkem}
+  include: '^\d+\.\d+\.\d+$'
+  # 1.1.2 (the first "mlkem" release) is the Kyber-era 1.x code: below any ML-KEM support.
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are npm releases of "mlkem" (crystals-kyber-js publishes the same code under
+  the same version numbers, so it is not tracked separately). The check uses the MlKem768
+  class, the API every release has (3.x keeps it next to the new functions): a random
+  generateKeyPair/encap/decap round trip with the 1184-byte encapsulation key and 1088-byte
+  ciphertext, then deriveKeyPair from the 64-byte seed 00..3f (d = 00..1f, z = 20..3f) compared
+  with the SHA-256 of the FIPS 203 final encapsulation key. Releases up to 2.2 derive keys
+  without the final standard's domain separator (G(d) instead of G(d || k)), so they round-trip
+  but fail the known-answer test and are reported unsupported.
+capabilities:
+  ml-kem:
+    check:
+      type: npm
+      package: mlkem
+      code: |
+        import { createHash } from "node:crypto";
+        const sha = (b) => createHash("sha256").update(b).digest("hex");
+        const m = await import("mlkem");
+        if (!m.MlKem768) { console.log("PQSTATUS:UNSUPPORTED no MlKem768 export"); process.exit(0); }
+        const kem = new m.MlKem768();
+        const [pk, sk] = await kem.generateKeyPair();
+        const [ct, ss] = await kem.encap(pk);
+        const back = await kem.decap(ct, sk);
+        if (pk.length !== 1184 || ct.length !== 1088 || sha(back) !== sha(ss)) {
+          throw new Error(`round trip failed (ek ${pk.length} bytes, ct ${ct.length} bytes)`);
+        }
+        // Known answer (FIPS 203 final): seed 00..3f -> SHA-256 of the 1184-byte encapsulation key.
+        const [katPk] = await kem.deriveKeyPair(Uint8Array.from({ length: 64 }, (_, i) => i));
+        if (sha(katPk) !== "0b7934c83125c788995e2ba6bd761e33046b3e40571be53e023309a29f398cc9") {
+          console.log("PQSTATUS:UNSUPPORTED implements a pre-final draft (fails the FIPS 203 final known-answer test)");
+          process.exit(0);
+        }
+        console.log("PQSTATUS:DETAIL conformance=FIPS 203 known-answer test");
+        console.log("PQSTATUS:SUPPORTED");

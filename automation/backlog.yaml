@@ -293,7 +293,7 @@ candidates:
   - {id: libssh, kind: ssh, hint: "libssh.org tarballs; ssh server example or kex list"}
   - {id: libssh2, kind: ssh, hint: "client library; kex method list"}
   - {id: paramiko, kind: ssh, hint: "pypi paramiko; Transport kex list"}
-  - {id: asyncssh, kind: ssh, hint: "pypi asyncssh; kex algorithms list"}
+  - {id: asyncssh, kind: ssh, hint: "pypi asyncssh. mlkem768x25519-sha256 is registered since 2.19 but only enabled when the optional system liboqs is found (asyncssh/crypto/pq.py); 2.24.x also uses cryptography 48+ ML-KEM, so a plain PyPI install supports it only from 2.24 (checked 2026-12-06). Testing 2.19-2.23 without liboqs would call them unsupported: build liboqs in setup and record it as the config, or report both. Test like paramiko: asyncssh server + $PQPROBE ssh."}
   - {id: golang-x-crypto-ssh, kind: ssh, hint: "go module golang.org/x/crypto; ssh.SupportedAlgorithms().KeyExchanges"}
   - {id: russh, kind: ssh, hint: "crates russh; kex list"}
   - {id: apache-mina-sshd, kind: ssh, hint: "maven org.apache.sshd:sshd-core"}
@@ -319,10 +319,10 @@ candidates:
   - {id: fips204-crate, kind: library, hint: "crates fips204"}
   - {id: oqs-rust, kind: library, hint: "crates oqs"}
   - {id: liboqs-python, kind: library, hint: "pypi liboqs-python (needs liboqs build)"}
-  - {id: kyber-py, kind: library, hint: "pypi kyber-py"}
-  - {id: dilithium-py, kind: library, hint: "pypi dilithium-py"}
+  - {id: kyber-py, kind: needs-code, hint: "pypi kyber-py: only 1.0.1 and 1.2.0 are on PyPI and 1.0.1 already passes the FIPS 203 KAT (ML_KEM_768.key_derive, checked 2026-12-06), so the gate refuses \"supported since 1.0.1, earlier releases not tested\": needs the gate to accept a product supported in its first published release."}
+  - {id: dilithium-py, kind: needs-code, hint: "pypi dilithium-py: first PyPI release 1.0.0 (2025-03) is already ML-DSA (seeded keygen is ML_DSA_65._keygen_internal(zeta) in 1.0.0, key_derive later), so likely the same gate problem as kyber-py: supported in its first published release (2026-12-06)."}
   - {id: quantcrypt, kind: library, hint: "pypi quantcrypt"}
-  - {id: pqcrypto-python, kind: library, hint: "pypi pqcrypto"}
+  - {id: pqcrypto-python, kind: needs-code, hint: "pypi pqcrypto (backbone-hq, PQClean): 0.1.x (2020) has only sdists, which the python check (--only-binary) cannot install, and every wheel release from 0.3.0 has pqcrypto.kem.ml_kem_768 / sign.ml_dsa_65 (checked 2026-12-06), so the gate would refuse \"supported since 0.3.0, earlier not tested\": needs sdist installs or the gate change kyber-py needs."}
   - {id: pyopenssl, kind: library, hint: "pypi pyOpenSSL; Context.set_groups? verify; inherits cryptography's OpenSSL"}
   - {id: oqs-provider, kind: library, hint: "github open-quantum-safe/oqs-provider; build against openssl 3"}
   - {id: tongsuo, kind: library, hint: "github Tongsuo-Project/Tongsuo tags (OpenSSL fork)"}
@@ -335,7 +335,7 @@ candidates:
   - {id: libgcrypt, kind: library, skip: "1.11.x ships the FIPS 203 draft and seeded keygen only arrived in 1.12.3; a decaps KAT can't tell draft from final (2026-12-05)"}
   - {id: openpgpjs, kind: library, hint: "npm openpgp; v6 ML-KEM+X25519 / ML-DSA keys"}
   - {id: mlkem-npm, kind: library, hint: "npm mlkem"}
-  - {id: crystals-kyber-js, kind: library, hint: "npm crystals-kyber-js"}
+  - {id: crystals-kyber-js, kind: library, skip: "same code and version numbers as npm mlkem (published under both names), tracked as mlkem-npm with crystals-kyber-js in match (2026-12-06)", hint: "npm crystals-kyber-js"}
   - {id: pqc-npm, kind: library, hint: "npm @dashlane/pqc-kem-kyber768-browser etc -> verify popularity"}
   - {id: node-forge, kind: library, hint: "npm node-forge; no PQ -> unsupported (missing API)"}
   - {id: jose-npm, kind: library, hint: "npm jose; ML-DSA JWS? verify"}
