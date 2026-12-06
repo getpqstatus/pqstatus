@@ -1,0 +1,16 @@
+product: skipper
+version: v0.26.23
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-06T10:33:21+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: ghcr.io/zalando/skipper:v0.26.23
+      digest: sha256:841ee89f6a51f359f1c1ccd06709e329b0d1137f0c3e954b8d65277b6228b582
+      linked: 'Skipper version b0555ecf2835edb23c35e36e8ce1613d5fdd4967 (commit: b0555ecf,
+        runtime: go1.26.4)'
+      negotiated: X25519MLKEM768
