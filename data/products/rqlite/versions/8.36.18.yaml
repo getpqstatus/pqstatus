@@ -1,0 +1,15 @@
+product: rqlite
+version: 8.36.18
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-06T12:32:30+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: rqlite/rqlite:8.36.18
+      digest: sha256:1730c16a5850c65f3782c78700fa629dd716473481ffc8b0e64946b7607fe0c8
+      linked: rqlited v8.36.18 linux amd64 go1.24.2 sqlite3.49.1 (commit 8fac7ad21e246ad79222aed1bef881110c41b4ed,
+        branch master, compiler gc)
