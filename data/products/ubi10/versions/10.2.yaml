@@ -1,0 +1,19 @@
+product: ubi10
+version: '10.2'
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-06T04:39:43+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: registry.access.redhat.com/ubi10/ubi:10.2
+      digest: sha256:65201965dbdf33aecf3796ba454684be29083708fadb6335507b86a56d2df06c
+      linked: 'OpenSSL 3.5.8 25 Aug 2026
+
+        openssl-libs-3.5.8-2.el10_2.x86_64
+
+        DEFAULT'
+      negotiated: X25519MLKEM768
