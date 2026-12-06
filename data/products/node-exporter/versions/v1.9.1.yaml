@@ -1,0 +1,21 @@
+product: node-exporter
+version: v1.9.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-06T22:32:58+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: prom/node-exporter:v1.9.1
+      digest: sha256:d00a542e409ee618a4edc67da14dd48c5da66726bbd5537ab2af9c1dfc442c8a
+      linked: "node_exporter, version 1.9.1 (branch: HEAD, revision: f2ec547b49af53815038a50265aa2adcd1275959)\n\
+        \  build user:       root@7023beaa563a\n  build date:       20250401-15:19:01"
+      note: server refused to start with the PQ group configured
+      log: '6-12-06T22:32:18.394Z level=INFO source=tls_config.go:347 msg="Listening
+        on" address=[::]:9100
+
+        time=2026-12-06T22:32:18.395Z level=ERROR source=node_exporter.go:247 msg="unknown
+        curve: X25519MLKEM768"'

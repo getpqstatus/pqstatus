@@ -1,0 +1,16 @@
+product: node-exporter
+version: v1.10.2
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-06T22:32:16+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: prom/node-exporter:v1.10.2
+      digest: sha256:3ac34ce007accad95afed72149e0d2b927b7e42fd1c866149b945b84737c62c3
+      linked: "node_exporter, version 1.10.2 (branch: HEAD, revision: 654f19dee6a0c41de78a8d6d870e8c742cdb43b9)\n\
+        \  build user:       root@b29b4019149a\n  build date:       20251025-20:05:32"
+      negotiated: X25519MLKEM768
