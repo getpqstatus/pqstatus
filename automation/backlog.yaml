@@ -39,7 +39,7 @@ candidates:
   - {id: mageia, kind: os, hint: "library/mageia"}
 
   # --- Web servers, proxies, gateways (direct TLS) ----------------------------------------
-  - {id: lighttpd, kind: tls-server, hint: "no official image; build from source tarball (script) or a maintained image"}
+  - {id: lighttpd, kind: needs-code, hint: "jitesoft/lighttpd (PR #85). Builds 1.4.76-1.4.81 close the connection without a TLS alert when the client offers only PQ groups (mod_openssl logs SSL_internal:unknown failure), and the probe treats that EOF as transient, so the default run is inconclusive instead of unsupported: needs the probe to classify an EOF during the handshake from a server that is up as a refusal (e.g. retry with a mixed offer to prove reachability). 1.4.76 also ships a mod_openssl.so linked to a missing libssl.so.55 (2026-12-06)."}
   - {id: openresty, kind: tls-server, hint: "openresty/openresty (bundles its own OpenSSL)"}
   - {id: tengine, kind: tls-server, hint: "build from github alibaba/tengine tags"}
   - {id: angie, kind: tls-server, hint: "docker.angie.software/angie (oci)"}
@@ -98,7 +98,7 @@ candidates:
   - {id: microsoft-openjdk, kind: needs-code, hint: "mcr.microsoft.com/openjdk/jdk (oci) has only moving <major>-<os> tags (21-ubuntu, 25-azurelinux, 25-distroless..., checked 2026-12-06), no release tags, so a certified result could not name a JDK version: needs a version source that reads the release from the image (java -version / $JAVA_VERSION) or another pinned source."}
   - {id: graalvm, kind: runtime, hint: "ghcr.io/graalvm/jdk-community (oci)"}
   - {id: oracle-openjdk, kind: runtime, hint: "container-registry.oracle.com/java/openjdk (oci)"}
-  - {id: dart, kind: runtime, hint: "library/dart; SecureServerSocket (BoringSSL)"}
+  - {id: dart, kind: needs-code, hint: "library/dart; SecureServerSocket (PR #83). Dart <3.13 servers close the socket on NO_SHARED_GROUP without the alert reaching the client, so the probe sees EOF, treats it as transient and the default run is inconclusive: needs the probe to classify an EOF during the handshake from a server that is up as a refusal (same fix as lighttpd) (2026-12-06)."}
   - {id: swift, kind: runtime, hint: "library/swift; swift-crypto / swift-nio-ssl -> library check"}
   - {id: haskell, kind: runtime, hint: "library/haskell; tls package -> likely skip"}
   - {id: julia, kind: runtime, hint: "library/julia; bundled OpenSSL via MbedTLS/OpenSSL_jll"}

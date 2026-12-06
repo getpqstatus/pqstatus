@@ -1,0 +1,16 @@
+product: memcached
+version: 1.6.38
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-06T12:32:03+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: memcached:1.6.38
+      digest: sha256:768b8b14b264b87cdde0d4bc0e800c332b8563ce19fd15ce98945c4441b98146
+      linked: 'memcached 1.6.38
+
+        libssl3 3.0.16-1~deb12u1'
