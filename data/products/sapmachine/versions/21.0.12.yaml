@@ -1,0 +1,23 @@
+product: sapmachine
+version: 21.0.12
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-06T06:32:39+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: ML-DSA-65 KeyPairGenerator not available
+      image: sapmachine:21.0.12
+      digest: sha256:ad7f27c9cfa3dd0e1f470a76d428161591a1a9ca99048aa241eec219b810dafe
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-06T06:32:39+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: ML-KEM-768 KeyPairGenerator not available
+      image: sapmachine:21.0.12
+      digest: sha256:ad7f27c9cfa3dd0e1f470a76d428161591a1a9ca99048aa241eec219b810dafe
