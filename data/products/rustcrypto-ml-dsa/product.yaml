@@ -1,0 +1,97 @@
+id: rustcrypto-ml-dsa
+name: RustCrypto ml-dsa (Rust crate)
+category: library
+homepage: https://github.com/RustCrypto/signatures/tree/master/ml-dsa
+description: >-
+  Pure-Rust implementation of ML-DSA (FIPS 204) from the RustCrypto project, published as the
+  ml-dsa crate: the most downloaded ML-DSA crate on crates.io, used through the signature
+  traits by X.509, JOSE and OpenPGP crates. Each release is built from crates.io and tested
+  through its own API.
+match:
+  crates: [ml-dsa]
+versions:
+  source: {type: crates, package: ml-dsa}
+  # 0.0.1-0.0.3 are yanked; pre-releases are left out by discovery.
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are crate versions. The API changed in 0.1 (SigningKey::from_seed and its
+  expanded key instead of KeyGen::key_gen_internal returning a KeyPair), so the setup picks the matching test program
+  by release line; both test the same thing. The check derives an ML-DSA-65 key pair from the
+  32-byte seed 00..1f and compares the SHA-256 of the 1952-byte public key with the FIPS 204
+  final known answer, so a release implementing the pre-final draft is reported unsupported
+  instead of passing on a round trip alone. It also signs a message (deterministic variant,
+  empty context), checks the 3309-byte signature and verifies it.
+capabilities:
+  ml-dsa:
+    check:
+      type: script
+      cache_key: rustcrypto-ml-dsa
+      setup_timeout: 1800
+      files:
+        Cargo.toml: |
+          [package]
+          name = "pqcheck"
+          version = "0.0.0"
+          edition = "2021"
+          publish = false
+          [dependencies]
+          ml-dsa = "={{version}}"
+          sha2 = "0.10"
+          [workspace]
+        main-v00.rs: |
+          // ml-dsa 0.0.x API: KeyGen::key_gen_internal(xi) -> KeyPair.
+          use ml_dsa::{KeyGen, MlDsa65, B32};
+          use sha2::{Digest, Sha256};
+
+          fn main() {
+              let xi: B32 = core::array::from_fn::<u8, 32, _>(|i| i as u8).into();
+              let kp = MlDsa65::key_gen_internal(&xi);
+              let vk = kp.verifying_key();
+              let sig = kp.signing_key().sign_deterministic(b"pqstatus", b"").unwrap();
+              let ok = vk.verify_with_context(b"pqstatus", b"", &sig);
+              finish(vk.encode().as_slice(), sig.encode().as_slice().len(), ok);
+          }
+          include!("verdict.rs");
+        main-v01.rs: |
+          // ml-dsa 0.1+ API: SigningKey::from_seed(xi); signing lives on its expanded key.
+          use ml_dsa::{MlDsa65, Seed, SigningKey};
+          use sha2::{Digest, Sha256};
+
+          fn main() {
+              let xi: Seed = core::array::from_fn::<u8, 32, _>(|i| i as u8).into();
+              let sk = SigningKey::<MlDsa65>::from_seed(&xi);
+              let sk = sk.expanded_key();
+              let vk = sk.verifying_key();
+              let sig = sk.sign_deterministic(b"pqstatus", b"").unwrap();
+              let ok = vk.verify_with_context(b"pqstatus", b"", &sig);
+              finish(vk.encode().as_slice(), sig.encode().as_slice().len(), ok);
+          }
+          include!("verdict.rs");
+        verdict.rs: |
+          // Shared verdict: round trip, FIPS 204 sizes, then the final known answer for seed 00..1f.
+          fn finish(pk: &[u8], sig_len: usize, verified: bool) {
+              assert!(verified, "ML-DSA-65 signature did not verify");
+              let h: String = Sha256::digest(pk).iter().map(|b| format!("{b:02x}")).collect();
+              println!("PQSTATUS:DETAIL pk_sha256={h}");
+              if pk.len() != 1952 || sig_len != 3309 {
+                  println!("PQSTATUS:UNSUPPORTED ML-DSA-65 sizes are pk={} sig={}, not the FIPS 204 1952/3309", pk.len(), sig_len);
+                  return;
+              }
+              if h != "d666806e11cee19a7c989f7445f90dd419cf4d2d51db8c0fdb4c0f0a542238c9" {
+                  println!("PQSTATUS:UNSUPPORTED ML-DSA-65 does not match the FIPS 204 final known-answer test (pre-final draft)");
+                  return;
+              }
+              println!("PQSTATUS:DETAIL conformance=FIPS 204 known-answer test");
+              println!("PQSTATUS:SUPPORTED");
+          }
+      setup: |
+        mkdir -p src
+        case "$VERSION" in
+          0.0.*) cp main-v00.rs src/main.rs ;;
+          *)     cp main-v01.rs src/main.rs ;;
+        esac
+        cp verdict.rs src/verdict.rs
+        cargo build --quiet --release
+        test -x target/release/pqcheck
+      timeout: 120
+      code: ./target/release/pqcheck
