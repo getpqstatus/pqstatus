@@ -1,0 +1,103 @@
+id: ubi10
+name: Red Hat Universal Base Image 10 (base image)
+category: os
+homepage: https://catalog.redhat.com/software/base-images
+description: >-
+  Red Hat's freely redistributable RHEL 10 base image (registry.access.redhat.com/ubi10/ubi) and
+  its system OpenSSL (openssl-libs, libssl.so.3), under the system-wide crypto policy: what a
+  program on this base image gets when it links the system TLS library.
+match:
+  docker: [registry.access.redhat.com/ubi10/ubi, registry.access.redhat.com/ubi10]
+versions:
+  source: {type: oci, registry: registry.access.redhat.com, repository: ubi10/ubi}
+  # Minor-release tags (10.0 ... 10.3); the per-build tags, "latest" and the *-source tags are
+  # left out. Each minor tag points at the newest build of that minor release; the digest that
+  # was tested is recorded.
+  include: '^10\.\d+$'
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags (RHEL 10 minor releases). Unlike ubi9, the ubi10/ubi image has
+  no openssl CLI (checked in the 10.0 to 10.3 layers) and the UBI package repository could not
+  be reached to pin an openssl package matching each image's openssl-libs, so nothing is
+  installed. Instead the check serves TLS from the image's own platform-python (/usr/libexec,
+  Python 3.12), whose ssl module links the system libssl.so.3. The default run
+  sets no groups, so it reflects the system crypto policy (DEFAULT). Python has no API for the
+  TLS group list, so the configured run calls SSL_CTX_set1_groups_list("X25519MLKEM768:X25519")
+  through ctypes, in the libssl that the ssl module loaded (found in /proc/self/maps), on that
+  context's SSL_CTX; the pointer is verified first (libssl must report the options Python
+  reports). When libssl refuses the list, the server exits (exit 3): the "unsupported" verdict,
+  as with openssl s_server -groups. Any other failure keeps the container up without a listener,
+  so it is inconclusive (retried), never a verdict. Tried locally on the 10.0 to 10.3 image
+  filesystems: 10.0 (OpenSSL 3.2.2) handshakes without the PQ group by default and refuses the
+  PQ list (a control list X25519:P-256 is accepted); 10.1, 10.2 and 10.3 (OpenSSL 3.5.x)
+  negotiate X25519MLKEM768 by default. The OpenSSL version, the openssl-libs
+  package and the crypto policy that answered are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "registry.access.redhat.com/ubi10/ubi:{version}"
+      port: 8443
+      # When the server refuses the PQ group list and exits, Docker's port proxy still accepts
+      # and the probe retries until this deadline, then reports the exit. Nothing is installed.
+      wait: 60s
+      files:
+        /srv/run.sh: |
+          # Only an explicit refusal of the group list by libssl (exit 3) may stop the container;
+          # anything else (no python, a broken check) keeps it up without a listener, so the
+          # check is inconclusive and retried, never a verdict.
+          PY=/usr/libexec/platform-python
+          [ -x "$PY" ] || PY=$(command -v python3)
+          if [ -z "$PY" ]; then
+            echo "pqstatus: no platform-python or python3 in the image"
+            exec sleep 3600
+          fi
+          "$PY" /srv/serve.py
+          rc=$?
+          [ "$rc" = 3 ] && exit 3
+          echo "pqstatus: server failed (exit $rc), not a verdict"
+          exec sleep 3600
+        /srv/serve.py: |
+          # A TLS server on the image's system libssl, through the Python ssl module that links
+          # it. Python has no API for the TLS group list, so it is set with
+          # SSL_CTX_set1_groups_list (SSL_CTX_ctrl, SSL_CTRL_SET_GROUPS_LIST = 92) on the SSL_CTX
+          # of the Python context, in the very libssl that _ssl loaded.
+          import ctypes, socket, ssl, sys
+
+          GROUPS = "{{groups}}"
+          print("pqstatus: " + ssl.OPENSSL_VERSION, flush=True)
+          ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+          ctx.load_cert_chain("/pq/cert.pem", "/pq/key.pem")
+          if GROUPS:
+              path = next(ln.split()[-1] for ln in open("/proc/self/maps") if "/libssl.so" in ln)
+              lib = ctypes.CDLL(path)
+              # PySSLContext starts with PyObject_HEAD, then SSL_CTX *ctx. Prove that is the
+              # right pointer before using it: libssl must report the options Python reports.
+              sslctx = ctypes.c_void_p.from_address(id(ctx) + 2 * ctypes.sizeof(ctypes.c_void_p)).value
+              lib.SSL_CTX_get_options.restype = ctypes.c_uint64
+              lib.SSL_CTX_get_options.argtypes = [ctypes.c_void_p]
+              if lib.SSL_CTX_get_options(sslctx) & 0xFFFFFFFF != int(ctx.options) & 0xFFFFFFFF:
+                  sys.exit("pqstatus: could not locate the SSL_CTX (check broken, not a verdict)")
+              lib.SSL_CTX_ctrl.restype = ctypes.c_long
+              lib.SSL_CTX_ctrl.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_long, ctypes.c_char_p]
+              if lib.SSL_CTX_ctrl(sslctx, 92, 0, GROUPS.encode()) != 1:
+                  print("pqstatus: libssl rejected groups list " + GROUPS, flush=True)
+                  sys.exit(3)
+              print("pqstatus: groups list set: " + GROUPS, flush=True)
+          srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+          srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+          srv.bind(("0.0.0.0", 8443))
+          srv.listen(16)
+          while True:
+              conn, _ = srv.accept()
+              conn.settimeout(10)
+              try:
+                  with ctx.wrap_socket(conn, server_side=True) as tls:
+                      tls.sendall(b"HTTP/1.0 200 OK\r\nContent-Length: 3\r\n\r\nok\n")
+              except (OSError, ssl.SSLError) as e:
+                  print("pqstatus: handshake failed: %s" % e, flush=True)
+      cmd: ["sh", "/srv/run.sh"]
+      configured:
+        groups: "X25519MLKEM768:X25519"
+      config_hint: 'SSL_CTX_set1_groups_list(ctx, "X25519MLKEM768:X25519")'
+      fingerprint: ["sh", "-c", "/usr/libexec/platform-python -c 'import ssl; print(ssl.OPENSSL_VERSION)'; rpm -q openssl-libs; cat /etc/crypto-policies/config 2>/dev/null"]
