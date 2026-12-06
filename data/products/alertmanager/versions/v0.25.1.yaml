@@ -1,0 +1,20 @@
+product: alertmanager
+version: v0.25.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-06T22:35:23+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: prom/alertmanager:v0.25.1
+      digest: sha256:8a9c4cf91cef6fbe543133d24d6d64337eec274e3b50b99f45aee69c213b5810
+      linked: "alertmanager, version 0.25.1 (branch: HEAD, revision: c0a6992c216fc958c87a3fe282687f13f16d5064)\n\
+        \  build user:       root@6a7200acb740\n  build date:       20230824-10:34:55"
+      note: server refused to start with the PQ group configured
+      log: '22:34:43.625Z caller=tls_config.go:232 level=info msg="Listening on" address=[::]:9093
+
+        ts=2026-12-06T22:34:43.626Z caller=main.go:546 level=error msg="Listen error"
+        err="unknown curve: X25519MLKEM768"'

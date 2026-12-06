@@ -1,0 +1,16 @@
+product: alertmanager
+version: v0.30.1
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-06T22:32:25+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: prom/alertmanager:v0.30.1
+      digest: sha256:286ad8838533a5a01d89bd09643f43d2b68b65203123b5700e54a8f80ff9c1f4
+      linked: "alertmanager, version 0.30.1 (branch: HEAD, revision: 0ded3cbb049256f9ebe5c269020a6c883e17b78f)\n\
+        \  build user:       root@4d7d922bb2be\n  build date:       20260112-23:18:41"
+      negotiated: X25519MLKEM768
