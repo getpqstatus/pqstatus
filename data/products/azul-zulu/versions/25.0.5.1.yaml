@@ -1,0 +1,23 @@
+product: azul-zulu
+version: 25.0.5.1
+capabilities:
+  ml-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-06T06:30:42+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: round-trip+fips-sizes (no seeded keygen in the JCA)
+      image: azul/zulu-openjdk:25.0.5.1
+      digest: sha256:5089e610c603ac11c9e9f01ec3d3fb5b18475210146862189e936a54e6feed21
+  ml-kem:
+    status: supported
+    method: certified
+    checked_at: '2026-12-06T06:30:41+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: round-trip+fips-sizes (no seeded keygen in the JCA)
+      image: azul/zulu-openjdk:25.0.5.1
+      digest: sha256:5089e610c603ac11c9e9f01ec3d3fb5b18475210146862189e936a54e6feed21
