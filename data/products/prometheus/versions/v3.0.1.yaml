@@ -1,0 +1,20 @@
+product: prometheus
+version: v3.0.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-06T20:35:42+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: prom/prometheus:v3.0.1
+      digest: sha256:565ee86501224ebbb98fc10b332fa54440b100469924003359edf49cbce374bd
+      linked: "prometheus, version 3.0.1 (branch: HEAD, revision: 1f56e8492c31a558ccea833027db4bd7f8b6d0e9)\n\
+        \  build user:       root@9c13055ffc3c\n  build date:       20241128-17:20:55"
+      note: server refused to start with the PQ group configured
+      log: 'listening for connections" component=web address=:9090
+
+        time=2026-12-06T20:35:02.206Z level=ERROR source=main.go:1005 msg="Unable
+        to validate web configuration file" err="unknown curve: X25519MLKEM768"'

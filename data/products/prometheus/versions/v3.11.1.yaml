@@ -1,0 +1,16 @@
+product: prometheus
+version: v3.11.1
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-06T20:40:25+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: prom/prometheus:v3.11.1
+      digest: sha256:759ea6db49103737f2a6f420b0d1632062d8ad99dec086c76db605fd0bf23e15
+      linked: "prometheus, version 3.11.1 (branch: HEAD, revision: 1bd2f3a9fdedf52e6f613449cc4c50e86ca24676)\n\
+        \  build user:       root@b1d74f9af457\n  build date:       20260407-15:01:56"
+      negotiated: X25519MLKEM768
