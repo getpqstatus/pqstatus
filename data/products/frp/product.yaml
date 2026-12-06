@@ -1,0 +1,34 @@
+id: frp
+name: frp server (frps, official Docker image)
+category: server
+homepage: https://github.com/fatedier/frp
+description: >-
+  Fast reverse proxy for exposing local services behind NAT. The server (frps) accepts TLS on its
+  bind port (frpc's tls transport, on by default since v0.50); it is written in Go and its
+  tls.Config sets no CurvePreferences, so PQ key exchange follows the Go toolchain and go.mod
+  language version each release was built with.
+match:
+  docker: [fatedier/frps]
+versions:
+  source: {type: dockerhub, repository: fatedier/frps}
+  # Release tags; "test" and the old 0.8.0-alpine tag are left out.
+  include: '^v\d+\.\d+\.\d+$'
+  min: "v0.50.0"   # 2023 Go 1.20 builds, long before Go's X25519MLKEM768
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The check starts frps with no configuration file
+  (-p 7000, the default bind port) and probes that port: frps peeks at the first byte and
+  hands a standard TLS ClientHello (0x16) to crypto/tls, the same path frpc's TLS transport
+  uses (frpc sends a 0x17 marker byte first). With no transport.tls.certFile set, frps
+  generates its own self-signed certificate, which the probe accepts since it tests key
+  exchange, not the chain. frps exposes no curve or group setting, so there is no configured
+  run: the default handshake is the whole answer, and a release whose Go build doesn't offer
+  X25519MLKEM768 by default is "unsupported". frps --version is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "fatedier/frps:{version}"
+      port: 7000
+      cmd: ["-p", "7000"]
+      fingerprint: ["/usr/bin/frps", "--version"]
