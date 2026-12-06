@@ -1,0 +1,20 @@
+product: angie
+version: 1.5.2-debian
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-06T02:54:00+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: docker.angie.software/angie:1.5.2-debian
+      digest: sha256:f187e067e3f150d479e03189bd61ff5ae76ae8cd14ca8de06dec8209e451aca9
+      linked: built with OpenSSL 3.0.11
+      note: server refused to start with the PQ group configured
+      log: 'M768'' cannot be set)
+
+        angie: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1")
+        failed (SSL: error:0A080106:SSL routines::passed invalid argument:group ''X25519MLKEM768''
+        cannot be set)'

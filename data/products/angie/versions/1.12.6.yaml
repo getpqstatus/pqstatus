@@ -1,0 +1,15 @@
+product: angie
+version: 1.12.6
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-06T02:36:37+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: docker.angie.software/angie:1.12.6
+      digest: sha256:87b170fc57f8a8d8bb9573d5ef9fe2c2fa3f4a0a7b8fead65bcf39507e84cdda
+      linked: built with OpenSSL 3.5.9
+      negotiated: X25519MLKEM768
