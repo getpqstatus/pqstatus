@@ -1,0 +1,95 @@
+id: rustcrypto-slh-dsa
+name: RustCrypto slh-dsa (Rust crate)
+category: library
+homepage: https://github.com/RustCrypto/signatures/tree/master/slh-dsa
+description: >-
+  Pure-Rust implementation of SLH-DSA (FIPS 205, the stateless hash-based signature scheme
+  derived from SPHINCS+) from the RustCrypto project, published as the slh-dsa crate: the most
+  downloaded SLH-DSA crate on crates.io. Each release is built from crates.io and tested
+  through its own API.
+match:
+  crates: [slh-dsa]
+versions:
+  source: {type: crates, package: slh-dsa}
+  # 0.0.1 and 0.0.2 are yanked; pre-releases (0.2.0-rc.*) are left out by discovery.
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are crate versions. The check uses NIST ACVP test case 219 for
+  SLH-DSA-SHAKE-128s (SLH-DSA-sigGen-FIPS205, deterministic, external/pure interface, a 1-byte
+  message and an empty context): it rebuilds the key pair with slh_keygen_internal from the
+  vector's SK.seed, SK.prf and PK.seed and compares the public key with the vector's, then signs
+  with try_sign_with_context (deterministic: no extra randomness) and compares the SHA-256 of the
+  7856-byte signature with the vector's. The signature known answer covers FIPS 205's final
+  message encoding (domain separator and context prefix), so a release implementing SPHINCS+ or
+  the draft would be reported unsupported instead of passing on a round trip alone. It also
+  verifies the signature. The same test program builds against every release line (0.1.0 with the signature pre-release it was published against).
+capabilities:
+  slh-dsa:
+    check:
+      type: script
+      cache_key: rustcrypto-slh-dsa
+      setup_timeout: 1800
+      files:
+        Cargo.toml: |
+          [package]
+          name = "pqcheck"
+          version = "0.0.0"
+          edition = "2021"
+          publish = false
+          [dependencies]
+          slh-dsa = "={{version}}"
+          sha2 = "0.10"
+          [workspace]
+        src/main.rs: |
+          // pqstatus check for slh-dsa: NIST ACVP known answer (keygen + deterministic signature)
+          // for SLH-DSA-SHAKE-128s, then verification.
+          use sha2::{Digest, Sha256};
+          use slh_dsa::{Shake128s, SigningKey, VerifyingKey};
+
+          // ACVP-Server gen-val/json-files/SLH-DSA-sigGen-FIPS205, tgId 25, tcId 219.
+          const SK: &str = "65e036b9ce7a7b60c1ca96b00af30fc0ed79f3324efd25d4665b20e8fb36176e\
+                            dfdcf04a4dbfe61dfdba85189788f2327ba882a7dd5bf6a6bd736230bc401190";
+          const MSG: [u8; 1] = [0xea];
+          const SIG_SHA256: &str = "861d0518a851fe6edb76eee88f6fe91334a4187ad01a69b58f76b19522476228";
+
+          fn unhex(s: &str) -> Vec<u8> {
+              (0..s.len()).step_by(2).map(|i| u8::from_str_radix(&s[i..i + 2], 16).unwrap()).collect()
+          }
+
+          fn main() {
+              let sk_bytes = unhex(SK);
+              let (sk_seed, sk_prf, pk) = (&sk_bytes[..16], &sk_bytes[16..32], &sk_bytes[32..]);
+              let sk = SigningKey::<Shake128s>::slh_keygen_internal(sk_seed, sk_prf, &pk[..16]);
+              let vk: &VerifyingKey<Shake128s> = sk.as_ref();
+              let vk_bytes = vk.to_bytes();
+              let sig = sk.try_sign_with_context(&MSG, b"", None).expect("SLH-DSA signing failed");
+              vk.try_verify_with_context(&MSG, b"", &sig).expect("SLH-DSA signature did not verify");
+              let sig_bytes = sig.to_bytes();
+              let h: String = Sha256::digest(&sig_bytes[..]).iter().map(|b| format!("{b:02x}")).collect();
+              println!("PQSTATUS:DETAIL sig_sha256={h}");
+              if vk_bytes.len() != 32 || sig_bytes.len() != 7856 {
+                  println!("PQSTATUS:UNSUPPORTED SLH-DSA-SHAKE-128s sizes are pk={} sig={}, not the FIPS 205 32/7856",
+                           vk_bytes.len(), sig_bytes.len());
+                  return;
+              }
+              if &vk_bytes[..] != pk {
+                  println!("PQSTATUS:UNSUPPORTED SLH-DSA-SHAKE-128s key generation does not match the FIPS 205 ACVP known answer");
+                  return;
+              }
+              if h != SIG_SHA256 {
+                  println!("PQSTATUS:UNSUPPORTED SLH-DSA-SHAKE-128s signature does not match the FIPS 205 ACVP known answer (pre-final encoding)");
+                  return;
+              }
+              println!("PQSTATUS:DETAIL conformance=FIPS 205 ACVP known-answer test");
+              println!("PQSTATUS:SUPPORTED");
+          }
+      setup: |
+        # 0.1.0 asks for signature "2.3.0-pre.4", which cargo now resolves to a later
+        # pre-release with an incompatible API: pin the one it was released against.
+        case "$VERSION" in
+          0.1.*) cargo generate-lockfile --quiet && cargo update --quiet -p signature --precise 2.3.0-pre.4 ;;
+        esac
+        cargo build --quiet --release
+        test -x target/release/pqcheck
+      timeout: 300
+      code: ./target/release/pqcheck
