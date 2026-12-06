@@ -109,7 +109,7 @@ candidates:
   - {id: kotlin-native, kind: runtime, hint: "low value -> skip"}
 
   # --- Databases and data stores ----------------------------------------------------------
-  - {id: mongodb, kind: tls-server, hint: "library/mongo; --tlsMode requireTLS --tlsCertificateKeyFile"}
+  - {id: mongodb, kind: needs-code, hint: "library/mongo; --tlsMode requireTLS --tlsCertificateKeyFile (PR #99). mongod has no TLS group setting, and builds whose OpenSSL lacks ML-KEM (4.2-8.2 on GitHub's runner) end the connection without a TLS alert when the client offers only PQ groups (log: Connection ended), so the probe sees EOF, treats it as transient and the default run is inconclusive: needs the same probe fix as lighttpd/dart (classify a handshake EOF from a server that is up as a refusal). Also 9.0.2 refuses to start on Linux 6.19+ kernels (MongoDB cannot start: known incompatibility), so that version cannot run on the runner (2026-12-06)."}
   - {id: mariadb, kind: needs-code, hint: "library/mariadb; MySQL protocol upgrades in-band -> probe needs -starttls mysql"}
   - {id: mysql, kind: needs-code, hint: "library/mysql; probe -starttls mysql"}
   - {id: percona-server, kind: needs-code, hint: "percona/percona-server; probe -starttls mysql"}
