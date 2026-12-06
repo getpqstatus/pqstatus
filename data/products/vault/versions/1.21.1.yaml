@@ -1,0 +1,15 @@
+product: vault
+version: 1.21.1
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-06T22:30:33+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: hashicorp/vault:1.21.1
+      digest: sha256:f4e2687b72858a9e2160c344c9fa1ef74c07f21a89a8c00534ab64d3f187b927
+      linked: Vault v1.21.1 (2453aac2638a6ae243341b4e0657fd8aea1cbf18), built 2025-11-18T13:04:32Z
+      negotiated: X25519MLKEM768
