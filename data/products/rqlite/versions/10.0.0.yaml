@@ -1,0 +1,16 @@
+product: rqlite
+version: 10.0.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-06T12:33:14+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: rqlite/rqlite:10.0.0
+      digest: sha256:13944b6413467df262261d3545584f10f810e6dbb22c8ec660f9815f0db0664a
+      linked: rqlited v10.0.0 linux amd64 go1.26.2 sqlite3.51.2 (commit 462a7da2490131e597b33fdce72c4cdc52fe5142,
+        compiler gc)
+      negotiated: X25519MLKEM768
