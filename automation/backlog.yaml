@@ -60,7 +60,7 @@ candidates:
   - {id: ghostunnel, kind: tls-server, hint: "ghostunnel/ghostunnel (Go)"}
   - {id: oauth2-proxy, kind: tls-server, hint: "quay.io/oauth2-proxy/oauth2-proxy --tls-cert-file"}
   - {id: pomerium, kind: tls-server, hint: "pomerium/pomerium (Go, envoy inside)"}
-  - {id: sozu, kind: tls-server, hint: "clevercloud/sozu (rustls)"}
+  - {id: sozu, kind: tls-server, hint: "clevercloud/sozu (rustls/aws-lc-rs; listener groups_list). Docker Hub has release images only from 2.0.2 (2026-06; checked 2026-12-06) and every 2.x has X25519MLKEM768 first in DEFAULT_GROUPS_LIST, so the gate would refuse 'supported since 2.0.2 (earlier releases not tested)': needs older releases tested too, e.g. build 1.x/0.15 tags from github sozu-proxy/sozu with cargo (script)."}
   - {id: linkerd2-proxy, kind: tls-server, hint: "hard to run standalone -> maybe skip"}
   - {id: istio-proxyv2, kind: tls-server, hint: "istio/proxyv2 (envoy build)"}
   - {id: contour, kind: tls-server, hint: "uses envoy; may duplicate envoy -> skip if no own TLS"}
@@ -98,7 +98,7 @@ candidates:
   - {id: microsoft-openjdk, kind: needs-code, hint: "mcr.microsoft.com/openjdk/jdk (oci) has only moving <major>-<os> tags (21-ubuntu, 25-azurelinux, 25-distroless..., checked 2026-12-06), no release tags, so a certified result could not name a JDK version: needs a version source that reads the release from the image (java -version / $JAVA_VERSION) or another pinned source."}
   - {id: graalvm, kind: runtime, hint: "ghcr.io/graalvm/jdk-community (oci)"}
   - {id: oracle-openjdk, kind: runtime, hint: "container-registry.oracle.com/java/openjdk (oci)"}
-  - {id: dart, kind: runtime, hint: "library/dart; SecureServerSocket (BoringSSL)"}
+  - {id: dart, kind: needs-code, hint: "library/dart; SecureServerSocket (BoringSSL). PR #83 (2026-12-06): dart:io has no group setting, and when a release without X25519MLKEM768 gets the probe's PQ-only ClientHello it closes the socket without sending an alert (server log: HandshakeException NO_SHARED_GROUP), so pqprobe reports EOF = transient error and every unsupported release stays inconclusive (3.13.7 and 3.14.2 certified supported). Needs a probe change, e.g. treat EOF on the PQ-only offer as unsupported when a mixed-group handshake to the same server succeeds."}
   - {id: swift, kind: runtime, hint: "library/swift; swift-crypto / swift-nio-ssl -> library check"}
   - {id: haskell, kind: runtime, hint: "library/haskell; tls package -> likely skip"}
   - {id: julia, kind: runtime, hint: "library/julia; bundled OpenSSL via MbedTLS/OpenSSL_jll"}
