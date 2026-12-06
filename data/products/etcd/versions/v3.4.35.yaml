@@ -1,0 +1,20 @@
+product: etcd
+version: v3.4.35
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-06T12:32:15+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: quay.io/coreos/etcd:v3.4.35
+      digest: sha256:862f26480bf8a0932a33d916924ae2dd3969174948c97720d15369d086333fff
+      linked: 'etcd Version: 3.4.35
+
+        Git SHA: f893034
+
+        Go Version: go1.22.9
+
+        Go OS/Arch: linux/amd64'

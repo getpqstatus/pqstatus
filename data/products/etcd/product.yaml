@@ -1,0 +1,42 @@
+id: etcd
+name: etcd (official container image)
+category: server
+homepage: https://etcd.io
+description: >-
+  Distributed key-value store (Kubernetes' datastore), written in Go. Its client TLS listener
+  uses crypto/tls with no curve setting (etcd's transport sets only the minimum/maximum TLS
+  version and, optionally, cipher suites), so PQ key exchange follows the Go toolchain and
+  go.mod language version each release was built with (X25519MLKEM768 is on by default from
+  Go 1.24 for modules that declare go 1.24 or later).
+match:
+  docker: [quay.io/coreos/etcd, gcr.io/etcd-development/etcd]
+versions:
+  source: {type: oci, registry: quay.io, repository: coreos/etcd}
+  # Release tags; the -arm64/-ppc64le/-s390x per-arch tags, release candidates and latest
+  # are left out.
+  include: '^v\d+\.\d+\.\d+$'
+  min: "v3.4.4"     # older 3.4 tags are schema-1 manifests that current Docker can't pull
+  select: latest-patch-per-minor
+  since_per: minor  # 3.4, 3.5, 3.6 and 3.7 receive patch releases in parallel
+notes: >-
+  Version strings are image tags (quay.io/coreos/etcd, the project's release images). The check
+  runs a single-member etcd serving clients over TLS (--listen-client-urls
+  https://0.0.0.0:2379, --cert-file/--key-file from /pq, no client certificate required).
+  etcd exposes --cipher-suites and --tls-min-version but no group or curve setting, so there is
+  no configured run: the default handshake is the whole answer, and a release whose Go build
+  doesn't offer X25519MLKEM768 by default is "unsupported". "etcd --version" (which names the
+  Go version) is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "quay.io/coreos/etcd:{version}"
+      port: 2379
+      cmd:
+        - "/usr/local/bin/etcd"
+        - "--name=pq"
+        - "--listen-client-urls=https://0.0.0.0:2379"
+        - "--advertise-client-urls=https://127.0.0.1:2379"
+        - "--cert-file=/pq/cert.pem"
+        - "--key-file=/pq/key.pem"
+      fingerprint: ["/usr/local/bin/etcd", "--version"]
