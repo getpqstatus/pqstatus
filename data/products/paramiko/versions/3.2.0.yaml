@@ -1,0 +1,14 @@
+product: paramiko
+version: 3.2.0
+released: '2023-05-25'
+capabilities:
+  ssh-hybrid-kex:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-06T18:35:25+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      build: paramiko 3.2.0, cryptography 51.0.1
+      client_default_kex: curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384
+      reason: 'paramiko rejects kex mlkem768x25519-sha256 (ValueError: unknown cipher)'
