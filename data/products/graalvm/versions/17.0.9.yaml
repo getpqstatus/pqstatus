@@ -1,0 +1,23 @@
+product: graalvm
+version: 17.0.9
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-06T08:30:59+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: ML-DSA-65 KeyPairGenerator not available
+      image: ghcr.io/graalvm/jdk-community:17.0.9
+      digest: sha256:53b72a7e5d1227a75f324694b9fc9f539fa6a2ebf3cfdc1243befb1e071daf1d
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-06T08:30:59+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: ML-KEM-768 KeyPairGenerator not available
+      image: ghcr.io/graalvm/jdk-community:17.0.9
+      digest: sha256:53b72a7e5d1227a75f324694b9fc9f539fa6a2ebf3cfdc1243befb1e071daf1d
