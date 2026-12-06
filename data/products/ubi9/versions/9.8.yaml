@@ -1,0 +1,21 @@
+product: ubi9
+version: '9.8'
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: SSL_CTX_set1_groups_list(ctx, "X25519MLKEM768:X25519") (openssl s_server
+      -groups X25519MLKEM768:X25519)
+    checked_at: '2026-12-06T02:34:25+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: registry.access.redhat.com/ubi9/ubi:9.8
+      digest: sha256:87f66688da4e206d5a1877088626c542288a5ccd97898cf363b588d57817e6be
+      linked: 'OpenSSL 3.5.8 25 Aug 2026 (Library: OpenSSL 3.5.8 25 Aug 2026)
+
+        openssl-libs-3.5.8-2.el9_8.x86_64
+
+        DEFAULT'
+      negotiated: X25519MLKEM768

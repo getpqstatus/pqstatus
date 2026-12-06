@@ -1,0 +1,25 @@
+product: ubi9
+version: '9.1'
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-06T02:41:17+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: registry.access.redhat.com/ubi9/ubi:9.1
+      digest: sha256:49124e4acd09c98927882760476d617a85f155cb45759aea56b2ab020563c4b8
+      linked: 'OpenSSL 3.0.1 14 Dec 2021 (Library: OpenSSL 3.0.1 14 Dec 2021)
+
+        openssl-libs-3.0.1-47.el9_1.x86_64
+
+        DEFAULT'
+      note: server refused to start with the PQ group configured
+      log: ' Dec 2021)
+
+        Call to SSL_CONF_cmd(-groups, X25519MLKEM768:X25519) failed
+
+        406C2F72897D0000:error:0A080106:SSL routines:gid_cb:passed invalid argument:ssl/t1_lib.c:731:group
+        ''X25519MLKEM768'' cannot be set'
