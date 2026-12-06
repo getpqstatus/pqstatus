@@ -1,0 +1,71 @@
+id: libcrux-ml-dsa
+name: libcrux ML-DSA (Rust crate)
+category: library
+homepage: https://github.com/cryspen/libcrux
+description: >-
+  Cryspen's formally verified ML-DSA (FIPS 204) implementation in Rust, published as the
+  libcrux-ml-dsa crate (the ML-DSA used by libcrux and its C extraction). Each release is built
+  from crates.io and tested through its own API.
+match:
+  crates: [libcrux-ml-dsa]
+versions:
+  source: {type: crates, package: libcrux-ml-dsa}
+  # Every release is 0.0.x, so per-minor selection would keep only the newest: test them all
+  # (about ten). 0.0.3 is yanked; pre-releases (-pre, -rc) are left out.
+  select: all
+notes: >-
+  Version strings are crate versions. The check calls ml_dsa_65::generate_key_pair with the
+  32-byte seed 00..1f and compares the SHA-256 of the 1952-byte verification key with the
+  FIPS 204 final known answer, so a release implementing the pre-final draft would be reported
+  unsupported instead of passing on a round trip alone. It also signs a message (fixed signing
+  randomness, empty context), checks the 3309-byte signature and verifies it. The crate's
+  default features (portable code with runtime SIMD detection) are used.
+capabilities:
+  ml-dsa:
+    check:
+      type: script
+      cache_key: libcrux-ml-dsa
+      setup_timeout: 1800
+      files:
+        Cargo.toml: |
+          [package]
+          name = "pqcheck"
+          version = "0.0.0"
+          edition = "2021"
+          publish = false
+          [dependencies]
+          libcrux-ml-dsa = "={{version}}"
+          sha2 = "0.10"
+          [workspace]
+        src/main.rs: |
+          // pqstatus check for libcrux-ml-dsa: FIPS 204 known answer + sign/verify for ML-DSA-65.
+          use libcrux_ml_dsa::ml_dsa_65;
+          use sha2::{Digest, Sha256};
+
+          fn main() {
+              let seed: [u8; 32] = core::array::from_fn(|i| i as u8);
+              let kp = ml_dsa_65::generate_key_pair(seed);
+              let pk = kp.verification_key.as_slice();
+              let sig = ml_dsa_65::sign(&kp.signing_key, b"pqstatus", b"", [7u8; 32])
+                  .expect("ML-DSA-65 signing failed");
+              ml_dsa_65::verify(&kp.verification_key, b"pqstatus", b"", &sig)
+                  .expect("ML-DSA-65 signature did not verify");
+              let sig_len = sig.as_slice().len();
+              let h: String = Sha256::digest(pk).iter().map(|b| format!("{b:02x}")).collect();
+              println!("PQSTATUS:DETAIL pk_sha256={h}");
+              if pk.len() != 1952 || sig_len != 3309 {
+                  println!("PQSTATUS:UNSUPPORTED ML-DSA-65 sizes are pk={} sig={}, not the FIPS 204 1952/3309", pk.len(), sig_len);
+                  return;
+              }
+              if h != "d666806e11cee19a7c989f7445f90dd419cf4d2d51db8c0fdb4c0f0a542238c9" {
+                  println!("PQSTATUS:UNSUPPORTED ML-DSA-65 does not match the FIPS 204 final known-answer test (pre-final draft)");
+                  return;
+              }
+              println!("PQSTATUS:DETAIL conformance=FIPS 204 known-answer test");
+              println!("PQSTATUS:SUPPORTED");
+          }
+      setup: |
+        cargo build --quiet --release
+        test -x target/release/pqcheck
+      timeout: 120
+      code: ./target/release/pqcheck
