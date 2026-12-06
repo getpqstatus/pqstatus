@@ -1,0 +1,11 @@
+product: mongodb
+version: 9.0.2
+capabilities:
+  tls-hybrid-kex:
+    status: unknown
+    checked_at: '2026-12-06T20:37:46+00:00'
+    attempts: 1
+    last_error: 'default config: server not reachable: dial tcp 127.0.0.1:59979: connect:
+      connection refused {"t":{"$date":"2026-12-06T20:37:06.400+00:00"},"s":"F",  "c":"CONTROL",  "id":12257600,"ctx":"main","msg":"MongoDB
+      cannot start: Linux kernel versions 6.19 and newer has a known incompatibility
+      with this vers'
