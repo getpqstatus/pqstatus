@@ -1,0 +1,22 @@
+product: ubi8
+version: '8.3'
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-06T04:47:06+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: registry.access.redhat.com/ubi8/ubi:8.3
+      digest: sha256:37e09c34bcf8dd28d2eb7ace19d3cf634f8a073058ed63ec6e199e3e2ad33c33
+      linked: 'OpenSSL 1.1.1g FIPS  21 Apr 2020
+
+        openssl-libs-1.1.1g-15.el8_3.x86_64
+
+        DEFAULT'
+      note: server refused to start with the PQ group configured
+      log: 'pqstatus: OpenSSL 1.1.1g FIPS  21 Apr 2020
+
+        pqstatus: libssl rejected groups list X25519MLKEM768:X25519'
