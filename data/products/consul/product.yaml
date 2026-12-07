@@ -1,0 +1,39 @@
+id: consul
+name: HashiCorp Consul (official Docker image)
+category: server
+homepage: https://www.consul.io
+description: >-
+  Service discovery and service mesh control plane, written in Go. Its HTTPS API listener uses
+  crypto/tls with no curve setting (the tls stanza takes tls_min_version, tls_cipher_suites,
+  certificates and verification options only), so PQ key exchange follows the Go toolchain and
+  go.mod language version each release was built with (X25519MLKEM768 is on by default from Go
+  1.24 for modules that declare go 1.24 or later).
+match:
+  docker: [hashicorp/consul, consul]
+versions:
+  source: {type: dockerhub, repository: hashicorp/consul}
+  # Release tags; release candidates, the -ubi variants, the moving <major.minor> tags and
+  # latest are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "1.15.0"     # early 2023, built with Go 1.20: long before Go's default ML-KEM
+  select: latest-patch-per-minor
+  since_per: minor  # several minors receive patch releases in parallel
+notes: >-
+  Version strings are image tags. The check runs a single dev-mode agent through the image's
+  entrypoint ("agent -dev -client 0.0.0.0") with a configuration passed in CONSUL_LOCAL_CONFIG:
+  the HTTPS API on port 8501 (ports.https) with the test certificate and key in
+  tls.https (not tls.defaults: that would also turn on TLS for the dev agent's plaintext
+  ports.grpc listener, which Consul 1.14+ refuses at startup). No client certificate is
+  required (verify_incoming stays off). Consul has no group or curve setting, so there is no configured run: the default handshake is the whole
+  answer. "consul version" (which names the Go version on recent releases) is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "hashicorp/consul:{version}"
+      port: 8501
+      wait: 60s
+      env:
+        CONSUL_LOCAL_CONFIG: '{"ports": {"https": 8501}, "tls": {"https": {"cert_file": "/pq/cert.pem", "key_file": "/pq/key.pem"}}}'
+      cmd: ["agent", "-dev", "-client", "0.0.0.0"]
+      fingerprint: ["consul", "version"]
