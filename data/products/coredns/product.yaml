@@ -1,0 +1,40 @@
+id: coredns
+name: CoreDNS (official container image)
+category: server
+homepage: https://coredns.io
+description: >-
+  DNS server of the CNCF, the default cluster DNS of Kubernetes, written in Go. Its
+  DNS-over-TLS listener (tls:// server block with the tls plugin) uses crypto/tls; the tls
+  plugin sets only the minimum TLS version (1.2) and leaves key exchange to the Go defaults,
+  with no curve or group setting. PQ key exchange therefore follows the Go toolchain and go.mod
+  language version of each release (X25519MLKEM768 is on by default from Go 1.24 for modules
+  that declare go 1.24 or later; v1.12.3 declares go 1.23.0, v1.12.4 go 1.24.0).
+match:
+  docker: [coredns/coredns, registry.k8s.io/coredns/coredns]
+versions:
+  source: {type: dockerhub, repository: coredns/coredns}
+  # Release tags; the per-architecture <arch>-<version> tags and latest are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "1.10.0"     # late 2022 (Go 1.19/1.20): well before Go's default ML-KEM
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The check starts the image's /coredns entrypoint with a
+  Corefile that serves one DNS-over-TLS server block (tls://.:8853, an unprivileged port
+  because recent images run as a non-root user) with the test certificate and key and the
+  whoami plugin. The probe only completes the TLS handshake. The tls plugin has no curve or
+  group setting, so there is no configured run: the default handshake is the whole answer.
+  "coredns -version" (which names the Go version) is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "coredns/coredns:{version}"
+      port: 8853
+      files:
+        /etc/pq/Corefile: |
+          tls://.:8853 {
+              tls /pq/cert.pem /pq/key.pem
+              whoami
+          }
+      cmd: ["-conf", "/etc/pq/Corefile"]
+      fingerprint: ["/coredns", "-version"]
