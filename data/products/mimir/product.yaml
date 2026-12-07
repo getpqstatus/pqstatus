@@ -1,0 +1,82 @@
+id: mimir
+name: Grafana Mimir (official container image)
+category: server
+homepage: https://grafana.com/oss/mimir/
+description: >-
+  Horizontally scalable long-term storage for Prometheus metrics, written in Go. Its HTTP
+  server comes from grafana/dskit and serves TLS (-server.http-tls-cert-path/-key-path) with
+  Go's crypto/tls. No released version has a TLS group setting (-server.tls-curve-preferences
+  exists only on Mimir's main branch, checked against cmd/mimir/help-all.txt.tmpl of every
+  release tag through mimir-3.2.7 on 2026-12-07), so PQ key exchange follows the Go toolchain
+  and go.mod language version of each release.
+match:
+  docker: [grafana/mimir]
+versions:
+  source: {type: dockerhub, repository: grafana/mimir}
+  # Release tags; the r<NNN>-<sha> weekly builds, release candidates and latest are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "2.10.0"     # Sep 2023, go 1.20 in go.mod: long before Go's default ML-KEM
+  select: latest-patch-per-minor
+  since_per: minor  # release lines (2.17, 3.x) receive patches in parallel
+notes: >-
+  Version strings are image tags. The check starts Mimir in monolithic mode (-target=all) with
+  the single-process demo configuration from Mimir's docs (docs/configurations/demo.yaml:
+  filesystem storage under /tmp/mimir, memberlist rings, replication factor 1) and
+  -server.http-tls-cert-path / -server.http-tls-key-path pointing at the test certificate and
+  key on the HTTP port 8080. The default run adds only -log.level=info (Mimir's default, as a
+  no-op placeholder), so it shows the Go defaults of that build. The configured run adds
+  -server.tls-curve-preferences=X25519MLKEM768,X25519, the dskit flag from Mimir's main
+  branch; releases that lack it exit with "flag provided but not defined" (the "unsupported"
+  verdict: there is no documented way to enable PQ key exchange in them). "mimir -version"
+  (which names the Go version) is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "grafana/mimir:{version}"
+      port: 8080
+      wait: 90s
+      files:
+        /etc/pq/mimir.yaml: |
+          multitenancy_enabled: false
+          blocks_storage:
+            backend: filesystem
+            bucket_store:
+              sync_dir: /tmp/mimir/tsdb-sync
+            filesystem:
+              dir: /tmp/mimir/data/tsdb
+            tsdb:
+              dir: /tmp/mimir/tsdb
+          compactor:
+            data_dir: /tmp/mimir/compactor
+            sharding_ring:
+              kvstore:
+                store: memberlist
+          distributor:
+            ring:
+              instance_addr: 127.0.0.1
+              kvstore:
+                store: memberlist
+          ingester:
+            ring:
+              instance_addr: 127.0.0.1
+              kvstore:
+                store: memberlist
+              replication_factor: 1
+          ruler_storage:
+            backend: filesystem
+            filesystem:
+              dir: /tmp/mimir/rules
+          server:
+            http_listen_port: 8080
+          store_gateway:
+            sharding_ring:
+              replication_factor: 1
+      cmd: ["-target=all", "-config.file=/etc/pq/mimir.yaml", "-server.http-tls-cert-path=/pq/cert.pem",
+            "-server.http-tls-key-path=/pq/key.pem", "{{curves}}"]
+      default:
+        curves: "-log.level=info"
+      configured:
+        curves: "-server.tls-curve-preferences=X25519MLKEM768,X25519"
+      config_hint: "-server.tls-curve-preferences=X25519MLKEM768,X25519 (server: tls_curve_preferences)"
+      fingerprint: ["/bin/mimir", "-version"]
