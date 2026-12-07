@@ -1,0 +1,98 @@
+id: fips203-crate
+name: fips203 (Rust crate, IntegrityChain)
+category: library
+homepage: https://github.com/integritychain/fips203
+description: >-
+  Pure-Rust, no_std implementation of ML-KEM (FIPS 203) by IntegrityChain, published as the
+  fips203 crate, one of the most downloaded ML-KEM crates on crates.io. Each release is built
+  from crates.io and tested through its own API.
+match:
+  crates: [fips203]
+versions:
+  source: {type: crates, package: fips203}
+  # Pre-releases are left out by discovery. 0.1.x and 0.2.x predate the final FIPS 203.
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are crate versions. Every release takes key generation randomness from a
+  caller-supplied RNG (try_keygen_with_rng, try_keygen_with_rng_vt in 0.1.x, where the
+  encaps/decaps methods also carry the _vt suffix; keygen_from_seed only exists from 0.4), so
+  the check uses that one entry point for all releases with an RNG that returns 00..1f on every
+  request: d = 00..1f whatever order a release draws d and z in, and the encapsulation key
+  depends on d alone. Its SHA-256 is compared with the FIPS 203 final known answer for seed
+  00..3f, so a release implementing the pre-final draft is reported unsupported instead of
+  passing on a round trip alone. It also checks an encapsulate/decapsulate round trip and the
+  1184/1088-byte key and ciphertext sizes.
+capabilities:
+  ml-kem:
+    check:
+      type: script
+      cache_key: fips203-crate
+      setup_timeout: 1800
+      files:
+        Cargo.toml: |
+          [package]
+          name = "pqcheck"
+          version = "0.0.0"
+          edition = "2021"
+          publish = false
+          [dependencies]
+          fips203 = { version = "={{version}}" }
+          rand_core = "0.6"
+          sha2 = "0.10"
+          [workspace]
+        main.rs: |
+          // The fips203 crate's key generation draws its randomness from a caller-supplied RNG
+          // (try_keygen_with_rng, named try_keygen_with_rng_vt in 0.1.x; keygen_from_seed only exists
+          // from 0.4). This RNG returns the bytes 00..1f on every request, so d = 00..1f whatever order
+          // a release draws d and z in. The encapsulation key depends on d alone, so its SHA-256 is the
+          // FIPS 203 final known answer for seed 00..3f (d = 00..1f) and tells final ML-KEM from the
+          // pre-final draft (which expanded d without the k domain separator).
+          use fips203::ml_kem_768;
+          use fips203::traits::{Decaps, Encaps, KeyGen, SerDes};
+          use rand_core::{CryptoRng, RngCore};
+          use sha2::{Digest, Sha256};
+
+          struct FixedRng;
+          impl RngCore for FixedRng {
+              fn next_u32(&mut self) -> u32 { unimplemented!() }
+              fn next_u64(&mut self) -> u64 { unimplemented!() }
+              fn fill_bytes(&mut self, out: &mut [u8]) {
+                  for (i, b) in out.iter_mut().enumerate() { *b = (i % 32) as u8; }
+              }
+              fn try_fill_bytes(&mut self, out: &mut [u8]) -> Result<(), rand_core::Error> {
+                  self.fill_bytes(out);
+                  Ok(())
+              }
+          }
+          impl CryptoRng for FixedRng {}
+
+          fn main() {
+              let (ek, dk) = ml_kem_768::KG::try_keygen_with_rng(&mut FixedRng).expect("keygen");
+              let (ss, ct) = ek.try_encaps().expect("encaps");
+              let ss2 = dk.try_decaps(&ct).expect("decaps");
+              assert!(ss.into_bytes() == ss2.into_bytes(), "ML-KEM-768 round trip failed");
+              let ek_bytes = ek.into_bytes();
+              let ct_len = ct.into_bytes().len();
+              let h: String = Sha256::digest(&ek_bytes[..]).iter().map(|b| format!("{b:02x}")).collect();
+              println!("PQSTATUS:DETAIL ek_sha256={h}");
+              if ek_bytes.len() != 1184 || ct_len != 1088 {
+                  println!("PQSTATUS:UNSUPPORTED ML-KEM-768 sizes are ek={} ct={}, not the FIPS 203 1184/1088", ek_bytes.len(), ct_len);
+                  return;
+              }
+              if h != "0b7934c83125c788995e2ba6bd761e33046b3e40571be53e023309a29f398cc9" {
+                  println!("PQSTATUS:UNSUPPORTED ML-KEM-768 does not match the FIPS 203 final known-answer test (pre-final draft)");
+                  return;
+              }
+              println!("PQSTATUS:DETAIL conformance=FIPS 203 known-answer test");
+              println!("PQSTATUS:SUPPORTED");
+          }
+      setup: |
+        mkdir -p src
+        cp main.rs src/main.rs
+        case "$VERSION" in
+          0.1.*) sed -i 's/try_keygen_with_rng(/try_keygen_with_rng_vt(/; s/try_encaps(/try_encaps_vt(/; s/try_decaps(/try_decaps_vt(/' src/main.rs ;;
+        esac
+        cargo build --quiet --release
+        test -x target/release/pqcheck
+      timeout: 120
+      code: ./target/release/pqcheck
