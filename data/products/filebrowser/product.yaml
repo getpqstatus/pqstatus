@@ -1,0 +1,41 @@
+id: filebrowser
+name: File Browser (official Docker image)
+category: server
+homepage: https://filebrowser.org
+description: >-
+  Self-hosted web file manager written in Go. Given --cert and --key it listens with
+  crypto/tls directly (cmd/root.go: tls.Listen with a tls.Config that sets only the
+  certificate and a minimum version of TLS 1.2), and there is no curve or group setting. PQ key
+  exchange therefore follows the Go toolchain and the go.mod language version of each release
+  (go 1.23.0 up to v2.41, go 1.24 from v2.42).
+match:
+  docker: [filebrowser/filebrowser]
+versions:
+  source:
+    type: dockerhub
+    repository: filebrowser/filebrowser
+    # Release tags are v<version>; the floating v2 tag, the -s6 and per-architecture
+    # (-amd64, -arm64, -armv6, -armv7) variants and latest are dropped by the rewrite.
+    rewrite: [['^v(\d+\.\d+\.\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  # v2.40 (July 2025, go 1.23.0 in go.mod) is before the go 1.24 switch at v2.42, and has the
+  # same image layout (busybox, tini + /init.sh, non-root user) as current releases.
+  min: "2.40.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are File Browser releases; the image tested is
+  filebrowser/filebrowser:v<version> (the plain busybox variant, not -s6). The check keeps the
+  image's entrypoint (tini and /init.sh, which adds --config=/config/settings.json) and adds
+  -a 0.0.0.0 -p 8443 -t /pq/cert.pem -k /pq/key.pem, which override the default settings'
+  port 80 and enable TLS; it probes port 8443. File Browser has no group setting, so there is
+  no configured run: the default handshake is the whole answer. "filebrowser version" is
+  recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "filebrowser/filebrowser:v{version}"
+      port: 8443
+      cmd: ["-a", "0.0.0.0", "-p", "8443", "-t", "/pq/cert.pem", "-k", "/pq/key.pem"]
+      fingerprint: ["filebrowser", "version"]
