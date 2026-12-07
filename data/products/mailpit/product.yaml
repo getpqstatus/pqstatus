@@ -1,0 +1,38 @@
+id: mailpit
+name: Mailpit (official Docker image)
+category: server
+homepage: https://mailpit.axllent.org
+description: >-
+  Email and SMTP testing server with a web UI and API, written in Go (successor to MailHog).
+  Given --ui-tls-cert and --ui-tls-key, it serves the web UI and API over HTTPS with
+  net/http's ServeTLS and no TLS configuration of its own (server/server.go builds an
+  http.Server without a TLSConfig), and there is no curve or group setting. PQ key exchange
+  therefore follows the Go toolchain and the go.mod language version of each release
+  (go 1.23.0 up to v1.26, go 1.24.3 from v1.27).
+match:
+  docker: [axllent/mailpit]
+versions:
+  source:
+    type: dockerhub
+    repository: axllent/mailpit
+    # Release tags are v<version>; the floating v1 / v1.<minor> tags, edge and latest are
+    # dropped by the rewrite.
+    rewrite: [['^v(\d+\.\d+\.\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  min: "1.14.0"     # early 2024 (go 1.20 in go.mod): well before Go's default ML-KEM
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are Mailpit releases; the image tested is axllent/mailpit:v<version>. The
+  check runs the image's /mailpit entrypoint with --ui-tls-cert/--ui-tls-key pointing at the
+  test certificate and key and probes the HTTPS web UI on port 8025. Mailpit has no group
+  setting, so there is no configured run: the default handshake is the whole answer. The first
+  line of "mailpit version" (which names the Go version it was compiled with) is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "axllent/mailpit:v{version}"
+      port: 8025
+      cmd: ["--listen", "0.0.0.0:8025", "--ui-tls-cert", "/pq/cert.pem", "--ui-tls-key", "/pq/key.pem"]
+      fingerprint: ["sh", "-c", "/mailpit version 2>&1 | head -n 1"]
