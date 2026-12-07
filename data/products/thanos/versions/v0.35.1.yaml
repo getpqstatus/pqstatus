@@ -1,0 +1,15 @@
+product: thanos
+version: v0.35.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-07T08:35:44+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: thanosio/thanos:v0.35.1
+      digest: sha256:3c0ba6e10128e044f47fc4fcfd7652e4a5801a314415c49beedc1f19c364915f
+      note: server refused to start with the PQ group configured
+      log: e/asm_amd64.s:1650\nquery command failed\nmain.main\n\t/app/cmd/thanos/main.go:171\nruntime.main\n\t/usr/local/go/src/runtime/proc.go:267\nruntime.goexit\n\t/usr/local/go/src/runtime/asm_amd64.s:1650"

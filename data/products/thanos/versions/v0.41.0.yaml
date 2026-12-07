@@ -1,0 +1,14 @@
+product: thanos
+version: v0.41.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-07T08:33:11+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: thanosio/thanos:v0.41.0
+      digest: sha256:cf3e9b292e4302ad4a4955b56379703aea39516607d382a57604a3d003c35d10
+      negotiated: X25519MLKEM768
