@@ -1,0 +1,131 @@
+id: golang-x-crypto-ssh
+name: golang.org/x/crypto/ssh (Go)
+category: library
+homepage: https://pkg.go.dev/golang.org/x/crypto/ssh
+description: >-
+  The Go project's SSH client and server package, used by Gitea, Gogs, Teleport, Terraform,
+  Packer, Docker/Moby tooling and most Go programs that speak SSH. It implements the SSH key
+  exchange itself; for mlkem768x25519-sha256 it takes ML-KEM-768 from the Go standard
+  library's crypto/mlkem (Go 1.24+). Each golang.org/x/crypto release is fetched as a Go module,
+  built into an SSH server and tested with an independent client.
+match:
+  go: [golang.org/x/crypto]
+versions:
+  source: {type: github-tags, repo: golang/crypto, strip_prefix: "v"}
+  include: '^\d+\.\d+\.\d+$'
+  # A minor every month or so (v0.1.0 in 2022 to v0.60 now); the matrix starts at v0.36.0
+  # (March 2025), before the ML-KEM key exchange arrived, to stay near 25 versions.
+  min: "0.36.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are golang.org/x/crypto module releases. The setup builds a small SSH server
+  (ssh.ServerConfig, Ed25519 host key, every password rejected) against x/crypto v<version>
+  with Go 1.26.0 or newer if the module requires it (GOTOOLCHAIN=go1.26.0+auto; the Go version
+  is recorded, because the ML-KEM code needs Go 1.24+). The pqprobe client (its own pinned
+  x/crypto) offers only mlkem768x25519-sha256: if the key exchange completes and only
+  authentication fails, the server supports it. The stock ServerConfig is tried first (on by
+  default?); if refused, the server is restarted with ServerConfig.KeyExchanges set to
+  mlkem768x25519-sha256 alone. Releases that don't implement it drop the unknown name from the
+  list and offer no key exchange at all, which the server's own handshake error shows: that is
+  the unsupported verdict.
+capabilities:
+  ssh-hybrid-kex:
+    check:
+      type: script
+      cache_key: golang-x-crypto-ssh
+      setup_timeout: 900
+      files:
+        go.mod: |
+          module pqcheck
+
+          go 1.21
+
+          require golang.org/x/crypto v{{version}}
+        main.go: |
+          // SSH server built with the golang.org/x/crypto release under test.
+          // argv[1]: "default" (stock ServerConfig) or "configured" (KeyExchanges set to the
+          // ML-KEM hybrid only). Each connection's handshake result is printed; authentication
+          // always fails, so a completed key exchange ends in "no auth passed yet".
+          package main
+
+          import (
+          	"crypto/ed25519"
+          	"crypto/rand"
+          	"errors"
+          	"fmt"
+          	"net"
+          	"os"
+
+          	"golang.org/x/crypto/ssh"
+          )
+
+          // A string, not ssh.KeyExchangeMLKEM768X25519: older releases lack the constant.
+          const kex = "mlkem768x25519-sha256"
+
+          func main() {
+          	_, priv, err := ed25519.GenerateKey(rand.Reader)
+          	if err != nil {
+          		panic(err)
+          	}
+          	signer, err := ssh.NewSignerFromKey(priv)
+          	if err != nil {
+          		panic(err)
+          	}
+          	cfg := &ssh.ServerConfig{
+          		PasswordCallback: func(ssh.ConnMetadata, []byte) (*ssh.Permissions, error) {
+          			return nil, errors.New("rejected")
+          		},
+          	}
+          	if os.Args[1] == "configured" {
+          		cfg.KeyExchanges = []string{kex}
+          	}
+          	cfg.AddHostKey(signer)
+          	ln, err := net.Listen("tcp", "127.0.0.1:"+os.Getenv("PQ_PORT"))
+          	if err != nil {
+          		panic(err)
+          	}
+          	fmt.Println("listening")
+          	for {
+          		c, err := ln.Accept()
+          		if err != nil {
+          			panic(err)
+          		}
+          		go func(c net.Conn) {
+          			defer c.Close()
+          			_, _, _, err := ssh.NewServerConn(c, cfg)
+          			fmt.Printf("handshake: %v\n", err)
+          		}(c)
+          	}
+          }
+      setup: |
+        export GOTOOLCHAIN=go1.26.0+auto GOFLAGS=-mod=mod
+        go mod tidy >/dev/null
+        test "$(go list -m -f '{{.Version}}' golang.org/x/crypto)" = "v$VERSION"
+        go build -o pqcheck .
+        go version > go-version.txt
+        test -x pqcheck
+      code: |
+        echo "PQSTATUS:DETAIL build=x/crypto v$VERSION, $(cut -d' ' -f3 go-version.txt)"
+        run() {  # $1: default | configured
+          ./pqcheck "$1" > server.log 2>&1 & sp=$!
+          r=$("$PQPROBE" ssh -addr "127.0.0.1:$PQ_PORT" -wait 20s); kill $sp 2>/dev/null; wait $sp 2>/dev/null; echo "$r"
+        }
+        r=$(run default)
+        if echo "$r" | grep -q '"result":"supported"'; then
+          echo "PQSTATUS:DETAIL negotiated=mlkem768x25519-sha256"; echo "PQSTATUS:DEFAULT=true"; echo "PQSTATUS:SUPPORTED"; exit 0
+        fi
+        if ! echo "$r" | grep -q '"result":"unsupported"'; then echo "unexpected: $r"; cat server.log; exit 1; fi
+        r=$(run configured)
+        if echo "$r" | grep -q '"result":"supported"'; then
+          echo "PQSTATUS:DETAIL negotiated=mlkem768x25519-sha256"
+          echo "PQSTATUS:DEFAULT=false"
+          echo "PQSTATUS:CONFIG=ssh.Config{KeyExchanges: []string{\"mlkem768x25519-sha256\", ...}}"
+          echo "PQSTATUS:SUPPORTED"; exit 0
+        fi
+        # Configured with the ML-KEM hybrid alone, a release that doesn't implement it drops the
+        # name and offers no key exchange: the server's own handshake error says so.
+        line=$(grep -m1 'no common algorithm for key exchange' server.log || true)
+        if echo "$r" | grep -q '"result":"unsupported"' && [ -n "$line" ] && ! echo "$line" | grep -q 'server offered: \[[^]]*mlkem768x25519'; then
+          echo "PQSTATUS:UNSUPPORTED server drops mlkem768x25519-sha256 from ServerConfig.KeyExchanges ($(echo "$line" | grep -o 'server offered: \[[^]]*\]' | head -c 150))"; exit 0
+        fi
+        echo "unexpected: $r"; cat server.log; exit 1
