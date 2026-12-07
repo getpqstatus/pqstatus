@@ -1,0 +1,18 @@
+product: sozu
+version: 2.3.8
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-07T22:30:31+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: clevercloud/sozu:2.3.8
+      digest: sha256:f544e4745b7f76d7253075f576f72c88a2b5088e366add98aa02f7669cb02e3b
+      linked: 'sozu 2.3.8 ()
+
+        +jemallocator -crypto-ring +crypto-aws-lc-rs -crypto-openssl -fips -simd -splice
+        -opentelemetry -tolerant-http1-parser -logs-debug -logs-trace -unstable -tui'
+      negotiated: X25519MLKEM768
