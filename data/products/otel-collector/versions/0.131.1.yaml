@@ -1,0 +1,18 @@
+product: otel-collector
+version: 0.131.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-07T14:37:33+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: otel/opentelemetry-collector-contrib:0.131.1
+      digest: sha256:c06aa6d7833e9a2b81c6c394d67e40ae9864edec8dca8a8e8552df1316c96d9b
+      linked: otelcol-contrib version 0.131.1
+      note: server refused to start with the PQ group configured
+      log: 'or server run finished with error: cannot start pipelines: failed to start
+        "otlp" receiver: failed to load TLS config: invalid curve type: CurveID(0).
+        Expected values are [P-256, P-384, P-521, X25519]'
