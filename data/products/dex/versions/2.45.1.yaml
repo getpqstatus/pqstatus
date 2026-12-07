@@ -1,0 +1,19 @@
+product: dex
+version: 2.45.1
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-07T20:29:20+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: dexidp/dex:v2.45.1
+      digest: sha256:8499afd690c437f52301efd2b05b2455da5bd2dfc20332cd697dc9937f808462
+      linked: 'Dex Version: v2.45.1
+
+        Go Version: go1.26.0
+
+        Go OS/ARCH: linux amd64'
+      negotiated: X25519MLKEM768
