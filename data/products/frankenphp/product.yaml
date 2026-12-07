@@ -1,0 +1,49 @@
+id: frankenphp
+name: FrankenPHP (official Docker image)
+category: server
+homepage: https://frankenphp.dev
+description: >-
+  PHP application server built on Caddy, written in Go: the frankenphp binary embeds Caddy and
+  its crypto/tls stack, so PQ key exchange follows the Caddy release and the Go toolchain each
+  FrankenPHP release was built with (Caddy accepts the x25519mlkem768 curve name and puts it in
+  its default list from 2.10, built with Go 1.24).
+match:
+  docker: [dunglas/frankenphp]
+versions:
+  source: {type: dockerhub, repository: dunglas/frankenphp}
+  # Release tags of the default image; the -php<x.y>, -alpine, -bookworm/-trixie and builder
+  # variants and the moving <major>, <major.minor> and latest tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "1.0.0"   # December 2023, Caddy 2.7 on Go 1.21: long before ML-KEM
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The check runs "frankenphp run" with its own Caddyfile
+  (/srv/Caddyfile, passed with --config so the default config path, which moved from
+  /etc/caddy to /etc/frankenphp, doesn't matter): an HTTPS site on :8443 with the test
+  certificate and key, automatic HTTPS and the admin API off. The configured run adds Caddy's
+  documented "curves x25519mlkem768 x25519" to the site's tls block; releases whose Caddy
+  doesn't know that curve name refuse the config at startup (the "unsupported" verdict).
+  "frankenphp version" (FrankenPHP, PHP and Caddy versions) is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "dunglas/frankenphp:{version}"
+      port: 8443
+      files:
+        /srv/Caddyfile: |
+          {
+            auto_https off
+            admin off
+          }
+          https://:8443 {
+            tls /pq/cert.pem /pq/key.pem {
+              {{curves}}
+            }
+            respond "ok"
+          }
+      cmd: ["frankenphp", "run", "--config", "/srv/Caddyfile", "--adapter", "caddyfile"]
+      configured:
+        curves: "curves x25519mlkem768 x25519"
+      config_hint: "tls { curves x25519mlkem768 x25519 }"
+      fingerprint: ["frankenphp", "version"]
