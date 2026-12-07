@@ -1,0 +1,22 @@
+product: jaeger
+version: 2.0.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-07T08:39:29+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: jaegertracing/jaeger:2.0.0
+      digest: sha256:a8b67bcd92e24691d214d69ffc670dd80e8f0358495f75a6875e84c6fb8ecd11
+      linked: '{"gitCommit":"3f752c2f434fabde20694816c264cfe8b546c575","gitVersion":"v2.0.0","buildDate":"2024-11-10T18:53:12Z"}'
+      note: server refused to start with the PQ group configured
+      log: 'ng configuration for "otlp": decoding failed due to the following error(s):
+
+
+        error decoding '''': decoding failed due to the following error(s):
+
+
+        ''protocols.http.tls'' has invalid keys: curve_preferences'
