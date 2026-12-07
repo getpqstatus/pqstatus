@@ -1,0 +1,15 @@
+product: openbao
+version: 2.2.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-07T00:34:11+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: openbao/openbao:2.2.0
+      digest: sha256:19612d67a4a95d05a7b77c6ebc6c2ac5dac67a8712d8df2e4c31ad28bee7edaa
+      linked: OpenBao v2.2.0 (a2bf51c891680240888f7363322ac5b2d080bb23), built 2025-03-05T13:07:08Z
+      negotiated: X25519MLKEM768
