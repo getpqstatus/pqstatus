@@ -1,0 +1,17 @@
+product: keydb
+version: 6.0.18
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-07T06:29:50+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: eqalpha/keydb:x86_64_v6.0.18
+      digest: sha256:ca16b1c9b939b7a31248ca2493e71b746df600c3b485b9543ff6e7ed58bb2afd
+      linked: 'KeyDB server v=6.0.18 sha=bf5b2d78:1 malloc=jemalloc-5.1.0 bits=64
+        build=45f35a734837d10b
+
+        libssl1.1 1.1.1-1ubuntu2.1~18.04.9'
