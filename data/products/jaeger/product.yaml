@@ -1,0 +1,63 @@
+id: jaeger
+name: Jaeger (official container image)
+category: server
+homepage: https://www.jaegertracing.io
+description: >-
+  Distributed tracing backend, written in Go. Jaeger v2 is built on the OpenTelemetry
+  Collector, so its OTLP receivers serve TLS through the collector's configtls with Go's
+  crypto/tls. With no curve_preferences, configtls uses its own default list (older builds:
+  the Go defaults); curve_preferences names the groups explicitly.
+match:
+  docker: [jaegertracing/jaeger]
+versions:
+  source: {type: dockerhub, repository: jaegertracing/jaeger}
+  # Release tags of the v2 image; latest and the snapshot tags are left out. Jaeger v1 shipped
+  # as separate images (all-in-one, collector...) with a different configuration model.
+  include: '^\d+\.\d+\.\d+$'
+  min: "2.0.0"      # Nov 2024, go 1.22.7 in go.mod (toolchain go1.23.3): before Go's default ML-KEM
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The check starts Jaeger with a minimal configuration: the OTLP
+  HTTP receiver on :4318 with the test certificate and key, feeding the in-memory trace store.
+  The default run sets no curve_preferences, so it shows the defaults of that build. The
+  configured run sets curve_preferences: [X25519MLKEM768, X25519]; configtls versions that don't
+  know the name (or the key) refuse the configuration and Jaeger exits (the "unsupported"
+  verdict). "jaeger version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "jaegertracing/jaeger:{version}"
+      port: 4318
+      files:
+        /etc/pq/config.yaml: |
+          service:
+            extensions: [jaeger_storage]
+            pipelines:
+              traces:
+                receivers: [otlp]
+                exporters: [jaeger_storage_exporter]
+          extensions:
+            jaeger_storage:
+              backends:
+                some_storage:
+                  memory:
+                    max_traces: 1000
+          receivers:
+            otlp:
+              protocols:
+                http:
+                  endpoint: 0.0.0.0:4318
+                  tls:
+                    cert_file: /pq/cert.pem
+                    key_file: /pq/key.pem
+                    {{curves}}
+          exporters:
+            jaeger_storage_exporter:
+              trace_storage: some_storage
+      cmd: ["--config", "/etc/pq/config.yaml"]
+      configured:
+        curves: "curve_preferences: [X25519MLKEM768, X25519]"
+      config_hint: "receivers.otlp.protocols.http.tls: curve_preferences: [X25519MLKEM768, X25519]"
+      config_rejected: "invalid curve type"
+      fingerprint: ["/cmd/jaeger/jaeger-linux", "version"]
