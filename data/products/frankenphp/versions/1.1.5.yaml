@@ -1,0 +1,19 @@
+product: frankenphp
+version: 1.1.5
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-07T04:35:39+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: dunglas/frankenphp:1.1.5
+      digest: sha256:97fce37efebd6678013ecc3751e17af8b877cc8b59b7f31a0e7b8dffb0066fa7
+      linked: FrankenPHP v1.1.5 PHP 8.3.7 Caddy v2.7.6 h1:w0NymbG2m9PcvKWsrXO6EEkY9Ru4FJK8uQbYcev1p3A=
+      note: server refused to start with the PQ group configured
+      log: '/srv/Caddyfile","config_adapter":"caddyfile"}
+
+        Error: adapting config using caddyfile: parsing caddyfile tokens for ''tls'':
+        Wrong curve name or curve not supported: ''x25519mlkem768'', at /srv/Caddyfile:7'
