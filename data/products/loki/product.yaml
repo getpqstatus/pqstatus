@@ -1,0 +1,46 @@
+id: loki
+name: Grafana Loki (official container image)
+category: server
+homepage: https://grafana.com/oss/loki/
+description: >-
+  Log aggregation server, written in Go. Its HTTP server comes from grafana/dskit and serves
+  TLS (-server.http-tls-cert-path/-key-path) with Go's crypto/tls. With no
+  -server.tls-curve-preferences the Go defaults apply, so PQ key exchange follows the Go
+  toolchain and go.mod language version of each release; dskit versions that have the flag
+  accept X25519MLKEM768 in it.
+match:
+  docker: [grafana/loki]
+versions:
+  source: {type: dockerhub, repository: grafana/loki}
+  # Release tags; the main-*/k*-* build tags, latest and the per-architecture tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  # The published 3.6.0 image cannot start (Loki exits during module start-up, twice on the
+  # runner); 3.6.1 fixed exactly that: "docker: missing permissions to start docker" (grafana/loki#19948).
+  exclude: '^3\.6\.0$'
+  min: "2.9.0"      # Sep 2023, Go 1.20/1.21 builds: long before Go's default ML-KEM
+  select: latest-patch-per-minor
+  since_per: minor  # release lines (2.9, 3.x) receive patches in parallel
+notes: >-
+  Version strings are image tags. The check starts Loki with the stock single-binary
+  configuration of the image (/etc/loki/local-config.yaml) plus -server.http-tls-cert-path and
+  -server.http-tls-key-path pointing at the test certificate and key. The default run adds only
+  -log.level=info (Loki's default, as a no-op placeholder), so it shows the Go defaults of that
+  build. The configured run adds -server.tls-curve-preferences=X25519MLKEM768,X25519; releases
+  whose dskit lacks the flag or the name refuse it and Loki exits (the "unsupported" verdict).
+  "loki -version" (which names the Go version) is recorded. The 3.6.0 image is left out: it
+  exited during module start-up on every CI run, a packaging defect of that image that 3.6.1
+  fixed (grafana/loki#19948, "missing permissions to start docker"); 3.6.1+ cover the 3.6 line.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "grafana/loki:{version}"
+      port: 3100
+      cmd: ["-config.file=/etc/loki/local-config.yaml", "-server.http-tls-cert-path=/pq/cert.pem",
+            "-server.http-tls-key-path=/pq/key.pem", "{{curves}}"]
+      default:
+        curves: "-log.level=info"
+      configured:
+        curves: "-server.tls-curve-preferences=X25519MLKEM768,X25519"
+      config_hint: "-server.tls-curve-preferences=X25519MLKEM768,X25519 (server: tls_curve_preferences)"
+      fingerprint: ["/usr/bin/loki", "-version"]
