@@ -1,0 +1,17 @@
+product: coredns
+version: 1.13.2
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-07T02:29:18+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: coredns/coredns:1.13.2
+      digest: sha256:94caebb89dcfb9d2c4be45bfda34410a3e1092458fbbbc0284365c9e4c9a7818
+      linked: 'CoreDNS-1.13.2
+
+        linux/amd64, go1.25.5, 0233f3e'
+      negotiated: X25519MLKEM768
