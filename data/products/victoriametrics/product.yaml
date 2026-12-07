@@ -1,0 +1,36 @@
+id: victoriametrics
+name: VictoriaMetrics single-node (official container image)
+category: server
+homepage: https://victoriametrics.com
+description: >-
+  Time-series database and Prometheus-compatible monitoring backend, written in Go. Its HTTPS
+  listener (-tls, -tlsCertFile, -tlsKeyFile) uses crypto/tls through lib/netutil, which sets
+  only the minimum TLS version and, optionally, cipher suites: there is no curve or group
+  setting, so PQ key exchange follows the Go toolchain and go.mod language version each
+  release was built with (X25519MLKEM768 is on by default from Go 1.24 for modules that
+  declare go 1.24 or later; VictoriaMetrics moved to go 1.24 in v1.113.0).
+match:
+  docker: [victoriametrics/victoria-metrics]
+versions:
+  source: {type: dockerhub, repository: victoriametrics/victoria-metrics}
+  # Release tags; the -cluster/-scratch/-enterprise variants, heads-* builds and latest are left out.
+  include: '^v\d+\.\d+\.\d+$'
+  min: "v1.110.0"   # Jan 2025 LTS line, go 1.23 in go.mod: before Go's default ML-KEM
+  select: latest-patch-per-minor
+  since_per: minor  # LTS lines (v1.110, v1.122...) receive patches in parallel
+notes: >-
+  Version strings are image tags. The check runs the single-node server (the image's
+  /victoria-metrics-prod) with -tls, -tlsCertFile/-tlsKeyFile from /pq and -storageDataPath
+  under /tmp. VictoriaMetrics exposes -tlsMinVersion and -tlsCipherSuites but no group or curve
+  setting, so there is no configured run: the default handshake is the whole answer, and a
+  release whose Go build doesn't offer X25519MLKEM768 by default is "unsupported".
+  "victoria-metrics-prod -version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "victoriametrics/victoria-metrics:{version}"
+      port: 8428
+      cmd: ["-httpListenAddr=:8428", "-storageDataPath=/tmp/vmdata", "-tls",
+            "-tlsCertFile=/pq/cert.pem", "-tlsKeyFile=/pq/key.pem"]
+      fingerprint: ["/victoria-metrics-prod", "-version"]
