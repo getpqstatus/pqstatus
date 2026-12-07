@@ -343,7 +343,7 @@ candidates:
   - {id: tink-java, kind: library, hint: "maven com.google.crypto.tink:tink; ML-KEM HPKE / ML-DSA"}
   - {id: tink-go, kind: library, hint: "go module github.com/tink-crypto/tink-go/v2"}
   - {id: tink-python, kind: library, hint: "pypi tink"}
-  - {id: filippo-mlkem768, kind: library, hint: "go module filippo.io/mlkem768"}
+  - {id: filippo-mlkem768, kind: library, hint: "go module filippo.io/mlkem768", skip: "no tagged releases: proxy.golang.org lists no versions, only pseudo-versions; superseded by crypto/mlkem in Go 1.24 (2026-12-07)"}
   - {id: gopenpgp, kind: library, hint: "go module github.com/ProtonMail/gopenpgp/v3"}
   - {id: go-crypto-protonmail, kind: library, hint: "go module github.com/ProtonMail/go-crypto"}
   - {id: gnupg, kind: library, hint: "gnupg.org tarballs; gpg --quick-gen-key ky768_cv25519 (2.5+)"}

@@ -1,0 +1,33 @@
+id: nsq
+name: NSQ nsqd (official container image)
+category: server
+homepage: https://nsq.io
+description: >-
+  Distributed messaging platform, written in Go. nsqd's HTTPS listener (--https-address with
+  --tls-cert/--tls-key) uses crypto/tls with a config that sets only the certificate, client
+  auth policy and minimum TLS version: there is no curve or group setting, so PQ key exchange
+  follows the Go toolchain and go.mod language version of each release (X25519MLKEM768 is on
+  by default from Go 1.24 for modules that declare go 1.24 or later).
+match:
+  docker: [nsqio/nsq]
+versions:
+  source: {type: dockerhub, repository: nsqio/nsq}
+  # Release tags; release candidates, v1.0.0-compat and latest are left out.
+  include: '^v\d+\.\d+\.\d+$'
+  min: "v1.1.0"     # 2018: the first release with today's image layout
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The check runs /nsqd with --https-address=0.0.0.0:4152,
+  --tls-cert/--tls-key from /pq and --data-path=/tmp. nsqd exposes --tls-min-version but no
+  group or curve setting, so there is no configured run: the default handshake is the whole
+  answer, and a release whose Go build doesn't offer X25519MLKEM768 by default is
+  "unsupported". "nsqd --version" (which names the Go version) is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "nsqio/nsq:{version}"
+      port: 4152
+      cmd: ["/nsqd", "--https-address=0.0.0.0:4152", "--tls-cert=/pq/cert.pem",
+            "--tls-key=/pq/key.pem", "--data-path=/tmp"]
+      fingerprint: ["/nsqd", "--version"]
