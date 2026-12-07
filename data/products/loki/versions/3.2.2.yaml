@@ -1,0 +1,20 @@
+product: loki
+version: 3.2.2
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-07T12:29:03+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: grafana/loki:3.2.2
+      digest: sha256:030eee702c799da359c76e1fe305f03b522112ee34926b6c656495768fd5cb70
+      linked: "loki, version release-3.2.x-684e12f (branch: release-3.2.x, revision:\
+        \ 684e12f8)\n  build user:       root@buildkitsandbox\n  build date:     \
+        \  2024-12-04T17:09:37Z\n  go version:       go1.22.10\n  platfo"
+      note: server refused to start with the PQ group configured
+      log: 'flag provided but not defined: -server.tls-curve-preferences
+
+        Run with -help to get list of available parameters'
