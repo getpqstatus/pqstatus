@@ -1,0 +1,15 @@
+product: jaeger
+version: 2.13.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-07T08:31:58+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: jaegertracing/jaeger:2.13.0
+      digest: sha256:d5e5fe1c2b2f663b07c28c6f7cc5a6e61aef076752dab8df8eeb6b0f5494c94b
+      linked: '{"gitCommit":"63b27e1810a710ac54dc4522da0538e540bdc545","gitVersion":"v2.13.0","buildDate":"2025-12-03T16:07:08Z"}'
+      negotiated: X25519MLKEM768

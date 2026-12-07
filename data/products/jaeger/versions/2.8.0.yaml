@@ -1,0 +1,20 @@
+product: jaeger
+version: 2.8.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-07T08:33:38+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: jaegertracing/jaeger:2.8.0
+      digest: sha256:af1598dfd0a7800a370e88064e24c5d562cfcbbd2c2748e6ae1f1126be88dd4b
+      linked: '{"gitCommit":"d321ea3e86c3551e341e4529a5a8631b4e1d8f0a","gitVersion":"v2.8.0","buildDate":"2025-07-04T16:53:12Z"}'
+      note: server refused to start with the PQ group configured
+      log: 'P-521, X25519]
+
+        2026/12/07 08:32:58 cannot start pipelines: failed to start "otlp" receiver:
+        failed to load TLS config: invalid curve type: CurveID(0). Expected values
+        are [P-256, P-384, P-521, X25519]'
