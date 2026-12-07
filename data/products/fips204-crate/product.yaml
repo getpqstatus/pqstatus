@@ -1,0 +1,128 @@
+id: fips204-crate
+name: fips204 (Rust crate, IntegrityChain)
+category: library
+homepage: https://github.com/integritychain/fips204
+description: >-
+  Pure-Rust, no_std implementation of ML-DSA (FIPS 204) by IntegrityChain, published as the
+  fips204 crate, one of the most downloaded ML-DSA crates on crates.io. Each release is built
+  from crates.io and tested through its own API.
+match:
+  crates: [fips204]
+versions:
+  source: {type: crates, package: fips204}
+  # Pre-releases are left out by discovery. 0.1.x and 0.2.x predate the final FIPS 204.
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are crate versions. The signing API changed twice (0.1: try_sign_ct /
+  try_verify_vt; 0.2: try_sign / verify without a context; 0.4: the FIPS 204 final context
+  argument), so the setup picks the matching test program by release line; all test the same
+  thing. Every release takes the key generation seed xi from a caller-supplied RNG
+  (keygen_from_seed only exists from 0.4), so the check uses an RNG that returns 00..1f, making
+  xi = 00..1f, and compares the SHA-256 of the 1952-byte ML-DSA-65 public key with the FIPS 204
+  final known answer, so a release implementing the pre-final draft is reported unsupported
+  instead of passing on a round trip alone. It also signs a message, checks the 3309-byte
+  signature and verifies it.
+capabilities:
+  ml-dsa:
+    check:
+      type: script
+      cache_key: fips204-crate
+      setup_timeout: 1800
+      files:
+        Cargo.toml: |
+          [package]
+          name = "pqcheck"
+          version = "0.0.0"
+          edition = "2021"
+          publish = false
+          [dependencies]
+          fips204 = { version = "={{version}}" }
+          rand_core = "0.6"
+          sha2 = "0.10"
+          [workspace]
+        main-v01.rs: |
+          // fips204 0.1.x API: the _vt / _ct method names, try_verify_vt returns Result<bool>.
+          use fips204::ml_dsa_65;
+          use fips204::traits::{KeyGen, SerDes, Signer, Verifier};
+
+          fn main() {
+              let (pk, sk) = ml_dsa_65::KG::try_keygen_with_rng_vt(&mut FixedRng).expect("keygen");
+              let msg = b"pqstatus";
+              let sig = sk.try_sign_ct(msg).expect("sign");
+              let ok = pk.try_verify_vt(msg, &sig).expect("verify");
+              finish(&pk.into_bytes()[..], sig.len(), ok);
+          }
+          include!("common.rs");
+        main-v02.rs: |
+          // fips204 0.2.x API: try_sign(message) and verify(message, signature) without a context.
+          use fips204::ml_dsa_65;
+          use fips204::traits::{KeyGen, SerDes, Signer, Verifier};
+
+          fn main() {
+              let (pk, sk) = ml_dsa_65::KG::try_keygen_with_rng(&mut FixedRng).expect("keygen");
+              let msg = b"pqstatus";
+              let sig = sk.try_sign(msg).expect("sign");
+              let ok = pk.verify(msg, &sig);
+              finish(&pk.into_bytes()[..], sig.len(), ok);
+          }
+          include!("common.rs");
+        main-v04.rs: |
+          // fips204 0.4+ API: try_sign / verify take the FIPS 204 final context string (empty here).
+          use fips204::ml_dsa_65;
+          use fips204::traits::{KeyGen, SerDes, Signer, Verifier};
+
+          fn main() {
+              let (pk, sk) = ml_dsa_65::KG::try_keygen_with_rng(&mut FixedRng).expect("keygen");
+              let msg = b"pqstatus";
+              let sig = sk.try_sign(msg, b"").expect("sign");
+              let ok = pk.verify(msg, &sig, b"");
+              finish(&pk.into_bytes()[..], sig.len(), ok);
+          }
+          include!("common.rs");
+        common.rs: |
+          // Shared by every API generation. The crate draws the key generation seed xi from a
+          // caller-supplied RNG (keygen_from_seed only exists from 0.4); this RNG returns the bytes
+          // 00..1f on every request, so xi = 00..1f and the public key's SHA-256 is the FIPS 204 final
+          // known answer for ML-DSA-65, which tells final ML-DSA from the pre-final draft.
+          struct FixedRng;
+          impl rand_core::RngCore for FixedRng {
+              fn next_u32(&mut self) -> u32 { unimplemented!() }
+              fn next_u64(&mut self) -> u64 { unimplemented!() }
+              fn fill_bytes(&mut self, out: &mut [u8]) {
+                  for (i, b) in out.iter_mut().enumerate() { *b = (i % 32) as u8; }
+              }
+              fn try_fill_bytes(&mut self, out: &mut [u8]) -> Result<(), rand_core::Error> {
+                  self.fill_bytes(out);
+                  Ok(())
+              }
+          }
+          impl rand_core::CryptoRng for FixedRng {}
+
+          fn finish(pk: &[u8], sig_len: usize, verified: bool) {
+              use sha2::{Digest, Sha256};
+              assert!(verified, "ML-DSA-65 signature did not verify");
+              let h: String = Sha256::digest(pk).iter().map(|b| format!("{b:02x}")).collect();
+              println!("PQSTATUS:DETAIL pk_sha256={h}");
+              if pk.len() != 1952 || sig_len != 3309 {
+                  println!("PQSTATUS:UNSUPPORTED ML-DSA-65 sizes are pk={} sig={}, not the FIPS 204 1952/3309", pk.len(), sig_len);
+                  return;
+              }
+              if h != "d666806e11cee19a7c989f7445f90dd419cf4d2d51db8c0fdb4c0f0a542238c9" {
+                  println!("PQSTATUS:UNSUPPORTED ML-DSA-65 does not match the FIPS 204 final known-answer test (pre-final draft)");
+                  return;
+              }
+              println!("PQSTATUS:DETAIL conformance=FIPS 204 known-answer test");
+              println!("PQSTATUS:SUPPORTED");
+          }
+      setup: |
+        mkdir -p src
+        case "$VERSION" in
+          0.1.*) cp main-v01.rs src/main.rs ;;
+          0.2.*|0.3.*) cp main-v02.rs src/main.rs ;;
+          *)     cp main-v04.rs src/main.rs ;;
+        esac
+        cp common.rs src/common.rs
+        cargo build --quiet --release
+        test -x target/release/pqcheck
+      timeout: 120
+      code: ./target/release/pqcheck

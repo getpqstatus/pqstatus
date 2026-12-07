@@ -1,0 +1,14 @@
+product: fips204-crate
+version: 0.1.2
+released: '2024-05-06'
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-07T00:32:03+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      pk_sha256: f1ed46a5fa18cf94a449bcae78949e14b5c33ce259b95f84813e884539cf40b5
+      reason: ML-DSA-65 does not match the FIPS 204 final known-answer test (pre-final
+        draft)
