@@ -1,0 +1,14 @@
+product: influxdb
+version: 2.4.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-07T06:27:09+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: influxdb:2.4.0
+      digest: sha256:b57e887fe503121f881561019f39aacba6747c85ebb5bae63cccd63ea515e4d2
+      linked: 'InfluxDB v2.4.0 (git: de247bab08) build_date: 2022-08-18T19:41:15Z'
