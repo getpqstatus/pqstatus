@@ -1,0 +1,19 @@
+product: freenginx
+version: 1.27.4
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-07T22:34:10+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: jauderho/freenginx:1.27.4
+      digest: sha256:0337f22f4b50b4208c26ed403ff97d3df6ef911d397e13a4f8c73251cef4efa6
+      linked: 'nginx version: freenginx/1.27.4
+
+        built with OpenSSL 3.4.1 11 Feb 2025'
+      note: server refused to start with the PQ group configured
+      log: 'nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1")
+        failed'
