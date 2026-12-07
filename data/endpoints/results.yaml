@@ -5,7 +5,7 @@ results:
     - date: '2026-12-04'
       status: supported
       preferred: true
-    last_checked: '2026-12-05T17:24:29+00:00'
+    last_checked: '2026-12-07T13:37:13+00:00'
     status: supported
     negotiated: X25519MLKEM768
     preferred: true
@@ -18,7 +18,7 @@ results:
     history:
     - date: '2026-12-04'
       status: unsupported
-    last_checked: '2026-12-05T17:24:30+00:00'
+    last_checked: '2026-12-07T13:37:13+00:00'
     status: unsupported
     name: Let's Encrypt ACME API
     group: developer
@@ -27,7 +27,7 @@ results:
     history:
     - date: '2026-12-04'
       status: unsupported
-    last_checked: '2026-12-05T17:24:29+00:00'
+    last_checked: '2026-12-07T13:37:13+00:00'
     status: unsupported
     name: GitHub API
     group: developer
@@ -36,7 +36,7 @@ results:
     history:
     - date: '2026-12-04'
       status: unsupported
-    last_checked: '2026-12-05T17:24:30+00:00'
+    last_checked: '2026-12-07T13:37:13+00:00'
     status: unsupported
     name: Stripe API
     group: saas
@@ -45,7 +45,7 @@ results:
     history:
     - date: '2026-12-04'
       status: supported
-    last_checked: '2026-12-05T17:24:32+00:00'
+    last_checked: '2026-12-07T13:37:14+00:00'
     status: supported
     negotiated: mlkem768x25519-sha256
     first_seen_supported: '2026-12-04'
@@ -57,7 +57,7 @@ results:
     - date: '2026-12-04'
       status: supported
       preferred: true
-    last_checked: '2026-12-05T17:24:30+00:00'
+    last_checked: '2026-12-07T13:37:13+00:00'
     status: supported
     negotiated: X25519MLKEM768
     preferred: true
@@ -71,7 +71,7 @@ results:
     - date: '2026-12-04'
       status: supported
       preferred: true
-    last_checked: '2026-12-05T17:24:29+00:00'
+    last_checked: '2026-12-07T13:37:13+00:00'
     status: supported
     negotiated: X25519MLKEM768
     preferred: true
@@ -84,7 +84,7 @@ results:
     history:
     - date: '2026-12-04'
       status: unsupported
-    last_checked: '2026-12-05T17:24:30+00:00'
+    last_checked: '2026-12-07T13:37:13+00:00'
     status: unsupported
     name: GitHub Container Registry
     group: developer
@@ -93,7 +93,7 @@ results:
     history:
     - date: '2026-12-04'
       status: supported
-    last_checked: '2026-12-05T17:24:31+00:00'
+    last_checked: '2026-12-07T13:37:14+00:00'
     status: supported
     negotiated: mlkem768x25519-sha256
     first_seen_supported: '2026-12-04'
@@ -104,7 +104,7 @@ results:
     history:
     - date: '2026-12-04'
       status: unsupported
-    last_checked: '2026-12-05T17:24:29+00:00'
+    last_checked: '2026-12-07T13:37:13+00:00'
     status: unsupported
     name: GitHub
     group: developer
@@ -113,7 +113,7 @@ results:
     history:
     - date: '2026-12-04'
       status: supported
-    last_checked: '2026-12-05T17:24:31+00:00'
+    last_checked: '2026-12-07T13:37:14+00:00'
     status: supported
     negotiated: mlkem768x25519-sha256
     first_seen_supported: '2026-12-04'
@@ -125,7 +125,7 @@ results:
     - date: '2026-12-04'
       status: supported
       preferred: true
-    last_checked: '2026-12-05T17:24:29+00:00'
+    last_checked: '2026-12-07T13:37:13+00:00'
     status: supported
     negotiated: X25519MLKEM768
     preferred: true
@@ -139,7 +139,7 @@ results:
     - date: '2026-12-04'
       status: supported
       preferred: true
-    last_checked: '2026-12-05T17:24:08+00:00'
+    last_checked: '2026-12-07T13:36:52+00:00'
     status: supported
     negotiated: X25519MLKEM768
     preferred: true
@@ -152,32 +152,32 @@ results:
     history:
     - date: '2026-12-05'
       status: unsupported
-    last_checked: '2026-12-05T17:24:29+00:00'
+    last_checked: '2026-12-07T13:37:13+00:00'
     name: Microsoft Entra ID (login)
     group: identity
     host: login.microsoftonline.com
     status: unsupported
     negotiated: CurveP384
-    note: 'PQ-only offer failed (read tcp 10.1.1.118:43896->40.126.62.132:443: read:
+    note: 'PQ-only offer failed (read tcp 10.1.0.127:56672->20.190.190.193:443: read:
       connection reset by peer); classical handshake works'
   management.azure.com:443:
     history:
     - date: '2026-12-05'
       status: unsupported
-    last_checked: '2026-12-05T17:24:19+00:00'
+    last_checked: '2026-12-07T13:37:02+00:00'
     name: Azure Resource Manager
     group: cloud-api
     host: management.azure.com
     status: unsupported
     negotiated: CurveP521
-    note: 'PQ-only offer failed (read tcp 10.1.1.118:36728->4.150.240.10:443: read:
+    note: 'PQ-only offer failed (read tcp 10.1.0.127:50710->4.150.240.10:443: read:
       connection reset by peer); classical handshake works'
   proxy.golang.org:443:
     history:
     - date: '2026-12-04'
       status: supported
       preferred: true
-    last_checked: '2026-12-05T17:24:30+00:00'
+    last_checked: '2026-12-07T13:37:13+00:00'
     status: supported
     negotiated: X25519MLKEM768
     preferred: true
@@ -191,7 +191,7 @@ results:
     - date: '2026-12-04'
       status: supported
       preferred: true
-    last_checked: '2026-12-05T17:24:29+00:00'
+    last_checked: '2026-12-07T13:37:13+00:00'
     status: supported
     negotiated: X25519MLKEM768
     preferred: true
@@ -205,7 +205,7 @@ results:
     - date: '2026-12-05'
       status: supported
       preferred: true
-    last_checked: '2026-12-05T17:24:30+00:00'
+    last_checked: '2026-12-07T13:37:13+00:00'
     name: Docker Hub registry
     group: developer
     host: registry-1.docker.io
@@ -218,7 +218,7 @@ results:
     history:
     - date: '2026-12-04'
       status: unsupported
-    last_checked: '2026-12-05T17:24:29+00:00'
+    last_checked: '2026-12-07T13:37:13+00:00'
     status: unsupported
     name: npm registry
     group: developer
@@ -228,7 +228,7 @@ results:
     - date: '2026-12-04'
       status: supported
       preferred: true
-    last_checked: '2026-12-05T17:24:07+00:00'
+    last_checked: '2026-12-07T13:36:52+00:00'
     status: supported
     negotiated: X25519MLKEM768
     preferred: true
@@ -242,7 +242,7 @@ results:
     - date: '2026-12-04'
       status: supported
       preferred: true
-    last_checked: '2026-12-05T17:24:08+00:00'
+    last_checked: '2026-12-07T13:36:52+00:00'
     status: supported
     negotiated: X25519MLKEM768
     preferred: true
@@ -255,7 +255,7 @@ results:
     history:
     - date: '2026-12-04'
       status: unsupported
-    last_checked: '2026-12-05T17:24:31+00:00'
+    last_checked: '2026-12-07T13:37:13+00:00'
     status: unsupported
     name: Slack
     group: saas
@@ -265,7 +265,7 @@ results:
     - date: '2026-12-04'
       status: supported
       preferred: true
-    last_checked: '2026-12-05T17:24:08+00:00'
+    last_checked: '2026-12-07T13:36:52+00:00'
     status: supported
     negotiated: X25519MLKEM768
     preferred: true
@@ -279,7 +279,7 @@ results:
     - date: '2026-12-04'
       status: supported
       preferred: true
-    last_checked: '2026-12-05T17:24:07+00:00'
+    last_checked: '2026-12-07T13:36:52+00:00'
     status: supported
     negotiated: X25519MLKEM768
     preferred: true
@@ -293,7 +293,7 @@ results:
     - date: '2026-12-04'
       status: supported
       preferred: true
-    last_checked: '2026-12-05T17:24:06+00:00'
+    last_checked: '2026-12-07T13:36:51+00:00'
     status: supported
     negotiated: X25519MLKEM768
     preferred: true
@@ -307,7 +307,7 @@ results:
     - date: '2026-12-04'
       status: supported
       preferred: true
-    last_checked: '2026-12-05T17:24:06+00:00'
+    last_checked: '2026-12-07T13:36:51+00:00'
     status: supported
     negotiated: X25519MLKEM768
     preferred: true
@@ -321,7 +321,7 @@ results:
     - date: '2026-12-04'
       status: supported
       preferred: true
-    last_checked: '2026-12-05T17:24:06+00:00'
+    last_checked: '2026-12-07T13:36:51+00:00'
     status: supported
     negotiated: X25519MLKEM768
     preferred: true
@@ -335,7 +335,7 @@ results:
     - date: '2026-12-04'
       status: supported
       preferred: true
-    last_checked: '2026-12-05T17:24:05+00:00'
+    last_checked: '2026-12-07T13:36:51+00:00'
     status: supported
     negotiated: X25519MLKEM768
     preferred: true
@@ -349,7 +349,7 @@ results:
     - date: '2026-12-04'
       status: supported
       preferred: true
-    last_checked: '2026-12-05T17:24:06+00:00'
+    last_checked: '2026-12-07T13:36:51+00:00'
     status: supported
     negotiated: X25519MLKEM768
     preferred: true
@@ -363,7 +363,7 @@ results:
     - date: '2026-12-04'
       status: supported
       preferred: true
-    last_checked: '2026-12-05T17:24:06+00:00'
+    last_checked: '2026-12-07T13:36:51+00:00'
     status: supported
     negotiated: X25519MLKEM768
     preferred: true
@@ -377,7 +377,7 @@ results:
     - date: '2026-12-04'
       status: supported
       preferred: true
-    last_checked: '2026-12-05T17:24:05+00:00'
+    last_checked: '2026-12-07T13:36:51+00:00'
     status: supported
     negotiated: X25519MLKEM768
     preferred: true
@@ -391,7 +391,7 @@ results:
     - date: '2026-12-04'
       status: supported
       preferred: true
-    last_checked: '2026-12-05T17:24:08+00:00'
+    last_checked: '2026-12-07T13:36:52+00:00'
     status: supported
     negotiated: X25519MLKEM768
     preferred: true
@@ -405,7 +405,7 @@ results:
     - date: '2026-12-04'
       status: supported
       preferred: true
-    last_checked: '2026-12-05T17:24:06+00:00'
+    last_checked: '2026-12-07T13:36:51+00:00'
     status: supported
     negotiated: X25519MLKEM768
     preferred: true
@@ -418,7 +418,7 @@ results:
     history:
     - date: '2026-12-04'
       status: unsupported
-    last_checked: '2026-12-05T17:24:06+00:00'
+    last_checked: '2026-12-07T13:36:52+00:00'
     status: unsupported
     name: Netflix
     group: web
@@ -428,7 +428,7 @@ results:
     - date: '2026-12-04'
       status: supported
       preferred: true
-    last_checked: '2026-12-05T17:24:31+00:00'
+    last_checked: '2026-12-07T13:37:14+00:00'
     status: supported
     negotiated: X25519MLKEM768
     preferred: true
@@ -441,7 +441,7 @@ results:
     history:
     - date: '2026-12-04'
       status: unsupported
-    last_checked: '2026-12-05T17:24:06+00:00'
+    last_checked: '2026-12-07T13:36:51+00:00'
     status: unsupported
     name: Wikipedia
     group: web
@@ -451,7 +451,7 @@ results:
     - date: '2026-12-04'
       status: supported
       preferred: true
-    last_checked: '2026-12-05T17:24:05+00:00'
+    last_checked: '2026-12-07T13:36:51+00:00'
     status: supported
     negotiated: X25519MLKEM768
     preferred: true
@@ -465,7 +465,7 @@ results:
     - date: '2026-12-04'
       status: supported
       preferred: true
-    last_checked: '2026-12-05T17:24:31+00:00'
+    last_checked: '2026-12-07T13:37:13+00:00'
     status: supported
     negotiated: X25519MLKEM768
     preferred: true
