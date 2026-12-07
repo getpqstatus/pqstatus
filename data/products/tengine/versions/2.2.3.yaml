@@ -1,0 +1,20 @@
+product: tengine
+version: 2.2.3
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-07T06:31:37+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: axizdkr/tengine:2.2.3
+      digest: sha256:d24771e9fa185e2a87440d735195087adf626ebba0808b9c96f8687edfd19c7d
+      linked: 'Tengine version: Tengine/2.2.3 (nginx/1.8.1)'
+      note: server refused to start with the PQ group configured
+      log: '2026/12/07 06:30:57 [emerg] 1#1: SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1")
+        failed (SSL:)
+
+        nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1")
+        failed (SSL:)'
