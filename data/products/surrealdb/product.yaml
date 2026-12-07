@@ -1,0 +1,40 @@
+id: surrealdb
+name: SurrealDB (official Docker image)
+category: server
+homepage: https://surrealdb.com
+description: >-
+  Multi-model database written in Rust. "surreal start" serves its HTTP and WebSocket API
+  over TLS itself (axum-server on rustls) when given --web-crt and --web-key. There is no
+  setting for TLS key-exchange groups, so PQ key exchange is whatever the rustls crypto
+  provider each release installs offers by default.
+match:
+  docker: [surrealdb/surrealdb]
+versions:
+  source:
+    type: dockerhub
+    repository: surrealdb/surrealdb
+    # Release tags are v<version>; the -dev builds, betas, moving v1/v2/vN.M tags, latest,
+    # nightly, main and rolling-<sha> builds are dropped by the rewrite.
+    rewrite: [['^v(\d+\.\d+\.\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  # v1.5 (mid 2024) is the last 1.x minor; the 2.x, 3.x and 4.x lines follow.
+  min: "1.5.0"
+  select: latest-patch-per-minor
+  since_per: minor  # release lines (2.x, 3.2, 3.3, 4.0) receive patches in parallel
+notes: >-
+  Version strings are SurrealDB releases; the image tested is surrealdb/surrealdb:v<version>
+  (entrypoint /surreal). The check runs "surreal start --bind 0.0.0.0:8000 --web-crt
+  /pq/cert.pem --web-key /pq/key.pem memory" (in-memory storage, no root user) and probes port
+  8000. SurrealDB has no group setting, so there is no configured run: the default handshake
+  is the whole answer. "surreal version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "surrealdb/surrealdb:v{version}"
+      port: 8000
+      cmd: ["start", "--bind", "0.0.0.0:8000", "--web-crt", "/pq/cert.pem", "--web-key", "/pq/key.pem",
+            "memory"]
+      wait: 60s
+      fingerprint: ["/surreal", "version"]
