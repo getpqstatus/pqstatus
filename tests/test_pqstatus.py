@@ -255,6 +255,25 @@ def test_site_build(tmp_path):
     assert (out / "index.html").exists() and (out / "app.js").exists()
 
 
+def test_site_is_discoverable_by_search_engines_and_ai(tmp_path):
+    import re
+
+    out = tmp_path / "site"
+    build(load_all(REPO_DATA), out)
+    base = "https://getpqstatus.github.io/pqstatus/"
+    sitemap = (out / "sitemap.xml").read_text()
+    assert re.search(rf"<loc>{base}guides/nginx/</loc><lastmod>\d{{4}}-\d\d-\d\d</lastmod>", sitemap)
+    home = (out / "index.html").read_text()
+    data = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', home).group(1))
+    assert data["@type"] == "Dataset" and data["distribution"][0]["contentUrl"] == base + "api/v1/index.json"
+    page = (out / "guides/nginx/index.html").read_text()
+    assert f'<link rel="canonical" href="{base}guides/nginx/">' in page
+    assert '<meta name="description" content="Does nginx' in page and "TechArticle" in page
+    llms = (out / "llms.txt").read_text()
+    assert llms.startswith("# pqstatus\n\n> ") and f"({base}guides/nginx/index.md): Post-quantum TLS" in llms
+    assert "# Post-quantum cryptography in nginx" in (out / "llms-full.txt").read_text()
+
+
 def test_deps(tmp_path):
     (tmp_path / "requirements.txt").write_text("cryptography==46.0.1\nrequests==2.0\n")
     (tmp_path / "Dockerfile").write_text("FROM python:3.12 AS build\nFROM nginx:1.27.4\n")
@@ -488,6 +507,27 @@ def test_guide_uses_only_certified_facts(tmp_path):
     assert "- FATAL:  unrecognized configuration parameter \"pq_groups\"" in md
     page = to_html(md, p.name)
     assert "<table>" in page and "<pre><code>pq_groups X25519MLKEM768</code></pre>" in page
+
+
+def test_guide_answers_each_capability_in_one_sentence(tmp_path):
+    from pqstatus.guide import answers, description, markdown
+
+    p = _prod_with(tmp_path, {"1.0": ("unsupported", None), "2.0": ("supported", False), "3.0": ("supported", True)})
+    assert answers(p) == ["ML-KEM (FIPS 203): yes. The newest tested version, 3.0, supports it, and it is on by "
+                          "default. Supported from 2.0 (earlier releases not tested)."]
+    assert "## At a glance\n\n- **ML-KEM (FIPS 203):** yes." in markdown(p)
+    assert description(p).startswith("Does Demo support post-quantum cryptography? ML-KEM (FIPS 203): yes.")
+    p = _prod_with(tmp_path / "api", {"1.0": ("supported", None), "1.1": ("unknown", None)})
+    assert "1.0, supports it as an API your code calls" in answers(p)[0]  # untested 1.1 is not "newest tested"
+    p = _prod_with(tmp_path / "no", {"1.0": ("unsupported", None)})
+    assert answers(p) == ["ML-KEM (FIPS 203): not supported by any tested version (newest tested: 1.0)."]
+
+
+def test_structured_data_cannot_close_its_script_tag():
+    from pqstatus.guide import to_html
+
+    page = to_html("# x", "x", url="https://e.x/", jsonld={"name": "</script><b>"})
+    assert "<\\/script><b>" in page and page.count("</script>") == 1
 
 
 def test_guide_does_not_ask_to_configure_an_api(tmp_path):
