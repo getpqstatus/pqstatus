@@ -1,0 +1,14 @@
+product: meilisearch
+version: 1.44.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-07T06:32:30+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: getmeili/meilisearch:v1.44.0
+      digest: sha256:b839a48d008d4e67e57f78dcff5b21d5e8b8fa066bacd11f97824d6307abb0dd
+      linked: meilisearch 1.44.0

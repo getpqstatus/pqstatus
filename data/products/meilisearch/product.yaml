@@ -1,0 +1,42 @@
+id: meilisearch
+name: Meilisearch (official Docker image)
+category: server
+homepage: https://www.meilisearch.com
+description: >-
+  Open-source search engine written in Rust. Its HTTP API serves HTTPS itself (actix-web on
+  rustls) when given a certificate and key (--ssl-cert-path, --ssl-key-path); there is no
+  setting for TLS key-exchange groups, so PQ key exchange is whatever the rustls crypto
+  provider each release was built with offers by default (the v1.x Cargo.toml selects
+  rustls' ring provider).
+match:
+  docker: [getmeili/meilisearch]
+versions:
+  source:
+    type: dockerhub
+    repository: getmeili/meilisearch
+    # Release tags are v<version>; the moving v1/v1.N tags, nightly, latest and the
+    # prototype-* builds are dropped by the rewrite.
+    rewrite: [['^v(\d+\.\d+\.\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  # A new minor ships every few weeks (v1.0 to v1.59 since 2023); the matrix starts at
+  # v1.40.0 to stay near 20 versions. Every v1.x since v1.10 links rustls 0.23 with the
+  # ring provider.
+  min: "1.40.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are Meilisearch releases; the image tested is getmeili/meilisearch:v<version>.
+  The check starts the stock binary with HTTPS on 0.0.0.0:7700 using the test certificate and
+  key (no client authentication), in development mode with analytics off and an empty database
+  under /meili_data. Meilisearch has no group setting, so there is no configured run: the
+  default handshake is the whole answer. "meilisearch --version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "getmeili/meilisearch:v{version}"
+      port: 7700
+      cmd: ["/bin/meilisearch", "--http-addr", "0.0.0.0:7700", "--env", "development", "--no-analytics",
+            "--ssl-cert-path", "/pq/cert.pem", "--ssl-key-path", "/pq/key.pem"]
+      wait: 60s
+      fingerprint: ["/bin/meilisearch", "--version"]
