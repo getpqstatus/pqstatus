@@ -1,0 +1,22 @@
+product: tengine
+version: 2.4.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-07T04:35:28+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: axizdkr/tengine:2.4.1
+      digest: sha256:47dbc5780f6db1973e535a4ad1a1edbda4bedc92510b925f804c1d75f81576f6
+      linked: 'Tengine version: Tengine/2.4.1
+
+        built with OpenSSL 3.0.11 19 Sep 2023'
+      note: server refused to start with the PQ group configured
+      log: 'M768'' cannot be set)
+
+        nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1")
+        failed (SSL: error:0A080106:SSL routines::passed invalid argument:group ''X25519MLKEM768''
+        cannot be set)'
