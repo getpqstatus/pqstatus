@@ -1,0 +1,9 @@
+product: loki
+version: 3.6.0
+capabilities:
+  tls-hybrid-kex:
+    status: unknown
+    checked_at: '2026-12-07T08:38:14+00:00'
+    attempts: 1
+    last_error: 'default config: server not reachable: dial tcp 127.0.0.1:58907: connect:
+      connection refused vendor/github.com/grafana/dskit/modules/modules.go:108\ngithub.com/grafana/loki/v3/pkg/loki.(*Loki).Run\n\t/src/loki/pkg/loki/loki.go:549\nmain.main\n\t/src/loki/cmd/loki/main.go:130\nruntime.main\n\t/usr/loc'
