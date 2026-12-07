@@ -1,0 +1,44 @@
+id: dgraph
+name: Dgraph (official Docker image)
+category: server
+homepage: https://dgraph.io
+description: >-
+  Distributed graph database written in Go. Dgraph Alpha serves its HTTP API (and gRPC) over
+  TLS with Go's crypto/tls when given --tls "server-cert=...; server-key=...". Its TLS helper
+  (x/tls_helper.go) sets only a minimum version (TLS 1.2) and client authentication, and
+  there is no TLS group setting, so PQ key exchange follows the Go toolchain and go.mod
+  language version of each release.
+match:
+  docker: [dgraph/dgraph]
+versions:
+  source:
+    type: dockerhub
+    repository: dgraph/dgraph
+    # Release tags are v<version>; the -amd64/-arm64 per-architecture tags, previews,
+    # test/custom builds and latest are dropped by the rewrite.
+    rewrite: [['^v(\d+\.\d+\.\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  # v21.03 introduced the --tls superflag used below (and is long before Go's ML-KEM).
+  min: "21.03.0"
+  select: latest-patch-per-minor
+  since_per: minor  # v24.1 is patched in parallel with v25.x
+notes: >-
+  Version strings are Dgraph releases; the image tested is dgraph/dgraph:v<version>. Alpha
+  needs a Zero to join, so the check starts both in the container (as the dgraph/standalone
+  image does): "dgraph zero --my=localhost:5080" in the background, then "dgraph alpha
+  --my=localhost:7080 --zero=localhost:5080 --tls 'server-cert=/pq/cert.pem;
+  server-key=/pq/key.pem'" with the default client-auth-type (VERIFYIFGIVEN: the probe sends no
+  client certificate), and probes Alpha's HTTP port 8080. Dgraph has no group setting, so
+  there is no configured run: the default handshake is the whole answer. "dgraph version"
+  (which names the Go version) is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "dgraph/dgraph:v{version}"
+      port: 8080
+      entrypoint: sh
+      cmd: ["-c", "dgraph zero --my=localhost:5080 >/tmp/zero.log 2>&1 & exec dgraph alpha --my=localhost:7080 --zero=localhost:5080 --tls 'server-cert=/pq/cert.pem; server-key=/pq/key.pem'"]
+      wait: 90s
+      fingerprint: ["sh", "-c", "dgraph version 2>&1 | tr '\\n' ' '"]
