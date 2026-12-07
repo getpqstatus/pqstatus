@@ -1,0 +1,21 @@
+product: consul
+version: 1.21.4
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-07T00:27:09+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: hashicorp/consul:1.21.4
+      digest: sha256:842ee8b5d0ea228b6c36230a442bcf13b7f92bbe35091676f4482eaa933a6ad7
+      linked: 'Consul v1.21.4
+
+        Revision 59b8b905
+
+        Build Date 2025-08-13T12:03:12Z
+
+        Protocol 2 spoken by default, understands 2 to 3 (agent will automatically
+        use protocol >2 when speaking to compatible agents)'
