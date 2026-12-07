@@ -1,0 +1,73 @@
+id: tengine
+name: Tengine (axizdkr/tengine Docker image)
+category: server
+homepage: https://tengine.taobao.org
+description: >-
+  Alibaba's nginx-based web server. There is no official image: axizdkr/tengine is the most
+  pulled image built for each Tengine release. Up to 3.1.0 it compiles Tengine on Alpine
+  against that Alpine's OpenSSL (or LibreSSL on the oldest bases); 3.2.0 links the Tongsuo
+  fork of OpenSSL instead. Like nginx, Tengine sets key-exchange groups with ssl_ecdh_curve,
+  so PQ support depends on the TLS library each image was built with.
+match:
+  docker: [axizdkr/tengine]
+versions:
+  source: {type: dockerhub, repository: axizdkr/tengine}
+  # Release tags; the release candidates (3.2.0rc6), the alpine-<x.y> base tags, alpine and
+  # latest are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "2.2.0"   # 2019 builds on Alpine 3.8/3.9, years before ML-KEM
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The image layout changed in 3.2.0 (binary /usr/sbin/tengine,
+  /etc/tengine; earlier /usr/sbin/nginx, /etc/nginx), so the check starts whichever binary the
+  image has with its own config (-c /srv/tengine.conf): one TLS server on :8443 with the test
+  certificate and key, logging to stderr and with pid and temp files under /tmp. Images that
+  ship the Lua module's lualib (3.2.0+) also get the image's own lua_package_path and
+  lua_package_cpath, without which the module cannot load resty.core and Tengine won't start. ssl_protocols
+  is left at the default because the oldest builds predate the TLSv1.3 keyword. The default run
+  sets no ssl_ecdh_curve; the configured run sets
+  "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;", which builds whose TLS library doesn't
+  know the group refuse at startup (the "unsupported" verdict). "tengine -V" / "nginx -V" (the
+  Tengine version and the TLS library it was built with) is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "axizdkr/tengine:{version}"
+      port: 8443
+      files:
+        /srv/tengine.conf: |
+          pid /tmp/pq-tengine.pid;
+          error_log stderr info;
+          events {
+            worker_connections 64;
+          }
+          http {
+            access_log off;
+            include /tmp/pq-lua/*.conf;
+            client_body_temp_path /tmp/pq-client;
+            proxy_temp_path /tmp/pq-proxy;
+            fastcgi_temp_path /tmp/pq-fastcgi;
+            uwsgi_temp_path /tmp/pq-uwsgi;
+            scgi_temp_path /tmp/pq-scgi;
+            server {
+              listen 8443 ssl;
+              ssl_certificate /pq/cert.pem;
+              ssl_certificate_key /pq/key.pem;
+              {{groups}}
+              return 200 "ok\n";
+            }
+          }
+        # 3.2.0+ images build in the Lua module, which loads resty.core at startup and fails unless
+        # the packaged lualib is on the Lua path (the image's own tengine.conf sets these). Older
+        # builds have no Lua module and would reject the directives, so the command copies this
+        # file into the included directory only when the image ships the lualib.
+        /srv/pq-lua.conf: |
+          lua_package_path "/usr/share/tengine/lualib/?.lua;/usr/share/tengine/lualib/?/init.lua;;";
+          lua_package_cpath "/usr/lib/tengine/lualib/?.so;;";
+      entrypoint: sh
+      cmd: ["-c", "mkdir -p /tmp/pq-lua && { [ ! -d /usr/share/tengine/lualib ] || cp /srv/pq-lua.conf /tmp/pq-lua/; } && exec \"$(command -v tengine || command -v nginx)\" -c /srv/tengine.conf -g 'daemon off;'"]
+      configured:
+        groups: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;"
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;"
+      fingerprint: ["sh", "-c", "\"$(command -v tengine || command -v nginx)\" -V 2>&1 | grep -iE 'tengine version|built with'"]

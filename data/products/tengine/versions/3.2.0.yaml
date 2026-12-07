@@ -1,0 +1,17 @@
+product: tengine
+version: 3.2.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-07T06:27:55+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: axizdkr/tengine:3.2.0
+      digest: sha256:e7e25bb34a539a7f6975195f900017e0a44405f536b33a36b88535c50ceb1c95
+      linked: 'Tengine version: Tengine/3.2.0
+
+        built with OpenSSL 3.5.4 30 Sep 2026'
+      negotiated: X25519MLKEM768
