@@ -1,0 +1,16 @@
+product: mimir
+version: 3.0.4
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-07T14:42:22+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: grafana/mimir:3.0.4
+      digest: sha256:686138d9f941508c99c931cc9e69bf9f6100dd4d2d623bf57b38d5c25ee645c1
+      linked: "Mimir, version 3.0.4 (branch: HEAD, revision: 75e092c1)\n  go version:\
+        \       go1.25.8\n  platform:         linux/amd64"
+      negotiated: X25519MLKEM768

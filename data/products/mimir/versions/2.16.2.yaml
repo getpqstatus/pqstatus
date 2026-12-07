@@ -1,0 +1,19 @@
+product: mimir
+version: 2.16.2
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-07T14:32:48+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: grafana/mimir:2.16.2
+      digest: sha256:5788fc30c5bafaf0f65ae6b15622cc02c7c14a76c3cdf09fc1781234612a7496
+      linked: "Mimir, version 2.16.2 (branch: HEAD, revision: 12bba40)\n  go version:\
+        \       go1.23.12\n  platform:         linux/amd64"
+      note: server refused to start with the PQ group configured
+      log: 'flag provided but not defined: -server.tls-curve-preferences
+
+        Run with -help to get a list of available parameters'
