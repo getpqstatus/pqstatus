@@ -1,0 +1,15 @@
+product: distribution
+version: 3.1.1
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-07T02:28:08+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: registry:3.1.1
+      digest: sha256:325b4b29b041e82803abeb703e201655e4e23ab83264ec1a7c9ddb0a5b14a6e0
+      linked: registry github.com/distribution/distribution/v3 3.1.1
+      negotiated: X25519MLKEM768
