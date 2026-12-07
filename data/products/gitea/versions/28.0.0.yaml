@@ -1,0 +1,15 @@
+product: gitea
+version: 28.0.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-07T18:33:31+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: gitea/gitea:28.0.0-rootless
+      digest: sha256:c168e7ccb767164793a67e1e874639488260795567337452b06292d1515bea12
+      linked: 'gitea version 28.0.0 built with go1.27.1 : bindata, timetzdata,'
+      negotiated: X25519MLKEM768
