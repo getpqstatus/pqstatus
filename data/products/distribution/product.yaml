@@ -1,0 +1,36 @@
+id: distribution
+name: Distribution registry (official "registry" Docker image)
+category: server
+homepage: https://distribution.github.io/distribution/
+description: >-
+  The CNCF Distribution container registry, the reference implementation of the OCI
+  distribution spec, shipped as the official Docker image "registry". Written in Go. Its HTTP
+  server takes http.tls.minimumtls and http.tls.ciphersuites but no curve or group setting, so
+  PQ key exchange follows the Go toolchain and go.mod language version each release was built
+  with (X25519MLKEM768 is on by default from Go 1.24 for modules that declare go 1.24 or later;
+  v3.0.0 declares go 1.23.7, v3.1.0 go 1.25.0).
+match:
+  docker: [registry, library/registry, distribution/distribution]
+versions:
+  source: {type: dockerhub, repository: library/registry}
+  # Release tags; alphas, betas, release candidates and the moving <major.minor>, <major> and
+  # latest tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "2.6.0"      # 2017, Go 1.7 era: long before Go's default ML-KEM
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The check starts the image's own entrypoint and default
+  configuration (filesystem storage, port 5000) with TLS turned on through the documented
+  environment overrides REGISTRY_HTTP_TLS_CERTIFICATE and REGISTRY_HTTP_TLS_KEY pointing at the
+  test certificate and key. The registry has no curve or group setting, so there is no
+  configured run: the default handshake is the whole answer. "registry --version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "registry:{version}"
+      port: 5000
+      env:
+        REGISTRY_HTTP_TLS_CERTIFICATE: /pq/cert.pem
+        REGISTRY_HTTP_TLS_KEY: /pq/key.pem
+      fingerprint: ["registry", "--version"]
