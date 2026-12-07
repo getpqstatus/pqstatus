@@ -1,0 +1,15 @@
+product: dragonfly
+version: 1.20.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-07T06:34:20+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: ghcr.io/dragonflydb/dragonfly:v1.20.1
+      digest: sha256:096d995f1e9a043ea894c92ebd788645dfb80e492138f0f201add1f7d5a0a3e6
+      linked: "dragonfly \e[0;32mv1.20.1-501b7f7b4fb049de2a8a5fff15d945cd7da1046a\e\
+        [m\nbuild time: \e[0;33m2024-07-09 16:39:27\e[m"
