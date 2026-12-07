@@ -1,0 +1,38 @@
+id: keydb
+name: KeyDB (eqalpha/keydb Docker image)
+category: server
+homepage: https://docs.keydb.dev
+description: >-
+  Snapchat's multithreaded fork of Redis. Its TLS listener (tls-port, from Redis 6) links the
+  system OpenSSL of the Ubuntu image each release was built on and, like Redis, has no setting
+  for TLS key-exchange groups, so PQ key exchange is on exactly when that OpenSSL enables it.
+match:
+  docker: [eqalpha/keydb]
+versions:
+  source:
+    type: dockerhub
+    repository: eqalpha/keydb
+    # Release images are tagged x86_64_v<version> (also arm64_, arm_, alpine_x86_64_ and flash_
+    # variants of the same release); the x86_64 Ubuntu build is the one tested.
+    rewrite: [['^x86_64_v(\d+\.\d+\.\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  # The 5.x images ship prebuilt binaries without TLS; 6.0 is the first line built with
+  # libssl (Ubuntu OpenSSL 1.1.1), years before ML-KEM.
+  min: "6.0.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are KeyDB releases; the image tested is eqalpha/keydb:x86_64_v<version>. The
+  check starts keydb-server with only a TLS listener (--port 0 --tls-port 6380) on the test
+  certificate and key, without client certificates. ssl protocols are left at the default so
+  the oldest builds start unchanged. KeyDB has no group setting, so there is no configured run:
+  the default handshake is the whole answer. The image's libssl package is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "eqalpha/keydb:x86_64_v{version}"
+      port: 6380
+      cmd: ["keydb-server", "--port", "0", "--tls-port", "6380", "--tls-cert-file", "/pq/cert.pem",
+            "--tls-key-file", "/pq/key.pem", "--tls-auth-clients", "no"]
+      fingerprint: ["sh", "-c", "keydb-server --version; dpkg-query -W -f='${db:Status-Abbrev} ${Package} ${Version}\\n' 'libssl*' 2>/dev/null | awk '/^ii/{print $2, $3}'"]
