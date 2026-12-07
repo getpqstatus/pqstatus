@@ -1,0 +1,37 @@
+id: step-ca
+name: step-ca (official Docker image)
+category: server
+homepage: https://smallstep.com/docs/step-ca/
+description: >-
+  Smallstep's open-source online certificate authority (ACME, OIDC, SSH certificates), written
+  in Go. Its HTTPS API uses crypto/tls; the ca.json "tls" block sets only cipher suites, TLS
+  versions and renegotiation (authority/config/tls_options.go) and no release sets
+  CurvePreferences, so there is no group setting and PQ key exchange follows the Go toolchain
+  and the go.mod language version of each release (go 1.24 from 0.29).
+match:
+  docker: [smallstep/step-ca]
+versions:
+  source: {type: dockerhub, repository: smallstep/step-ca}
+  # Release tags only: -hsm variants, cosign .sig tags, rc builds and latest are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "0.25.0"     # late 2023 (go 1.20): long before Go's default ML-KEM
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The check starts the stock image with
+  DOCKER_STEPCA_INIT_NAME and DOCKER_STEPCA_INIT_DNS_NAMES, so its entrypoint runs
+  "step ca init" (a fresh root, intermediate and server certificate for localhost and
+  pqstatus.test, inside the container) and then step-ca on its default address :9000; the probe
+  checks only the key exchange, not the certificate. step-ca has no curve or group setting, so
+  there is no configured run: the default handshake is the whole answer. "step-ca version" is
+  recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "smallstep/step-ca:{version}"
+      port: 9000
+      env:
+        DOCKER_STEPCA_INIT_NAME: "pqstatus"
+        DOCKER_STEPCA_INIT_DNS_NAMES: "localhost,pqstatus.test"
+      wait: 90s
+      fingerprint: ["step-ca", "version"]

@@ -1,0 +1,17 @@
+product: step-ca
+version: 0.29.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-07T20:29:25+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: smallstep/step-ca:0.29.0
+      digest: sha256:de5d0c3fa983b27a7ec09f1fa403b4fb90932f011840a191b1283b90d24edf11
+      linked: 'Smallstep CA/0.29.0 (linux/amd64)
+
+        Release Date: 2025-12-03 05:01 UTC'
+      negotiated: X25519MLKEM768
