@@ -1,0 +1,61 @@
+id: otel-collector
+name: OpenTelemetry Collector Contrib (official container image)
+category: server
+homepage: https://opentelemetry.io/docs/collector/
+description: >-
+  Vendor-neutral telemetry pipeline, written in Go. Its receivers serve TLS through the
+  collector's configtls package with Go's crypto/tls. From v0.139.0 configtls knows
+  X25519MLKEM768 in curve_preferences and, when curve_preferences is empty, sets the full list
+  of groups it allows (including X25519MLKEM768) instead of the Go defaults. Before that an
+  empty curve_preferences meant the Go defaults, which follow the go.mod language version
+  that the collector builder generates (go 1.22/1.23 up to v0.132.0, go 1.24 from v0.133.0;
+  checked in cmd/builder/internal/builder/templates/go.mod.tmpl on 2026-12-07).
+match:
+  docker: [otel/opentelemetry-collector-contrib]
+versions:
+  source: {type: dockerhub, repository: otel/opentelemetry-collector-contrib}
+  # Release tags; nightly builds, per-architecture and windows tags and latest are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "0.130.0"    # Jul 2025, builder template go 1.22: before both the go 1.24 builds and configtls ML-KEM
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The collector releases a new minor version every two weeks,
+  so the matrix starts at v0.130.0, two releases before the builder's go.mod moved to go 1.24.
+  The check starts otelcol-contrib with a minimal configuration: an OTLP receiver whose HTTP
+  protocol listens on 4318 with tls cert_file/key_file pointing at the test certificate and
+  key, exported to the debug exporter. The default run sets no curve_preferences, so it shows
+  what that build negotiates out of the box. The configured run sets curve_preferences:
+  [X25519MLKEM768, X25519] on the receiver; releases whose configtls doesn't know the name fail
+  with "invalid curve type" and the collector exits (the "unsupported" verdict).
+  "otelcol-contrib --version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "otel/opentelemetry-collector-contrib:{version}"
+      port: 4318
+      wait: 60s
+      files:
+        /etc/pq/config.yaml: |
+          receivers:
+            otlp:
+              protocols:
+                http:
+                  endpoint: 0.0.0.0:4318
+                  tls:
+                    cert_file: /pq/cert.pem
+                    key_file: /pq/key.pem
+                    {{curves}}
+          exporters:
+            debug: {}
+          service:
+            pipelines:
+              traces:
+                receivers: [otlp]
+                exporters: [debug]
+      cmd: ["--config=/etc/pq/config.yaml"]
+      configured:
+        curves: "curve_preferences: [X25519MLKEM768, X25519]"
+      config_hint: "receivers: otlp: protocols: http: tls: curve_preferences: [X25519MLKEM768, X25519]"
+      config_rejected: "invalid curve type"
+      fingerprint: ["/otelcol-contrib", "--version"]
