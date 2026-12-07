@@ -1,0 +1,14 @@
+product: fips203-crate
+version: 0.2.1
+released: '2024-05-01'
+capabilities:
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-07T00:31:17+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      ek_sha256: 32992ebf18a03bc8efb6dc12782f0ec788dda3599580f5ffc8a52f761c7fbe5a
+      reason: ML-KEM-768 does not match the FIPS 203 final known-answer test (pre-final
+        draft)
