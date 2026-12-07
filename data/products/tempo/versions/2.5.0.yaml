@@ -1,0 +1,20 @@
+product: tempo
+version: 2.5.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-07T16:36:47+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: grafana/tempo:2.5.0
+      digest: sha256:f0200a9bff6d14eb3a4332194f7b77c37ee1a3535e7e41db024d95aab6f1b4e8
+      linked: "tempo, version 2.5.0 (branch: HEAD, revision: 46dad3411)\n  build user:\
+        \       \n  build date:       \n  go version:       go1.21.3\n  platform:\
+        \         linux/amd64\n  tags:             unknown"
+      note: server refused to start with the PQ group configured
+      log: "failed parsing config: failed to parse configFile /etc/pq/tempo.yaml:\
+        \ yaml: unmarshal errors:\n  line 6: field tls_curve_preferences not found\
+        \ in type server.Config"
