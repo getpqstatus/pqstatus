@@ -1,0 +1,39 @@
+id: openbao
+name: OpenBao (official Docker image)
+category: server
+homepage: https://openbao.org
+description: >-
+  Secrets manager, the Linux Foundation fork of HashiCorp Vault, written in Go. Its TCP
+  listener uses crypto/tls with no curve setting (the listener takes tls_min_version,
+  tls_max_version and tls_cipher_suites only), so PQ key exchange follows the Go toolchain and
+  go.mod language version each release was built with (X25519MLKEM768 is on by default from Go
+  1.24 for modules that declare go 1.24 or later).
+match:
+  docker: [openbao/openbao, quay.io/openbao/openbao, ghcr.io/openbao/openbao]
+versions:
+  source: {type: dockerhub, repository: openbao/openbao}
+  # Release tags; betas, the per-architecture -amd64/-arm64/... tags, the moving <major.minor>
+  # and <major> tags, the cosign .sig tags and latest are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "2.0.0"      # July 2024, the first OpenBao release, built with Go 1.22: before Go's default ML-KEM
+  select: latest-patch-per-minor
+  since_per: minor  # several minors receive patch releases in parallel
+notes: >-
+  Version strings are image tags. The check starts the server through the image's entrypoint
+  ("server" without -dev) with the configuration from BAO_LOCAL_CONFIG, which the entrypoint
+  writes to /openbao/config: in-memory storage and one TCP listener on 8200 with the test
+  certificate and key. Unlike the Vault images, no copy of the binary is needed: OpenBao 2.0
+  removed mlock, and the images set no file capability on /usr/bin/bao. OpenBao stays sealed
+  and uninitialised; the probe only completes the TLS handshake. The listener has no group or
+  curve setting, so there is no configured run: the default handshake is the whole answer.
+  "bao version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "openbao/openbao:{version}"
+      port: 8200
+      env:
+        BAO_LOCAL_CONFIG: '{"storage": {"inmem": {}}, "listener": [{"tcp": {"address": "0.0.0.0:8200", "tls_cert_file": "/pq/cert.pem", "tls_key_file": "/pq/key.pem"}}]}'
+      cmd: ["server"]
+      fingerprint: ["bao", "version"]
