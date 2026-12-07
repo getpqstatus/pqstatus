@@ -44,7 +44,7 @@ candidates:
   - {id: tengine, kind: tls-server, hint: "build from github alibaba/tengine tags"}
   - {id: angie, kind: tls-server, hint: "docker.angie.software/angie (oci)"}
   - {id: freenginx, kind: tls-server, hint: "source tarballs from freenginx.org"}
-  - {id: h2o, kind: tls-server, hint: "lkwg82/h2o-http2-server or build github h2o/h2o (picotls/OpenSSL)"}
+  - {id: h2o, kind: tls-server, hint: "No usable image: lkwg82/h2o-http2-server was last built in 2019 and h2o publishes none (checked 2026-12-07). Build github h2o/h2o release tags from source with cmake against a chosen OpenSSL (script check, like openssl/nss); groups via ssl-config key-exchange? verify in h2o docs (picotls/OpenSSL)."}
   - {id: apache-traffic-server, kind: tls-server, hint: "build from source or trafficserver image"}
   - {id: squid, kind: tls-server, hint: "ubuntu/squid (tags <squid>-<ubuntu>_beta, e.g. 6.6-24.04_beta, 7.2-26.04_beta). The current rocks (github canonical/squid-rock) are the GnuTLS flavour (/usr/sbin/squid-gnutls, Pebble entrypoint, bare base: no shell for a fingerprint, runs as _daemon_); older tags may differ. Squid has no TLS group-list setting (squid master cf.data.pre: only tls-dh=[curve:]file), so only the default can be tested. Needs a Docker run to confirm https_port works in the GnuTLS build (checked 2026-12-06)."}
   - {id: stunnel, kind: tls-server, hint: "dweomer/stunnel has only latest (checked 2026-12-06), so it cannot name a version; find a versioned image or build from stunnel.org tarballs. stunnel sets groups with curves = X25519MLKEM768:X25519 (OpenSSL 3)."}

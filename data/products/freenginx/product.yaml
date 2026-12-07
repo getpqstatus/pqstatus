@@ -1,0 +1,61 @@
+id: freenginx
+name: freenginx (jauderho/freenginx Docker image)
+category: server
+homepage: https://freenginx.org
+description: >-
+  Community fork of nginx (web server / reverse proxy) started by a former nginx core
+  developer in 2024. There is no official image: jauderho/freenginx is the most complete
+  versioned image, built for each freenginx release on Alpine with its own statically
+  linked OpenSSL (--with-openssl, the OpenSSL release current at build time). Like nginx,
+  freenginx sets key-exchange groups with ssl_ecdh_curve, so PQ support depends on the
+  OpenSSL each image bundles.
+match:
+  docker: [jauderho/freenginx]
+versions:
+  source: {type: dockerhub, repository: jauderho/freenginx}
+  # Release tags only (latest is left out). The image starts at 1.26.0 (May 2024), before any
+  # OpenSSL release with ML-KEM (3.5.0, April 2025), so no min is needed.
+  include: '^\d+\.\d+\.\d+$'
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. Each tag is built once, when that freenginx release
+  ships, so the bundled OpenSSL follows the build date. The check starts /usr/sbin/nginx with
+  its own config (-c /srv/freenginx.conf): one TLS server on :8443 with the test certificate
+  and key, logging to stderr and with pid and temp files under /tmp. The default run sets no
+  ssl_ecdh_curve (OpenSSL's default groups); the configured run sets
+  "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;", which builds whose OpenSSL doesn't know
+  the group refuse at startup (the "unsupported" verdict). "nginx -V" (the freenginx version
+  and the OpenSSL it was built with) is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "jauderho/freenginx:{version}"
+      port: 8443
+      files:
+        /srv/freenginx.conf: |
+          pid /tmp/pq-freenginx.pid;
+          error_log stderr info;
+          events {
+            worker_connections 64;
+          }
+          http {
+            access_log off;
+            client_body_temp_path /tmp/pq-client;
+            proxy_temp_path /tmp/pq-proxy;
+            fastcgi_temp_path /tmp/pq-fastcgi;
+            server {
+              listen 8443 ssl;
+              ssl_certificate /pq/cert.pem;
+              ssl_certificate_key /pq/key.pem;
+              ssl_protocols TLSv1.2 TLSv1.3;
+              {{groups}}
+              return 200 "ok\n";
+            }
+          }
+      entrypoint: /usr/sbin/nginx
+      cmd: ["-c", "/srv/freenginx.conf", "-g", "daemon off;"]
+      configured:
+        groups: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;"
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;"
+      fingerprint: ["sh", "-c", "/usr/sbin/nginx -V 2>&1 | grep -iE 'version|built with'"]
