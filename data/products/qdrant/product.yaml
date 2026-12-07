@@ -1,0 +1,50 @@
+id: qdrant
+name: Qdrant (official Docker image)
+category: server
+homepage: https://qdrant.tech
+description: >-
+  Vector database written in Rust. With service.enable_tls its REST API (actix-web) and gRPC
+  API serve TLS through rustls, using the certificate and key from the tls section. There is no
+  setting for TLS key-exchange groups, so PQ key exchange is whatever the rustls crypto
+  provider each release was built with offers by default (Cargo.toml selects rustls' ring
+  provider from v1.10 to v1.20, checked 2026-12-07).
+match:
+  docker: [qdrant/qdrant]
+versions:
+  source:
+    type: dockerhub
+    repository: qdrant/qdrant
+    # Release tags are v<version>; the moving v1/v1.N tags, the -unprivileged and -gpu-*
+    # variants, signatures, dev/master and branch builds are dropped by the rewrite.
+    rewrite: [['^v(\d+\.\d+\.\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  # v1.10 (mid 2024) keeps the matrix near a dozen versions.
+  min: "1.10.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are Qdrant releases; the image tested is qdrant/qdrant:v<version>. The check
+  starts the image's own entrypoint with config/local.yaml (which Qdrant merges over its
+  default config) setting service.enable_tls: true, tls.cert / tls.key to the test certificate
+  and key (tls.ca_cert points at the same certificate: older releases require the field, and
+  it is only read when client certificates are verified, which stays off), and telemetry off,
+  then probes the REST port 6333. Qdrant has no group setting, so there is no configured run:
+  the default handshake is the whole answer. "qdrant --version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "qdrant/qdrant:v{version}"
+      port: 6333
+      files:
+        /qdrant/config/local.yaml: |
+          service:
+            enable_tls: true
+            verify_https_client_certificate: false
+          tls:
+            cert: /pq/cert.pem
+            key: /pq/key.pem
+            ca_cert: /pq/cert.pem
+          telemetry_disabled: true
+      wait: 60s
+      fingerprint: ["/qdrant/qdrant", "--version"]
