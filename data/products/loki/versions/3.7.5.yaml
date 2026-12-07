@@ -1,0 +1,17 @@
+product: loki
+version: 3.7.5
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-07T10:33:15+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: grafana/loki:3.7.5
+      digest: sha256:f968164e718f9cbe9f5b0f967f3bb6f9cad5d95cf7ffcaf968cce06c941aed62
+      linked: "loki, version 3.7.5 (branch: release-3.7.x, revision: 052f8ee9)\n \
+        \ build user:       root@buildkitsandbox\n  build date:       2026-08-05T00:18:23Z\n\
+        \  go version:       go1.26.5\n  platform:         linux"
+      negotiated: X25519MLKEM768
