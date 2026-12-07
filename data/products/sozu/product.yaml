@@ -1,0 +1,61 @@
+id: sozu
+name: Sōzu (clevercloud/sozu Docker image)
+category: server
+homepage: https://www.sozu.io
+description: >-
+  Hot-reconfigurable HTTP/TLS reverse proxy written in Rust by Clever Cloud. TLS is rustls
+  with a compiled-in crypto provider: the image's Dockerfile builds it with
+  CRYPTO_PROVIDER=crypto-ring up to 2.2.x and crypto-aws-lc-rs from 2.3.0, and only the
+  aws-lc-rs (or OpenSSL 3.5+) provider implements X25519MLKEM768.
+match:
+  docker: [clevercloud/sozu]
+versions:
+  source: {type: dockerhub, repository: clevercloud/sozu}
+  # Release tags only: the commit-sha tags and latest are left out. Docker Hub has release tags
+  # from 2.0.2 (June 2026), ring-only builds, so no min is needed.
+  include: '^\d+\.\d+\.\d+$'
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The check starts the image's sozu with its own config
+  (start -c /srv/sozu.toml): one HTTPS listener on :8443 and one cluster whose frontend
+  serves the test certificate and key for the probe's SNI name (pqstatus.test); the backend
+  is never contacted because only the handshake is probed. The command socket and pid file live under
+  /tmp. The default run sets no groups_list (sozu's default, which lists X25519MLKEM768
+  first); the configured run sets groups_list = ["X25519MLKEM768", "x25519", "P-256"].
+  Sozu documents that a group the compiled provider lacks is skipped rather than refused,
+  so builds without ML-KEM still start and the probe sees no PQ group (the "unsupported"
+  verdict comes from the handshake itself). "sozu --version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "clevercloud/sozu:{version}"
+      port: 8443
+      files:
+        /srv/sozu.toml: |
+          command_socket = "/tmp/sozu.sock"
+          pid_file_path = "/tmp/sozu.pid"
+          log_level = "info"
+          log_target = "stdout"
+          worker_count = 1
+          activate_listeners = true
+
+          [[listeners]]
+          protocol = "https"
+          address = "0.0.0.0:8443"
+          {{groups}}
+
+          [clusters.pqstatus]
+          protocol = "http"
+          frontends = [
+            { address = "0.0.0.0:8443", hostname = "pqstatus.test", certificate = "/pq/cert.pem", key = "/pq/key.pem" },
+          ]
+          backends = [
+            { address = "127.0.0.1:9" },
+          ]
+      entrypoint: /usr/local/bin/sozu
+      cmd: ["start", "-c", "/srv/sozu.toml"]
+      configured:
+        groups: 'groups_list = ["X25519MLKEM768", "x25519", "P-256"]'
+      config_hint: 'groups_list = ["X25519MLKEM768", "x25519", "P-256"] (HTTPS listener)'
+      fingerprint: ["/usr/local/bin/sozu", "--version"]
