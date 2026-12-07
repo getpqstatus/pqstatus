@@ -1,0 +1,42 @@
+id: grafana
+name: Grafana (official Docker image)
+category: server
+homepage: https://grafana.com/oss/grafana/
+description: >-
+  Observability and dashboard server, written in Go. With protocol = https its HTTP server
+  uses crypto/tls with the configured minimum TLS version and TLS 1.2 cipher suites but no
+  curve or group setting, so PQ key exchange follows the Go toolchain and go.mod language
+  version each release was built with (X25519MLKEM768 is on by default from Go 1.24 for modules
+  that declare go 1.24 or later; v11.6.0 declares go 1.23.7, v12.0.0 go 1.24.2).
+match:
+  docker: [grafana/grafana, grafana/grafana-oss, grafana/grafana-enterprise]
+versions:
+  source: {type: dockerhub, repository: grafana/grafana}
+  # Release tags of the default (Alpine) image; the -ubuntu, -distroless and -slim variants,
+  # the security re-release tags, the moving <major.minor>, latest and nightly tags are left
+  # out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "11.0.0"     # May 2024, go 1.21.10 in go.mod: before Go's default ML-KEM
+  select: latest-patch-per-minor
+  since_per: minor  # several minors receive patch releases in parallel
+notes: >-
+  Version strings are image tags. The check starts the stock image (SQLite, port 3000) with
+  HTTPS turned on through the documented environment overrides GF_SERVER_PROTOCOL=https,
+  GF_SERVER_CERT_FILE and GF_SERVER_CERT_KEY pointing at the test certificate and key. Grafana
+  runs its database migrations before it listens, hence the longer wait. Grafana has no curve or
+  group setting, so there is no configured run: the default handshake is the whole answer.
+  "grafana --version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "grafana/grafana:{version}"
+      port: 3000
+      env:
+        GF_SERVER_PROTOCOL: https
+        GF_SERVER_CERT_FILE: /pq/cert.pem
+        GF_SERVER_CERT_KEY: /pq/key.pem
+        GF_ANALYTICS_REPORTING_ENABLED: "false"
+        GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      wait: 120s
+      fingerprint: ["sh", "-c", "grafana --version 2>&1 | head -2"]
