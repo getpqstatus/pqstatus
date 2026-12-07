@@ -1,0 +1,15 @@
+product: centrifugo
+version: 6.7.2
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-07T20:29:35+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: centrifugo/centrifugo:v6.7.2
+      digest: sha256:57e7524380b5e821da2fb5e41a840ece7b796cce1de863f2a1e60ba2ab4e0796
+      linked: 'Centrifugo v6.7.2 (Go version: go1.26.3)'
+      negotiated: X25519MLKEM768

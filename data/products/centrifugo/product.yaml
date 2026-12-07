@@ -1,0 +1,46 @@
+id: centrifugo
+name: Centrifugo (official Docker image)
+category: server
+homepage: https://centrifugal.dev
+description: >-
+  Real-time messaging server (WebSocket, SSE, HTTP-streaming, gRPC), written in Go. With
+  http_server.tls enabled it serves its client and API endpoints over HTTPS with crypto/tls;
+  its tls.Config (internal/configtypes/tls.go) sets only a TLS 1.2 minimum, the certificate and
+  optional client CA, and there is no curve or group setting. PQ key exchange therefore follows
+  the Go toolchain and the go.mod language version of each release (go 1.23 up to 6.1, go 1.24
+  from 6.2).
+match:
+  docker: [centrifugo/centrifugo]
+versions:
+  source:
+    type: dockerhub
+    repository: centrifugo/centrifugo
+    # Release tags are v<version>; floating v6 / v6.<minor> tags, -amd64/-arm64v8 variants,
+    # release candidates and latest are dropped by the rewrite.
+    rewrite: [['^v(\d+\.\d+\.\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  # v6 (2025) restructured the configuration (http_server.tls.*); v5 and older used
+  # top-level tls/tls_cert/tls_key, so one check covers 6.x. 6.0 and 6.1 (go 1.23) predate
+  # Go's default ML-KEM.
+  min: "6.0.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are Centrifugo releases; the image tested is centrifugo/centrifugo:v<version>.
+  The check runs the stock image (no config file: Centrifugo then takes its configuration from
+  the environment) with CENTRIFUGO_HTTP_SERVER_TLS_ENABLED=true and
+  CENTRIFUGO_HTTP_SERVER_TLS_CERT_PEM / _KEY_PEM pointing at the test certificate files, and
+  probes the default port 8000. Centrifugo has no curve or group setting, so there is no
+  configured run: the default handshake is the whole answer. "centrifugo version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "centrifugo/centrifugo:v{version}"
+      port: 8000
+      env:
+        CENTRIFUGO_HTTP_SERVER_TLS_ENABLED: "true"
+        CENTRIFUGO_HTTP_SERVER_TLS_CERT_PEM: "/pq/cert.pem"
+        CENTRIFUGO_HTTP_SERVER_TLS_KEY_PEM: "/pq/key.pem"
+      wait: 60s
+      fingerprint: ["centrifugo", "version"]
