@@ -1,0 +1,68 @@
+id: tempo
+name: Grafana Tempo (official container image)
+category: server
+homepage: https://grafana.com/oss/tempo/
+description: >-
+  Distributed tracing backend, written in Go. Its HTTP server comes from grafana/dskit and
+  serves TLS (-server.http-tls-cert-path/-key-path) with Go's crypto/tls. No released version
+  has a TLS group setting (dskit added -server.tls-curve-preferences after the dskit commit
+  that Tempo v3.1.1 pins, checked 2026-12-07), so PQ key exchange follows the Go toolchain and
+  go.mod language version of each release.
+match:
+  docker: [grafana/tempo]
+versions:
+  source: {type: dockerhub, repository: grafana/tempo}
+  # Release tags; the main-*/r*-* build tags, per-architecture tags and latest are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "2.5.0"      # mid 2024, go 1.22 in go.mod: long before Go's default ML-KEM
+  select: latest-patch-per-minor
+  since_per: minor  # release lines (2.10, 3.x) receive patches in parallel
+notes: >-
+  Version strings are image tags. The check starts Tempo in single-binary mode (-target=all, as
+  in Tempo's docker-compose examples) with a minimal configuration (local trace storage and WAL
+  under /var/tempo, which the image creates for its tempo user; an OTLP/HTTP receiver; usage
+  reporting off) and TLS on the HTTP port 3200 through server.http_tls_config (cert_file /
+  key_file). Tempo registers only a few dskit server flags (log level and format, listen ports),
+  so TLS cannot be set with -server.http-tls-* flags: it goes in the YAML file. The default run
+  sets nothing else, so it shows the Go defaults of that build. The configured run adds
+  server.tls_curve_preferences: X25519MLKEM768,X25519, the dskit setting for TLS groups. Tempo
+  parses its configuration strictly, so releases whose dskit lacks that field refuse to start
+  ("field tls_curve_preferences not found"): the "unsupported" verdict, since there is no
+  documented way to enable PQ key exchange in them. "tempo -version" (which names the Go
+  version) is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "grafana/tempo:{version}"
+      port: 3200
+      wait: 90s
+      files:
+        /etc/pq/tempo.yaml: |
+          server:
+            http_listen_port: 3200
+            http_tls_config:
+              cert_file: /pq/cert.pem
+              key_file: /pq/key.pem
+            {{curves}}
+          distributor:
+            receivers:
+              otlp:
+                protocols:
+                  http:
+                    endpoint: "0.0.0.0:4318"
+          storage:
+            trace:
+              backend: local
+              wal:
+                path: /var/tempo/wal
+              local:
+                path: /var/tempo/blocks
+          usage_report:
+            reporting_enabled: false
+      cmd: ["-target=all", "-config.file=/etc/pq/tempo.yaml"]
+      configured:
+        curves: "tls_curve_preferences: X25519MLKEM768,X25519"
+      config_hint: "server: tls_curve_preferences: X25519MLKEM768,X25519 (flag -server.tls-curve-preferences)"
+      config_rejected: "field tls_curve_preferences not found"
+      fingerprint: ["/tempo", "-version"]

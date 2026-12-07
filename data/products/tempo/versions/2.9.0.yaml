@@ -1,0 +1,17 @@
+product: tempo
+version: 2.9.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-07T16:37:29+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: grafana/tempo:2.9.0
+      digest: sha256:65a5789759435f1ef696f1953258b9bbdb18eb571d5ce711ff812d2e128288a4
+      linked: "tempo, version v2.9.0 (branch: HEAD, revision: 607c7fb69)\n  build\
+        \ user:       \n  build date:       \n  go version:       go1.25.1\n  platform:\
+        \         linux/amd64\n  tags:             unknown"
+      negotiated: X25519MLKEM768
