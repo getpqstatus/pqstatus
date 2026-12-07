@@ -1,0 +1,60 @@
+id: dex
+name: Dex (official Docker image)
+category: server
+homepage: https://dexidp.io
+description: >-
+  OpenID Connect identity provider and federation broker, written in Go (a CNCF project).
+  With web.https, tlsCert and tlsKey it serves its OIDC endpoints over HTTPS with crypto/tls.
+  Through v2.45 its web tls.Config sets only the TLS versions and cipher suites, so PQ key
+  exchange follows the Go toolchain and the go.mod language version of each release (go 1.24
+  from v2.42). From v2.46 web.tlsCurvePreferences sets the groups explicitly and accepts
+  X25519MLKEM768, SecP256r1MLKEM768 and SecP384r1MLKEM1024; left empty, Go's defaults apply.
+match:
+  docker: [dexidp/dex, ghcr.io/dexidp/dex]
+versions:
+  source:
+    type: dockerhub
+    repository: dexidp/dex
+    # Release tags are v<version>; -alpine/-distroless variants, master and latest are
+    # dropped by the rewrite.
+    rewrite: [['^v(\d+\.\d+\.\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  min: "2.38.0"     # early 2024 (go 1.21): well before Go's default ML-KEM (v2.42)
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are Dex releases; the image tested is dexidp/dex:v<version>. The check runs
+  "dex serve" (through the image's docker-entrypoint, which renders the config with gomplate)
+  on a minimal config: in-memory storage, the mockCallback connector (Dex refuses to start
+  without a connector; it is never used), and only an HTTPS listener on 5554 with the test
+  certificate. The default run leaves web.tlsCurvePreferences empty (Dex's own default, Go's
+  groups); the configured run sets it to [X25519MLKEM768, X25519]. Releases before v2.46 do
+  not know the key and ignore it (the config is decoded leniently), so their configured run
+  shows the same groups as the default. "dex version" (which names the Go version) is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "dexidp/dex:v{version}"
+      port: 5554
+      cmd: ["dex", "serve", "/etc/dex/pqstatus.yaml"]
+      files:
+        /etc/dex/pqstatus.yaml: |
+          issuer: https://localhost:5554/dex
+          storage:
+            type: memory
+          web:
+            https: 0.0.0.0:5554
+            tlsCert: /pq/cert.pem
+            tlsKey: /pq/key.pem
+            tlsCurvePreferences: [{{curves}}]
+          connectors:
+            - type: mockCallback
+              id: mock
+              name: Example
+      configured:
+        curves: "X25519MLKEM768, X25519"
+      config_hint: "config.yaml web.tlsCurvePreferences: [X25519MLKEM768, X25519]"
+      config_rejected: "invalid TLS curve preferences"
+      wait: 60s
+      fingerprint: ["dex", "version"]
