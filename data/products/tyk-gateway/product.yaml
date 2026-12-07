@@ -1,0 +1,60 @@
+id: tyk-gateway
+name: Tyk API Gateway OSS (official container image)
+category: server
+homepage: https://tyk.io/open-source-api-gateway/
+description: >-
+  API gateway written in Go. Its listener serves HTTPS itself with Go's crypto/tls when
+  http_server_options.use_ssl is on. Tyk has no setting for TLS key-exchange groups (only
+  min/max version and cipher suites), so PQ key exchange is whatever the Go toolchain and go.mod
+  of each release offer by default (Go 1.24+ prefers X25519MLKEM768 unless GODEBUG
+  tlsmlkem=0).
+match:
+  docker: [tykio/tyk-gateway]
+versions:
+  source:
+    type: dockerhub
+    repository: tykio/tyk-gateway
+    # Release tags are v<version>; the moving v5/v5.N tags, latest, the -fips/-rc and
+    # per-architecture tags are dropped by the rewrite.
+    rewrite: [['^v(\d+\.\d+\.\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  min: "5.0.0"      # May 2023, Go 1.19 builds: long before Go's default ML-KEM
+  select: latest-patch-per-minor
+  since_per: minor  # LTS lines (5.3, 5.8) receive patches in parallel with new minors
+notes: >-
+  Version strings are Tyk releases; the image tested is tykio/tyk-gateway:v<version>. The check
+  replaces the image's /opt/tyk-gateway/tyk.conf with a minimal one: listen port 8443 with
+  use_ssl on and the test certificate and key as the server certificate
+  (http_server_options.certificates), the image's own template and app paths, analytics off.
+  No Redis is started: the gateway logs that storage is down and still serves its listener
+  (health endpoint /hello). Tyk has no group setting, so there is no configured run: the
+  default handshake is the whole answer. "tyk version" is recorded (releases
+  whose CLI lacks that subcommand record nothing; the image digest identifies the build).
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "tykio/tyk-gateway:v{version}"
+      port: 8443
+      wait: 60s
+      files:
+        /opt/tyk-gateway/tyk.conf: |
+          {
+            "listen_port": 8443,
+            "secret": "pqstatus-test-secret",
+            "template_path": "/opt/tyk-gateway/templates",
+            "app_path": "/opt/tyk-gateway/apps",
+            "middleware_path": "/opt/tyk-gateway/middleware",
+            "use_db_app_configs": false,
+            "storage": {"type": "redis", "host": "127.0.0.1", "port": 6379},
+            "enable_analytics": false,
+            "policies": {"policy_source": "file"},
+            "http_server_options": {
+              "use_ssl": true,
+              "certificates": [
+                {"domain_name": "pqstatus.test", "cert_file": "/pq/cert.pem", "key_file": "/pq/key.pem"}
+              ]
+            }
+          }
+      fingerprint: ["/opt/tyk-gateway/tyk", "version"]
