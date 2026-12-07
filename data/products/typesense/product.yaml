@@ -1,0 +1,34 @@
+id: typesense
+name: Typesense (official container image)
+category: server
+homepage: https://typesense.org
+description: >-
+  Search engine, written in C++. Its HTTP API serves TLS (--ssl-certificate,
+  --ssl-certificate-key) through h2o with an OpenSSL that the build links statically (Bazel
+  fetches openssl-3.0.5 for 0.25 through 30.x). Typesense sets a cipher list and a P-256 ECDH
+  key but no TLS 1.3 group list, so the key exchange groups are that OpenSSL's defaults, and
+  there is no setting to add X25519MLKEM768.
+match:
+  docker: [typesense/typesense]
+versions:
+  source: {type: dockerhub, repository: typesense/typesense}
+  # Release tags: 0.x.y up to 0.25, then major.minor from 26.0. Release candidates (.rcN) and
+  # nightly builds are left out.
+  include: '^(\d+\.\d+|0\.\d+\.\d+)$'
+  min: "0.23.0"     # 2022
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The check starts /opt/typesense-server with --data-dir=/tmp,
+  a throwaway --api-key and --ssl-certificate/--ssl-certificate-key from /pq, on the API port
+  8108. Typesense has no TLS group or curve setting, so there is no configured run: the default
+  handshake is the whole answer, and a build whose bundled OpenSSL doesn't offer
+  X25519MLKEM768 is "unsupported". typesense-server has no version flag, so no fingerprint is
+  recorded beyond the image digest.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "typesense/typesense:{version}"
+      port: 8108
+      cmd: ["--data-dir=/tmp", "--api-key=pqstatus", "--api-port=8108",
+            "--ssl-certificate=/pq/cert.pem", "--ssl-certificate-key=/pq/key.pem"]
