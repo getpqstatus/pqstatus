@@ -1,0 +1,14 @@
+product: mailpit
+version: 1.25.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-07T18:27:46+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: axllent/mailpit:v1.25.1
+      digest: sha256:463c5cf0f81ecd484fa332a33635ad3b129b386008bf0387925d050ab68d1bda
+      linked: /mailpit v1.25.1 compiled with go1.24.3 on linux/amd64
