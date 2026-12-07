@@ -1,0 +1,14 @@
+product: nsq
+version: v1.2.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-07T12:35:27+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: nsqio/nsq:v1.2.1
+      digest: sha256:aa1ac075d45fc3dccaafbe180b8dea5421bfc17df7a9699693987ef35b5be4ad
+      linked: nsqd v1.2.1 (built w/go1.16.7)
