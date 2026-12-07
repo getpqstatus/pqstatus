@@ -1,0 +1,44 @@
+id: dragonfly
+name: Dragonfly (official image)
+category: server
+homepage: https://www.dragonflydb.io
+description: >-
+  Redis- and Memcached-compatible in-memory data store written in C++. With --tls the main
+  port serves TLS through OpenSSL (tls_helpers.cc: SSL_CTX with the certificate, key and
+  cipher settings); there is a TLS 1.3 cipher-suite flag but no key-exchange group setting,
+  so PQ key exchange is on exactly when the OpenSSL the release runs with enables it.
+match:
+  docker: [docker.dragonflydb.io/dragonflydb/dragonfly, ghcr.io/dragonflydb/dragonfly]
+versions:
+  source:
+    type: oci
+    registry: ghcr.io
+    repository: dragonflydb/dragonfly
+    # Release tags are v<version> (docker.dragonflydb.io serves the same repository); the
+    # -ubuntu/-alpine/-debug variants, latest and the CI tags are dropped by the rewrite.
+    rewrite: [['^v(\d+\.\d+\.\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  # A minor ships every few weeks (v1.0 to v1.40 since 2023, then v2.x); the matrix starts at
+  # v1.20.0 (mid 2024, before any OpenSSL had ML-KEM) to stay near 25 versions.
+  min: "1.20.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are Dragonfly releases; the image tested is ghcr.io/dragonflydb/dragonfly:v<version>
+  (Ubuntu 22.04 based). The check starts the stock image with TLS on the main port (--port
+  6380 --tls with the test certificate and key) and a password (--requirepass), because
+  Dragonfly refuses to start TLS without an authentication method; the handshake comes before
+  AUTH, so the password plays no part in the answer. Dragonfly has no group setting, so there
+  is no configured run: the default handshake is the whole answer. "dragonfly --version" and
+  the libssl the binary resolves (ldd; empty when OpenSSL is linked statically) are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "ghcr.io/dragonflydb/dragonfly:v{version}"
+      port: 6380
+      cmd: ["dragonfly", "--logtostderr", "--port", "6380", "--proactor_threads", "2",
+            "--tls", "--tls_cert_file", "/pq/cert.pem", "--tls_key_file", "/pq/key.pem",
+            "--requirepass", "pqstatus"]
+      wait: 60s
+      fingerprint: ["sh", "-c", "dragonfly --version 2>&1 | head -2; ldd \"$(command -v dragonfly)\" 2>/dev/null | grep -i ssl"]
