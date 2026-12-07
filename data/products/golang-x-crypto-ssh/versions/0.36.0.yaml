@@ -1,0 +1,13 @@
+product: golang-x-crypto-ssh
+version: 0.36.0
+capabilities:
+  ssh-hybrid-kex:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-07T10:37:21+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      build: x/crypto v0.36.0, go1.26.0
+      reason: 'server drops mlkem768x25519-sha256 from ServerConfig.KeyExchanges (server
+        offered: [kex-strict-s-v00@openssh.com])'

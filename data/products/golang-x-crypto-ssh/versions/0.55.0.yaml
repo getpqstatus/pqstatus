@@ -1,0 +1,13 @@
+product: golang-x-crypto-ssh
+version: 0.55.0
+capabilities:
+  ssh-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-07T10:36:55+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      build: x/crypto v0.55.0, go1.26.0
+      negotiated: mlkem768x25519-sha256
