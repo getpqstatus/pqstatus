@@ -1,0 +1,12 @@
+product: influxdb
+version: 1.12.4
+capabilities:
+  tls-hybrid-kex:
+    status: unknown
+    checked_at: '2026-12-07T04:33:40+00:00'
+    attempts: 1
+    last_error: 'default config: server not reachable: dial tcp 127.0.0.1:44003: connect:
+      connection refused _cert cert=/pq/cert.pem key=/pq/key.pem op_event=end op_elapsed=0.096ms
+
+      run: open server: open service: httpd: error creating TLS manager: LoadCertificate:
+      file permissions are too open: for "/pq/key.pem", ma'
