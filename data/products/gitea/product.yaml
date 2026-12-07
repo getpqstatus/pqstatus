@@ -1,0 +1,58 @@
+id: gitea
+name: Gitea (official Docker image)
+category: server
+homepage: https://about.gitea.com
+description: >-
+  Self-hosted Git forge written in Go. With [server] PROTOCOL = https it serves the web UI,
+  API and Git over HTTPS with crypto/tls (cmd/web_https.go). Through 1.27 Gitea sets
+  CurvePreferences itself to X25519 and P-256 unless SSL_CURVE_PREFERENCES names others, and
+  its curve table knows only x25519, p256, p384 and p521 (an unknown name is logged as
+  "Unknown curve" and dropped), so PQ key exchange cannot be enabled whatever the Go
+  toolchain. From 28.0 the curve table adds x25519mlkem768 and the other ML-KEM groups, and
+  without SSL_CURVE_PREFERENCES Gitea leaves the Go defaults in place.
+match:
+  docker: [gitea/gitea]
+versions:
+  source:
+    type: dockerhub
+    repository: gitea/gitea
+    # The check uses the rootless variant (<version>-rootless): one gitea process as a
+    # non-root user, same binary as the default image (which adds s6 and OpenSSH). Floating
+    # tags (1, 1.27, 28, latest), nightlies and the plain tags are dropped by the rewrite.
+    rewrite: [['^(\d+\.\d+\.\d+)-rootless$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  min: "1.21.0"     # late 2023 (go 1.21): long before Go's ML-KEM and Gitea 28
+  select: latest-patch-per-minor
+  since_per: minor  # 1.x patch releases continue alongside 28.x
+notes: >-
+  Version strings are Gitea releases; the image tested is gitea/gitea:<version>-rootless.
+  The image's entrypoint writes /etc/gitea/app.ini from its template and applies GITEA__*
+  environment variables with environment-to-ini; the check sets PROTOCOL=https,
+  CERT_FILE/KEY_FILE to the test certificate, INSTALL_LOCK with a SECRET_KEY (so Gitea starts
+  normally on the default SQLite database instead of the installer) and DISABLE_SSH, and
+  probes port 3000. The default run leaves SSL_CURVE_PREFERENCES empty (Gitea's own default);
+  the configured run sets SSL_CURVE_PREFERENCES = X25519MLKEM768,X25519. Releases whose curve
+  table lacks the name log "Unknown curve: X25519MLKEM768", which is recorded as the setting
+  being rejected. "gitea --version" (which names the Go version) is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "gitea/gitea:{version}-rootless"
+      port: 3000
+      env:
+        INSTALL_LOCK: "true"
+        SECRET_KEY: "pqstatus-test-secret-key"
+        DISABLE_SSH: "true"
+        GITEA__server__PROTOCOL: "https"
+        GITEA__server__HTTP_PORT: "3000"
+        GITEA__server__CERT_FILE: "/pq/cert.pem"
+        GITEA__server__KEY_FILE: "/pq/key.pem"
+        GITEA__server__SSL_CURVE_PREFERENCES: "{{curves}}"
+      configured:
+        curves: "X25519MLKEM768,X25519"
+      config_hint: "app.ini [server] SSL_CURVE_PREFERENCES = X25519MLKEM768,X25519"
+      config_rejected: "Unknown curve: X25519MLKEM768"
+      wait: 90s
+      fingerprint: ["gitea", "--version"]

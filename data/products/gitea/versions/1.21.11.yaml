@@ -1,0 +1,15 @@
+product: gitea
+version: 1.21.11
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-07T18:34:27+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: gitea/gitea:1.21.11-rootless
+      digest: sha256:ff14c3531ed8615261e6e1db617efa1eb9a9c23d5b8fe7f2742c02b190837aea
+      linked: 'Gitea version 1.21.11 built with GNU Make 4.4.1, go1.21.9 : bindata,
+        timetzdata, sqlite, sqlite_unlock_notify'
