@@ -28,7 +28,8 @@ notes: >-
   2.x (--tls-cert, --tls-key); each line ignores the other's variables. No initial setup is
   run, so 2.x serves its API unconfigured, which is enough for the handshake. InfluxDB has no
   curve or group setting, so there is no configured run: the default handshake is the whole
-  answer. "influxd version" is recorded.
+  answer. The 1.x key is a 0600 copy of the test key under /tmp, because 1.12+ refuses a key file
+  that others can read. "influxd version" is recorded.
 capabilities:
   tls-hybrid-kex:
     check:
@@ -38,10 +39,16 @@ capabilities:
       env:
         INFLUXDB_HTTP_HTTPS_ENABLED: "true"
         INFLUXDB_HTTP_HTTPS_CERTIFICATE: /pq/cert.pem
-        INFLUXDB_HTTP_HTTPS_PRIVATE_KEY: /pq/key.pem
+        INFLUXDB_HTTP_HTTPS_PRIVATE_KEY: /tmp/pq-key.pem
         INFLUXDB_REPORTING_DISABLED: "true"
         INFLUXD_TLS_CERT: /pq/cert.pem
         INFLUXD_TLS_KEY: /pq/key.pem
         INFLUXD_REPORTING_DISABLED: "true"
+      # 1.12+ refuses a group/world-readable key ("file permissions are too open"), so the key is
+      # copied to a 0600 file owned by whoever runs the entrypoint (the influxdb user in 1.12+,
+      # root in older 1.x). 2.x does not check, starts as root and steps down to influxdb, so it
+      # keeps reading the mounted 0644 key.
+      entrypoint: sh
+      cmd: ["-c", "cp /pq/key.pem /tmp/pq-key.pem && chmod 600 /tmp/pq-key.pem && exec /entrypoint.sh influxd"]
       wait: 90s
       fingerprint: ["sh", "-c", "influxd version 2>&1 | head -1"]
