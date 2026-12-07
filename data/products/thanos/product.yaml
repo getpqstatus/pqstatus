@@ -1,0 +1,45 @@
+id: thanos
+name: Thanos (official container image)
+category: server
+homepage: https://thanos.io
+description: >-
+  Highly available Prometheus setup with long-term storage, written in Go. Its HTTP endpoints
+  (--http.config, tls_server_config from prometheus/exporter-toolkit) use crypto/tls. With no
+  curve_preferences the Go defaults apply, so PQ key exchange follows the Go toolchain and
+  go.mod language version of each release; exporter-toolkit versions that know the name accept
+  X25519MLKEM768 in curve_preferences.
+match:
+  docker: [thanosio/thanos, quay.io/thanos/thanos]
+versions:
+  source: {type: dockerhub, repository: thanosio/thanos}
+  # Release tags; release candidates, main-* builds and latest are left out. The same images are
+  # published at quay.io/thanos/thanos.
+  include: '^v\d+\.\d+\.\d+$'
+  min: "v0.32.0"    # mid 2023, go 1.18 in go.mod: long before Go's default ML-KEM
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The check starts "thanos query" (which runs without any store
+  endpoints) with --http.config pointing at a tls_server_config with the test certificate and
+  key. The default run sets no curve_preferences, so it shows the Go defaults of that build. The
+  configured run sets curve_preferences: [X25519MLKEM768, X25519]; exporter-toolkit versions
+  that don't know the name fail with "unknown curve" (the "unsupported" verdict).
+  "thanos --version" (which names the Go version) is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "thanosio/thanos:{version}"
+      port: 10902
+      files:
+        /etc/pq/web.yml: |
+          tls_server_config:
+            cert_file: /pq/cert.pem
+            key_file: /pq/key.pem
+            {{curves}}
+      cmd: ["query", "--http-address=0.0.0.0:10902", "--grpc-address=0.0.0.0:10901",
+            "--http.config=/etc/pq/web.yml"]
+      configured:
+        curves: "curve_preferences: [X25519MLKEM768, X25519]"
+      config_hint: "--http.config: tls_server_config: curve_preferences: [X25519MLKEM768, X25519]"
+      config_rejected: "unknown curve"
+      fingerprint: ["/bin/thanos", "--version"]
