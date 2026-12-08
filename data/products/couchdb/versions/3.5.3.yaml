@@ -1,0 +1,14 @@
+product: couchdb
+version: 3.5.3
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-08T06:34:38+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: couchdb:3.5.3
+      digest: sha256:0ba6b4b8dd823232185fa2c7de04634b925be62f97c9b7cbece7dd9119470e17
+      linked: erts-15.2.7.13 lib/crypto-5.5.3.5 lib/ssl-11.2.12.13
