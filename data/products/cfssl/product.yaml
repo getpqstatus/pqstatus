@@ -1,0 +1,40 @@
+id: cfssl
+name: CFSSL (official Docker image)
+category: server
+homepage: https://github.com/cloudflare/cfssl
+description: >-
+  Cloudflare's PKI and TLS toolkit, written in Go. "cfssl serve" runs its HTTP API (sign, info,
+  bundle, ...) and, with -tls-cert and -tls-key, serves it over HTTPS with crypto/tls. Its
+  tls.Config sets only the minimum TLS version (cli/serve/serve.go) and no release sets
+  CurvePreferences, so there is no group setting and PQ key exchange follows the Go toolchain
+  each image was built with (golang:1.20 up to v1.6.5, golang:1.27 from v1.7.0).
+match:
+  docker: [cfssl/cfssl]
+versions:
+  source:
+    type: dockerhub
+    repository: cfssl/cfssl
+    # Only v-prefixed release tags (v1.6.4 onward) are kept: the image is pulled as
+    # cfssl/cfssl:v<version>, and the older unprefixed tags (1.2.0-1.6.1) use another
+    # naming scheme. Branch tags, master and latest are dropped by the rewrite.
+    rewrite: [['^v(\d+\.\d+\.\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  min: "1.6.4"      # 2023, built with golang:1.20: long before Go's default ML-KEM
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are cfssl releases; the image tested is cfssl/cfssl:v<version> (entrypoint
+  cfssl). The check runs "cfssl serve -address 0.0.0.0 -port 8888 -tls-cert -tls-key" with the
+  test certificate and no CA (signing endpoints are disabled, which does not affect the TLS
+  listener). cfssl has no curve or group setting, so there is no configured run: the default
+  handshake is the whole answer. "cfssl version" (which names the Go runtime) is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "cfssl/cfssl:v{version}"
+      port: 8888
+      cmd: ["serve", "-address", "0.0.0.0", "-port", "8888",
+            "-tls-cert", "/pq/cert.pem", "-tls-key", "/pq/key.pem"]
+      wait: 60s
+      fingerprint: ["cfssl", "version"]
