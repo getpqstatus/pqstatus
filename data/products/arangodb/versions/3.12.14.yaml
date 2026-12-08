@@ -1,0 +1,18 @@
+product: arangodb
+version: 3.12.14
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: '--ssl.ecdh-curve= (empty: no single ECDH curve, OpenSSL''s default groups
+      incl. X25519MLKEM768)   [ssl] ecdh-curve = in arangod.conf'
+    checked_at: '2026-12-08T22:31:40+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: arangodb:3.12.14
+      digest: sha256:c9e1107262f21ebc3b09ac9b3b3dcf70ad99a29f65a3b88ec087bd5d886a2cec
+      linked: 'openssl-version-compile-time: OpenSSL 3.5.9 29 Sep 2026 openssl-version-run-time:
+        OpenSSL 3.5.9 29 Sep 2026 server-version: 3.12.14'
+      negotiated: X25519MLKEM768
