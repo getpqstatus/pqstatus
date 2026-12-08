@@ -1,0 +1,17 @@
+product: freenginx
+version: 1.29.5
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-08T04:27:06+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: jauderho/freenginx:1.29.5
+      digest: sha256:5e2cb8d6b6234dd138d01c2c9a26b8f28356dd990f5f051640a1fecc93c47362
+      linked: 'nginx version: freenginx/1.29.5
+
+        built with OpenSSL 3.6.1 27 Jan 2026'
+      negotiated: X25519MLKEM768
