@@ -1,0 +1,71 @@
+id: tomcat
+name: Apache Tomcat (official Docker image)
+category: server
+homepage: https://tomcat.apache.org
+description: >-
+  Java servlet container (library/tomcat). The official image builds Tomcat Native (tcnative)
+  against the base image's system OpenSSL and ships the stock server.xml with the
+  AprLifecycleListener, so an HTTPS connector that does not name an sslImplementationName uses
+  Tomcat's OpenSSL implementation, not the JDK's JSSE: PQ key exchange follows the OpenSSL of
+  the Ubuntu base the tag was built on (plain tags are the jdk-temurin images; 11.0.29 is
+  JDK 25 on Ubuntu 26.04). The group list is the groups attribute of SSLHostConfig
+  (comma-separated; Tomcat passes it to OpenSSL as the Groups command).
+match:
+  docker: [tomcat]
+versions:
+  source: {type: dockerhub, repository: library/tomcat}
+  # Release tags of the default image (the same builds as <version>-jdk<N>-temurin); JRE,
+  # per-JDK and per-Ubuntu variants, floating (11.0, 11, latest) and milestone tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "9.0.0"    # 2018, Ubuntu/Debian OpenSSL 1.1: long before hybrid ML-KEM groups
+  select: latest-patch-per-minor
+  # 9.0, 10.1 and 11.0 are released and rebuilt in parallel (9.0.124, 10.1.62 and 11.0.29
+  # were all pushed on 2026-12-02).
+  since_per: minor
+notes: >-
+  Version strings are Tomcat releases (image tags). The check mounts its own
+  conf/server.xml: the stock listeners (including AprLifecycleListener, which loads
+  tcnative and so selects the OpenSSL implementation), one NIO connector on 8443 with
+  SSLEnabled and an SSLHostConfig whose Certificate is the test certificate and key in PEM
+  (certificateFile / certificateKeyFile), and an empty localhost Host. No request is made: the
+  probe only completes the TLS handshake. The default run has no groups attribute (OpenSSL's
+  default group list); the configured run sets groups="X25519MLKEM768,x25519,secp256r1". An
+  OpenSSL without ML-KEM refuses that Groups command, Tomcat logs "OpenSSLConf failed command"
+  and the connector does not start (config_rejected); a Tomcat without the groups attribute
+  or without that group name ignores it with a warning and the PQ-only handshake fails with
+  an alert. Both are the "unsupported" verdict. Tomcat, JDK and libssl versions are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "tomcat:{version}"
+      port: 8443
+      files:
+        /usr/local/tomcat/conf/server.xml: |
+          <?xml version="1.0" encoding="UTF-8"?>
+          <Server port="-1" shutdown="SHUTDOWN">
+            <Listener className="org.apache.catalina.startup.VersionLoggerListener" />
+            <Listener className="org.apache.catalina.core.AprLifecycleListener" />
+            <Listener className="org.apache.catalina.core.JreMemoryLeakPreventionListener" />
+            <Listener className="org.apache.catalina.core.ThreadLocalLeakPreventionListener" />
+            <Service name="Catalina">
+              <Connector port="8443" protocol="org.apache.coyote.http11.Http11NioProtocol"
+                         SSLEnabled="true" maxThreads="20">
+                <SSLHostConfig {{groups}}>
+                  <Certificate certificateFile="/pq/cert.pem"
+                               certificateKeyFile="/pq/key.pem" type="EC" />
+                </SSLHostConfig>
+              </Connector>
+              <Engine name="Catalina" defaultHost="localhost">
+                <Host name="localhost" appBase="webapps" unpackWARs="false" autoDeploy="false" />
+              </Engine>
+            </Service>
+          </Server>
+      wait: 90s
+      default:
+        groups: ""
+      configured:
+        groups: 'groups="X25519MLKEM768,x25519,secp256r1"'
+      config_hint: '<SSLHostConfig groups="X25519MLKEM768,x25519,secp256r1">'
+      config_rejected: 'OpenSSLConf failed command \(name \[Groups\]|Could not apply OpenSSLConf|Error setting group list'
+      fingerprint: ["sh", "-c", "catalina.sh version 2>/dev/null | grep -E 'Server number|JVM Version'; dpkg-query -W -f '${Package} ${Version}\\n' 'libssl3*' 'libssl1*' 2>/dev/null | grep -v '^$' | head -2"]
