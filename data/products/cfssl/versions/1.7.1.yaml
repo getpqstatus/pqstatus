@@ -1,0 +1,15 @@
+product: cfssl
+version: 1.7.1
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-08T08:32:56+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: cfssl/cfssl:v1.7.1
+      digest: sha256:a32a9048078819d3035f5dc46637346a0e7da9df297ab234994c9a80cde10b98
+      linked: "Version: \nRuntime: go1.27.1"
+      negotiated: X25519MLKEM768

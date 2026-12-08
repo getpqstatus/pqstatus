@@ -1,0 +1,16 @@
+product: cfssl
+version: 1.6.5
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-08T08:32:36+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: cfssl/cfssl:v1.6.5
+      digest: sha256:c9018c2ddf0b1f8dbef166057cc751d1becd5c3b0b7014cb9fe06972f725106f
+      linked: 'Version: 1.6.5
+
+        Runtime: go1.20.14'
