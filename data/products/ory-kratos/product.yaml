@@ -1,0 +1,95 @@
+id: ory-kratos
+name: Ory Kratos (official Docker image)
+category: server
+homepage: https://www.ory.sh/kratos/
+description: >-
+  Identity and user management server (login, registration, account recovery) written in
+  Go. With serve.public.tls (or serve.admin.tls) cert and key set it serves that API over
+  HTTPS with crypto/tls. Every release wraps its HTTP servers in github.com/ory/graceful's
+  WithDefaults, which overwrites the tls.Config's CurvePreferences with its own fixed list
+  (P-256, X25519), and Kratos has no setting for key exchange groups, so PQ key exchange
+  stays off whatever Go toolchain a release is built with.
+match:
+  docker: [oryd/kratos]
+versions:
+  source:
+    type: dockerhub
+    repository: oryd/kratos
+    # Release tags are v<version> (the default, Alpine-based image); -distroless, per-arch,
+    # floating (v26, v26.2), signature and latest tags are dropped by the rewrite.
+    rewrite: [['^v(\d+\.\d+\.\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  min: "1.1.0"      # early 2024 (go 1.21): long before Go's default ML-KEM (Go 1.24)
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are Kratos releases; the image tested is oryd/kratos:v<version>. The check
+  runs "kratos serve -c /etc/pqstatus/kratos.yml" on a minimal config: the in-memory
+  database (dsn: memory), fixed cookie and cipher secrets, one identity schema (an email
+  trait used as the password identifier), the required default_browser_return_url, and the
+  public API on 0.0.0.0:4433 with serve.public.tls set to the test certificate and key (the
+  same keys since 1.0). Only the default configuration is tested: Kratos has no TLS group
+  setting, and ory/graceful sets the groups to P-256 and X25519 (ory/graceful
+  http_defaults.go, unchanged in the pinned commit every tested release uses).
+  "kratos version" (which names the Go version) is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "oryd/kratos:v{version}"
+      port: 4433
+      files:
+        /etc/pqstatus/identity.schema.json: |
+          {
+            "$id": "https://pqstatus.test/identity.schema.json",
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "title": "Person",
+            "type": "object",
+            "properties": {
+              "traits": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "title": "E-Mail",
+                    "ory.sh/kratos": {
+                      "credentials": {"password": {"identifier": true}}
+                    }
+                  }
+                },
+                "required": ["email"],
+                "additionalProperties": false
+              }
+            }
+          }
+        /etc/pqstatus/kratos.yml: |
+          dsn: memory
+          serve:
+            public:
+              host: 0.0.0.0
+              port: 4433
+              base_url: https://localhost:4433/
+              tls:
+                cert:
+                  path: /pq/cert.pem
+                key:
+                  path: /pq/key.pem
+            admin:
+              host: 0.0.0.0
+              port: 4434
+          secrets:
+            cookie:
+              - pqstatus-test-cookie-secret-0123456789
+            cipher:
+              - pqstatus-test-cipher-secret-0123
+          selfservice:
+            default_browser_return_url: https://localhost:4433/
+          identity:
+            default_schema_id: default
+            schemas:
+              - id: default
+                url: file:///etc/pqstatus/identity.schema.json
+      cmd: ["serve", "-c", "/etc/pqstatus/kratos.yml"]
+      wait: 60s
+      fingerprint: ["kratos", "version"]
