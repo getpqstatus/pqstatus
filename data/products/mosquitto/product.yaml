@@ -1,0 +1,48 @@
+id: mosquitto
+name: Eclipse Mosquitto (official Docker image)
+category: server
+homepage: https://mosquitto.org
+description: >-
+  MQTT broker (library/eclipse-mosquitto). A listener with certfile and keyfile set serves MQTT
+  over TLS (port 8883 by convention) with OpenSSL. Mosquitto has no setting for TLS
+  key-exchange groups (mosquitto.conf only has ciphers, ciphers_tls1.3, dhparamfile and
+  tls_version), so it uses the OpenSSL defaults of the image: PQ is on exactly when the
+  Alpine OpenSSL the image was built on enables it.
+match:
+  docker: [eclipse-mosquitto]
+versions:
+  source: {type: dockerhub, repository: library/eclipse-mosquitto}
+  # The OpenSSL builds only: 1.6.x-openssl and 2.0.x-openssl (docker/2.0-openssl, which the
+  # plain 2.0.x tags also point to today) and the 2.1 line, which is published only as
+  # 2.1.x-alpine (docker/2.1-alpine, also OpenSSL). Moving tags (2, 2.0, latest, openssl...)
+  # and 1.5 (no -openssl images) are left out.
+  include: '^\d+\.\d+\.\d+-(openssl|alpine)$'
+  select: latest-patch-per-minor
+  # Only the newest patch of each line is rebuilt on a newer Alpine (2.0.23-openssl and
+  # 1.6.15-openssl in November 2026), older patch tags keep the Alpine/OpenSSL of their build
+  # date, so each line gets its own "supported since".
+  since_per: minor
+notes: >-
+  Version strings are image tags; the variant suffix names the image flavour. The check
+  starts /usr/sbin/mosquitto (through the image's entrypoint) with its own config: one
+  listener on 8883 with the test certificate and key, anonymous clients allowed and logging
+  to stderr; the same lines work in 1.6, 2.0 and 2.1. No MQTT client is needed: the probe
+  only completes the TLS handshake. Only the default configuration is tested, since there is
+  no group setting to configure. The mosquitto version line and the image's libssl/libcrypto
+  packages are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "eclipse-mosquitto:{version}"
+      port: 8883
+      files:
+        /srv/mosquitto.conf: |
+          listener 8883
+          certfile /pq/cert.pem
+          keyfile /pq/key.pem
+          allow_anonymous true
+          persistence false
+          log_dest stderr
+      cmd: ["/usr/sbin/mosquitto", "-c", "/srv/mosquitto.conf"]
+      fingerprint: ["sh", "-c", "/usr/sbin/mosquitto -h 2>&1 | head -1; apk info -v 2>/dev/null | grep -E '^lib(ssl|crypto)'"]
