@@ -16,6 +16,13 @@ versions:
   # Release tags only (latest is left out). The image starts at 1.26.0 (May 2024), before any
   # OpenSSL release with ML-KEM (3.5.0, April 2025), so no min is needed.
   include: '^\d+\.\d+\.\d+$'
+  # Images built between 2026-03-20 and 2026-08-24 cannot start: the LTO build links
+  # libgcc_s.so.1 but the build's "apk del" removed libgcc ("Error loading shared library
+  # libgcc_s.so.1 (needed by /usr/sbin/nginx)", seen for 1.29.7 and 1.30.0 on the runner; 1.29.6
+  # has the same NEEDED entry and no libgcc_s). Fixed upstream in jauderho/dockerfiles 2a88e91
+  # ("nginx/freenginx: restore libgcc so the binaries can start"). The tags pushed in that
+  # window are 1.29.6, 1.29.7, 1.30.0, 1.31.0, 1.31.1 and 1.31.2.
+  exclude: '^1\.(29\.[67]|30\.0|31\.[012])$'
   select: latest-patch-per-minor
 notes: >-
   Version strings are image tags. Each tag is built once, when that freenginx release
