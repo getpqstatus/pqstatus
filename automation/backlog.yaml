@@ -80,7 +80,7 @@ candidates:
   - {id: puma, kind: tls-server, hint: "rubygems puma on ruby image (needs a rubygems version source -> needs-code?)"}
   - {id: frankenphp, kind: tls-server, hint: "dunglas/frankenphp (Caddy + Go)"}
   - {id: roadrunner, kind: tls-server, hint: "ghcr.io/roadrunner-server/roadrunner (Go)"}
-  - {id: mitmproxy, kind: tls-server, hint: "mitmproxy/mitmproxy (Python ssl / OpenSSL)"}
+  - {id: mitmproxy, kind: needs-code, hint: "mitmproxy/mitmproxy (Python ssl / OpenSSL) (PR #181, product.yaml on branch claude/auto-product-mitmproxy-fix1). 12.1-12.3 certify (supported by default), but builds whose OpenSSL lacks ML-KEM (9.0-12.0) log \"Client TLS handshake failed ... no suitable key share\" and close the connection without a TLS alert when the client offers only PQ groups, so the probe sees EOF, treats it as transient and the default run is inconclusive: needs the same probe fix as lighttpd/dart/mongodb/sozu (classify a handshake EOF from a server that is up as a refusal) (2026-12-08)."}
 
   # --- Language runtimes and SDK images ---------------------------------------------------
   - {id: php, kind: runtime, hint: "library/php; openssl ext stream server with ssl ctx 'curves'? check; or openssl_pkey ML-KEM"}
