@@ -1,0 +1,14 @@
+product: neo4j
+version: 2026.02.3
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-08T22:33:57+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: neo4j:2026.02.3
+      digest: sha256:09c2b7ce2f7a9b7c230669d7a50c0c8fcd548d1891e701cf11685e7afdebbaf4
+      linked: OpenJDK Runtime Environment Temurin-25.0.2+10 (build 25.0.2+10-LTS)
