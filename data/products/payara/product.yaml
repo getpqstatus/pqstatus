@@ -1,0 +1,44 @@
+id: payara
+name: Payara Server Community (official Docker image)
+category: server
+homepage: https://www.payara.fish
+description: >-
+  Jakarta EE application server derived from GlassFish (payara/server-full). Its Grizzly HTTPS
+  listener uses the JDK's JSSE, so PQ key exchange follows the JDK the image bundles (Azul Zulu;
+  the plain tags are the image's default JDK, other JDKs are -jdk<N> variants). Payara has no
+  TLS group setting of its own; the group list is the JDK's jdk.tls.namedGroups system
+  property, which the image passes from the JVM_ARGS environment variable.
+match:
+  docker: [payara/server-full]
+versions:
+  source: {type: dockerhub, repository: payara/server-full}
+  # Release tags of the default image (<major>.<year>.<release>); -jdk<N> variants, latest
+  # and SNAPSHOT tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "6.2023.1"   # 2023, JDK 11/17: long before JSSE's hybrid ML-KEM groups
+  select: latest-patch-per-minor   # one per <major>.<year>: Payara releases monthly
+  # Payara 6 and 7 were released in parallel during 2025.
+  since_per: major
+notes: >-
+  Version strings are Payara Community releases (image tags). The check runs the image's own
+  entrypoint (domain1 in the foreground) and probes http-listener-2, the stock HTTPS listener
+  on 8181 with the domain's self-signed s1as certificate. No request is made: the probe only
+  completes the TLS handshake. The default run passes no JVM option (the JDK's default named
+  groups); the configured run sets JVM_ARGS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1.
+  A JDK that does not know X25519MLKEM768 skips that name and refuses the PQ-only handshake
+  with an alert, which is the "unsupported" verdict. The bundled JDK version is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "payara/server-full:{version}"
+      port: 8181
+      env:
+        JVM_ARGS: "{{jvm}}"
+      wait: 240s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "JVM option -Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1 (JVM_ARGS in the image, or asadmin create-jvm-options)"
+      fingerprint: ["sh", "-c", "(java -version 2>&1 || \"$JAVA_HOME/bin/java\" -version 2>&1) | head -2"]
