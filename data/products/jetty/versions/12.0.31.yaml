@@ -1,0 +1,16 @@
+product: jetty
+version: 12.0.31
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-08T16:35:50+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: jetty:12.0.31
+      digest: sha256:c6a0d869e86f1e99c35e70942c4614c6ee0e373fde076d2e9a7bba047aa66067
+      linked: 'jetty 12.0.31
+
+        OpenJDK Runtime Environment Temurin-21.0.9+10 (build 21.0.9+10-LTS)'
