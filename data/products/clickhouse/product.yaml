@@ -1,0 +1,58 @@
+id: clickhouse
+name: ClickHouse server (official Docker image)
+category: server
+homepage: https://clickhouse.com
+description: >-
+  Column-oriented analytics database (clickhouse/clickhouse-server). ClickHouse statically links
+  its own OpenSSL (contrib/openssl) and serves HTTPS and the secure native port through its
+  fork of Poco NetSSL. The only key-exchange setting there is openSSL.server.ecdhCurve, which
+  Poco's Context::initECDH turns into one EC curve (OBJ_sn2nid, default prime256v1) and installs
+  with SSL_CTX_set_tmp_ecdh, so the server's group list is that single curve: a hybrid ML-KEM
+  group can be neither the default nor configured unless that code changes.
+match:
+  docker: [clickhouse/clickhouse-server, yandex/clickhouse-server]
+versions:
+  source: {type: dockerhub, repository: clickhouse/clickhouse-server}
+  # Full release tags (<year>.<month>.<patch>.<build>) of the LTS lines only (.3 and .8),
+  # which are supported for a year in parallel; the monthly stable lines, short (25.8, 25.8.3)
+  # and -alpine tags, latest and head are left out to keep the matrix small.
+  include: '^\d+\.(3|8)\.\d+\.\d+$'
+  min: "23.3.0.0"   # 2023 LTS: long before hybrid ML-KEM groups in OpenSSL
+  select: latest-patch-per-minor
+  since_per: minor
+notes: >-
+  Version strings are ClickHouse releases (image tags), LTS lines only. The check runs the
+  image's entrypoint (clickhouse-server with the stock config) and adds
+  config.d/pqstatus.xml: https_port 8443 and openSSL.server certificateFile and
+  privateKeyFile pointing at the test certificate and key. No request is made: the probe only
+  completes the TLS handshake. The default run sets no ecdhCurve (Poco installs prime256v1);
+  the configured run sets <ecdhCurve>X25519MLKEM768</ecdhCurve>. Poco looks that name up as
+  an EC curve, finds none and refuses it ("Unknown ECDH curve name"): either the server does
+  not start or the HTTPS listener fails, and the log line is the "unsupported" verdict
+  (config_rejected). The ClickHouse version is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "clickhouse/clickhouse-server:{version}"
+      port: 8443
+      files:
+        /etc/clickhouse-server/config.d/pqstatus.xml: |
+          <clickhouse>
+            <https_port>8443</https_port>
+            <openSSL>
+              <server>
+                <certificateFile>/pq/cert.pem</certificateFile>
+                <privateKeyFile>/pq/key.pem</privateKeyFile>
+                {{curve}}
+              </server>
+            </openSSL>
+          </clickhouse>
+      wait: 120s
+      default:
+        curve: ""
+      configured:
+        curve: "<ecdhCurve>X25519MLKEM768</ecdhCurve>"
+      config_hint: "<openSSL><server><ecdhCurve>X25519MLKEM768</ecdhCurve></server></openSSL>"
+      config_rejected: "Unknown ECDH curve name|Cannot create ECDH curve"
+      fingerprint: ["clickhouse-server", "--version"]
