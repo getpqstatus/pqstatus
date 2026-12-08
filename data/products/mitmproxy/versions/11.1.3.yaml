@@ -1,0 +1,16 @@
+product: mitmproxy
+version: 11.1.3
+capabilities:
+  tls-hybrid-kex:
+    status: unknown
+    checked_at: '2026-12-08T18:29:19+00:00'
+    attempts: 1
+    last_error: 'default config: server not reachable: EOF connect
+
+      [18:29:13.878][172.17.0.1:60222] Client TLS handshake failed. The client may
+      not trust the proxy''s certificate for pqstatus.test (OpenSSL Error([(''SSL
+      routines'', '''', ''no suitable key share'')]))
+
+      [18:29:13.878][172.17.0.1:60222] client disconnect
+
+      [18:2'
