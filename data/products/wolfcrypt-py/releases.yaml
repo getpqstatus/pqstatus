@@ -1,0 +1,16 @@
+# Releases in scope, from upstream discovery (maintained by the bot).
+# complete: false means the source may omit releases (e.g. a registry mirror),
+# so no 'supported since' boundary can be confirmed from it.
+# lines_below_min: release lines that also have releases older than `min`.
+complete: true
+lines_below_min:
+- post0
+- post1
+versions:
+- 5.6.0.post0
+- 5.6.6.post0
+- 5.7.2.post0
+- 5.7.4.post0
+- 5.8.2.post0
+- 5.8.4.post0
+- 5.9.2.post0
