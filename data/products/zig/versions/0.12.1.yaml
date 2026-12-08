@@ -1,0 +1,23 @@
+product: zig
+version: 0.12.1
+released: '2024-06-26'
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-08T14:43:41+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: std.crypto.sign has no ML-DSA (no mldsa)
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-08T14:43:40+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      api: std.crypto.kem.ml_kem_01.MLKem768
+      ek_sha256: 32992ebf18a03bc8efb6dc12782f0ec788dda3599580f5ffc8a52f761c7fbe5a
+      reason: std.crypto.kem.ml_kem_01.MLKem768 does not match the FIPS 203 final
+        known-answer test (pre-final or non-conformant key generation)
