@@ -1,0 +1,18 @@
+product: tomcat
+version: 9.0.121
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-08T16:41:19+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: tomcat:9.0.121
+      digest: sha256:1b1c1218a13cab53bfa05171cd0870091a58eb491465dcdb480f4e226d9d7f4c
+      linked: "Server number:  9.0.121.0\nJVM Version:    25.0.4+7-LTS\nlibssl3 \n\
+        libssl3t64 3.0.13-0ubuntu3.15"
+      note: server rejected the PQ group setting
+      log: 08-Dec-2026 16:39:49.996 SEVERE [main] org.apache.tomcat.util.net.openssl.OpenSSLContext.init
+        Could not apply OpenSSLConf to SSL context

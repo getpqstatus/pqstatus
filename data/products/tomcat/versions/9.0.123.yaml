@@ -1,0 +1,16 @@
+product: tomcat
+version: 9.0.123
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-08T16:41:41+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: tomcat:9.0.123
+      digest: sha256:232322fcb80b0921e014b10614725b1e413027fa6d4e9c2aeb7d006b96492627
+      linked: "Server number:  9.0.123.0\nJVM Version:    25.0.5+8-LTS\nlibssl3 \n\
+        libssl3t64 3.5.5-1ubuntu3.7"
+      negotiated: X25519MLKEM768
