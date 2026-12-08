@@ -1,0 +1,16 @@
+product: couchbase
+version: 7.6.13
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-08T22:34:00+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: couchbase:7.6.13
+      digest: sha256:08e0a91794d3006d382e3f6711251fd94eeace6b4c2517192f3c7a38473371ca
+      linked: '7.6.13-9436
+
+        erts-15.2.7.13 ssl-11.2.12.12'

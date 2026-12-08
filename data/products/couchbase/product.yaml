@@ -1,0 +1,39 @@
+id: couchbase
+name: Couchbase Server (official Docker image)
+category: server
+homepage: https://www.couchbase.com
+description: >-
+  Distributed document database (library/couchbase). The cluster manager ns_server serves
+  the REST API and web console over HTTPS on 18091 with Erlang/OTP's ssl application from the
+  Erlang runtime Couchbase bundles, so PQ key exchange follows that OTP release and the options
+  ns_server passes. Recent ns_server (ns_ssl_services_setup.erl) sets supported_groups itself:
+  OTP's default groups with hybrid groups such as x25519mlkem768 first and pure ML-KEM groups
+  left out. There is no documented TLS group setting (the security settings cover
+  tlsMinVersion, cipherSuites and honorCipherOrder), so only the default can be tested.
+match:
+  docker: [couchbase, couchbase/server]
+versions:
+  source: {type: dockerhub, repository: library/couchbase}
+  # Release tags of the default (enterprise) image; enterprise-X.Y.Z duplicates,
+  # community-X.Y.Z, -beta and floating tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "7.0.0"     # 2021, OTP 23/24: long before OTP's ML-KEM groups
+  select: latest-patch-per-minor
+  # 7.2, 7.6 and 8.0 get maintenance releases in parallel.
+  since_per: minor
+notes: >-
+  Version strings are Couchbase Server releases (image tags of the enterprise edition, the
+  image's default). The check starts the image with its own entrypoint and no configuration:
+  an uninitialised node already serves the web console on 18091 with the self-signed node
+  certificate Couchbase generates on first start. No request is made: the probe only
+  completes the TLS handshake. Only the default configuration is tested, since there is no
+  group setting. The Couchbase version and the bundled erts and ssl application versions are
+  recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "couchbase:{version}"
+      port: 18091
+      wait: 150s
+      fingerprint: ["sh", "-c", "cat /opt/couchbase/VERSION.txt 2>/dev/null; ls -d /opt/couchbase/lib/erlang/erts-* /opt/couchbase/lib/erlang/lib/ssl-* 2>/dev/null | xargs -n1 basename | tr '\\n' ' '"]
