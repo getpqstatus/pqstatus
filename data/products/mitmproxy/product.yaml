@@ -1,0 +1,48 @@
+id: mitmproxy
+name: mitmproxy (official Docker image)
+category: server
+homepage: https://mitmproxy.org
+description: >-
+  Interactive TLS-intercepting HTTP proxy (mitmproxy/mitmproxy). mitmproxy terminates client
+  TLS itself with pyOpenSSL on the OpenSSL that the cryptography wheel bundles, so PQ key
+  exchange follows that bundled OpenSSL. Its only key-exchange setting,
+  tls_ecdh_curve_client (added in 10.x), takes a single elliptic curve name (passed to
+  OpenSSL's set_tmp_ecdh, or in newer releases checked against cryptography's EC curves), so a
+  hybrid ML-KEM group cannot be configured: PQ is either on by default or not available.
+match:
+  docker: [mitmproxy/mitmproxy]
+versions:
+  source: {type: dockerhub, repository: mitmproxy/mitmproxy}
+  # Release tags; floating (12, 12.3, latest), dev, citest and -ARMv7 tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "9.0.0"    # 2022, cryptography 38 / OpenSSL 3.0: long before hybrid ML-KEM groups
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are mitmproxy releases (image tags). The check runs mitmdump (the image's
+  entrypoint drops to the mitmproxy user) as a reverse proxy listening on 8443
+  (--mode reverse:http://127.0.0.1:9 --listen-port 8443) with connection_strategy=lazy, so
+  it never contacts the (absent) upstream: a client that starts with a TLS ClientHello gets
+  mitmproxy's own TLS layer and a certificate minted by its CA for the SNI. No request is made:
+  the probe only completes the TLS handshake. The default run adds nothing (OpenSSL's default
+  group list); the configured run adds --set tls_ecdh_curve_client=X25519MLKEM768, the only
+  group-related option. 9.x has no such option and does not start, newer releases refuse the
+  name at startup ("Invalid ECDH curve"), and 10.x-11.x fail the handshake with "Elliptic curve
+  specification error" (config_rejected): all are the "unsupported" verdict for enabling it.
+  mitmproxy, Python and OpenSSL versions (mitmdump --version) are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "mitmproxy/mitmproxy:{version}"
+      port: 8443
+      cmd: ["mitmdump", "--mode", "reverse:http://127.0.0.1:9", "--listen-port", "8443",
+            "--set", "connection_strategy=lazy", "{{curve}}"]
+      wait: 60s
+      default:
+        # A no-op repeat of an option already set, so the argument list stays well formed.
+        curve: "--set=connection_strategy=lazy"
+      configured:
+        curve: "--set=tls_ecdh_curve_client=X25519MLKEM768"
+      config_hint: "--set tls_ecdh_curve_client=X25519MLKEM768"
+      config_rejected: "Elliptic curve specification error|Invalid ECDH curve|unknown curve name"
+      fingerprint: ["sh", "-c", "mitmdump --version 2>&1 | head -4"]
