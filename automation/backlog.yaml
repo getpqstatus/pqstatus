@@ -61,7 +61,7 @@ candidates:
   - {id: oauth2-proxy, kind: tls-server, hint: "quay.io/oauth2-proxy/oauth2-proxy --tls-cert-file"}
   - {id: pomerium, kind: tls-server, hint: "pomerium/pomerium (Go, envoy inside)"}
   - {id: sozu, kind: needs-code, hint: "clevercloud/sozu (rustls) (PR #145, product.yaml on branch claude/auto-product-sozu). 2.3.8 certifies, but builds whose provider lacks ML-KEM (2.0.2-2.2.x ring builds, and 2.3.1-2.3.4 too) log \"Could not perform handshake\" and close the connection without a TLS alert when the client offers only PQ groups, so the probe sees EOF, treats it as transient and the default run is inconclusive: needs the same probe fix as lighttpd/dart/mongodb (classify a handshake EOF from a server that is up as a refusal). Also tag 0.1.1 has no /usr/local/bin/sozu: set min 2.0.0 (2026-12-08)."}
-  - {id: linkerd2-proxy, kind: tls-server, hint: "hard to run standalone -> maybe skip"}
+  - {id: linkerd2-proxy, kind: tls-server, skip: "the proxy only serves TLS with an identity certificate it obtains from the Linkerd identity controller (mTLS between meshed pods), with no file-certificate TLS listener, so it cannot be run and probed standalone (2026-12-08)", hint: "hard to run standalone -> maybe skip"}
   - {id: istio-proxyv2, kind: tls-server, hint: "istio/proxyv2 (envoy build)"}
   - {id: contour, kind: tls-server, hint: "uses envoy; may duplicate envoy -> skip if no own TLS"}
   - {id: ingress-nginx, kind: tls-server, hint: "registry.k8s.io/ingress-nginx/controller (oci) runs nginx; run nginx inside image"}
