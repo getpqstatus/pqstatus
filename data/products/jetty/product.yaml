@@ -1,0 +1,62 @@
+id: jetty
+name: Eclipse Jetty (official Docker image)
+category: server
+homepage: https://jetty.org
+description: >-
+  Java HTTP server and servlet container (library/jetty). Jetty terminates TLS with the JDK's
+  JSSE from the Eclipse Temurin JDK the image is built on (plain tags are the jdk images, JDK 25
+  in 12.0 and 12.1), so PQ key exchange follows that JDK build. Jetty's ssl module has no
+  named-group setting of its own (protocols and cipher suites only); the group list is the
+  JDK's jdk.tls.namedGroups system property, passed with JAVA_OPTIONS.
+match:
+  docker: [jetty]
+versions:
+  source: {type: dockerhub, repository: library/jetty}
+  # Release tags of the default image (the same builds as <version>-jdk<N>); per-JDK, JRE,
+  # alpine, floating (12.1, 12, latest) and pre-release tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "9.4.0"    # JDK 8/11/17 images: long before JSSE's hybrid ML-KEM groups
+  select: latest-patch-per-minor
+  # 12.0 and 12.1 (and formerly 9.4, 10.0, 11.0) are released and rebuilt in parallel.
+  since_per: minor
+notes: >-
+  Version strings are Jetty releases (image tags). The image's own keytool first writes a
+  self-signed EC P-256 key pair for pqstatus.test into $JETTY_BASE/etc/keystore.p12 (the
+  probe tests key exchange, not the certificate, so the generated certificate stands in for
+  the shared test one, which is PEM and which Jetty's key store cannot read). The image's
+  entrypoint then starts start.jar with the https module (and so ssl) enabled on its default
+  port 8443, pointed at that PKCS12 key store; no web application is deployed and no request
+  is made: the probe only completes the TLS handshake. The default run passes no JVM option
+  (the JDK's default named groups); the configured run sets
+  JAVA_OPTIONS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1. A JDK that does not
+  know X25519MLKEM768 ignores that name (JSSE skips unsupported groups) and refuses the PQ-only
+  handshake with an alert, which is the "unsupported" verdict. Jetty and JDK versions are
+  recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "jetty:{version}"
+      port: 8443
+      env:
+        JAVA_OPTIONS: "{{jvm}}"
+      entrypoint: sh
+      cmd:
+        - "-c"
+        - >-
+          mkdir -p etc &&
+          keytool -genkeypair -alias pqstatus -keyalg EC -keysize 256 -validity 7
+          -dname CN=pqstatus.test -ext SAN=dns:pqstatus.test,dns:localhost
+          -storetype PKCS12 -keystore etc/keystore.p12 -storepass pqstatus -keypass pqstatus &&
+          exec /docker-entrypoint.sh java -jar "$JETTY_HOME/start.jar" --module=https
+          jetty.sslContext.keyStorePath=etc/keystore.p12 jetty.sslContext.keyStoreType=PKCS12
+          jetty.sslContext.keyStorePassword=pqstatus jetty.sslContext.keyManagerPassword=pqstatus
+          jetty.sslContext.trustStorePath=etc/keystore.p12 jetty.sslContext.trustStoreType=PKCS12
+          jetty.sslContext.trustStorePassword=pqstatus
+      wait: 90s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "JAVA_OPTIONS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      fingerprint: ["sh", "-c", "echo jetty $JETTY_VERSION; java -version 2>&1 | sed -n 2p"]
