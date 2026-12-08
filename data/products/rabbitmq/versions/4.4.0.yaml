@@ -1,0 +1,15 @@
+product: rabbitmq
+version: 4.4.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-08T02:34:23+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: rabbitmq:4.4.0
+      digest: sha256:1166559c9e77b0208b9d96bfaf265ddbdd491ce3cebb8cf990aabe9274f16d2c
+      linked: RabbitMQ 4.4.0, OTP 29.1.2
+      negotiated: X25519MLKEM768
