@@ -44,7 +44,7 @@ candidates:
   - {id: tengine, kind: tls-server, hint: "build from github alibaba/tengine tags"}
   - {id: angie, kind: tls-server, hint: "docker.angie.software/angie (oci)"}
   - {id: freenginx, kind: tls-server, hint: "source tarballs from freenginx.org"}
-  - {id: h2o, kind: tls-server, hint: "lkwg82/h2o-http2-server or build github h2o/h2o (picotls/OpenSSL)"}
+  - {id: h2o, kind: tls-server, hint: "lkwg82/h2o-http2-server stopped at v2.2.6 (2019, checked 2026-12-08), so build github h2o/h2o (picotls/OpenSSL) from source (script)"}
   - {id: apache-traffic-server, kind: tls-server, hint: "build from source or trafficserver image"}
   - {id: squid, kind: tls-server, hint: "ubuntu/squid (tags <squid>-<ubuntu>_beta, e.g. 6.6-24.04_beta, 7.2-26.04_beta). The current rocks (github canonical/squid-rock) are the GnuTLS flavour (/usr/sbin/squid-gnutls, Pebble entrypoint, bare base: no shell for a fingerprint, runs as _daemon_); older tags may differ. Squid has no TLS group-list setting (squid master cf.data.pre: only tls-dh=[curve:]file), so only the default can be tested. Needs a Docker run to confirm https_port works in the GnuTLS build (checked 2026-12-06)."}
   - {id: stunnel, kind: tls-server, hint: "dweomer/stunnel has only latest (checked 2026-12-06), so it cannot name a version; find a versioned image or build from stunnel.org tarballs. stunnel sets groups with curves = X25519MLKEM768:X25519 (OpenSSL 3)."}
@@ -60,7 +60,7 @@ candidates:
   - {id: ghostunnel, kind: tls-server, hint: "ghostunnel/ghostunnel (Go)"}
   - {id: oauth2-proxy, kind: tls-server, hint: "quay.io/oauth2-proxy/oauth2-proxy --tls-cert-file"}
   - {id: pomerium, kind: tls-server, hint: "pomerium/pomerium (Go, envoy inside)"}
-  - {id: sozu, kind: tls-server, hint: "clevercloud/sozu (rustls)"}
+  - {id: sozu, kind: needs-code, hint: "clevercloud/sozu (rustls) (PR #145, product.yaml on branch claude/auto-product-sozu). 2.3.8 certifies, but builds whose provider lacks ML-KEM (2.0.2-2.2.x ring builds, and 2.3.1-2.3.4 too) log \"Could not perform handshake\" and close the connection without a TLS alert when the client offers only PQ groups, so the probe sees EOF, treats it as transient and the default run is inconclusive: needs the same probe fix as lighttpd/dart/mongodb (classify a handshake EOF from a server that is up as a refusal). Also tag 0.1.1 has no /usr/local/bin/sozu: set min 2.0.0 (2026-12-08)."}
   - {id: linkerd2-proxy, kind: tls-server, hint: "hard to run standalone -> maybe skip"}
   - {id: istio-proxyv2, kind: tls-server, hint: "istio/proxyv2 (envoy build)"}
   - {id: contour, kind: tls-server, hint: "uses envoy; may duplicate envoy -> skip if no own TLS"}
