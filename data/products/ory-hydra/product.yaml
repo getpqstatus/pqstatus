@@ -1,0 +1,50 @@
+id: ory-hydra
+name: Ory Hydra (official Docker image)
+category: server
+homepage: https://www.ory.sh/hydra/
+description: >-
+  OAuth 2.0 and OpenID Connect provider written in Go. With serve.tls enabled it serves its
+  public (4444) and admin (4445) APIs over HTTPS with crypto/tls. Every release wraps its HTTP
+  servers in github.com/ory/graceful's WithDefaults, which overwrites the tls.Config's
+  CurvePreferences with its own fixed list (P-256, X25519), and Hydra has no setting for key
+  exchange groups, so PQ key exchange stays off whatever Go toolchain a release is built with.
+match:
+  docker: [oryd/hydra]
+versions:
+  source:
+    type: dockerhub
+    repository: oryd/hydra
+    # Release tags are v<version> (the default, Alpine-based image); -distroless, per-arch,
+    # floating (v26, v26.2), signature and latest tags are dropped by the rewrite.
+    rewrite: [['^v(\d+\.\d+\.\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  min: "2.1.0"      # 2023 (go 1.19): long before Go's default ML-KEM (Go 1.24)
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are Hydra releases; the image tested is oryd/hydra:v<version>. The check
+  runs "hydra serve all" with configuration from environment variables only: the in-memory
+  database (DSN=memory), a system secret, an https issuer URL, the public listener on
+  0.0.0.0:4444 (recent releases default to localhost) and serve.tls enabled with the test
+  certificate and key (SERVE_TLS_*, the same keys since 2.0). Only the default configuration
+  is tested: Hydra has no TLS group setting, and ory/graceful sets the groups to P-256 and
+  X25519 (ory/graceful http_defaults.go, v0.1.3 in every tested release).
+  "hydra version" (which names the Go version) is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "oryd/hydra:v{version}"
+      port: 4444
+      env:
+        DSN: "memory"
+        SECRETS_SYSTEM: "pqstatus-test-system-secret-0123456789"
+        URLS_SELF_ISSUER: "https://localhost:4444/"
+        SERVE_PUBLIC_HOST: "0.0.0.0"
+        SERVE_TLS_ENABLED: "true"
+        SERVE_TLS_CERT_PATH: "/pq/cert.pem"
+        SERVE_TLS_KEY_PATH: "/pq/key.pem"
+        SQA_OPT_OUT: "true"
+      cmd: ["serve", "all"]
+      wait: 60s
+      fingerprint: ["hydra", "version"]
