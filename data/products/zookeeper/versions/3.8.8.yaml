@@ -1,0 +1,14 @@
+product: zookeeper
+version: 3.8.8
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-08T06:34:56+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: zookeeper:3.8.8
+      digest: sha256:75f962c14e5739ba19969ae56a20d3cfce74a519353121b18c16891ef41298b0
+      linked: OpenJDK Runtime Environment Temurin-17.0.21.1+2 (build 17.0.21.1+2)
