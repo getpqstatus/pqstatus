@@ -44,7 +44,7 @@ candidates:
   - {id: tengine, kind: tls-server, hint: "build from github alibaba/tengine tags"}
   - {id: angie, kind: tls-server, hint: "docker.angie.software/angie (oci)"}
   - {id: freenginx, kind: tls-server, hint: "source tarballs from freenginx.org"}
-  - {id: h2o, kind: tls-server, hint: "lkwg82/h2o-http2-server stopped at v2.2.6 (2019, checked 2026-12-08), so build github h2o/h2o (picotls/OpenSSL) from source (script)"}
+  - {id: h2o, kind: tls-server, skip: "no h2o release since v2.2.6 and v2.3.0-beta2 (both 2019-08-12) while everyone runs builds of master, so a certified result could not name a version people deploy (2026-12-08)", hint: "lkwg82/h2o-http2-server stopped at v2.2.6 (2019, checked 2026-12-08), so build github h2o/h2o (picotls/OpenSSL) from source (script)"}
   - {id: apache-traffic-server, kind: tls-server, hint: "build from source or trafficserver image"}
   - {id: squid, kind: tls-server, hint: "ubuntu/squid (tags <squid>-<ubuntu>_beta, e.g. 6.6-24.04_beta, 7.2-26.04_beta). The current rocks (github canonical/squid-rock) are the GnuTLS flavour (/usr/sbin/squid-gnutls, Pebble entrypoint, bare base: no shell for a fingerprint, runs as _daemon_); older tags may differ. Squid has no TLS group-list setting (squid master cf.data.pre: only tls-dh=[curve:]file), so only the default can be tested. Needs a Docker run to confirm https_port works in the GnuTLS build (checked 2026-12-06)."}
   - {id: stunnel, kind: tls-server, hint: "dweomer/stunnel has only latest (checked 2026-12-06), so it cannot name a version; find a versioned image or build from stunnel.org tarballs. stunnel sets groups with curves = X25519MLKEM768:X25519 (OpenSSL 3)."}
@@ -56,7 +56,7 @@ candidates:
   - {id: nginx-unit, kind: tls-server, hint: "unit (official image tags like 1.34.2-minimal)"}
   - {id: openlitespeed, kind: tls-server, hint: "litespeedtech/openlitespeed"}
   - {id: varnish, kind: tls-server, skip: "Varnish Cache (open source) has no TLS listener; its TLS proxy Hitch is tracked as hitch, Varnish Enterprise cannot be tested (2026-12-07)", hint: "Varnish 7.x has no TLS; Varnish Enterprise not testable -> likely skip"}
-  - {id: pound, kind: tls-server, hint: "build github graygnuorg/pound"}
+  - {id: pound, kind: tls-server, skip: "pound has no TLS group setting (ECDHCurve is ignored since 4.0, src/config.c) and no official versioned image: built against a pinned OpenSSL every release would only restate OpenSSL defaults, and no release before support exists to bound it (2026-12-08)", hint: "build github graygnuorg/pound"}
   - {id: ghostunnel, kind: tls-server, hint: "ghostunnel/ghostunnel (Go)"}
   - {id: oauth2-proxy, kind: tls-server, hint: "quay.io/oauth2-proxy/oauth2-proxy --tls-cert-file"}
   - {id: pomerium, kind: tls-server, hint: "pomerium/pomerium (Go, envoy inside)"}

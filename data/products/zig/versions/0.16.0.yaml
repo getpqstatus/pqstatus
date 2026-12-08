@@ -1,0 +1,24 @@
+product: zig
+version: 0.16.0
+released: '2026-04-15'
+capabilities:
+  ml-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-08T14:42:57+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      api: std.crypto.sign.mldsa.MLDSA65
+      pk_sha256: d666806e11cee19a7c989f7445f90dd419cf4d2d51db8c0fdb4c0f0a542238c9
+      conformance: FIPS 204 known-answer test
+  ml-kem:
+    status: supported
+    method: certified
+    checked_at: '2026-12-08T14:42:57+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      api: std.crypto.kem.ml_kem.MLKem768
+      ek_sha256: 0b7934c83125c788995e2ba6bd761e33046b3e40571be53e023309a29f398cc9
+      conformance: FIPS 203 known-answer test
