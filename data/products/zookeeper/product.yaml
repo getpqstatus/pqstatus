@@ -1,0 +1,61 @@
+id: zookeeper
+name: Apache ZooKeeper (official Docker image)
+category: server
+homepage: https://zookeeper.apache.org
+description: >-
+  Coordination service (library/zookeeper). Its TLS client port (secureClientPort, on the Netty
+  connection factory) uses the JDK's JSSE from the Eclipse Temurin JRE the image is built on
+  (17-jre in 3.8-3.10), so PQ key exchange follows that JRE build. ZooKeeper has no TLS group
+  setting of its own (ssl.protocol, ssl.enabledProtocols and ssl.ciphersuites only); the group
+  list is the JDK's jdk.tls.namedGroups system property, passed with SERVER_JVMFLAGS.
+match:
+  docker: [zookeeper]
+versions:
+  source: {type: dockerhub, repository: library/zookeeper}
+  # Release tags of the default image (the same builds as the -jre-17 tags); -jre-11,
+  # -temurin, -openjdk, floating (3.9, latest) and -beta tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "3.8.0"    # 2022, JRE 11/17: long before JSSE's hybrid ML-KEM groups
+  select: latest-patch-per-minor
+  # 3.8, 3.9 and 3.10 are maintained and rebuilt in parallel (3.8.8, 3.9.7 and 3.10.0 were
+  # all pushed on 2026-12-01).
+  since_per: minor
+notes: >-
+  Version strings are ZooKeeper releases (image tags). The check mounts its own
+  /conf/zoo.cfg (the entrypoint only writes one when none exists): a standalone server with
+  the Netty connection factory, secureClientPort 2281, a PEM key store holding the test
+  certificate and key (ssl.keyStore.type=PEM, unencrypted PKCS#8 key, no password) and
+  ssl.clientAuth=none so no client certificate is requested; the admin server is off. ZooKeeper
+  turns these zoo.cfg keys into zookeeper.* system properties. No ZooKeeper request is made:
+  the probe only completes the TLS handshake. The default run passes no JVM option (the JDK's
+  default named groups); the configured run sets
+  SERVER_JVMFLAGS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1. A JDK that does not
+  know X25519MLKEM768 ignores that name (JSSE skips unsupported groups) and refuses the PQ-only
+  handshake with an alert, which is the "unsupported" verdict. The JRE version is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "zookeeper:{version}"
+      port: 2281
+      env:
+        SERVER_JVMFLAGS: "{{jvm}}"
+      files:
+        /conf/zoo.cfg: |
+          dataDir=/data
+          dataLogDir=/datalog
+          tickTime=2000
+          clientPort=2181
+          secureClientPort=2281
+          serverCnxnFactory=org.apache.zookeeper.server.NettyServerCnxnFactory
+          ssl.keyStore.location=/pq/combined.pem
+          ssl.keyStore.type=PEM
+          ssl.clientAuth=none
+          admin.enableServer=false
+      wait: 90s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "SERVER_JVMFLAGS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      fingerprint: ["sh", "-c", "java -version 2>&1 | sed -n 2p"]
