@@ -1,0 +1,64 @@
+id: dropbear
+name: Dropbear SSH
+category: server
+homepage: https://matt.ucc.asn.au/dropbear/dropbear.html
+description: >-
+  Small SSH server and client by Matt Johnston, the default SSH server of OpenWrt, Buildroot,
+  many routers, NAS boxes and other embedded Linux systems, and of Alpine-based minimal
+  images. Each release is built from source with its stock options and its server is tested
+  with a client that offers only mlkem768x25519-sha256. Dropbear chooses its algorithms at
+  compile time (default_options.h / localoptions.h) and has no run-time key-exchange setting.
+match:
+  docker: []
+versions:
+  source:
+    type: github-tags
+    repo: mkj/dropbear
+    # Release tags are DROPBEAR_<year>.<release>; old RELEASE_*/library import tags are dropped.
+    rewrite: [['^DROPBEAR_(\d{4}\.\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d{4}\.\d+$'
+  min: "2022.83"   # November 2022, years before Dropbear's post-quantum key exchange
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are Dropbear releases (2025.87 is tag DROPBEAR_2025.87). The setup
+  clones the release tag from GitHub (release tags carry a generated configure),
+  builds only the dropbear and dropbearkey programs with the release's default options
+  (./configure --disable-zlib; no localoptions.h, so default_options.h decides which key
+  exchanges exist) and creates an ed25519 host key. The check starts the server in the
+  foreground on 127.0.0.1 (-F -E -s -p) and connects the pqprobe client (Go x/crypto/ssh)
+  offering only mlkem768x25519-sha256: if the key exchange completes and only authentication
+  fails, the server supports it. Only the default build is tested: there is no run-time
+  setting, and a release whose default_options.h lacks DROPBEAR_MLKEM768 rejects the client
+  ("No matching algo kex"), which is the unsupported verdict. Whether default_options.h
+  defines DROPBEAR_MLKEM768 and DROPBEAR_SNTRUP761 is recorded.
+capabilities:
+  ssh-hybrid-kex:
+    check:
+      type: script
+      cache_key: dropbear
+      setup_timeout: 1200
+      setup: |
+        git clone -q --depth 1 --branch "DROPBEAR_$VERSION" https://github.com/mkj/dropbear src
+        cd src
+        ./configure --disable-zlib >../configure.log 2>&1 || { tail -20 ../configure.log; exit 1; }
+        make -j"$JOBS" PROGRAMS="dropbear dropbearkey" >../make.log 2>&1 || { tail -30 ../make.log; exit 1; }
+        ./dropbearkey -t ed25519 -f ../hostkey >/dev/null
+      timeout: 120
+      code: |
+        S=$PWD/src
+        opts=$(cat $S/default_options.h $S/src/default_options.h 2>/dev/null \
+          | sed -nE 's/^#define (DROPBEAR_(MLKEM768|SNTRUP761)) ([01])$/\1=\3/p' | tr '\n' ' ')
+        echo "PQSTATUS:DETAIL build=Dropbear $VERSION (github tag DROPBEAR_$VERSION), default options"
+        echo "PQSTATUS:DETAIL default_options=${opts:-no DROPBEAR_MLKEM768/DROPBEAR_SNTRUP761}"
+        $S/dropbear -F -E -s -r "$PWD/hostkey" -p "127.0.0.1:$PQ_PORT" -P "$PWD/dropbear.pid" > dropbear.log 2>&1 & sp=$!
+        r=$("$PQPROBE" ssh -addr "127.0.0.1:$PQ_PORT" -wait 15s)
+        kill $sp 2>/dev/null; wait $sp 2>/dev/null
+        if echo "$r" | grep -q '"result":"supported"'; then
+          echo "PQSTATUS:DETAIL negotiated=mlkem768x25519-sha256"; echo "PQSTATUS:DEFAULT=true"; echo "PQSTATUS:SUPPORTED"; exit 0
+        fi
+        if echo "$r" | grep -q '"result":"unsupported"'; then
+          echo "PQSTATUS:UNSUPPORTED dropbear (default build) does not offer mlkem768x25519-sha256 and has no run-time key-exchange setting"
+          exit 0
+        fi
+        echo "unexpected: $r"; cat dropbear.log; exit 1

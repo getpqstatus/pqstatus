@@ -1,0 +1,14 @@
+product: dropbear
+version: '2022.83'
+capabilities:
+  ssh-hybrid-kex:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-08T04:49:44+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      build: Dropbear 2022.83 (github tag DROPBEAR_2022.83), default options
+      default_options: no DROPBEAR_MLKEM768/DROPBEAR_SNTRUP761
+      reason: dropbear (default build) does not offer mlkem768x25519-sha256 and has
+        no run-time key-exchange setting
