@@ -1,0 +1,23 @@
+product: wolfcrypt-py
+version: 5.8.2.post0
+released: '2025-07-24'
+capabilities:
+  ml-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-08T04:43:51+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      wolfcrypt: 5.8.2-0
+      conformance: sign/verify round trip (FIPS 204 sizes; no seeded keygen API)
+  ml-kem:
+    status: supported
+    method: certified
+    checked_at: '2026-12-08T04:43:51+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      wolfcrypt: 5.8.2-0
+      ek_sha256: 0b7934c83125c788995e2ba6bd761e33046b3e40571be53e023309a29f398cc9
+      conformance: FIPS 203 known-answer test

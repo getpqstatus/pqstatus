@@ -1,0 +1,22 @@
+product: wolfcrypt-py
+version: 5.7.4.post0
+released: '2024-11-13'
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-08T04:42:42+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      wolfcrypt: 5.7.4-0
+      reason: no ML-DSA API (wolfcrypt.ciphers.MlDsaPrivate)
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-08T04:42:42+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      wolfcrypt: 5.7.4-0
+      reason: no ML-KEM API (wolfcrypt.ciphers.MlKemPrivate)
