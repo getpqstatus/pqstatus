@@ -1,0 +1,18 @@
+product: mosquitto
+version: 1.6.14-openssl
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-08T02:37:02+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: eclipse-mosquitto:1.6.14-openssl
+      digest: sha256:e8f6fbe26f51b4439526da7af7e73972387fd5193c306ca67a9276b740fc4bd6
+      linked: 'mosquitto version 1.6.14
+
+        libcrypto1.1-1.1.1k-r0
+
+        libssl1.1-1.1.1k-r0'
