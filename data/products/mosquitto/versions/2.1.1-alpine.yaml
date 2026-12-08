@@ -1,0 +1,19 @@
+product: mosquitto
+version: 2.1.1-alpine
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-08T02:31:36+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: eclipse-mosquitto:2.1.1-alpine
+      digest: sha256:9fec559dbc89664d171ac8ea8230bbbeb50c2eb52615d631599ec31cbccbfb39
+      linked: 'mosquitto version 2.1.1
+
+        libcrypto3-3.5.5-r0
+
+        libssl3-3.5.5-r0'
+      negotiated: X25519MLKEM768

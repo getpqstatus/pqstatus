@@ -1,0 +1,18 @@
+product: mosquitto
+version: 2.0.21-openssl
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-08T02:31:41+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: eclipse-mosquitto:2.0.21-openssl
+      digest: sha256:94f5a3d7deafa59fa3440d227ddad558f59d293c612138de841eec61bfa4d353
+      linked: 'mosquitto version 2.0.21
+
+        libcrypto3-3.3.3-r0
+
+        libssl3-3.3.3-r0'
