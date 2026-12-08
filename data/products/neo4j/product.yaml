@@ -1,0 +1,65 @@
+id: neo4j
+name: Neo4j Community (official Docker image)
+category: server
+homepage: https://neo4j.com
+description: >-
+  Graph database (library/neo4j). Its HTTPS connector (server.https.enabled with the
+  dbms.ssl.policy.https SSL policy) runs on Jetty with the JDK's JSSE from the Eclipse Temurin JDK
+  the image bundles (its major version changes between releases, e.g. 25 in 2026.10), so PQ
+  key exchange follows that JDK build. Neo4j has no TLS group setting of its
+  own (an SSL policy sets ciphers, tls_versions and client_auth only); the group list is the
+  JDK's jdk.tls.namedGroups system property, passed with server.jvm.additional.
+match:
+  docker: [neo4j]
+versions:
+  source: {type: dockerhub, repository: library/neo4j}
+  # Release tags of the default (community, Debian) image: X.Y.Z for 5.x and YYYY.MM.P for the
+  # calendar releases. -enterprise, -community, -ubi*, -bullseye and floating tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "5.26.0"     # Dec 2024, Java 17/21: before JSSE's hybrid ML-KEM groups
+  select: latest-patch-per-minor   # one per 5.26 LTS and one per calendar month
+  # 5.26 LTS gets patch releases in parallel with the calendar releases (2025.x, 2026.x).
+  since_per: major
+notes: >-
+  Version strings are Neo4j releases (image tags of the community edition). The check copies
+  the test certificate and key into /tmp/https (with empty trusted/ and revoked/ directories,
+  owned by the neo4j user), then runs the image's own entrypoint with NEO4J_AUTH=none and an
+  HTTPS connector on 7473 that uses the https SSL policy with that base directory and
+  client_auth NONE. The settings are passed as NEO4J_* environment variables, which the
+  entrypoint writes to neo4j.conf. No request is made: the probe only completes the TLS
+  handshake. The default run passes only a no-op system property (an empty
+  server.jvm.additional would hand the JVM an empty argument); the configured run sets
+  server.jvm.additional=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1. A JDK that does
+  not know X25519MLKEM768 skips that name and refuses the PQ-only handshake with an alert,
+  which is the "unsupported" verdict. The JRE version is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "neo4j:{version}"
+      port: 7473
+      env:
+        NEO4J_AUTH: none
+        NEO4J_server_https_enabled: "true"
+        NEO4J_server_http_enabled: "true"
+        NEO4J_dbms_ssl_policy_https_enabled: "true"
+        NEO4J_dbms_ssl_policy_https_base__directory: /tmp/https
+        NEO4J_dbms_ssl_policy_https_private__key: key.pem
+        NEO4J_dbms_ssl_policy_https_public__certificate: cert.pem
+        NEO4J_dbms_ssl_policy_https_client__auth: NONE
+        NEO4J_server_jvm_additional: "{{jvm}}"
+      entrypoint: sh
+      cmd:
+        - -c
+        - >-
+          mkdir -p /tmp/https/trusted /tmp/https/revoked &&
+          cp /pq/cert.pem /pq/key.pem /tmp/https/ &&
+          chown -R neo4j:neo4j /tmp/https &&
+          exec /startup/docker-entrypoint.sh neo4j
+      wait: 150s
+      default:
+        jvm: "-Dpqstatus.run=default"
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "server.jvm.additional=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1   (NEO4J_server_jvm_additional in the image)"
+      fingerprint: ["sh", "-c", "java -version 2>&1 | sed -n 2p"]

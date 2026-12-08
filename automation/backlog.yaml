@@ -73,13 +73,13 @@ candidates:
   - {id: jetty, kind: tls-server, hint: "library/jetty; --module=ssl"}
   - {id: wildfly, kind: tls-server, hint: "quay.io/wildfly/wildfly (oci)"}
   - {id: open-liberty, kind: tls-server, hint: "icr.io/appcafe/open-liberty or openliberty/open-liberty"}
-  - {id: payara, kind: tls-server, hint: "payara/server-full"}
+  - {id: payara, kind: needs-code, hint: "payara/server-full (PR #186, product.yaml on branch claude/auto-product-payara-fix1; first attempt #183 timed out at the 180 s probe limit, fixed by wait 150s). The server starts (JMXConnector up), but with the bundled Azul Zulu JDKs (no JSSE hybrid ML-KEM) http-listener-2 on 8181 closes the connection without a TLS alert when the client offers only PQ groups, so the probe sees EOF, treats it as transient and the default run is inconclusive for every version: needs the same probe fix as lighttpd/dart/mongodb/sozu/mitmproxy (classify a handshake EOF from a server that is up as a refusal) (2026-12-08)."}
   - {id: gunicorn, kind: tls-server, skip: "TLS comes entirely from the Python ssl module (no own TLS stack or group setting), so it would only inherit python/OpenSSL results (2026-12-07)", hint: "pypi gunicorn on a fixed python image; --certfile/--keyfile"}
   - {id: uvicorn, kind: tls-server, skip: "TLS comes entirely from the Python ssl module (no own TLS stack or group setting), so it would only inherit python/OpenSSL results (2026-12-07)", hint: "pypi uvicorn --ssl-certfile"}
   - {id: hypercorn, kind: tls-server, skip: "TLS comes entirely from the Python ssl module (no own TLS stack or group setting), so it would only inherit python/OpenSSL results (2026-12-07)", hint: "pypi hypercorn"}
   - {id: puma, kind: tls-server, hint: "rubygems puma on ruby image (needs a rubygems version source -> needs-code?)"}
   - {id: frankenphp, kind: tls-server, hint: "dunglas/frankenphp (Caddy + Go)"}
-  - {id: roadrunner, kind: tls-server, hint: "ghcr.io/roadrunner-server/roadrunner (Go)"}
+  - {id: roadrunner, kind: tls-server, skip: "ghcr.io/roadrunner-server/roadrunner ships only the rr binary, no PHP; every TLS listener (http, grpc, tcp plugins) needs a PHP worker pool to start, so the image alone cannot serve a handshake to test (2026-12-08)", hint: "ghcr.io/roadrunner-server/roadrunner (Go)"}
   - {id: mitmproxy, kind: tls-server, hint: "mitmproxy/mitmproxy (Python ssl / OpenSSL)"}
 
   # --- Language runtimes and SDK images ---------------------------------------------------
