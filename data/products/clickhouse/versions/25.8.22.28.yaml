@@ -1,0 +1,18 @@
+product: clickhouse
+version: 25.8.22.28
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-08T20:47:21+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: clickhouse/clickhouse-server:25.8.22.28
+      digest: sha256:84d1fb4401daca7ff19b127cb526adfd4857f38c7bb1585799a82a2d81f2fc87
+      linked: ClickHouse server version 25.8.22.28 (official build).
+      note: server rejected the PQ group setting
+      log: ' IPv4 or IPv6 address to listen in <listen_host> element of configuration
+        file. Example for disabled IPv6: <listen_host>0.0.0.0</listen_host> . Example
+        for disabled IPv4: <listen_host>::</listen_host>'

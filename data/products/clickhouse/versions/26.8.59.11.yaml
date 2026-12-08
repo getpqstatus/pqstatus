@@ -1,0 +1,15 @@
+product: clickhouse
+version: 26.8.59.11
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-08T20:28:04+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: clickhouse/clickhouse-server:26.8.59.11
+      digest: sha256:f6360d71faa7a8c738407bc8af6451314ad4768d691624e74371d3de017ec5a6
+      linked: ClickHouse server version 26.8.59.11 (official build).
+      negotiated: X25519MLKEM768
