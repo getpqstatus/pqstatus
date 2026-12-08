@@ -69,7 +69,7 @@ candidates:
   - {id: frp, kind: tls-server, hint: "snowdreamtech/frps (Go)"}
   - {id: gost, kind: tls-server, hint: "gogost/gost (Go)"}
   - {id: cloudflared, kind: tls-server, hint: "cloudflare/cloudflared; check its local TLS listener if any, else client -> needs-code"}
-  - {id: tomcat, kind: tls-server, hint: "library/tomcat; HTTPS connector with JSSE (JDK) and with OpenSSL (tcnative/Panama)"}
+  - {id: tomcat, kind: tls-server, hint: "library/tomcat; HTTPS connector with JSSE (JDK) and with OpenSSL (tcnative/Panama). SSLHostConfig gained a groups attribute in 11.0.12 (2025-10-07; default = jdk.tls.namedGroups from 11.0.19), and 11.0.23 fixed OpenSSL connectors ignoring it (changelog, checked 2026-12-08). Tags bundle a JDK (e.g. 11.0.x-jdk21-temurin) and the image ships tcnative, so pin one tag flavour and confirm with Docker which SSL implementation the default connector uses before writing the check."}
   - {id: jetty, kind: tls-server, hint: "library/jetty; --module=ssl"}
   - {id: wildfly, kind: tls-server, hint: "quay.io/wildfly/wildfly (oci)"}
   - {id: open-liberty, kind: tls-server, hint: "icr.io/appcafe/open-liberty or openliberty/open-liberty"}

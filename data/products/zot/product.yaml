@@ -1,0 +1,51 @@
+id: zot
+name: zot OCI registry (official image)
+category: server
+homepage: https://zotregistry.dev
+description: >-
+  OCI-native container image registry written in Go (CNCF sandbox). With http.tls cert and
+  key set it serves the registry API over HTTPS with Go's crypto/tls, but every release
+  builds its own tls.Config with a fixed CurvePreferences list (P-256 and X25519 up to
+  2.1.x, P-256/P-384/P-521 plus X25519 later) and has no setting for key-exchange groups, so
+  Go's default X25519MLKEM768 (Go 1.24+) is never offered, whatever toolchain a release is
+  built with.
+match:
+  docker: [ghcr.io/project-zot/zot, ghcr.io/project-zot/zot-linux-amd64]
+versions:
+  source:
+    type: oci
+    registry: ghcr.io
+    repository: project-zot/zot
+    # Release tags are v<version>; -rc and -nonroot tags are dropped by the rewrite.
+    rewrite: [['^v(\d+\.\d+\.\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are zot releases; the image tested is ghcr.io/project-zot/zot:v<version>
+  (distroless, entrypoint /usr/bin/zot). The check replaces /etc/zot/config.json (the file
+  the image's default command serves) with a minimal config: storage under /tmp/zot and the
+  HTTP API on 0.0.0.0:5000 with http.tls set to the test certificate and key. Only the
+  default configuration is tested: zot has no TLS group setting, and pkg/api/controller.go
+  sets CurvePreferences itself (checked at v2.0.0, v2.1.0, v2.1.10 and main). "zot -v" (the
+  commit and Go version) is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "ghcr.io/project-zot/zot:v{version}"
+      port: 5000
+      files:
+        /etc/zot/config.json: |
+          {
+            "distSpecVersion": "1.1.0",
+            "storage": {"rootDirectory": "/tmp/zot"},
+            "http": {
+              "address": "0.0.0.0",
+              "port": "5000",
+              "tls": {"cert": "/pq/cert.pem", "key": "/pq/key.pem"}
+            },
+            "log": {"level": "info"}
+          }
+      cmd: ["serve", "/etc/zot/config.json"]
+      fingerprint: ["/usr/bin/zot", "-v"]
