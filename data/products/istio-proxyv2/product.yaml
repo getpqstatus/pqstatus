@@ -1,0 +1,57 @@
+id: istio-proxyv2
+name: Istio proxy (istio/proxyv2 image)
+category: server
+homepage: https://istio.io
+description: >-
+  The Istio data plane: Istio's own Envoy build (github istio/proxy, BoringSSL) with the
+  pilot-agent, used for sidecars and ingress/egress gateways. Its Envoy version and patches
+  follow Istio's release lines, not upstream Envoy's, so it is tracked separately from envoy.
+match:
+  docker: [istio/proxyv2]
+versions:
+  source: {type: dockerhub, repository: istio/proxyv2}
+  include: '^\d+\.\d+\.\d+$'
+  min: "1.20.0"   # bundles Envoy 1.28 (BoringSSL without ML-KEM: refuses the X25519MLKEM768 curve)
+  select: latest-patch-per-minor
+  since_per: minor   # Istio maintains several release lines in parallel
+notes: >-
+  Version strings are Istio releases; the image tested is istio/proxyv2:<version>. The check
+  runs the image's Envoy binary directly (entrypoint /usr/local/bin/envoy instead of
+  pilot-agent) with a static TLS listener, the same as the envoy product, so it tests what
+  Istio's Envoy build can negotiate. In a mesh the TLS settings come from istiod
+  (meshConfig.tlsDefaults.ecdhCurves), which is not exercised here. "envoy --version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "istio/proxyv2:{version}"
+      port: 8443
+      entrypoint: /usr/local/bin/envoy
+      cmd: ["-c", "/etc/pqstatus/envoy.yaml", "--log-level", "warn"]
+      files:
+        /etc/pqstatus/envoy.yaml: |
+          static_resources:
+            listeners:
+            - name: pq
+              address: {socket_address: {address: 0.0.0.0, port_value: 8443}}
+              filter_chains:
+              - filters:
+                - name: envoy.filters.network.direct_response
+                  typed_config:
+                    "@type": type.googleapis.com/envoy.extensions.filters.network.direct_response.v3.Config
+                    response: {inline_string: "ok"}
+                transport_socket:
+                  name: envoy.transport_sockets.tls
+                  typed_config:
+                    "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.DownstreamTlsContext
+                    common_tls_context:
+                      tls_params:
+                        tls_minimum_protocol_version: TLSv1_3
+                        {{curves}}
+                      tls_certificates:
+                      - certificate_chain: {filename: /pq/cert.pem}
+                        private_key: {filename: /pq/key.pem}
+      configured:
+        curves: "ecdh_curves: [X25519MLKEM768, X25519, P-256]"
+      config_hint: "common_tls_context.tls_params.ecdh_curves: [X25519MLKEM768, X25519, P-256] (in a mesh: meshConfig.tlsDefaults.ecdhCurves)"
+      fingerprint: ["/usr/local/bin/envoy", "--version"]
