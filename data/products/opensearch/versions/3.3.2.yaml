@@ -1,0 +1,16 @@
+product: opensearch
+version: 3.3.2
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-08T20:40:40+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: opensearchproject/opensearch:3.3.2
+      digest: sha256:798cf28e226a32f5c928dd1ed9478dd3a33d2212176aad3679020088ad3afa1a
+      linked: 'openjdk version "24.0.2" 2025-07-15
+
+        OpenJDK Runtime Environment Temurin-24.0.2+12 (build 24.0.2+12)'

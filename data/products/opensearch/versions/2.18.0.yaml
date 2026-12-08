@@ -1,0 +1,16 @@
+product: opensearch
+version: 2.18.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-08T20:44:34+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: opensearchproject/opensearch:2.18.0
+      digest: sha256:7f6fa1efee8f39e94ca30a0a31f95d866c8a99f25a86e6cf6691142d1eab4f9e
+      linked: 'openjdk version "21.0.5" 2024-10-15 LTS
+
+        OpenJDK Runtime Environment Temurin-21.0.5+11 (build 21.0.5+11-LTS)'
