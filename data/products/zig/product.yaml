@@ -1,0 +1,184 @@
+id: zig
+name: Zig (standard library)
+category: runtime
+homepage: https://ziglang.org
+description: >-
+  Zig's standard library ships its own pure-Zig post-quantum primitives: std.crypto.kem
+  (Kyber, then ML-KEM) and std.crypto.sign.mldsa (ML-DSA). Each release's official toolchain
+  is fetched and a small program is compiled and run against that release's std, with the
+  FIPS 203 / FIPS 204 known-answer tests.
+match:
+  runtime: [zig]
+versions:
+  # The ziglang PyPI package (github.com/ziglang/zig-pypi) republishes the official release
+  # tarballs from ziglang.org unmodified, one wheel per release, which gives the check an
+  # exact, hash-pinned download of each toolchain. Its .postN re-uploads are dropped.
+  source: {type: pypi, package: ziglang}
+  include: '^\d+\.\d+\.\d+$'
+  min: "0.11.0"   # 0.11 has only the Kyber round-3 draft (kem.kyber_d00): before any ML-KEM
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are Zig releases. The setup downloads the x86_64 Linux wheel of exactly that
+  release from PyPI with pip and unpacks the toolchain (ziglang/zig, with its lib/std). The
+  test programs pick the API at compile time with @hasDecl, so the same source builds on every
+  release: ML-KEM-768 from std.crypto.kem.ml_kem (FIPS 203), or ml_kem_01 (0.12-0.13, the
+  FIPS 203 draft) when that is all the release has; ML-DSA-65 from std.crypto.sign.mldsa.
+  Keys are derived from the seeds 00..3f (ML-KEM: d = 00..1f, z = 20..3f) and 00..1f (ML-DSA),
+  and the check compares the SHA-256 of the public key with the FIPS 203 / FIPS 204 final known
+  answers; sizes (ek 1184, ct 1088; pk 1952, sig 3309) and an encapsulation/decapsulation or
+  sign/verify round trip are checked too. A release whose std has no such API, or whose keys
+  differ from the final standard, is reported unsupported. Zig 0.14 and 0.15 are such a case:
+  their std.crypto.kem.ml_kem hashes G(k || d) in key generation instead of FIPS 203's
+  G(d || k) (fixed in 0.16), so their ML-KEM keys don't interoperate with the standard.
+_check: &check
+  type: script
+  cache_key: zig
+  setup_timeout: 900
+  timeout: 600
+  files:
+    mlkem.zig: |
+      // pqstatus: ML-KEM-768 from Zig's standard library (std.crypto.kem), seed 00..3f.
+      // Builds on every release from 0.11: declarations are probed with @hasDecl at comptime,
+      // and only std.debug.print (stable across releases) is used for output.
+      const std = @import("std");
+      const kem = std.crypto.kem;
+
+      fn hex(b: []const u8) void {
+          for (b) |x| std.debug.print("{x:0>2}", .{x});
+      }
+
+      fn run(comptime K: type, comptime name: []const u8) void {
+          var seed: [64]u8 = undefined;
+          for (&seed, 0..) |*b, i| b.* = @intCast(i);
+          const kp = (if (comptime @hasDecl(K.KeyPair, "generateDeterministic"))
+              K.KeyPair.generateDeterministic(seed)
+          else
+              K.KeyPair.create(seed)) catch {
+              std.debug.print("key generation failed\n", .{});
+              std.process.exit(1);
+          };
+          var m: [32]u8 = undefined;
+          @memset(&m, 7);
+          const e = if (comptime @hasDecl(K.PublicKey, "encapsDeterministic"))
+              kp.public_key.encapsDeterministic(&m)
+          else
+              kp.public_key.encaps(m);
+          const ss = kp.secret_key.decaps(&e.ciphertext) catch {
+              std.debug.print("decapsulation failed\n", .{});
+              std.process.exit(1);
+          };
+          if (!std.mem.eql(u8, &ss, &e.shared_secret)) {
+              std.debug.print("ML-KEM-768 round trip failed\n", .{});
+              std.process.exit(1);
+          }
+          const ek = kp.public_key.toBytes();
+          var h: [32]u8 = undefined;
+          std.crypto.hash.sha2.Sha256.hash(&ek, &h, .{});
+          std.debug.print("api=std.crypto.kem.{s}.MLKem768 ek={d} ct={d} ek_sha256=", .{ name, ek.len, e.ciphertext.len });
+          hex(&h);
+          std.debug.print("\n", .{});
+      }
+
+      pub fn main() void {
+          if (comptime @hasDecl(kem, "ml_kem")) {
+              run(kem.ml_kem.MLKem768, "ml_kem");
+          } else if (comptime @hasDecl(kem, "ml_kem_01")) {
+              run(kem.ml_kem_01.MLKem768, "ml_kem_01");
+          } else {
+              std.debug.print("api=none\n", .{});
+          }
+      }
+    mldsa.zig: |
+      // pqstatus: ML-DSA-65 from Zig's standard library (std.crypto.sign), seed 00..1f.
+      const std = @import("std");
+      const sign = std.crypto.sign;
+
+      pub fn main() void {
+          if (comptime !@hasDecl(sign, "mldsa")) {
+              std.debug.print("api=none\n", .{});
+              return;
+          }
+          const D = sign.mldsa.MLDSA65;
+          var seed: [32]u8 = undefined;
+          for (&seed, 0..) |*b, i| b.* = @intCast(i);
+          const kp = D.KeyPair.generateDeterministic(seed) catch {
+              std.debug.print("key generation failed\n", .{});
+              std.process.exit(1);
+          };
+          const msg = "pqstatus";
+          const sig = kp.sign(msg, null) catch {
+              std.debug.print("signing failed\n", .{});
+              std.process.exit(1);
+          };
+          sig.verify(msg, kp.public_key) catch {
+              std.debug.print("ML-DSA-65 signature did not verify\n", .{});
+              std.process.exit(1);
+          };
+          const pk = kp.public_key.toBytes();
+          const s = sig.toBytes();
+          var h: [32]u8 = undefined;
+          std.crypto.hash.sha2.Sha256.hash(&pk, &h, .{});
+          std.debug.print("api=std.crypto.sign.mldsa.MLDSA65 pk={d} sig={d} pk_sha256=", .{ pk.len, s.len });
+          for (h) |x| std.debug.print("{x:0>2}", .{x});
+          std.debug.print("\n", .{});
+      }
+  setup: |
+    python3 -m pip download -q --no-deps --only-binary=:all: --dest wheel \
+      --platform manylinux_2_12_x86_64 --platform manylinux1_x86_64 --platform musllinux_1_1_x86_64 \
+      "ziglang==$VERSION"
+    python3 -m zipfile -e wheel/*.whl tc
+    chmod +x tc/ziglang/zig
+    test "$(tc/ziglang/zig version)" = "$VERSION"
+capabilities:
+  ml-kem:
+    check:
+      <<: *check
+      code: |
+        export ZIG_GLOBAL_CACHE_DIR="$PWD/zig-cache" ZIG_LOCAL_CACHE_DIR="$PWD/zig-cache/local"
+        out=$(tc/ziglang/zig run mlkem.zig 2>&1) || { echo "$out"; exit 1; }
+        echo "$out"
+        line=$(echo "$out" | grep '^api=' | tail -1)
+        [ -n "$line" ] || exit 1
+        if [ "$line" = "api=none" ]; then
+          echo "PQSTATUS:UNSUPPORTED std.crypto.kem has no ML-KEM (no ml_kem or ml_kem_01)"; exit 0
+        fi
+        api=$(echo "$line" | sed -n 's/^api=\([^ ]*\).*/\1/p')
+        sizes=$(echo "$line" | grep -o 'ek=[0-9]* ct=[0-9]*')
+        h=$(echo "$line" | sed -n 's/.*ek_sha256=\([0-9a-f]\{64\}\).*/\1/p')
+        [ -n "$h" ] || exit 1
+        echo "PQSTATUS:DETAIL api=$api"
+        echo "PQSTATUS:DETAIL ek_sha256=$h"
+        if [ "$sizes" != "ek=1184 ct=1088" ]; then
+          echo "PQSTATUS:UNSUPPORTED $api sizes are $sizes, not the FIPS 203 ek=1184 ct=1088"; exit 0
+        fi
+        if [ "$h" != "0b7934c83125c788995e2ba6bd761e33046b3e40571be53e023309a29f398cc9" ]; then
+          echo "PQSTATUS:UNSUPPORTED $api does not match the FIPS 203 final known-answer test (pre-final or non-conformant key generation)"; exit 0
+        fi
+        echo "PQSTATUS:DETAIL conformance=FIPS 203 known-answer test"
+        echo "PQSTATUS:SUPPORTED"
+  ml-dsa:
+    check:
+      <<: *check
+      code: |
+        export ZIG_GLOBAL_CACHE_DIR="$PWD/zig-cache" ZIG_LOCAL_CACHE_DIR="$PWD/zig-cache/local"
+        out=$(tc/ziglang/zig run mldsa.zig 2>&1) || { echo "$out"; exit 1; }
+        echo "$out"
+        line=$(echo "$out" | grep '^api=' | tail -1)
+        [ -n "$line" ] || exit 1
+        if [ "$line" = "api=none" ]; then
+          echo "PQSTATUS:UNSUPPORTED std.crypto.sign has no ML-DSA (no mldsa)"; exit 0
+        fi
+        api=$(echo "$line" | sed -n 's/^api=\([^ ]*\).*/\1/p')
+        sizes=$(echo "$line" | grep -o 'pk=[0-9]* sig=[0-9]*')
+        h=$(echo "$line" | sed -n 's/.*pk_sha256=\([0-9a-f]\{64\}\).*/\1/p')
+        [ -n "$h" ] || exit 1
+        echo "PQSTATUS:DETAIL api=$api"
+        echo "PQSTATUS:DETAIL pk_sha256=$h"
+        if [ "$sizes" != "pk=1952 sig=3309" ]; then
+          echo "PQSTATUS:UNSUPPORTED $api sizes are $sizes, not the FIPS 204 pk=1952 sig=3309"; exit 0
+        fi
+        if [ "$h" != "d666806e11cee19a7c989f7445f90dd419cf4d2d51db8c0fdb4c0f0a542238c9" ]; then
+          echo "PQSTATUS:UNSUPPORTED $api does not match the FIPS 204 final known-answer test"; exit 0
+        fi
+        echo "PQSTATUS:DETAIL conformance=FIPS 204 known-answer test"
+        echo "PQSTATUS:SUPPORTED"
