@@ -1,0 +1,103 @@
+id: wolfcrypt-py
+name: wolfcrypt-py (Python bindings for wolfCrypt)
+category: library
+homepage: https://github.com/wolfSSL/wolfcrypt-py
+description: >-
+  wolfSSL's official Python (cffi) bindings for the wolfCrypt engine, published on PyPI as
+  wolfcrypt. Each release's sdist bundles the matching wolfSSL source and compiles it during
+  installation, so the crypto tested is the wolfCrypt build that release ships. ML-KEM and
+  ML-DSA appear as MlKemPrivate/MlKemPublic and MlDsaPrivate/MlDsaPublic in wolfcrypt.ciphers.
+match:
+  pypi: [wolfcrypt]
+versions:
+  source: {type: pypi, package: wolfcrypt}
+  # Releases are <wolfSSL version>.post<n>; 0.x and the 3.x/4.x lines are from 2016-2019.
+  include: '^\d+\.\d+\.\d+\.post\d+$'
+  min: "5.6.0.post0"   # May 2023, well before any ML-KEM or ML-DSA API in the bindings
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are PyPI releases. No 5.x release has a Linux wheel, so the setup builds
+  the exact release from its sdist with pip (which compiles the bundled wolfSSL) into a
+  private directory; the build log is not a verdict, a failed build is inconclusive. ML-KEM:
+  MlKemPrivate.make_key_with_random(ML_KEM_768, seed 00..3f) must give the FIPS 203 final
+  known-answer encapsulation key, then an encapsulate/decapsulate round trip with a 1088-byte
+  ciphertext. ML-DSA: from 5.9 MlDsaPrivate.make_key_from_seed(ML_DSA_65, seed 00..1f) is
+  compared with the FIPS 204 final known-answer public key; 5.8 has no seeded key generation,
+  so there only the FIPS 204 sizes (1952-byte public key, 3309-byte signature) and a
+  sign/verify round trip are checked. A release without the classes reports unsupported.
+capabilities:
+  ml-kem:
+    check:
+      type: script
+      cache_key: wolfcrypt-py
+      setup_timeout: 1200
+      setup: &setup |
+        python3 -m pip install --quiet --disable-pip-version-check --no-input \
+          --target site "wolfcrypt==$VERSION"
+        PYTHONPATH=$PWD/site python3 -s -c 'import wolfcrypt.ciphers'
+      timeout: 120
+      code: |
+        PYTHONPATH=$PWD/site python3 -s - <<'PY'
+        import hashlib
+        import wolfcrypt
+        import wolfcrypt.ciphers as c
+        print(f"PQSTATUS:DETAIL wolfcrypt={wolfcrypt.__version__}")
+        if not all(hasattr(c, n) for n in ("MlKemPrivate", "MlKemPublic", "MlKemType")):
+            print("PQSTATUS:UNSUPPORTED no ML-KEM API (wolfcrypt.ciphers.MlKemPrivate)"); raise SystemExit(0)
+        # Known answer (FIPS 203 final): seed 00..3f (d || z) -> SHA-256 of the 1184-byte encapsulation key.
+        dk = c.MlKemPrivate.make_key_with_random(c.MlKemType.ML_KEM_768, bytes(range(64)))
+        ek = dk.encode_pub_key()
+        h = hashlib.sha256(ek).hexdigest()
+        print(f"PQSTATUS:DETAIL ek_sha256={h}")
+        if len(ek) != 1184 or h != "0b7934c83125c788995e2ba6bd761e33046b3e40571be53e023309a29f398cc9":
+            print("PQSTATUS:UNSUPPORTED ML-KEM-768 does not match the FIPS 203 final known-answer test"); raise SystemExit(0)
+        pub = c.MlKemPublic(c.MlKemType.ML_KEM_768)
+        pub.decode_key(ek)
+        ss, ct = pub.encapsulate()
+        assert len(ct) == 1088, len(ct)
+        assert dk.decapsulate(ct) == ss, "ML-KEM-768 round trip failed"
+        print("PQSTATUS:DETAIL conformance=FIPS 203 known-answer test")
+        print("PQSTATUS:SUPPORTED")
+        PY
+  ml-dsa:
+    check:
+      type: script
+      cache_key: wolfcrypt-py
+      setup_timeout: 1200
+      setup: *setup
+      timeout: 120
+      code: |
+        PYTHONPATH=$PWD/site python3 -s - <<'PY'
+        import hashlib, inspect
+        import wolfcrypt
+        import wolfcrypt.ciphers as c
+        print(f"PQSTATUS:DETAIL wolfcrypt={wolfcrypt.__version__}")
+        if not all(hasattr(c, n) for n in ("MlDsaPrivate", "MlDsaPublic", "MlDsaType")):
+            print("PQSTATUS:UNSUPPORTED no ML-DSA API (wolfcrypt.ciphers.MlDsaPrivate)"); raise SystemExit(0)
+        T = c.MlDsaType.ML_DSA_65
+        seeded = hasattr(c.MlDsaPrivate, "make_key_from_seed")
+        key = c.MlDsaPrivate.make_key_from_seed(T, bytes(range(32))) if seeded else c.MlDsaPrivate.make_key(T)
+        pk = key.encode_pub_key()
+        # 5.9+ signs with a FIPS 204 context argument (empty context); 5.8 has no ctx parameter.
+        if "ctx" in inspect.signature(key.sign).parameters:
+            sig = key.sign(b"pqstatus", ctx=b"")
+            ok = key.verify(sig, b"pqstatus", ctx=b"")
+        else:
+            sig = key.sign(b"pqstatus")
+            ok = key.verify(sig, b"pqstatus")
+        assert ok, "ML-DSA-65 signature did not verify"
+        if len(pk) != 1952 or len(sig) != 3309:
+            print(f"PQSTATUS:UNSUPPORTED ML-DSA-65 sizes are pk={len(pk)} sig={len(sig)}, not the FIPS 204 1952/3309")
+            raise SystemExit(0)
+        if seeded:
+            # Known answer (FIPS 204 final): seed 00..1f -> SHA-256 of the 1952-byte public key.
+            h = hashlib.sha256(pk).hexdigest()
+            print(f"PQSTATUS:DETAIL pk_sha256={h}")
+            if h != "d666806e11cee19a7c989f7445f90dd419cf4d2d51db8c0fdb4c0f0a542238c9":
+                print("PQSTATUS:UNSUPPORTED ML-DSA-65 does not match the FIPS 204 final known-answer test"); raise SystemExit(0)
+            print("PQSTATUS:DETAIL conformance=FIPS 204 known-answer test")
+        else:
+            # No seeded key generation in this release: only the FIPS 204 sizes and a round trip.
+            print("PQSTATUS:DETAIL conformance=sign/verify round trip (FIPS 204 sizes; no seeded keygen API)")
+        print("PQSTATUS:SUPPORTED")
+        PY
