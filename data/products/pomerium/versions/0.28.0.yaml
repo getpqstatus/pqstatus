@@ -1,0 +1,16 @@
+product: pomerium
+version: 0.28.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-08T10:38:30+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: pomerium/pomerium:v0.28.0
+      digest: sha256:e17ec7f74991651b1fe11836a822c6aac5065972670d1b086dc089dbaa84b679
+      linked: 'pomerium version pomerium: 0.28.0+3e51b4f9
+
+        envoy: 1.31.0+59c34f2ead46e56f647993324faed008a6910f1606ba34d78e77acf5d3ab89c3'
