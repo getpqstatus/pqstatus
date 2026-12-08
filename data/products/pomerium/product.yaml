@@ -1,0 +1,48 @@
+id: pomerium
+name: Pomerium (official Docker image)
+category: server
+homepage: https://www.pomerium.com
+description: >-
+  Identity-aware access proxy. The pomerium binary embeds and manages its own Envoy build
+  (BoringSSL), which terminates TLS for every route. Pomerium sets the downstream listener's
+  TLS versions and cipher suites itself (config/envoyconfig/tls.go) but no ECDH curves, and it
+  has no curve or group setting, so PQ key exchange follows the Envoy build each release ships.
+match:
+  docker: [pomerium/pomerium]
+versions:
+  source:
+    type: dockerhub
+    repository: pomerium/pomerium
+    # Release images are tagged v<version>; branch, commit, nonroot and debug tags are dropped.
+    rewrite: [['^v(\d+\.\d+\.\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  min: "0.28.0"   # 2024, bundles Envoy 1.31 (X25519 only, checked locally)
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are Pomerium releases; the image tested is pomerium/pomerium:v<version>. The
+  check starts it all-in-one with a minimal /pomerium/config.yaml: the test certificate, fixed
+  shared and cookie secrets, and one public route for pqstatus.test (the probe's SNI) to an
+  unused backend, which does not affect the TLS handshake. Pomerium has no curve or group
+  setting, so there is no configured run: the default handshake is the whole answer.
+  "pomerium --version" (which names the bundled Envoy) is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "pomerium/pomerium:v{version}"
+      port: 8443
+      files:
+        /pomerium/config.yaml: |
+          address: 0.0.0.0:8443
+          certificate_file: /pq/cert.pem
+          certificate_key_file: /pq/key.pem
+          shared_secret: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+          cookie_secret: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+          authenticate_service_url: https://authenticate.pqstatus.test
+          routes:
+            - from: https://pqstatus.test
+              to: http://127.0.0.1:9
+              allow_public_unauthenticated_access: true
+      wait: 90s
+      fingerprint: ["/bin/pomerium", "--version"]
