@@ -1,0 +1,61 @@
+id: elasticsearch
+name: Elasticsearch (official Docker image)
+category: server
+homepage: https://www.elastic.co/elasticsearch
+description: >-
+  Search and analytics engine (library/elasticsearch). Its HTTPS layer (xpack.security.http.ssl)
+  runs on Netty with an SSLContext from the JDK's JSSE provider, so PQ key exchange follows the
+  OpenJDK that Elasticsearch bundles (/usr/share/elasticsearch/jdk, a newer JDK with almost
+  every minor release). Elasticsearch sets TLS protocols and cipher suites but has no TLS group
+  setting of its own; the group list is the JDK's jdk.tls.namedGroups system property, passed
+  with ES_JAVA_OPTS.
+match:
+  docker: [elasticsearch, docker.elastic.co/elasticsearch/elasticsearch]
+versions:
+  source: {type: dockerhub, repository: library/elasticsearch}
+  # Release tags (<major>.<minor>.<patch>); 7.17 and older are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "8.10.0"   # 2023, bundled JDK 21: long before JSSE's hybrid ML-KEM groups
+  select: latest-patch-per-minor
+  # 8.19 and the 9.x lines get patch releases (and newer bundled JDKs) in parallel.
+  since_per: minor
+notes: >-
+  Version strings are Elasticsearch releases (image tags). The check runs the image's own
+  entrypoint as a single node (discovery.type=single-node, which also skips the production
+  bootstrap checks) with security on and HTTPS on 9200: xpack.security.http.ssl.certificate
+  and .key point at copies of the test certificate and key in config/pq (Elasticsearch only
+  reads key material from its config directory), and machine learning is off to keep the node
+  small. No request is made: the probe only completes the TLS handshake. The default run
+  passes no JVM option beyond the 512 MB heap (the JDK's default named groups); the configured
+  run adds -Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1 to ES_JAVA_OPTS. A JDK that
+  does not know X25519MLKEM768 skips that name and refuses the PQ-only handshake with an alert,
+  which is the "unsupported" verdict. The bundled JDK version is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "elasticsearch:{version}"
+      port: 9200
+      env:
+        discovery.type: single-node
+        xpack.security.enabled: "true"
+        xpack.security.http.ssl.enabled: "true"
+        xpack.security.http.ssl.certificate: pq/cert.pem
+        xpack.security.http.ssl.key: pq/key.pem
+        xpack.ml.enabled: "false"
+        ELASTIC_PASSWORD: pqstatus-test
+        ES_JAVA_OPTS: "-Xms512m -Xmx512m {{jvm}}"
+      entrypoint: sh
+      cmd:
+        - -c
+        - >-
+          mkdir -p /usr/share/elasticsearch/config/pq &&
+          cp /pq/cert.pem /pq/key.pem /usr/share/elasticsearch/config/pq/ &&
+          exec /bin/tini -- /usr/local/bin/docker-entrypoint.sh eswrapper
+      wait: 150s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1 (ES_JAVA_OPTS, or a file in config/jvm.options.d)"
+      fingerprint: ["sh", "-c", "/usr/share/elasticsearch/jdk/bin/java -version 2>&1 | head -2"]
