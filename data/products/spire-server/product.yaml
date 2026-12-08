@@ -1,0 +1,66 @@
+id: spire-server
+name: SPIRE Server (official container image)
+category: server
+homepage: https://spiffe.io/docs/latest/spire-about/
+description: >-
+  SPIRE Server, the SPIFFE workload identity issuer (a CNCF project), written in Go. Its gRPC API
+  listens on TCP 8081 with crypto/tls (go-spiffe mTLS server config, client certificates
+  requested but optional). By default no curve preferences are set, so PQ key exchange follows
+  the Go toolchain each release is built with (go 1.24 from 1.12). From 1.11 the
+  experimental.require_pq_kem option restricts the listener to post-quantum KEMs; in 1.11
+  (go 1.23) that meant only the pre-standard X25519Kyber768Draft00, not X25519MLKEM768.
+match:
+  docker: [ghcr.io/spiffe/spire-server]
+versions:
+  # Release tags only (e.g. 1.16.0); nightly, sha and unstable tags are left out.
+  source: {type: oci, registry: ghcr.io, repository: spiffe/spire-server}
+  include: '^\d+\.\d+\.\d+$'
+  min: "1.10.0"     # mid 2024 (go 1.23): before Go's default ML-KEM and before require_pq_kem
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags; the image tested is ghcr.io/spiffe/spire-server:<version>
+  (scratch image, entrypoint "spire-server run", runs as uid 1000). The check runs it with a
+  minimal config: trust domain pqstatus.test, the gRPC API on 0.0.0.0:8081, SQLite datastore
+  and data under /tmp, the in-memory key manager (the server self-signs its CA and serves its
+  own SVID; the probe checks only the key exchange, not the certificate) and the join_token node
+  attestor. The default run sets no experimental options; the configured run adds
+  experimental { require_pq_kem = true }. Releases before 1.11 refuse to start with that
+  unknown key, which counts as unsupported. "spire-server --version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "ghcr.io/spiffe/spire-server:{version}"
+      port: 8081
+      cmd: ["-config", "/etc/pqstatus/server.conf"]
+      files:
+        /etc/pqstatus/server.conf: |
+          server {
+            bind_address = "0.0.0.0"
+            bind_port = "8081"
+            socket_path = "/tmp/spire-server/private/api.sock"
+            trust_domain = "pqstatus.test"
+            data_dir = "/tmp/spire-server/data"
+            log_level = "INFO"
+            {{experimental}}
+          }
+
+          plugins {
+            DataStore "sql" {
+              plugin_data {
+                database_type = "sqlite3"
+                connection_string = "/tmp/spire-server/data/datastore.sqlite3"
+              }
+            }
+            KeyManager "memory" {
+              plugin_data {}
+            }
+            NodeAttestor "join_token" {
+              plugin_data {}
+            }
+          }
+      configured:
+        experimental: "experimental { require_pq_kem = true }"
+      config_hint: "server.conf: server { experimental { require_pq_kem = true } }"
+      wait: 90s
+      fingerprint: ["/opt/spire/bin/spire-server", "--version"]
