@@ -1,0 +1,46 @@
+id: arangodb
+name: ArangoDB (official Docker image)
+category: server
+homepage: https://arangodb.com
+description: >-
+  Multi-model database (library/arangodb). arangod serves HTTP over TLS on an ssl:// endpoint
+  with --ssl.keyfile, using the OpenSSL it is statically built with (the VERSIONS file of
+  each release names it; 3.12.14 uses OpenSSL 3.5.9). Its only key-exchange setting is
+  --ssl.ecdh-curve, a single curve name that arangod passes to SSL_CTX_set_tmp_ecdh
+  (SslServerFeature.cpp) and that defaults to prime256v1, which limits the server to that one
+  group. The name is looked up with OBJ_sn2nid, so X25519MLKEM768 cannot be named there
+  ("Unknown curve name"); an empty value skips the call and leaves the group list to OpenSSL's
+  defaults, which include X25519MLKEM768 from OpenSSL 3.5.
+match:
+  docker: [arangodb, arangodb/arangodb]
+versions:
+  source: {type: dockerhub, repository: library/arangodb}
+  include: '^\d+\.\d+\.\d+$'
+  min: "3.10.0"     # 2022, OpenSSL 1.1/3.0: before any ML-KEM in OpenSSL
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are ArangoDB releases (image tags). The check runs the image's own
+  entrypoint (ARANGO_NO_AUTH=1, so it initialises the database without a root password) with
+  arangod --server.endpoint ssl://0.0.0.0:8529 --ssl.keyfile /pq/combined.pem (certificate and
+  unencrypted key in one PEM file) and probes the TLS handshake; no request is made. The
+  default run adds only --log.level=info (arangod's default, so the command line has no empty
+  argument) and leaves --ssl.ecdh-curve at its default prime256v1. The configured run sets
+  --ssl.ecdh-curve= (empty) so OpenSSL's default group list applies; a build whose OpenSSL
+  lacks ML-KEM refuses the PQ-only offer with an alert, which is the "unsupported" verdict.
+  "arangod --version" (server and OpenSSL versions) is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "arangodb:{version}"
+      port: 8529
+      env:
+        ARANGO_NO_AUTH: "1"
+      cmd: ["arangod", "--server.endpoint", "ssl://0.0.0.0:8529", "--ssl.keyfile", "/pq/combined.pem", "{{curve}}"]
+      wait: 120s
+      default:
+        curve: "--log.level=info"
+      configured:
+        curve: "--ssl.ecdh-curve="
+      config_hint: "--ssl.ecdh-curve= (empty: no single ECDH curve, OpenSSL's default groups incl. X25519MLKEM768)   [ssl] ecdh-curve = in arangod.conf"
+      fingerprint: ["sh", "-c", "arangod --version 2>/dev/null | grep -E '^(server-version|openssl-version)' | tr '\\n' ' '"]
