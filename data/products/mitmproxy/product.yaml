@@ -39,8 +39,10 @@ capabilities:
             "--set", "connection_strategy=lazy", "{{curve}}"]
       wait: 60s
       default:
-        # A no-op repeat of an option already set, so the argument list stays well formed.
-        curve: "--set=connection_strategy=lazy"
+        # A no-op (termlog_verbosity is already "info" by default, in 9.x through 12.x) so the
+        # argument list stays well formed. It must not repeat an option set in cmd:
+        # mitmproxy refuses "multiple values" for one option and does not start.
+        curve: "--set=termlog_verbosity=info"
       configured:
         curve: "--set=tls_ecdh_curve_client=X25519MLKEM768"
       config_hint: "--set tls_ecdh_curve_client=X25519MLKEM768"
