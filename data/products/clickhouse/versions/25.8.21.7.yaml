@@ -1,0 +1,17 @@
+product: clickhouse
+version: 25.8.21.7
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-08T20:44:18+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: clickhouse/clickhouse-server:25.8.21.7
+      digest: sha256:6ab1d9848f334261b14cbc807e52370c69ee1a4f707f392a9940b6b6d93bc715
+      linked: ClickHouse server version 25.8.21.7 (official build).
+      note: server rejected the PQ group setting
+      log: 'n: Unknown ECDH curve name: X25519MLKEM768 (version 25.8.21.7 (official
+        build))'
