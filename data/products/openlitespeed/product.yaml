@@ -1,0 +1,37 @@
+id: openlitespeed
+name: OpenLiteSpeed (official Docker image)
+category: server
+homepage: https://openlitespeed.org
+description: >-
+  Event-driven web server from LiteSpeed Technologies. Its TLS is the BoringSSL that the
+  release statically links (pinned by commit in dlbssl.sh). OpenLiteSpeed has no
+  key-exchange group setting: listener SSL options cover protocols, ciphers, ECDHE/DHE on/off
+  and DH parameters, and the server calls SSL_CTX_set_ecdh_auto (src/sslpp/sslutil.cpp), so
+  PQ key exchange is on exactly when the bundled BoringSSL offers it by default.
+match:
+  docker: [litespeedtech/openlitespeed]
+versions:
+  source:
+    type: dockerhub
+    repository: litespeedtech/openlitespeed
+    # Tags are <version>-lsphp<php>. The server is the same in every PHP flavour, so one
+    # flavour is tracked: lsphp82 is published for every release from 1.7.19 (2024-02) to the
+    # current 1.9.x. Other flavours and the latest* tags are dropped by the rewrite.
+    rewrite: [['^(\d+\.\d+\.\d+)-lsphp82$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+notes: >-
+  Version strings are OpenLiteSpeed releases; the image tested is
+  litespeedtech/openlitespeed:<version>-lsphp82. The check starts the stock image unchanged:
+  its setup_docker.sh (github litespeedtech/ols-dockerfiles, since 2020) adds an HTTPS
+  listener on *:443 with the image's self-signed webadmin certificate, and the probe
+  handshakes with that listener. There is no group setting, so there is no configured run:
+  the default handshake is the whole answer. "openlitespeed -v" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "litespeedtech/openlitespeed:{version}-lsphp82"
+      port: 443
+      wait: "60s"
+      fingerprint: ["sh", "-c", "/usr/local/lsws/bin/openlitespeed -v 2>&1 | head -2"]
