@@ -1,0 +1,15 @@
+product: arangodb
+version: 3.10.14
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-08T22:32:23+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: arangodb:3.10.14
+      digest: sha256:1ffddb8d6ababf94badbd453d41cfa402d3bd5387cc2d504729872680293671d
+      linked: 'openssl-version-compile-time: OpenSSL 3.0.13 30 Jan 2024 openssl-version-run-time:
+        OpenSSL 3.0.13 30 Jan 2024 server-version: 3.10.14'
