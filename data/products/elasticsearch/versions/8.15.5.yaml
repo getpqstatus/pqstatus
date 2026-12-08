@@ -1,0 +1,16 @@
+product: elasticsearch
+version: 8.15.5
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-08T20:39:24+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: elasticsearch:8.15.5
+      digest: sha256:82d39a05c027480938d5d405d7ddd933f221effcd1d8a33356f0dd0212640df9
+      linked: 'openjdk version "22.0.2" 2024-07-16
+
+        OpenJDK Runtime Environment (build 22.0.2+9-70)'
