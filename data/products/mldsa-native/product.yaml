@@ -1,0 +1,84 @@
+id: mldsa-native
+name: mldsa-native (C library, PQ Code Package)
+category: library
+homepage: https://github.com/pq-code-package/mldsa-native
+description: >-
+  Portable C90 implementation of ML-DSA (FIPS 204) with formally verified C and assembly
+  backends, from the Linux Foundation's PQ Code Package; the signature counterpart of
+  mlkem-native, meant to be vendored as source. Each release tag is built from source and
+  tested through its own API.
+match:
+  docker: []
+versions:
+  source:
+    type: github-tags
+    repo: pq-code-package/mldsa-native
+    # Release tags are v<version>; the v1.0.0-alpha/-beta pre-releases are dropped by the
+    # rewrite (there is no v1.0.0 final: the first release is v2.0.0).
+    rewrite: [['^v(\d+\.\d+\.\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are release tags without the "v" (v2.0.0 is 2.0.0); every release
+  implements ML-DSA, so no min is set and nothing older exists to test. The setup clones the
+  tag and compiles the release's single-file build (mldsa/mldsa_native.c) for ML-DSA-65
+  (MLD_CONFIG_PARAMETER_SET=65) with the portable C backend, plus the release's own test-only
+  randombytes from examples/basic (the randomized signing API needs it). A small test program
+  derives a key pair with keypair_internal from the 32-byte seed 00..1f, signs and verifies a
+  message (and checks that a corrupted signature is rejected), and writes the public key; the
+  check compares its SHA-256 with the FIPS 204 final known answer, so a pre-final Dilithium
+  implementation would be reported unsupported instead of passing on a round trip alone. The
+  1952/3309-byte public key and signature sizes are checked too.
+capabilities:
+  ml-dsa:
+    check:
+      type: script
+      cache_key: mldsa-native
+      setup_timeout: 900
+      files:
+        pqcheck.c: |
+          /* pqstatus: ML-DSA-65 through mldsa-native's API (keypair from seed 00..1f). */
+          #include <stdio.h>
+          #include <string.h>
+          #include <stdint.h>
+          #include "mldsa_native.h"
+
+          int main(void) {
+            static uint8_t pk[MLDSA65_PUBLICKEYBYTES], sk[MLDSA65_SECRETKEYBYTES], sig[MLDSA65_BYTES];
+            uint8_t seed[MLDSA_SEEDBYTES];
+            const uint8_t msg[] = "pqstatus";
+            FILE *f;
+            int i;
+            for (i = 0; i < MLDSA_SEEDBYTES; i++) seed[i] = (uint8_t)i;
+            if (pq_keypair_internal(pk, sk, seed) != 0) { printf("keypair_internal failed\n"); return 1; }
+            if (pq_signature(sig, msg, sizeof msg - 1, NULL, 0, sk) != 0) { printf("signature failed\n"); return 1; }
+            if (pq_verify(sig, msg, sizeof msg - 1, NULL, 0, pk) != 0) { printf("ML-DSA-65 signature did not verify\n"); return 1; }
+            sig[0] ^= 1;
+            if (pq_verify(sig, msg, sizeof msg - 1, NULL, 0, pk) == 0) { printf("ML-DSA-65 accepted a corrupted signature\n"); return 1; }
+            f = fopen("pk.bin", "wb");
+            if (!f || fwrite(pk, 1, sizeof pk, f) != sizeof pk || fclose(f) != 0) { printf("write failed\n"); return 1; }
+            printf("pk=%u sig=%u\n", (unsigned)sizeof pk, (unsigned)sizeof sig);
+            return 0;
+          }
+      setup: |
+        git -c advice.detachedHead=false clone -q --depth 1 --branch "v$VERSION" https://github.com/pq-code-package/mldsa-native src
+        L="-O2 -std=c99 -DMLD_CONFIG_PARAMETER_SET=65 -DMLD_CONFIG_NAMESPACE_PREFIX=pq"
+        gcc $L -Isrc/mldsa -c src/mldsa/mldsa_native.c -o lib.o
+        gcc $L -Isrc/examples/basic/test_only_rng -c src/examples/basic/test_only_rng/notrandombytes.c -o rng.o
+        gcc $L -Werror=implicit-function-declaration -Isrc/mldsa -c pqcheck.c -o pqcheck.o
+        gcc -o pqcheck pqcheck.o lib.o rng.o
+      timeout: 60
+      code: |
+        rm -f pk.bin
+        sizes=$(./pqcheck) || { echo "$sizes"; exit 1; }
+        h=$(sha256sum pk.bin | cut -c1-64)
+        echo "PQSTATUS:DETAIL pk_sha256=$h"
+        if [ "$sizes" != "pk=1952 sig=3309" ]; then
+          echo "PQSTATUS:UNSUPPORTED ML-DSA-65 sizes are $sizes, not the FIPS 204 pk=1952 sig=3309"; exit 0
+        fi
+        if [ "$h" != "d666806e11cee19a7c989f7445f90dd419cf4d2d51db8c0fdb4c0f0a542238c9" ]; then
+          echo "PQSTATUS:UNSUPPORTED ML-DSA-65 does not match the FIPS 204 final known-answer test (pre-final draft)"; exit 0
+        fi
+        echo "PQSTATUS:DETAIL conformance=FIPS 204 known-answer test"
+        echo "PQSTATUS:SUPPORTED"
