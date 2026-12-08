@@ -1,0 +1,17 @@
+product: couchbase
+version: 8.0.1
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-08T22:36:20+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: couchbase:8.0.1
+      digest: sha256:503ac39c584851e66955c7eff76b83d02ad008a4369c39b034527042bc2e43b0
+      linked: '8.0.1-4792
+
+        erts-16.2 ssl-11.5'
+      negotiated: X25519MLKEM768
