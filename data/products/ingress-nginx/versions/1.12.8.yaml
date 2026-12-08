@@ -1,0 +1,12 @@
+product: ingress-nginx
+version: 1.12.8
+capabilities:
+  tls-hybrid-kex:
+    status: unknown
+    checked_at: '2026-12-08T12:34:14+00:00'
+    attempts: 1
+    last_error: 'default config: server not reachable: dial tcp 127.0.0.1:34553: connect:
+      connection refused 2026/12/08 12:33:34 [emerg] 7#7: unknown directive "uwsgi_temp_path"
+      in /etc/pqstatus/nginx.conf:10
+
+      nginx: [emerg] unknown directive "uwsgi_temp_path" in /etc/pqstatus/nginx.conf:10'
