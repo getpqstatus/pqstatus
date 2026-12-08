@@ -1,0 +1,55 @@
+id: couchdb
+name: Apache CouchDB (official Docker image)
+category: server
+homepage: https://couchdb.apache.org
+description: >-
+  Document database written in Erlang. Its HTTPS listener (port 6984, [ssl] enable = true)
+  is a mochiweb server on Erlang/OTP's ssl application, from the Erlang runtime that the
+  CouchDB Debian package bundles (/opt/couchdb/erts-*), so PQ key exchange follows that OTP
+  release (x25519mlkem768 is an ssl group from OTP 28.3 on). CouchDB has no TLS group
+  setting: [ssl] only passes cert_file, key_file, cacert_file, password, ciphers,
+  tls_versions, secure_renegotiate and, in 3.5, signature_algs and ecc_curves (Erlang's eccs,
+  the TLS 1.2 curve list) to ssl (chttpd.erl), so only the default can be tested.
+match:
+  docker: [couchdb]
+versions:
+  source: {type: dockerhub, repository: library/couchdb}
+  # Release tags of the default image; -nouveau, floating (3, 3.5, latest) and the 3.5.2.1
+  # packaging respin are left out. 1.x/2.x have no [ssl] enable switch; 3.0/3.1 (2020-21)
+  # bundle older Erlang releases that may not load the PKCS#8 EC test key or serve TLS 1.3
+  # (inconclusive, not a verdict). All of these predate OTP's ML-KEM groups (28.3) by years.
+  include: '^\d+\.\d+\.\d+$'
+  min: "3.2.0"
+  select: latest-patch-per-minor
+  # Several release lines are rebuilt in parallel (3.4.3 and 3.5.2 were both pushed on
+  # 2026-10-06), each with the Erlang its package was built with.
+  since_per: minor
+notes: >-
+  Version strings are CouchDB releases (image tags). The check copies an ini file into
+  /opt/couchdb/etc/local.d that turns on the HTTPS listener on 6984 with the test certificate
+  and key (no client certificate requested: verify_ssl_certificates stays false), then hands
+  over to the image's entrypoint, which sets the admin user from COUCHDB_USER and
+  COUCHDB_PASSWORD (3.x refuses to start without one) and starts CouchDB. The ini file is
+  copied instead of mounted because the entrypoint chowns everything under /opt/couchdb. No
+  CouchDB request is made: the probe only completes the TLS handshake. Only the default
+  configuration is tested, since there is no group setting. The bundled erts and ssl
+  application versions are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "couchdb:{version}"
+      port: 6984
+      env:
+        COUCHDB_USER: admin
+        COUCHDB_PASSWORD: pqstatus
+      files:
+        /srv/pqstatus.ini: |
+          [ssl]
+          enable = true
+          port = 6984
+          cert_file = /pq/cert.pem
+          key_file = /pq/key.pem
+      cmd: ["sh", "-c", "cp /srv/pqstatus.ini /opt/couchdb/etc/local.d/zz-pqstatus.ini && exec /usr/local/bin/docker-entrypoint.sh /opt/couchdb/bin/couchdb"]
+      wait: 90s
+      fingerprint: ["sh", "-c", "cd /opt/couchdb && ls -d erts-* lib/ssl-* lib/crypto-* 2>/dev/null | tr '\\n' ' '"]
