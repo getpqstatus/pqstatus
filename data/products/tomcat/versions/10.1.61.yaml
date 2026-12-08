@@ -1,0 +1,16 @@
+product: tomcat
+version: 10.1.61
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-08T16:41:27+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: tomcat:10.1.61
+      digest: sha256:68393ef6dd9d4454ebdf96af021a64fd0de14bf93c2e4cc73f0a75bd492e30e9
+      linked: "Server number:  10.1.61.0\nJVM Version:    25.0.5+8-LTS\nlibssl3 \n\
+        libssl3t64 3.5.5-1ubuntu3.7"
+      negotiated: X25519MLKEM768

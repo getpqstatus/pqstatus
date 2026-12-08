@@ -1,0 +1,18 @@
+product: tomcat
+version: 9.0.69
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-08T16:35:15+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: tomcat:9.0.69
+      digest: sha256:c9158ae22810eae5c94e5b569c40c1fcbc1ee618f36e16f0df2ef37b4be20c3a
+      linked: 'Server number:  9.0.69.0
+
+        JVM Version:    17.0.5+8
+
+        libssl3 3.0.2-0ubuntu1.7'

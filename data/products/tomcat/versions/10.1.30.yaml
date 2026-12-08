@@ -1,0 +1,15 @@
+product: tomcat
+version: 10.1.30
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-08T16:35:24+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: tomcat:10.1.30
+      digest: sha256:9a09e6b3a2f978be30bbfb98aee0d377e1d83c4ed7b666f970dd6d937e7dfd09
+      linked: "Server number:  10.1.30.0\nJVM Version:    21.0.4+7-LTS\nlibssl3 \n\
+        libssl3t64 3.0.13-0ubuntu3.4"
