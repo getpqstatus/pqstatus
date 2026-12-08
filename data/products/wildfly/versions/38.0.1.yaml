@@ -1,0 +1,16 @@
+product: wildfly
+version: 38.0.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-08T18:35:14+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: quay.io/wildfly/wildfly:38.0.1.Final-jdk21
+      digest: sha256:3f2afa191f445f2a844b8e11c3725371f8fcc94c4233acef1b64e0d716668fb1
+      linked: 'openjdk version "21.0.9" 2025-10-21 LTS
+
+        OpenJDK Runtime Environment Temurin-21.0.9+10 (build 21.0.9+10-LTS)'
