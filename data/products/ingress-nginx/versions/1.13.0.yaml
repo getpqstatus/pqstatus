@@ -1,0 +1,15 @@
+product: ingress-nginx
+version: 1.13.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-08T14:40:20+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: registry.k8s.io/ingress-nginx/controller:v1.13.0
+      digest: sha256:dc75a7baec7a3b827a5d7ab0acd10ab507904c7dad692365b3e3b596eca1afd2
+      linked: built with OpenSSL 3.5.0
+      negotiated: X25519MLKEM768
