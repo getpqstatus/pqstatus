@@ -1,0 +1,14 @@
+product: keycloak
+version: 26.2.5
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-08T06:39:18+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: quay.io/keycloak/keycloak:26.2.5
+      digest: sha256:4883630ef9db14031cde3e60700c9a9a8eaf1b5c24db1589d6a2d43de38ba2a9
+      linked: OpenJDK Runtime Environment (Red_Hat-21.0.7.0.6-1) (build 21.0.7+6-LTS)

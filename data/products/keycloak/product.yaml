@@ -1,0 +1,49 @@
+id: keycloak
+name: Keycloak (official container image)
+category: server
+homepage: https://www.keycloak.org
+description: >-
+  Identity and access management server (quay.io/keycloak/keycloak). Keycloak runs on
+  Quarkus/Vert.x and terminates HTTPS with the JDK's JSSE from the OpenJDK the image bundles
+  (java-21-openjdk-headless from UBI 9 in 26.x), so PQ key exchange follows that JDK build.
+  Keycloak has no TLS group option of its own (https-protocols and https-cipher-suites only);
+  the group list is the JDK's jdk.tls.namedGroups system property, passed with
+  JAVA_OPTS_APPEND.
+match:
+  docker: [quay.io/keycloak/keycloak, keycloak/keycloak]
+versions:
+  source: {type: oci, registry: quay.io, repository: keycloak/keycloak}
+  # Release tags; the per-build image rebuild tags (<version>-<n>), floating minor tags
+  # (26.8), latest and nightly are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "24.0.0"   # 2024, JDK 17/21: long before JSSE's hybrid ML-KEM groups
+  select: latest-patch-per-minor
+  # Release tags are rebuilt (26.6.2-0, -1, -2...) with newer UBI/OpenJDK packages, so the
+  # newest patch of each line can carry a newer JDK than older lines.
+  since_per: minor
+notes: >-
+  Version strings are Keycloak releases (image tags). The check starts the image's kc.sh in
+  development mode (start-dev: embedded H2 database, no hostname needed) with
+  --https-certificate-file and --https-certificate-key-file pointing at the test
+  certificate and key, which enables the HTTPS listener on 8443. The default run passes no
+  JVM option (the JDK's default named groups); the configured run sets
+  JAVA_OPTS_APPEND=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1. A JDK that does not
+  know X25519MLKEM768 ignores that name (JSSE skips unsupported groups) and refuses the PQ-only
+  handshake with an alert, which is the "unsupported" verdict. The bundled JDK version is
+  recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "quay.io/keycloak/keycloak:{version}"
+      port: 8443
+      env:
+        JAVA_OPTS_APPEND: "{{jvm}}"
+      cmd: ["start-dev", "--https-certificate-file=/pq/cert.pem", "--https-certificate-key-file=/pq/key.pem", "--https-port=8443"]
+      wait: 180s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "JAVA_OPTS_APPEND=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      fingerprint: ["bash", "-c", "java -version 2>&1 | sed -n 2p"]
