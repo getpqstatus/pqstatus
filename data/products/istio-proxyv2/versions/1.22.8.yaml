@@ -1,0 +1,19 @@
+product: istio-proxyv2
+version: 1.22.8
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-08T10:45:29+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: istio/proxyv2:1.22.8
+      digest: sha256:54321462f1cf1fa19671ac4af81be2fe16a02cea5258d4c4aaa010232bf1f414
+      linked: '/usr/local/bin/envoy  version: b79502579bd44605d3ce9e1747ac3ed330beb947/1.30.10-dev/Clean/RELEASE/BoringSSL'
+      note: server refused to start with the PQ group configured
+      log: '/server/server.cc:414] error initializing config ''  /etc/pqstatus/envoy.yaml'':
+        Failed to initialize ECDH curves X25519MLKEM768:X25519:P-256
+
+        Failed to initialize ECDH curves X25519MLKEM768:X25519:P-256'

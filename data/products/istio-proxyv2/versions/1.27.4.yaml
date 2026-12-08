@@ -1,0 +1,17 @@
+product: istio-proxyv2
+version: 1.27.4
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: 'common_tls_context.tls_params.ecdh_curves: [X25519MLKEM768, X25519, P-256]
+      (in a mesh: meshConfig.tlsDefaults.ecdhCurves)'
+    checked_at: '2026-12-08T10:47:27+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: istio/proxyv2:1.27.4
+      digest: sha256:8ff7b0d50cea9aa80512b6b9a75afc9021de6dc4d4151ce7946c5e04812a3de2
+      linked: '/usr/local/bin/envoy  version: ea08be533abf1cf9ed982a48686f1b92b008248d/1.35.7-dev/Clean/RELEASE/BoringSSL'
+      negotiated: X25519MLKEM768

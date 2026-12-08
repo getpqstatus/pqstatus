@@ -1,0 +1,15 @@
+product: istio-proxyv2
+version: 1.32.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-08T10:47:58+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: istio/proxyv2:1.32.0
+      digest: sha256:b8d47c6d8d6e4b3fee7ae1e6f44339ec13091c24dc07f113a35efb0141a688d0
+      linked: '/usr/local/bin/envoy  version: 74027068e941c7a295be2bb7938f53fe4722a593/1.40.3-dev/Clean/RELEASE/BoringSSL'
+      negotiated: X25519MLKEM768
