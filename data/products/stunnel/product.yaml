@@ -1,0 +1,73 @@
+id: stunnel
+name: stunnel
+category: server
+homepage: https://www.stunnel.org
+description: >-
+  TLS wrapper/proxy that adds TLS to plain TCP services. stunnel overrides the TLS library's
+  group list with its own default `curves`, so whether a hybrid group is offered by default is
+  decided by stunnel itself. Each release is built from its source tag against a pinned
+  OpenSSL 3.5 LTS (the first OpenSSL with X25519MLKEM768), so the result shows what that
+  stunnel release does when its TLS library is able to do post-quantum key exchange.
+versions:
+  source: {type: git-tags, url: "https://github.com/mtrojnar/stunnel.git", strip_prefix: "stunnel-"}
+  include: '^5\.\d+$'
+  # 5.50 is the last release without the `curves` service option (added in 5.51, NEWS); it
+  # still builds against OpenSSL 3.5 and rejects the option, which bounds "supported since".
+  min: "5.50"
+  # 5.60 cannot be built against any OpenSSL 3: options.c references SSL_OP_BIT, which
+  # OpenSSL 3.0 final dropped (NEWS 5.61: "Fixed OpenSSL 3.0 build"). It can't run with an
+  # ML-KEM-capable TLS library, so it is not tested.
+  exclude: '^5\.60$'
+_build: &build
+  cache_key: stunnel
+  setup_timeout: 2400
+  setup: |
+    OSSL=3.5.10   # pinned: an OpenSSL with X25519MLKEM768, the same for every stunnel release
+    curl -fsSL --retry 3 -o ossl.tar.gz "https://github.com/openssl/openssl/releases/download/openssl-$OSSL/openssl-$OSSL.tar.gz"
+    tar xzf ossl.tar.gz
+    (cd "openssl-$OSSL" && ./Configure no-shared no-tests no-docs --prefix="$PWD/../ossl" --libdir=lib >../ossl.log 2>&1 \
+      && make -j"$JOBS" build_libs >>../ossl.log 2>&1 && make install_dev >>../ossl.log 2>&1) || { tail -n 20 ossl.log; exit 1; }
+    git -c advice.detachedHead=false clone -q --depth 1 --branch "stunnel-$VERSION" https://github.com/mtrojnar/stunnel.git src
+    # A git checkout gives every file the same age; stamp them alike so make doesn't rerun automake.
+    t=$(date +%Y%m%d%H%M.%S); find src -path src/.git -prune -o -type f -exec touch -t "$t" {} +
+    # Releases before 5.57 pass an ex_data dup callback whose prototype differs from OpenSSL 3's
+    # (const from); GCC 14+ makes incompatible-pointer-types an error. Downgrade only that one
+    # back to the warning older compilers gave; the generated code is unchanged.
+    (cd src && CFLAGS="-g -O2 -Wno-error=incompatible-pointer-types" ./configure --with-ssl="$PWD/../ossl" --disable-libwrap --disable-systemd >configure.log 2>&1 \
+      && make -C src -j"$JOBS" stunnel >make.log 2>&1) || { tail -n 20 src/configure.log src/make.log; exit 1; }
+    ln -sf "$PWD/src/src/stunnel" stunnel
+    ./stunnel -version 2>&1 | grep -i 'stunnel\|openssl' | head -3
+capabilities:
+  tls-hybrid-kex:
+    check:
+      <<: *build
+      type: script
+      code: |
+        export OPENSSL_CONF=/dev/null
+        echo "PQSTATUS:DETAIL build=$(./stunnel -version 2>&1 | grep -o 'stunnel [0-9.]*' | head -1) with OpenSSL 3.5.10"
+        serve() {  # $1: extra service options; prints the probe's JSON line
+          printf 'foreground = yes\npid =\ndebug = 5\n[pq]\naccept = 127.0.0.1:%s\nconnect = 127.0.0.1:9\ncert = %s\nkey = %s\n%s\n' \
+            "$PQ_PORT" "$PQ_CERTS/cert.pem" "$PQ_CERTS/key.pem" "$1" > pq.conf
+          ./stunnel pq.conf >srv.log 2>&1 &
+          pid=$!
+          "$PQPROBE" tls -addr "127.0.0.1:$PQ_PORT" -wait 15s; kill $pid 2>/dev/null; wait $pid 2>/dev/null
+        }
+        # 1. Default configuration: stunnel's own default `curves` list.
+        r=$(serve "")
+        if echo "$r" | grep -q '"result":"supported"'; then
+          echo "PQSTATUS:DETAIL negotiated=$(echo "$r" | sed -n 's/.*"group":"\([^"]*\)".*/\1/p')"
+          echo "PQSTATUS:DEFAULT=true"; echo "PQSTATUS:SUPPORTED"; exit 0
+        fi
+        if ! echo "$r" | grep -q '"result":"unsupported"'; then echo "unexpected (default): $r"; cat srv.log; exit 1; fi
+        # 2. The documented service option.
+        r=$(serve "curves = X25519MLKEM768:X25519:P-256")
+        if echo "$r" | grep -q '"result":"supported"'; then
+          echo "PQSTATUS:DETAIL negotiated=$(echo "$r" | sed -n 's/.*"group":"\([^"]*\)".*/\1/p')"
+          echo "PQSTATUS:DEFAULT=false"; echo "PQSTATUS:CONFIG=curves = X25519MLKEM768:X25519:P-256"
+          echo "PQSTATUS:SUPPORTED"; exit 0
+        fi
+        rx='invalid curves|SSL_CTX_set1_groups_list|Specified option name is not valid'
+        if grep -qiE "$rx" srv.log; then
+          echo "PQSTATUS:UNSUPPORTED rejected curves = X25519MLKEM768: $(grep -iE "$rx" srv.log | head -1)"; exit 0
+        fi
+        echo "unexpected: $r"; cat srv.log; exit 1
