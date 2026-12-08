@@ -1,0 +1,86 @@
+id: headscale
+name: Headscale (official Docker image)
+category: server
+homepage: https://headscale.net
+description: >-
+  Open-source, self-hosted implementation of the Tailscale control server, written in Go. With
+  tls_cert_path and tls_key_path it serves its control API (and gRPC) over HTTPS with
+  crypto/tls. Its tls.Config sets only the certificate, ALPN and TLS 1.2 as the minimum
+  (hscontrol/app.go getTLSSettings) and no release sets CurvePreferences, so there is no group
+  setting and PQ key exchange follows the Go toolchain and the go.mod language version of each
+  release (go 1.24 from 0.26).
+match:
+  docker: [ghcr.io/juanfont/headscale, headscale/headscale]
+versions:
+  # ghcr.io has every release (Docker Hub only from 0.27). Release tags only: v-prefixed
+  # duplicates, major/minor aliases, -debug variants, main-* builds and sbom tags are left out.
+  source: {type: oci, registry: ghcr.io, repository: juanfont/headscale}
+  include: '^\d+\.\d+\.\d+$'
+  min: "0.23.0"     # Sept 2024 (go 1.23): before Go's default ML-KEM; the config format used here starts with 0.23
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags; the image tested is ghcr.io/juanfont/headscale:<version>
+  (distroless, entrypoint headscale). The check runs "headscale serve" with a minimal config:
+  an HTTPS listener on 8080 with the test certificate, SQLite, the noise key, unix socket and
+  database under /tmp, MagicDNS off, and a local DERP map file (Headscale refuses to start with
+  an empty DERP map; the region is never contacted). Headscale has no curve or group setting,
+  so there is no configured run: the default handshake is the whole answer.
+  "headscale version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "ghcr.io/juanfont/headscale:{version}"
+      port: 8080
+      cmd: ["serve"]
+      files:
+        /etc/headscale/config.yaml: |
+          server_url: https://pqstatus.test:8080
+          listen_addr: 0.0.0.0:8080
+          metrics_listen_addr: 127.0.0.1:9090
+          grpc_listen_addr: 127.0.0.1:50443
+          grpc_allow_insecure: false
+          noise:
+            private_key_path: /tmp/noise_private.key
+          prefixes:
+            v4: 100.64.0.0/10
+            v6: fd7a:115c:a1e0::/48
+            allocation: sequential
+          derp:
+            server:
+              enabled: false
+            urls: []
+            paths: [/etc/headscale/derp.yaml]
+            auto_update_enabled: false
+          disable_check_updates: true
+          database:
+            type: sqlite
+            sqlite:
+              path: /tmp/db.sqlite
+          tls_cert_path: /pq/cert.pem
+          tls_key_path: /pq/key.pem
+          log:
+            level: info
+          dns:
+            magic_dns: false
+            override_local_dns: false
+            nameservers:
+              global: [1.1.1.1]
+          unix_socket: /tmp/headscale.sock
+          unix_socket_permission: "0770"
+        /etc/headscale/derp.yaml: |
+          regions:
+            900:
+              regionid: 900
+              regioncode: pqstatus
+              regionname: pqstatus test region
+              nodes:
+                - name: 900a
+                  regionid: 900
+                  hostname: derp.pqstatus.test
+                  ipv4: 192.0.2.1
+                  stunport: 0
+                  stunonly: false
+                  derpport: 0
+      wait: 60s
+      fingerprint: ["headscale", "version"]
