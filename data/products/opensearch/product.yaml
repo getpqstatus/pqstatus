@@ -1,0 +1,51 @@
+id: opensearch
+name: OpenSearch (official Docker image)
+category: server
+homepage: https://opensearch.org
+description: >-
+  Search and analytics engine (opensearchproject/opensearch). The Security plugin terminates
+  HTTPS on Netty with an SSLContext from the JDK's JSSE provider (the netty-tcnative OpenSSL
+  provider it can use in 2.x is not in the image), so PQ key exchange follows the OpenJDK
+  that OpenSearch bundles (/usr/share/opensearch/jdk). The plugin sets TLS protocols and
+  cipher suites but has no TLS group setting; the group list is the JDK's jdk.tls.namedGroups
+  system property, passed with OPENSEARCH_JAVA_OPTS.
+match:
+  docker: [opensearchproject/opensearch]
+versions:
+  source: {type: dockerhub, repository: opensearchproject/opensearch}
+  # Release tags (<major>.<minor>.<patch>); floating (1, 2, 3, latest), -alpha/-beta/-rc and
+  # 1.x tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "2.11.0"   # 2023, bundled JDK 17: long before JSSE's hybrid ML-KEM groups
+  select: latest-patch-per-minor
+  # 2.19 gets patch releases (and newer bundled JDKs) alongside the 3.x lines.
+  since_per: minor
+notes: >-
+  Version strings are OpenSearch releases (image tags). The check runs the image's own
+  entrypoint as a single node (discovery.type=single-node, which also skips the production
+  bootstrap checks) with the Security plugin's demo configuration, which the entrypoint
+  installs (OPENSEARCH_INITIAL_ADMIN_PASSWORD is required from 2.12): HTTPS on 9200 with the
+  plugin's demo node certificate. No request is made: the probe only completes the TLS
+  handshake. The default run passes no JVM option beyond the 512 MB heap (the JDK's default
+  named groups); the configured run adds
+  -Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1 to OPENSEARCH_JAVA_OPTS. A JDK that
+  does not know X25519MLKEM768 skips that name and refuses the PQ-only handshake with an alert,
+  which is the "unsupported" verdict. The bundled JDK version is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "opensearchproject/opensearch:{version}"
+      port: 9200
+      env:
+        discovery.type: single-node
+        OPENSEARCH_INITIAL_ADMIN_PASSWORD: "Pq-Status_c3rt!fy-2026"
+        DISABLE_PERFORMANCE_ANALYZER_AGENT_CLI: "true"
+        OPENSEARCH_JAVA_OPTS: "-Xms512m -Xmx512m {{jvm}}"
+      wait: 150s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1 (OPENSEARCH_JAVA_OPTS, or a file in config/jvm.options.d)"
+      fingerprint: ["sh", "-c", "/usr/share/opensearch/jdk/bin/java -version 2>&1 | head -2"]
