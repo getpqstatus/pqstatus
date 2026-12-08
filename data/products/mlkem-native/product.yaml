@@ -1,0 +1,87 @@
+id: mlkem-native
+name: mlkem-native (C library, PQ Code Package)
+category: library
+homepage: https://github.com/pq-code-package/mlkem-native
+description: >-
+  Portable C90 implementation of ML-KEM (FIPS 203) with formally verified C and assembly
+  backends, from the Linux Foundation's PQ Code Package. It is built into AWS-LC (and so
+  aws-lc-rs and s2n-tls) and liboqs, and is meant to be vendored as source. Each release tag
+  is built from source and tested through its own API.
+match:
+  docker: []
+versions:
+  source:
+    type: github-tags
+    repo: pq-code-package/mlkem-native
+    # Release tags are v<version>; v1.0.0-alpha/-beta pre-releases are dropped by the rewrite.
+    rewrite: [['^v(\d+\.\d+\.\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are release tags without the "v" (v1.0.0 is 1.0.0); every release since the
+  first implements ML-KEM, so no min is set and nothing older exists to test. The setup
+  clones the tag and compiles the release's single-file build (mlkem/mlkem_native.c) for
+  ML-KEM-768 (MLK_CONFIG_PARAMETER_SET=768) with the portable C backend, plus the release's
+  own test-only randombytes from examples/basic (the randomized API must link; the check uses
+  only the derandomized one). A small test program derives a key pair with keypair_derand
+  from the 64-byte seed 00..3f (d = 00..1f, z = 20..3f), runs enc_derand/dec, and writes the
+  encapsulation key; the check compares its SHA-256 with the FIPS 203 final known answer, so
+  a pre-final Kyber implementation would be reported unsupported instead of passing on a
+  round trip alone. The 1184/1088-byte key and ciphertext sizes are checked too.
+capabilities:
+  ml-kem:
+    check:
+      type: script
+      cache_key: mlkem-native
+      setup_timeout: 900
+      files:
+        pqcheck.c: |
+          /* pqstatus: ML-KEM-768 through mlkem-native's derandomized API (seed 00..3f). */
+          #include <stdio.h>
+          #include <string.h>
+          #include <stdint.h>
+          #include "mlkem_native.h"
+
+          int main(void) {
+            static uint8_t pk[MLKEM768_PUBLICKEYBYTES], sk[MLKEM768_SECRETKEYBYTES];
+            static uint8_t ct[MLKEM768_CIPHERTEXTBYTES], ss1[MLKEM_BYTES], ss2[MLKEM_BYTES];
+            uint8_t coins[2 * MLKEM_SYMBYTES], m[MLKEM_SYMBYTES];
+            FILE *f;
+            int i;
+            for (i = 0; i < 64; i++) coins[i] = (uint8_t)i; /* d = 00..1f, z = 20..3f */
+            for (i = 0; i < 32; i++) m[i] = 7;
+            if (pq_keypair_derand(pk, sk, coins) != 0) { printf("keypair_derand failed\n"); return 1; }
+            if (pq_enc_derand(ct, ss1, pk, m) != 0) { printf("enc_derand failed\n"); return 1; }
+            if (pq_dec(ss2, ct, sk) != 0 || memcmp(ss1, ss2, sizeof ss1) != 0) {
+              printf("ML-KEM-768 round trip failed\n"); return 1;
+            }
+            f = fopen("ek.bin", "wb");
+            if (!f || fwrite(pk, 1, sizeof pk, f) != sizeof pk || fclose(f) != 0) { printf("write failed\n"); return 1; }
+            printf("ek=%u ct=%u\n", (unsigned)sizeof pk, (unsigned)sizeof ct);
+            return 0;
+          }
+      setup: |
+        git clone -q --depth 1 --branch "v$VERSION" https://github.com/pq-code-package/mlkem-native src
+        L="-O2 -std=c99 -DMLK_CONFIG_PARAMETER_SET=768 -DMLK_CONFIG_NAMESPACE_PREFIX=pq"
+        # v1.0 refuses the MLK_CONFIG_API_* macros while building the library, so the library
+        # and the test program are compiled separately.
+        gcc $L -Isrc/mlkem -c src/mlkem/mlkem_native.c -o lib.o
+        gcc $L -Isrc/examples/basic/test_only_rng -c src/examples/basic/test_only_rng/notrandombytes.c -o rng.o
+        gcc $L -DMLK_CONFIG_API_PARAMETER_SET=768 -DMLK_CONFIG_API_NAMESPACE_PREFIX=pq \
+          -Werror=implicit-function-declaration -Isrc/mlkem -c pqcheck.c -o pqcheck.o
+        gcc -o pqcheck pqcheck.o lib.o rng.o
+      timeout: 60
+      code: |
+        rm -f ek.bin
+        sizes=$(./pqcheck) || { echo "$sizes"; exit 1; }
+        h=$(sha256sum ek.bin | cut -c1-64)
+        echo "PQSTATUS:DETAIL ek_sha256=$h"
+        if [ "$sizes" != "ek=1184 ct=1088" ]; then
+          echo "PQSTATUS:UNSUPPORTED ML-KEM-768 sizes are $sizes, not the FIPS 203 ek=1184 ct=1088"; exit 0
+        fi
+        if [ "$h" != "0b7934c83125c788995e2ba6bd761e33046b3e40571be53e023309a29f398cc9" ]; then
+          echo "PQSTATUS:UNSUPPORTED ML-KEM-768 does not match the FIPS 203 final known-answer test (pre-final draft)"; exit 0
+        fi
+        echo "PQSTATUS:DETAIL conformance=FIPS 203 known-answer test"
+        echo "PQSTATUS:SUPPORTED"
