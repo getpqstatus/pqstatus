@@ -1,0 +1,72 @@
+id: ingress-nginx
+name: Ingress-NGINX Controller (Kubernetes, official image)
+category: server
+homepage: https://kubernetes.github.io/ingress-nginx/
+description: >-
+  Kubernetes ingress controller that terminates TLS with the nginx it ships in its image
+  (built by the project on Alpine, against Alpine's OpenSSL). The controller renders
+  nginx.conf from its ConfigMap; the `ssl-ecdh-curve` key becomes `ssl_ecdh_curve` and
+  defaults to "auto", which leaves the group list to that OpenSSL. So PQ is on by default
+  exactly when the image's OpenSSL enables it, and can be enabled with ssl-ecdh-curve when
+  that OpenSSL knows X25519MLKEM768.
+match:
+  docker: [registry.k8s.io/ingress-nginx/controller]
+versions:
+  source:
+    type: github-tags
+    repo: kubernetes/ingress-nginx
+    # Controller releases are tagged controller-v<version> and published as
+    # registry.k8s.io/ingress-nginx/controller:v<version>; chart (helm-chart-*) and
+    # pre-release tags are dropped by the rewrite.
+    rewrite: [['^controller-v(\d+\.\d+\.\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  min: "1.9.0"       # 2023 (Alpine 3.18, OpenSSL 3.1): well before any OpenSSL had ML-KEM
+  select: latest-patch-per-minor
+  since_per: minor   # two or three minors receive patch releases (and base image bumps) in parallel
+notes: >-
+  Version strings are controller releases; the image tested is
+  registry.k8s.io/ingress-nginx/controller:v<version>. Running the controller itself needs a
+  Kubernetes API, so the check runs the image's own nginx binary (/usr/bin/nginx, as the
+  image's www-data user, under its dumb-init entrypoint) with a minimal nginx.conf holding one
+  TLS server, the same TLS protocols the controller sets by default (ssl-protocols "TLSv1.2
+  TLSv1.3") and the test certificate. The default run sets ssl_ecdh_curve auto, the
+  controller's default for ssl-ecdh-curve (internal/ingress/controller/config/config.go); the
+  configured run sets the value the ConfigMap key would render. Builds whose OpenSSL doesn't
+  know the group refuse to start with it (the "unsupported" verdict). The OpenSSL nginx was
+  built with is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "registry.k8s.io/ingress-nginx/controller:v{version}"
+      port: 8443
+      cmd: ["/usr/bin/nginx", "-c", "/etc/pqstatus/nginx.conf", "-g", "daemon off;"]
+      files:
+        /etc/pqstatus/nginx.conf: |
+          pid /tmp/nginx/pqstatus.pid;
+          error_log /dev/stderr info;
+          worker_processes 1;
+          events { worker_connections 64; }
+          http {
+            access_log off;
+            client_body_temp_path /tmp/nginx/client-body;
+            proxy_temp_path /tmp/nginx/proxy-temp;
+            fastcgi_temp_path /tmp/nginx/fastcgi-temp;
+            uwsgi_temp_path /tmp/nginx/uwsgi-temp;
+            scgi_temp_path /tmp/nginx/scgi-temp;
+            server {
+              listen 8443 ssl;
+              ssl_certificate /pq/cert.pem;
+              ssl_certificate_key /pq/key.pem;
+              ssl_protocols TLSv1.2 TLSv1.3;
+              ssl_ecdh_curve {{curves}};
+              return 200 "ok\n";
+            }
+          }
+      default:
+        curves: "auto"
+      configured:
+        curves: "X25519MLKEM768:X25519:prime256v1"
+      config_hint: "ConfigMap ssl-ecdh-curve: \"X25519MLKEM768:X25519:prime256v1\" (renders ssl_ecdh_curve)"
+      fingerprint: ["sh", "-c", "nginx -V 2>&1 | grep -io 'built with openssl [0-9.a-z]*'"]
