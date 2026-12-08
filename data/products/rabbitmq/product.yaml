@@ -1,0 +1,56 @@
+id: rabbitmq
+name: RabbitMQ (official Docker image)
+category: server
+homepage: https://www.rabbitmq.com
+description: >-
+  Message broker (AMQP, MQTT, STOMP) written in Erlang. Its TLS listeners (AMQPS on 5671) use
+  Erlang/OTP's ssl application from the OTP release each image bundles (built from source
+  against its own OpenSSL), so PQ key exchange follows that OTP release: x25519mlkem768 is
+  an ssl group from OTP 28.3 on. The group list is set with supported_groups in the TLS
+  options (advanced.config).
+match:
+  docker: [rabbitmq]
+versions:
+  source: {type: dockerhub, repository: library/rabbitmq}
+  # Release tags of the default (Ubuntu) image; -alpine, -management, floating (4, 4.4,
+  # latest) and pre-release tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "3.12.0"     # 2023, OTP 25/26: long before OTP's ML-KEM groups (28.3)
+  select: latest-patch-per-minor
+  # Several minor lines are maintained and rebuilt in parallel (4.0.9, 4.1.8, 4.2.9 and 4.3.8
+  # were all pushed on 2026-12-04, with OTP 27; 4.4 bundles OTP 29).
+  since_per: minor
+notes: >-
+  Version strings are RabbitMQ releases (image tags). The check starts the image's
+  rabbitmq-server with /etc/rabbitmq/advanced.config adding one TLS listener on 5671 with
+  the test certificate and key and no client certificate requested (verify_none). The
+  default run sets no group list (OTP's default groups); the configured run adds
+  {supported_groups, [x25519mlkem768, x25519, secp256r1]} to the TLS options. An OTP
+  release without that group rejects the option when the listener starts, so the broker
+  fails to boot (the "unsupported" verdict). The RabbitMQ version and the bundled OTP
+  release are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "rabbitmq:{version}"
+      port: 5671
+      files:
+        /etc/rabbitmq/advanced.config: |
+          [
+            {rabbit, [
+              {ssl_listeners, [5671]},
+              {ssl_options, [{certfile, "/pq/cert.pem"},
+                             {keyfile, "/pq/key.pem"},
+                             {verify, verify_none},
+                             {fail_if_no_peer_cert, false}{{groups}}]}
+            ]}
+          ].
+      cmd: ["rabbitmq-server"]
+      wait: 120s
+      default:
+        groups: ""
+      configured:
+        groups: ", {supported_groups, [x25519mlkem768, x25519, secp256r1]}"
+      config_hint: "{supported_groups, [x25519mlkem768, x25519, secp256r1]} in rabbit ssl_options (advanced.config)"
+      fingerprint: ["sh", "-c", "echo \"RabbitMQ $RABBITMQ_VERSION, OTP $(cat /opt/erlang/lib/erlang/releases/*/OTP_VERSION 2>/dev/null || erl -noshell -eval 'io:format(\"~s\", [erlang:system_info(otp_release)]), halt().')\""]
