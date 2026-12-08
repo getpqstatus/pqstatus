@@ -1,0 +1,15 @@
+product: zot
+version: 2.1.24
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-08T02:35:33+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: ghcr.io/project-zot/zot:v2.1.24
+      digest: sha256:d8e106547699efc16c0267d7ff29efd7b17d93ecfc8c3b4d76437c2a690d9030
+      linked: 'OCI runtime exec failed: exec failed: unable to start container process:
+        exec: "/usr/bin/zot": stat /usr/bin/zot: no such file or directory'
