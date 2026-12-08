@@ -1,0 +1,11 @@
+product: stunnel
+version: '5.60'
+capabilities:
+  tls-hybrid-kex:
+    status: unknown
+    checked_at: '2026-12-08T12:53:13+00:00'
+    attempts: 1
+    last_error: "setup failed (exit 1): rypt_DES’ accessing 8 bytes in a region of\
+      \ size 7 [-Wstringop-overflow=]\n 1533 |     crypt_DES(phase3+ntlm_off+16, decoded+24,\
+      \ md4_hash+14);\n      |     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n\
+      protocol.c:1533:5: note: referencing argument 3 of type ‘unsigned cha"

@@ -1,0 +1,11 @@
+product: stunnel
+version: '5.56'
+capabilities:
+  tls-hybrid-kex:
+    status: unknown
+    checked_at: '2026-12-08T12:57:02+00:00'
+    attempts: 1
+    last_error: "setup failed (exit 1):  void *)’ {aka ‘int (*)(struct crypto_ex_data_st\
+      \ *, const struct crypto_ex_data_st *, void *, int,  long int,  void *)’}\n\
+      \  263 |     CRYPTO_EX_dup *dup_func,\n      |     ~~~~~~~~~~~~~~~^~~~~~~~\n\
+      ssl.c:43:14: note: ‘cb_dup_addr’ declared here\n   43 | NOEXPORT int cb_dup_addr(CRY"

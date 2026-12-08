@@ -1,0 +1,13 @@
+product: stunnel
+version: '5.82'
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-08T12:32:13+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      build: stunnel 5.82 with OpenSSL 3.5.10
+      negotiated: X25519MLKEM768
