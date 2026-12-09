@@ -168,7 +168,7 @@ candidates:
   - {id: mosquitto, kind: tls-server, hint: "eclipse-mosquitto; listener 8883 certfile"}
   - {id: emqx, kind: tls-server, hint: "emqx/emqx; ssl listener 8883 (Erlang)"}
   - {id: hivemq-ce, kind: tls-server, hint: "hivemq/hivemq-ce (JDK)"}
-  - {id: vernemq, kind: tls-server, hint: "vernemq/vernemq (Erlang)"}
+  - {id: vernemq, kind: tls-server, hint: "vernemq/vernemq (Erlang; tags 1.13.0, 2.0.x, 2.1.x, 2.2.x). The official images start only with DOCKER_VERNEMQ_ACCEPT_EULA=yes, and the docker-vernemq README says accepting it promises a paid subscription for commercial use: a maintainer must decide whether CI may accept it or whether to build from source instead. listener.ssl.eccs sets the groups (vmq_server.schema) (2026-12-09)."}
   - {id: activemq-artemis, kind: tls-server, hint: "apache/activemq-artemis; sslEnabled acceptor"}
   - {id: activemq-classic, kind: tls-server, hint: "apache/activemq-classic"}
   - {id: pulsar, kind: tls-server, hint: "apachepulsar/pulsar; tls ports"}
@@ -199,7 +199,7 @@ candidates:
 
   # --- DevOps, CI, registries, Kubernetes -------------------------------------------------
   - {id: gitea, kind: tls-server, hint: "gitea/gitea PROTOCOL=https (Go)"}
-  - {id: forgejo, kind: tls-server, hint: "codeberg.org/forgejo/forgejo (oci)"}
+  - {id: forgejo, kind: tls-server, hint: "codeberg.org/forgejo/forgejo (oci). codeberg.org (registry and source) is not reachable from the agent session (proxy 403, 2026-12-09), so tags and whether Forgejo kept Gitea's own curve table (Gitea: SSL_CURVE_PREFERENCES, x25519mlkem768 only from 28.0) could not be checked; copy the gitea product (rootless image, FORGEJO__server__* env) once verified."}
   - {id: gitlab-ce, kind: tls-server, hint: "gitlab/gitlab-ce (bundled nginx/OpenSSL) - heavy image"}
   - {id: jenkins, kind: tls-server, hint: "jenkins/jenkins --httpsPort (JDK)"}
   - {id: nexus, kind: tls-server, hint: "sonatype/nexus3 jetty https"}
