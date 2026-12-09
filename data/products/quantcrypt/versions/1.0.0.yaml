@@ -1,0 +1,24 @@
+product: quantcrypt
+version: 1.0.0
+released: '2025-03-18'
+capabilities:
+  ml-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-09T00:44:44+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: interop with a FIPS 204 known-answer-tested reference (cryptography
+        48.0.1)
+      python: 3.12.16
+  ml-kem:
+    status: supported
+    method: certified
+    checked_at: '2026-12-09T00:44:40+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: interop with a FIPS 203 known-answer-tested reference (cryptography
+        48.0.1)
+      python: 3.12.16
