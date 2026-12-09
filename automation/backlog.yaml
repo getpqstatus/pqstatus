@@ -100,13 +100,13 @@ candidates:
   - {id: oracle-openjdk, kind: runtime, hint: "container-registry.oracle.com/java/openjdk (oci)"}
   - {id: dart, kind: needs-code, hint: "library/dart; SecureServerSocket (PR #83). Dart <3.13 servers close the socket on NO_SHARED_GROUP without the alert reaching the client, so the probe sees EOF, treats it as transient and the default run is inconclusive: needs the probe to classify an EOF during the handshake from a server that is up as a refusal (same fix as lighttpd) (2026-12-06)."}
   - {id: swift, kind: runtime, hint: "library/swift; swift-crypto / swift-nio-ssl -> library check"}
-  - {id: haskell, kind: runtime, hint: "library/haskell; tls package -> likely skip"}
-  - {id: julia, kind: runtime, hint: "library/julia; bundled OpenSSL via MbedTLS/OpenSSL_jll"}
-  - {id: r-base, kind: runtime, hint: "library/r-base; openssl R package -> likely skip"}
+  - {id: haskell, kind: runtime, skip: "GHC and the haskell image have no crypto of their own: TLS comes from Hackage libraries (tls/crypton), which would need a Hackage version source to be tracked as libraries (2026-12-09)", hint: "library/haskell; tls package -> likely skip"}
+  - {id: julia, kind: runtime, skip: "inherits crypto: Julia's TLS and hashing come from bundled MbedTLS_jll/OpenSSL_jll builds of MbedTLS/OpenSSL, tracked as products of their own (2026-12-09)", hint: "library/julia; bundled OpenSSL via MbedTLS/OpenSSL_jll"}
+  - {id: r-base, kind: runtime, skip: "inherits crypto: R has none of its own; the CRAN openssl package links the system OpenSSL (2026-12-09)", hint: "library/r-base; openssl R package -> likely skip"}
   - {id: zig, kind: runtime, hint: "zig std.crypto.kem.ml_kem; download tarballs from ziglang.org (script)"}
-  - {id: powershell, kind: runtime, hint: "mcr.microsoft.com/powershell (.NET) -> may duplicate dotnet"}
-  - {id: mono, kind: runtime, hint: "library/mono (legacy) -> low value"}
-  - {id: kotlin-native, kind: runtime, hint: "low value -> skip"}
+  - {id: powershell, kind: runtime, skip: "inherits crypto: PowerShell uses the .NET runtime's System.Security.Cryptography, already tracked as dotnet (2026-12-09)", hint: "mcr.microsoft.com/powershell (.NET) -> may duplicate dotnet"}
+  - {id: mono, kind: runtime, skip: "legacy, low value: Microsoft handed Mono over to WineHQ in 2024 and modern .NET (tracked as dotnet) replaced it (2026-12-09)", hint: "library/mono (legacy) -> low value"}
+  - {id: kotlin-native, kind: runtime, skip: "no crypto in the Kotlin/Native runtime or stdlib: nothing of its own to test (2026-12-09)", hint: "low value -> skip"}
 
   # --- Databases and data stores ----------------------------------------------------------
   - {id: mongodb, kind: needs-code, hint: "library/mongo; --tlsMode requireTLS --tlsCertificateKeyFile (PR #99). mongod has no TLS group setting, and builds whose OpenSSL lacks ML-KEM (4.2-8.2 on GitHub's runner) end the connection without a TLS alert when the client offers only PQ groups (log: Connection ended), so the probe sees EOF, treats it as transient and the default run is inconclusive: needs the same probe fix as lighttpd/dart (classify a handshake EOF from a server that is up as a refusal). Also 9.0.2 refuses to start on Linux 6.19+ kernels (MongoDB cannot start: known incompatibility), so that version cannot run on the runner (2026-12-06)."}
