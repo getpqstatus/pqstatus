@@ -1,0 +1,19 @@
+product: sozu
+version: 2.3.7
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-09T16:38:48+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: clevercloud/sozu:2.3.7
+      digest: sha256:662aaaa1495fd143c92d1b4363033523975fe1feb361e8b9f4d4a6b51dbc9907
+      linked: 'sozu 2.3.7 ()
+
+        +jemallocator +crypto-ring -crypto-aws-lc-rs -crypto-openssl -fips -simd -splice
+        -opentelemetry -tolerant-http1-parser -logs-debug -logs-trace -unstable -tui'
+      note: closes the connection when offered only post-quantum key exchange, while
+        a classical handshake (X25519) succeeds
