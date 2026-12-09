@@ -1,0 +1,55 @@
+id: nats
+name: NATS Server (official Docker image)
+category: server
+homepage: https://nats.io
+description: >-
+  Cloud-native messaging server (pub/sub, request/reply, JetStream), written in Go. Its client
+  TLS uses crypto/tls with nats-server's own curve list: when curve_preferences is not set it
+  applies defaultCurvePreferences() (server/ciphersuites.go), which named only classical curves
+  until the 2.11/2.12 lines added X25519MLKEM768 at the top. The X25519MLKEM768 name is accepted
+  in curve_preferences from 2.12 (curvePreferenceMap); older releases refuse to start with
+  "unrecognized curve preference".
+match:
+  docker: [nats, library/nats]
+versions:
+  source: {type: dockerhub, repository: library/nats}
+  # Release tags only: the floating 2 / 2.x tags and the -alpine, -scratch, -linux,
+  # -nanoserver and -windowsservercore variants are left out (the plain tag is the scratch
+  # image on Linux).
+  include: '^\d+\.\d+\.\d+$'
+  # 2.10.0 (Sept 2023, go 1.20) is the first release with tls { handshake_first }, which the
+  # probe needs (older servers send the plaintext INFO line before TLS). It predates ML-KEM.
+  min: "2.10.0"
+  select: latest-patch-per-minor
+  since_per: minor    # 2.10.x, 2.11.x and 2.12.x patch releases ship in parallel with newer lines
+notes: >-
+  Version strings are image tags; the image tested is nats:<version> (scratch image,
+  entrypoint /nats-server). The check runs nats-server with a config file that enables client
+  TLS on 4222 with the test certificate and handshake_first: true, so the TLS handshake starts
+  immediately instead of after the plaintext INFO line (the probe speaks plain TLS). The default
+  run sets no curve_preferences, so it shows nats-server's default curve list of that build.
+  The configured run sets curve_preferences: ["X25519MLKEM768", "X25519"]; releases that don't
+  know the name exit with "unrecognized curve preference" (the "unsupported" verdict).
+  "nats-server --version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "nats:{version}"
+      port: 4222
+      files:
+        /etc/pq/nats.conf: |
+          port: 4222
+          tls {
+            cert_file: "/pq/cert.pem"
+            key_file: "/pq/key.pem"
+            handshake_first: true
+            {{curves}}
+          }
+      cmd: ["--config", "/etc/pq/nats.conf"]
+      configured:
+        curves: 'curve_preferences: ["X25519MLKEM768", "X25519"]'
+      config_hint: 'nats-server.conf: tls { curve_preferences: ["X25519MLKEM768", "X25519"] }'
+      config_rejected: "unrecognized curve preference"
+      wait: 60s
+      fingerprint: ["/nats-server", "--version"]

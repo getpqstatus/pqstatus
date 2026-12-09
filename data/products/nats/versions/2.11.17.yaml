@@ -1,0 +1,16 @@
+product: nats
+version: 2.11.17
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-09T08:31:49+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: nats:2.11.17
+      digest: sha256:c991221cdddd53a24893cd18a90faf7a42396108496aed076bb982a349e76484
+      linked: 'nats-server: v2.11.17'
+      note: server refused to start with the PQ group configured
+      log: 'nats-server: /etc/pq/nats.conf:6:24: unrecognized curve preference X25519MLKEM768'

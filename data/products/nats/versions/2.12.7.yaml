@@ -1,0 +1,15 @@
+product: nats
+version: 2.12.7
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-09T08:32:51+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: nats:2.12.7
+      digest: sha256:c9e19fc4f9d0b36f9d2da3175ce3c95220806d098c24d328feb869886ab4afef
+      linked: 'nats-server: v2.12.7'
+      negotiated: X25519MLKEM768
