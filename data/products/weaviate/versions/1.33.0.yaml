@@ -1,0 +1,14 @@
+product: weaviate
+version: 1.33.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-09T10:42:57+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: semitechnologies/weaviate:1.33.0
+      digest: sha256:35407f741ba3ecf394633f4240bae585ef220734165853d83d6e7a3d04a0d79f
+      negotiated: X25519MLKEM768
