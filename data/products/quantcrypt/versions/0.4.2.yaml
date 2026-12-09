@@ -1,0 +1,26 @@
+product: quantcrypt
+version: 0.4.2
+released: '2024-02-05'
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-09T00:44:35+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: 'quantcrypt.dss has no MLDSA_65 (only: ChunkSize, PQAVariant, DSSParamSizes,
+        BaseDSS, Dilithium, Falcon, FastSphincs, SmallSphincs, PQAError, PQAKeyArmorError,
+        DSSKeygenFailedError, DSSSignFailedError,'
+      python: 3.12.16
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-09T00:44:33+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: 'quantcrypt.kem has no MLKEM_768 (only: PQAVariant, KEMParamSizes, BaseKEM,
+        Kyber, PQAError, PQAKeyArmorError, KEMKeygenFailedError, KEMEncapsFailedError,
+        KEMDecapsFailedError)'
+      python: 3.12.16
