@@ -1,0 +1,70 @@
+id: scylladb
+name: ScyllaDB (official Docker image)
+category: server
+homepage: https://www.scylladb.com
+description: >-
+  Cassandra-compatible wide-column database (scylladb/scylla). With client_encryption_options
+  enabled the CQL native transport (port 9042) terminates TLS in Seastar, which ScyllaDB builds
+  against GnuTLS (its OpenSSL backend is turned off) and ships in its relocatable package. So PQ
+  key exchange follows the GnuTLS build bundled with each release. The TLS groups are set with
+  the GnuTLS priority string in client_encryption_options.priority_string.
+match:
+  docker: [scylladb/scylla]
+versions:
+  source: {type: dockerhub, repository: scylladb/scylla}
+  # Release tags: X.Y.Z for the open-source 6.x line and YYYY.N.P for the calendar releases.
+  # Floating (2026.1, latest) and -rcN tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "6.2.0"    # Oct 2024, last open-source release line: before GnuTLS gained ML-KEM (3.8.9)
+  select: latest-patch-per-minor
+  # LTS lines (2025.1, 2025.4, 2026.1) keep getting patch releases next to the newer ones.
+  since_per: minor
+notes: >-
+  Version strings are ScyllaDB releases (image tags). The check appends a
+  client_encryption_options block (enabled, the test certificate and key from /pq, no client
+  authentication) to the image's /etc/scylla/scylla.yaml, where that option is only present as
+  a comment, then runs the image's own entrypoint as a single developer-mode node (--smp 1
+  --memory 1G --overprovisioned 1 --io-setup 0). With client encryption on and
+  native_transport_port_ssl unset, port 9042 itself is TLS-only. No CQL request is made: the
+  probe only completes the TLS handshake. The default run sets no priority_string (Seastar
+  then calls gnutls_set_default_priority); the configured run sets priority_string
+  NORMAL:+GROUP-X25519-MLKEM768. A GnuTLS that does not know that group name fails
+  gnutls_priority_init, Seastar throws "Could not set priority" and the node does not serve CQL,
+  which is the config_rejected verdict; a GnuTLS that knows the name but has no ML-KEM backend
+  answers the PQ-only handshake with a fatal alert (Seastar sends gnutls_error_to_alert on a
+  failed server handshake). The bundled GnuTLS and leancrypto libraries are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "scylladb/scylla:{version}"
+      port: 9042
+      entrypoint: /bin/bash
+      cmd:
+        - -c
+        - >-
+          cat /etc/scylla-pq/tls.yaml >> /etc/scylla/scylla.yaml &&
+          exec /docker-entrypoint.py --smp 1 --memory 1G --overprovisioned 1
+          --developer-mode 1 --io-setup 0
+      files:
+        /etc/scylla-pq/tls.yaml: |
+
+          # added by pqstatus
+          client_encryption_options:
+              enabled: true
+              certificate: /pq/cert.pem
+              keyfile: /pq/key.pem
+              require_client_auth: false
+          {{prio}}
+      # Below the harness's 180s probe timeout: Docker's port proxy accepts at once, so the
+      # probe keeps retrying the handshake for the whole wait. With 180s a node that never
+      # serves CQL (GnuTLS rejecting the priority string) was a bare timeout, and the
+      # config_rejected log check below never ran.
+      wait: 150s
+      default:
+        prio: ""
+      configured:
+        prio: '    priority_string: "NORMAL:+GROUP-X25519-MLKEM768"'
+      config_hint: 'client_encryption_options: priority_string: "NORMAL:+GROUP-X25519-MLKEM768"'
+      config_rejected: "Could not set priority"
+      fingerprint: ["sh", "-c", "scylla --version 2>/dev/null | head -1; ls /opt/scylladb/libreloc 2>/dev/null | grep -E '^lib(gnutls|leancrypto)' | tr '\\n' ' '"]
