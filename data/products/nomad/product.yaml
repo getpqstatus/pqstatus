@@ -1,0 +1,49 @@
+id: nomad
+name: HashiCorp Nomad (official Docker image)
+category: server
+homepage: https://www.nomadproject.io
+description: >-
+  Workload orchestrator, written in Go. With tls.http enabled its HTTP API (port 4646) is served
+  over crypto/tls from tlsutil.IncomingTLSConfig, which sets certificates, cipher suites and the
+  minimum version but no curve preferences (the tls stanza has no group or curve setting), so PQ
+  key exchange follows the Go toolchain and go.mod language version each release was built with
+  (X25519MLKEM768 is on by default from Go 1.24 for modules that declare go 1.24 or later).
+match:
+  docker: [hashicorp/nomad]
+versions:
+  source: {type: dockerhub, repository: hashicorp/nomad}
+  # Release tags; -ent images, release candidates, the moving <major.minor> tags and latest are
+  # left out. The first image tags are 1.4.x (2023).
+  include: '^\d+\.\d+\.\d+$'
+  min: "1.4.0"      # built with Go 1.19/1.20: long before Go's default ML-KEM
+  select: latest-patch-per-minor
+  since_per: minor  # several minors receive patch releases in parallel
+notes: >-
+  Version strings are image tags. The check runs the image's entrypoint as a single
+  server-only agent (agent -server -bootstrap-expect=1, data in /tmp/nomad, no client: Nomad
+  clients are not supported inside containers) with a config file that sets tls.http = true
+  and the test certificate and key, so the HTTP API on 4646 is HTTPS-only. No client
+  certificate is required (verify_https_client stays off) and RPC stays plaintext. No API
+  request is made: the probe only completes the TLS handshake. Nomad has no group or curve
+  setting, so there is no configured run: the default handshake is the whole answer, and a
+  build without X25519MLKEM768 answers the PQ-only handshake with a handshake_failure alert.
+  "nomad version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "hashicorp/nomad:{version}"
+      port: 4646
+      wait: 60s
+      env:
+        NOMAD_SKIP_DOCKER_IMAGE_WARN: "1"
+      cmd: ["agent", "-server", "-bootstrap-expect=1", "-data-dir=/tmp/nomad", "-bind=0.0.0.0",
+            "-config=/etc/nomad-pq/tls.hcl"]
+      files:
+        /etc/nomad-pq/tls.hcl: |
+          tls {
+            http      = true
+            cert_file = "/pq/cert.pem"
+            key_file  = "/pq/key.pem"
+          }
+      fingerprint: ["nomad", "version"]
