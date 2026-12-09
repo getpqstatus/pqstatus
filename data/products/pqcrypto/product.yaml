@@ -1,0 +1,179 @@
+id: pqcrypto
+name: pqcrypto (Rust crate, PQClean bindings)
+category: library
+homepage: https://github.com/rustpq/pqcrypto
+description: >-
+  Rust bindings to the PQClean C implementations, published as the pqcrypto umbrella crate
+  (pqcrypto::kem::mlkem768, pqcrypto::sign::mldsa65, re-exported from the pqcrypto-mlkem and
+  pqcrypto-mldsa crates). Each release is built from crates.io and tested through its own API.
+match:
+  crates: [pqcrypto, pqcrypto-mlkem, pqcrypto-mldsa]
+versions:
+  source: {type: crates, package: pqcrypto}
+  # 0.17.0 (2023) re-exports only the pre-standard kyber/dilithium modules: the last release
+  # before the ML-KEM / ML-DSA modules (0.18.0, 2024-11).
+  min: "0.17.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are pqcrypto crate versions. The umbrella crate pins its algorithm crates by
+  semver range (pqcrypto-mlkem ^0.1, pqcrypto-mldsa ^0.1), so Cargo resolves the newest
+  compatible ones; the check records the resolved versions. PQClean's API has no seeded key
+  generation, so a known-answer test on pqcrypto's own keys is impossible. Instead each check
+  pins RustCrypto ml-kem 0.2.1 / ml-dsa 0.0.4 as a reference, verifies that the reference
+  passes the FIPS 203 / 204 final known-answer test (seed 00..3f / 00..1f), and then requires
+  pqcrypto to interoperate with it in both directions: ML-KEM decapsulation of each other's
+  ciphertexts to the same shared secrets, ML-DSA verification of each other's signatures (empty
+  context). It also checks pqcrypto's own round trip and the FIPS sizes (ML-KEM-768 ek 1184,
+  dk 2400, ct 1088; ML-DSA-65 pk 1952, sk 4032, sig 3309). A release without the mlkem768 /
+  mldsa65 module fails to compile on that import, which is the "unsupported" verdict.
+capabilities:
+  ml-kem:
+    check:
+      type: script
+      cache_key: pqcrypto-kem
+      setup_timeout: 1800
+      files:
+        Cargo.toml: |
+          [package]
+          name = "pqcheck"
+          version = "0.0.0"
+          edition = "2021"
+          publish = false
+          [dependencies]
+          pqcrypto = "={{version}}"
+          ml-kem = { version = "=0.2.1", features = ["deterministic"] }
+          kem = "=0.3.0-pre.0"
+          sha2 = "0.10"
+          [workspace]
+        main.rs: |
+          // pqcrypto has no seeded key generation, so ML-KEM-768 is checked against a reference that
+          // passes the FIPS 203 final known-answer test (RustCrypto ml-kem 0.2.1 from seed 00..3f):
+          // pqcrypto must decapsulate the reference's ciphertext under the reference's decapsulation
+          // key, and the reference must decapsulate pqcrypto's ciphertext, to the same shared secrets.
+          // Kyber (round 3) has the same sizes but derives the shared secret differently, so it fails.
+          use kem::Decapsulate;
+          use ml_kem::{B32, EncapsulateDeterministic, EncodedSizeUser, KemCore, MlKem768};
+          use pqcrypto::kem::mlkem768;
+          use pqcrypto::prelude::*;
+          use sha2::{Digest, Sha256};
+
+          fn main() {
+              let d: B32 = core::array::from_fn::<u8, 32, _>(|i| i as u8).into();
+              let z: B32 = core::array::from_fn::<u8, 32, _>(|i| (i + 32) as u8).into();
+              let (rdk, rek) = MlKem768::generate_deterministic(&d, &z);
+              let rek_bytes = rek.as_bytes();
+              let h: String = Sha256::digest(rek_bytes.as_slice()).iter().map(|b| format!("{b:02x}")).collect();
+              assert_eq!(h, "0b7934c83125c788995e2ba6bd761e33046b3e40571be53e023309a29f398cc9",
+                         "the reference failed the FIPS 203 known-answer test");
+
+              // pqcrypto's own round trip and the FIPS 203 sizes.
+              let (pk, sk) = mlkem768::keypair();
+              let (ss1, ct) = mlkem768::encapsulate(&pk);
+              assert!(ss1.as_bytes() == mlkem768::decapsulate(&ct, &sk).as_bytes(), "ML-KEM-768 round trip failed");
+              if pk.as_bytes().len() != 1184 || sk.as_bytes().len() != 2400 || ct.as_bytes().len() != 1088 {
+                  println!("PQSTATUS:UNSUPPORTED ML-KEM-768 sizes are ek={} dk={} ct={}, not the FIPS 203 1184/2400/1088",
+                           pk.as_bytes().len(), sk.as_bytes().len(), ct.as_bytes().len());
+                  return;
+              }
+              // reference -> pqcrypto: the reference's key pair and a deterministic encapsulation.
+              let m: B32 = [7u8; 32].into();
+              let (rct, rss) = rek.encapsulate_deterministic(&m).unwrap();
+              let psk = mlkem768::SecretKey::from_bytes(rdk.as_bytes().as_slice()).unwrap();
+              let pct = mlkem768::Ciphertext::from_bytes(rct.as_slice()).unwrap();
+              let a = mlkem768::decapsulate(&pct, &psk);
+              // pqcrypto -> reference: encapsulate to the reference's encapsulation key.
+              let ppk = mlkem768::PublicKey::from_bytes(rek_bytes.as_slice()).unwrap();
+              let (pss, pct2) = mlkem768::encapsulate(&ppk);
+              let rct2 = ml_kem::Ciphertext::<MlKem768>::try_from(pct2.as_bytes()).unwrap();
+              let b = rdk.decapsulate(&rct2).unwrap();
+              if a.as_bytes() != rss.as_slice() || pss.as_bytes() != b.as_slice() {
+                  println!("PQSTATUS:UNSUPPORTED ML-KEM-768 does not interoperate with a FIPS 203 final implementation (pre-final draft)");
+                  return;
+              }
+              println!("PQSTATUS:DETAIL conformance=interop with a FIPS 203 known-answer-tested reference (RustCrypto ml-kem 0.2.1)");
+              println!("PQSTATUS:SUPPORTED");
+          }
+      setup: |
+        mkdir -p src
+        cp main.rs src/main.rs
+        cargo build --quiet --release
+        test -x target/release/pqcheck
+      # A release without the module fails to compile on its import: the API is missing.
+      setup_unsupported: "unresolved import `pqcrypto::kem::mlkem768`"
+      timeout: 120
+      code: |
+        awk '/^name = "pqcrypto-(mlkem|mldsa|kyber|dilithium|internals)"/ {n=$3; getline; print "PQSTATUS:DETAIL " n "=" $3}' Cargo.lock | tr -d '"'
+        ./target/release/pqcheck
+  ml-dsa:
+    check:
+      type: script
+      cache_key: pqcrypto-sign
+      setup_timeout: 1800
+      files:
+        Cargo.toml: |
+          [package]
+          name = "pqcheck"
+          version = "0.0.0"
+          edition = "2021"
+          publish = false
+          [dependencies]
+          pqcrypto = "={{version}}"
+          ml-dsa = "=0.0.4"
+          sha2 = "0.10"
+          [workspace]
+        main.rs: |
+          // pqcrypto has no seeded key generation, so ML-DSA-65 is checked against a reference that
+          // passes the FIPS 204 final known-answer test (RustCrypto ml-dsa 0.0.4 from seed 00..1f):
+          // pqcrypto must verify the reference's signature, and the reference must verify a pqcrypto
+          // signature made with the reference's signing key (empty context, as FIPS 204 ML-DSA.Sign).
+          // Dilithium (round 3) differs in sizes and hashing, so it fails.
+          use ml_dsa::{KeyGen, MlDsa65, B32, EncodedSignature, Signature};
+          use pqcrypto::sign::mldsa65;
+          use pqcrypto::prelude::*;
+          use sha2::{Digest, Sha256};
+
+          fn main() {
+              let xi: B32 = core::array::from_fn::<u8, 32, _>(|i| i as u8).into();
+              let kp = MlDsa65::key_gen_internal(&xi);
+              let rvk = kp.verifying_key().encode();
+              let h: String = Sha256::digest(rvk.as_slice()).iter().map(|b| format!("{b:02x}")).collect();
+              assert_eq!(h, "d666806e11cee19a7c989f7445f90dd419cf4d2d51db8c0fdb4c0f0a542238c9",
+                         "the reference failed the FIPS 204 known-answer test");
+              let msg = b"pqstatus";
+
+              // pqcrypto's own round trip and the FIPS 204 sizes.
+              let (pk, sk) = mldsa65::keypair();
+              let sig = mldsa65::detached_sign(msg, &sk);
+              assert!(mldsa65::verify_detached_signature(&sig, msg, &pk).is_ok(), "ML-DSA-65 round trip failed");
+              if pk.as_bytes().len() != 1952 || sk.as_bytes().len() != 4032 || sig.as_bytes().len() != 3309 {
+                  println!("PQSTATUS:UNSUPPORTED ML-DSA-65 sizes are pk={} sk={} sig={}, not the FIPS 204 1952/4032/3309",
+                           pk.as_bytes().len(), sk.as_bytes().len(), sig.as_bytes().len());
+                  return;
+              }
+              // reference -> pqcrypto
+              let rsig = kp.signing_key().sign_deterministic(msg, b"").unwrap().encode();
+              let ppk = mldsa65::PublicKey::from_bytes(rvk.as_slice()).unwrap();
+              let a = mldsa65::verify_detached_signature(&mldsa65::DetachedSignature::from_bytes(rsig.as_slice()).unwrap(), msg, &ppk).is_ok();
+              // pqcrypto -> reference, signing with the reference's key
+              let psk = mldsa65::SecretKey::from_bytes(kp.signing_key().encode().as_slice()).unwrap();
+              let psig = mldsa65::detached_sign(msg, &psk);
+              let enc = EncodedSignature::<MlDsa65>::try_from(psig.as_bytes()).unwrap();
+              let b = Signature::<MlDsa65>::decode(&enc).map_or(false, |s| kp.verifying_key().verify_with_context(msg, b"", &s));
+              if !(a && b) {
+                  println!("PQSTATUS:UNSUPPORTED ML-DSA-65 does not interoperate with a FIPS 204 final implementation (pre-final draft)");
+                  return;
+              }
+              println!("PQSTATUS:DETAIL conformance=interop with a FIPS 204 known-answer-tested reference (RustCrypto ml-dsa 0.0.4)");
+              println!("PQSTATUS:SUPPORTED");
+          }
+      setup: |
+        mkdir -p src
+        cp main.rs src/main.rs
+        cargo build --quiet --release
+        test -x target/release/pqcheck
+      # A release without the module fails to compile on its import: the API is missing.
+      setup_unsupported: "unresolved import `pqcrypto::sign::mldsa65`"
+      timeout: 120
+      code: |
+        awk '/^name = "pqcrypto-(mlkem|mldsa|kyber|dilithium|internals)"/ {n=$3; getline; print "PQSTATUS:DETAIL " n "=" $3}' Cargo.lock | tr -d '"'
+        ./target/release/pqcheck
