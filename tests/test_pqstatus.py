@@ -272,6 +272,8 @@ def test_site_is_discoverable_by_search_engines_and_ai(tmp_path):
     llms = (out / "llms.txt").read_text()
     assert llms.startswith("# pqstatus\n\n> ") and f"({base}guides/nginx/index.md): Post-quantum TLS" in llms
     assert "# Post-quantum cryptography in nginx" in (out / "llms-full.txt").read_text()
+    # Google Search Console checks this file at the site root.
+    assert (out / "googlefac85c53be6db76c.html").read_text().startswith("google-site-verification: ")
 
 
 def test_deps(tmp_path):
