@@ -1,0 +1,39 @@
+id: portainer
+name: Portainer CE (official Docker image)
+category: server
+homepage: https://www.portainer.io
+description: >-
+  Container management UI and API for Docker, Swarm and Kubernetes, written in Go. It serves
+  its web UI and API over HTTPS on 9443 with crypto/tls; the server's tls.Config comes from
+  api/crypto CreateTLSConfiguration(), which sets a TLS 1.2 minimum and a cipher-suite list but
+  no CurvePreferences outside FIPS mode (FIPS mode, in newer releases, pins P-256/P-384/P-521).
+  Portainer has no curve or group setting, so PQ key exchange follows the Go toolchain and the
+  go.mod language version of each release (go 1.23 up to 2.30, go 1.24 from 2.33).
+match:
+  docker: [portainer/portainer-ce]
+versions:
+  source: {type: dockerhub, repository: portainer/portainer-ce}
+  # Release tags only: -alpine, per-platform (linux-*, windows*), -rc and floating (latest,
+  # lts, sts, alpine) tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "2.21.0"     # Aug 2024 LTS (go 1.21): long before Go's default ML-KEM
+  select: latest-patch-per-minor
+  # LTS lines (2.21, 2.27, 2.33, 2.39...) receive patch releases alongside newer STS minors.
+  since_per: minor
+notes: >-
+  Version strings are image tags; the image tested is portainer/portainer-ce:<version>
+  (entrypoint /portainer). The check starts Portainer with --tlscert/--tlskey pointing at the
+  test certificate and probes the HTTPS listener on 9443 (on by default). No Docker endpoint is
+  connected and no request is made: the probe only completes the TLS handshake well within the
+  five minutes Portainer waits for the initial admin user. Portainer has no curve or group
+  setting, so there is no configured run: the default handshake is the whole answer (FIPS mode
+  is not enabled). "portainer --version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "portainer/portainer-ce:{version}"
+      port: 9443
+      cmd: ["--tlscert", "/pq/cert.pem", "--tlskey", "/pq/key.pem"]
+      wait: 90s
+      fingerprint: ["/portainer", "--version"]
