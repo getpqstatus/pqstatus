@@ -1,0 +1,186 @@
+id: tink-go
+name: Tink (Go)
+category: library
+homepage: https://github.com/tink-crypto/tink-go
+description: >-
+  Google's multi-language cryptography library, Go implementation (module
+  github.com/tink-crypto/tink-go/v2). Since 2.5.0 it has ML-DSA and SLH-DSA signature key types
+  (signature/mldsa, signature/slhdsa) backed by its own implementations in
+  internal/signature/{mldsa,slhdsa}. Its ML-KEM is only reachable inside HPKE and is Go's
+  standard crypto/mlkem, so no ml-kem capability is tracked here (that would test Go, not Tink).
+match:
+  go: [github.com/tink-crypto/tink-go/v2]
+versions:
+  source: {type: github-tags, repo: tink-crypto/tink-go, strip_prefix: "v"}
+  include: '^2\.\d+\.\d+$'
+  min: "2.0.0"    # first v2 module release; PQ signatures arrived in 2.5.0
+  select: latest-patch-per-minor
+notes: >-
+  Each release is fetched as a Go module at exactly that version. Before building, the setup
+  checks that the downloaded module contains the package under test; a release without it is
+  unsupported (missing API). After `go mod tidy` it checks that the required version was not
+  bumped, so an older release can never silently be tested with a newer one. Keys are built
+  through the public key API (NewParameters/NewPrivateKey) and used through a keyset handle
+  (signature.NewSigner / NewVerifier), the way applications use Tink.
+_setup: &setup |
+  export GOFLAGS=-mod=mod  # GOTOOLCHAIN stays auto: newer releases need a newer Go
+  PKG=$(cat pkg.txt)  # the signature package this capability needs
+  dir=$(go mod download -json "github.com/tink-crypto/tink-go/v2@v$VERSION" | python3 -c 'import json,sys; print(json.load(sys.stdin)["Dir"])')
+  if [ ! -d "$dir/signature/$PKG" ]; then
+    echo "pqstatus: tink-go v$VERSION has no package signature/$PKG"
+    exit 1
+  fi
+  go mod tidy >/dev/null
+  got=$(go list -m -f '{{.Version}}' github.com/tink-crypto/tink-go/v2)
+  if [ "$got" != "v$VERSION" ]; then echo "module resolved to $got, not v$VERSION" >&2; exit 1; fi
+  go build -o pqcheck .
+  test -x pqcheck
+_gomod: &gomod |
+  module pqcheck
+
+  go 1.21
+
+  require github.com/tink-crypto/tink-go/v2 v{{version}}
+capabilities:
+  ml-dsa:
+    check:
+      type: script
+      cache_key: tink-go-mldsa
+      setup_timeout: 900
+      setup_unsupported: "tink-go v[0-9.]+ has no package signature/mldsa"
+      files:
+        go.mod: *gomod
+        pkg.txt: mldsa
+        main.go: |
+          // pqstatus check: ML-DSA-65 in Tink Go (signature/mldsa).
+          package main
+
+          import (
+          	"crypto/sha256"
+          	"fmt"
+
+          	"github.com/tink-crypto/tink-go/v2/insecuresecretdataaccess"
+          	"github.com/tink-crypto/tink-go/v2/keyset"
+          	"github.com/tink-crypto/tink-go/v2/secretdata"
+          	"github.com/tink-crypto/tink-go/v2/signature"
+          	"github.com/tink-crypto/tink-go/v2/signature/mldsa"
+          )
+
+          func must(err error) {
+          	if err != nil {
+          		panic(err)
+          	}
+          }
+
+          func main() {
+          	params, err := mldsa.NewParameters(mldsa.MLDSA65, mldsa.VariantNoPrefix)
+          	must(err)
+          	seed := make([]byte, 32)
+          	for i := range seed {
+          		seed[i] = byte(i)
+          	}
+          	priv, err := mldsa.NewPrivateKey(secretdata.NewBytesFromData(seed, insecuresecretdataaccess.Token{}), 0, params)
+          	must(err)
+          	pubKey, err := priv.PublicKey()
+          	must(err)
+          	pub := pubKey.(*mldsa.PublicKey).KeyBytes()
+
+          	km := keyset.NewManager()
+          	id, err := km.AddKey(priv)
+          	must(err)
+          	must(km.SetPrimary(id))
+          	h, err := km.Handle()
+          	must(err)
+          	ph, err := h.Public()
+          	must(err)
+          	s, err := signature.NewSigner(h)
+          	must(err)
+          	v, err := signature.NewVerifier(ph)
+          	must(err)
+          	msg := []byte("pqstatus")
+          	sig, err := s.Sign(msg)
+          	must(err)
+          	if err := v.Verify(sig, msg); err != nil {
+          		panic("ML-DSA-65 verify failed: " + err.Error())
+          	}
+          	if err := v.Verify(sig, []byte("pqstatuz")); err == nil {
+          		panic("ML-DSA-65 verified a signature over a different message")
+          	}
+          	if len(sig) != 3309 { // no-prefix variant: the bare FIPS 204 signature
+          		fmt.Printf("PQSTATUS:UNSUPPORTED ML-DSA-65 signature is %d bytes, not the FIPS 204 3309\n", len(sig))
+          		return
+          	}
+          	// Known answer (FIPS 204 final): seed 00..1f -> SHA-256 of the 1952-byte public key.
+          	if fmt.Sprintf("%x", sha256.Sum256(pub)) != "d666806e11cee19a7c989f7445f90dd419cf4d2d51db8c0fdb4c0f0a542238c9" {
+          		fmt.Println("PQSTATUS:UNSUPPORTED ML-DSA-65 does not match the FIPS 204 final known-answer test (pre-final draft)")
+          		return
+          	}
+          	fmt.Println("PQSTATUS:DETAIL conformance=FIPS 204 known-answer test")
+          	fmt.Println("PQSTATUS:SUPPORTED")
+          }
+      setup: *setup
+      code: ./pqcheck
+  slh-dsa:
+    check:
+      type: script
+      cache_key: tink-go-slhdsa
+      setup_timeout: 900
+      setup_unsupported: "tink-go v[0-9.]+ has no package signature/slhdsa"
+      files:
+        go.mod: *gomod
+        pkg.txt: slhdsa
+        main.go: |
+          // pqstatus check: SLH-DSA in Tink Go (signature/slhdsa). SLH-DSA-SHA2-128s is the
+          // parameter set every release with the package supports (2.5.0 had only SHA2-128s and
+          // SHAKE-256f). Tink's API has no seeded key generation, so this checks a fresh key's
+          // sign/verify round trip and the FIPS 205 signature size (7856 bytes), not vectors.
+          package main
+
+          import (
+          	"fmt"
+
+          	"github.com/tink-crypto/tink-go/v2/keyset"
+          	"github.com/tink-crypto/tink-go/v2/signature"
+          	"github.com/tink-crypto/tink-go/v2/signature/slhdsa"
+          )
+
+          func must(err error) {
+          	if err != nil {
+          		panic(err)
+          	}
+          }
+
+          func main() {
+          	// keySize is the private key size in bytes: 64 for the 128-bit parameter sets.
+          	params, err := slhdsa.NewParameters(slhdsa.SHA2, 64, slhdsa.SmallSignature, slhdsa.VariantNoPrefix)
+          	must(err)
+          	km := keyset.NewManager()
+          	id, err := km.AddNewKeyFromParameters(params)
+          	must(err)
+          	must(km.SetPrimary(id))
+          	h, err := km.Handle()
+          	must(err)
+          	ph, err := h.Public()
+          	must(err)
+          	s, err := signature.NewSigner(h)
+          	must(err)
+          	v, err := signature.NewVerifier(ph)
+          	must(err)
+          	msg := []byte("pqstatus")
+          	sig, err := s.Sign(msg)
+          	must(err)
+          	if err := v.Verify(sig, msg); err != nil {
+          		panic("SLH-DSA verify failed: " + err.Error())
+          	}
+          	if err := v.Verify(sig, []byte("pqstatuz")); err == nil {
+          		panic("SLH-DSA verified a signature over a different message")
+          	}
+          	if len(sig) != 7856 {
+          		fmt.Printf("PQSTATUS:UNSUPPORTED SLH-DSA-SHA2-128s signature is %d bytes, not the FIPS 205 7856\n", len(sig))
+          		return
+          	}
+          	fmt.Println("PQSTATUS:DETAIL conformance=sign/verify round trip (FIPS 205 sizes), SLH-DSA-SHA2-128s")
+          	fmt.Println("PQSTATUS:SUPPORTED")
+          }
+      setup: *setup
+      code: ./pqcheck
