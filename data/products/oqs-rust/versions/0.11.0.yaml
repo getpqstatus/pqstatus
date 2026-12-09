@@ -1,0 +1,24 @@
+product: oqs-rust
+version: 0.11.0
+released: '2025-05-01'
+capabilities:
+  ml-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-09T04:41:44+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      oqs-sys: 0.11.0+liboqs-0.13.0
+      conformance: interop with a FIPS 204 known-answer-tested reference (RustCrypto
+        ml-dsa 0.0.4)
+  ml-kem:
+    status: supported
+    method: certified
+    checked_at: '2026-12-09T04:38:33+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      oqs-sys: 0.11.0+liboqs-0.13.0
+      conformance: interop with a FIPS 203 known-answer-tested reference (RustCrypto
+        ml-kem 0.2.1)
