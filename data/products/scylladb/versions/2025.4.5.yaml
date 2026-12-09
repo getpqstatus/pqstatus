@@ -1,0 +1,18 @@
+product: scylladb
+version: 2025.4.5
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: 'client_encryption_options: priority_string: "NORMAL:+GROUP-X25519-MLKEM768"'
+    checked_at: '2026-12-09T18:38:56+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: scylladb/scylla:2025.4.5
+      digest: sha256:fd8c80e314380364e689f771f47515feb21dd031ec015441ff0a298c2b739b10
+      linked: '2025.4.5-0.20260301.b65523b50f46
+
+        libgnutls.so.30'
+      negotiated: X25519MLKEM768
