@@ -1,0 +1,17 @@
+product: pgbouncer
+version: 1.16.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-09T04:27:08+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: pgbouncer/pgbouncer:1.16.0
+      digest: sha256:894bca9b4efdfd3340c87e6776fecc838f1f0a6abfa668f32629832e194eb590
+      linked: 'PgBouncer 1.16.0
+
+        libssl3-3.5.8-r0'
+      negotiated: X25519MLKEM768
