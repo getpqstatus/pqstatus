@@ -1,0 +1,20 @@
+product: oqs-rust
+version: 0.10.1
+released: '2025-01-30'
+capabilities:
+  ml-dsa:
+    status: unknown
+    checked_at: '2026-12-09T01:11:31+00:00'
+    attempts: 1
+    last_error: "setup failed (exit 101): nc = sig.verify.unwrap();\n    |       \
+      \                 ^^^^^^ unknown field\n    |\n    = note: available field is:\
+      \ `_address`\n\nerror[E0609]: no field `verify_with_ctx_str` on type `&OQS_SIG`\n\
+      \   --> /home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/oqs-0.10.1/s"
+  ml-kem:
+    status: unknown
+    checked_at: '2026-12-09T01:09:22+00:00'
+    attempts: 1
+    last_error: "setup failed (exit 101): nc = sig.verify.unwrap();\n    |       \
+      \                 ^^^^^^ unknown field\n    |\n    = note: available field is:\
+      \ `_address`\n\nerror[E0609]: no field `verify_with_ctx_str` on type `&OQS_SIG`\n\
+      \   --> /home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/oqs-0.10.1/s"

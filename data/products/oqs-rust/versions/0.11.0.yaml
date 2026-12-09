@@ -1,0 +1,20 @@
+product: oqs-rust
+version: 0.11.0
+released: '2025-05-01'
+capabilities:
+  ml-dsa:
+    status: unknown
+    checked_at: '2026-12-09T01:07:11+00:00'
+    attempts: 1
+    last_error: "setup failed (exit 101): error[E0080]: attempt to compute `1_usize\
+      \ - 88_usize`, which would overflow\n   --> /tmp/pqstatus-work/oqs-rust-sig-0.11.0/target/release/build/oqs-sys/668aa8b5c793f342/out/sig_bindings.rs:244:25\n\
+      \    |\n244 |     [\"Size of OQS_SIG\"][::core::mem::size_of::<OQS_SIG>() -\
+      \ 88usize]"
+  ml-kem:
+    status: unknown
+    checked_at: '2026-12-09T01:04:49+00:00'
+    attempts: 1
+    last_error: "setup failed (exit 101): error[E0080]: attempt to compute `1_usize\
+      \ - 88_usize`, which would overflow\n   --> /tmp/pqstatus-work/oqs-rust-kem-0.11.0/target/release/build/oqs-sys/668aa8b5c793f342/out/sig_bindings.rs:244:25\n\
+      \    |\n244 |     [\"Size of OQS_SIG\"][::core::mem::size_of::<OQS_SIG>() -\
+      \ 88usize]"

@@ -1,0 +1,22 @@
+product: oqs-rust
+version: 0.9.0
+released: '2023-10-18'
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-09T01:14:04+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: 'error[E0599]: no variant, associated function, or constant named `MlDsa65`
+        found for enum `oqs::sig::Algorithm` in the current scope'
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-09T01:12:47+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: 'error[E0599]: no variant, associated function, or constant named `MlKem768`
+        found for enum `oqs::kem::Algorithm` in the current scope'
