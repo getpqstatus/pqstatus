@@ -1,0 +1,14 @@
+product: kafka
+version: 4.1.2
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-09T04:37:17+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: apache/kafka:4.1.2
+      digest: sha256:5cc2a2fd93fa2687b44015eee04fb2c3edd9e526bd64bf8bec5ff1e268772e0e
+      linked: OpenJDK Runtime Environment Temurin-21.0.10+7 (build 21.0.10+7-LTS)
