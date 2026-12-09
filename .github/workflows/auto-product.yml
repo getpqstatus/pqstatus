@@ -91,10 +91,13 @@ jobs:
         env:
           IDS: ${{ steps.scope.outputs.ids }}
         run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/
-          git diff --cached --quiet || git -c user.name="github-actions[bot]" \
-              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-              commit -qm "data: certify $IDS"
+          git diff --cached --quiet || git commit -qm "data: certify $IDS"
+          # Up to date with main, or GitHub runs no checks on the PR. The message starts with
+          # "data: certify" so the push doesn't start another certification run.
+          automation/merge-main.sh "data: certify $IDS (merge main)" > conflict.txt || true
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           tip=$(git ls-remote origin "refs/heads/$BRANCH" | cut -f1)
           [ "$tip" = "$(git rev-parse HEAD)" ] && exit 0
@@ -112,7 +115,9 @@ jobs:
         if: steps.scope.outputs.skip != 'true' && steps.push.outputs.superseded != 'true'
         id: gate
         run: |
-          if pqstatus gate --base origin/main > gate.txt; then echo "ok=true" >> "$GITHUB_OUTPUT"; fi
+          if [ -s conflict.txt ]; then
+            { echo "- conflicts with main in:"; sed 's/^/  - /' conflict.txt; echo "gate: needs a human"; } > gate.txt
+          elif pqstatus gate --base origin/main > gate.txt; then echo "ok=true" >> "$GITHUB_OUTPUT"; fi
           cat gate.txt | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Merge when the required checks pass
         if: steps.gate.outputs.ok == 'true'
