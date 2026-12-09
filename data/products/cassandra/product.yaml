@@ -1,0 +1,84 @@
+id: cassandra
+name: Apache Cassandra (official Docker image)
+category: server
+homepage: https://cassandra.apache.org
+description: >-
+  Distributed wide-column database (library/cassandra). With client_encryption_options enabled
+  the CQL native transport (port 9042) terminates TLS through Netty, which uses the bundled
+  netty-tcnative BoringSSL engine when available (it is in the official images), not the JDK's
+  JSSE. So PQ key exchange follows the netty-tcnative build shipped in Cassandra's lib/
+  directory. Cassandra has no TLS group setting of its own; Netty's OpenSSL engine takes its
+  group list from the JDK's jdk.tls.namedGroups system property, passed with JVM_EXTRA_OPTS.
+match:
+  docker: [cassandra]
+versions:
+  source: {type: dockerhub, repository: library/cassandra}
+  # Release tags of the default image; -jammy / -bookworm / -trixie variants, floating
+  # (4.1, 5, latest) and alpha / rc tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "4.0.0"    # 2021, netty-tcnative 2.0.36 (BoringSSL of 2020): before hybrid ML-KEM groups
+  select: latest-patch-per-minor
+  # 4.0, 4.1 and 5.0 are maintained and released in parallel.
+  since_per: minor
+notes: >-
+  Version strings are Cassandra releases (image tags). The check runs the image's own
+  entrypoint (which drops to the cassandra user) on a minimal cassandra.yaml of its own, loaded
+  with -Dcassandra.config: a single node on 127.0.0.1 with the native transport on 9042 and
+  client_encryption_options enabled, not optional, without client authentication. The key store
+  is a PKCS12 file made at startup with the JRE's keytool (a fresh self-signed P-256 key for
+  pqstatus.test); the heap is capped at 1G. No CQL request is made: the probe only completes
+  the TLS handshake. The default run passes no group setting (Netty's default groups); the
+  configured run adds -Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1 to JVM_EXTRA_OPTS.
+  Netty drops group names its BoringSSL does not know, so an older engine refuses the PQ-only
+  handshake, which is the "unsupported" verdict. Tried locally on 4.0.20 (tcnative 2.0.36:
+  unsupported either way) and 5.0.9 (tcnative 2.0.70: X25519MLKEM768 negotiated only when
+  configured). The JRE and the netty-tcnative jar are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "cassandra:{version}"
+      port: 9042
+      entrypoint: /bin/bash
+      cmd: ["/etc/cassandra-pq/start.sh"]
+      env:
+        MAX_HEAP_SIZE: "1G"
+        HEAP_NEWSIZE: "256M"
+        JVM_EXTRA_OPTS: "-Dcassandra.config=file:///etc/cassandra-pq/cassandra.yaml {{jvm}}"
+      files:
+        /etc/cassandra-pq/start.sh: |
+          set -e
+          keytool -genkeypair -alias pqstatus -keyalg EC -groupname secp256r1 -dname CN=pqstatus.test \
+            -validity 7 -keystore /tmp/cassandra-pq.p12 -storetype PKCS12 -storepass pqstatus -keypass pqstatus
+          chmod 644 /tmp/cassandra-pq.p12
+          exec docker-entrypoint.sh cassandra -f
+        /etc/cassandra-pq/cassandra.yaml: |
+          cluster_name: pqstatus
+          num_tokens: 16
+          partitioner: org.apache.cassandra.dht.Murmur3Partitioner
+          endpoint_snitch: SimpleSnitch
+          commitlog_sync: periodic
+          commitlog_sync_period_in_ms: 10000
+          seed_provider:
+            - class_name: org.apache.cassandra.locator.SimpleSeedProvider
+              parameters:
+                - seeds: "127.0.0.1"
+          listen_address: 127.0.0.1
+          rpc_address: 0.0.0.0
+          broadcast_rpc_address: 127.0.0.1
+          start_native_transport: true
+          native_transport_port: 9042
+          client_encryption_options:
+            enabled: true
+            optional: false
+            keystore: /tmp/cassandra-pq.p12
+            keystore_password: pqstatus
+            store_type: PKCS12
+            require_client_auth: false
+      wait: 150s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "JVM_EXTRA_OPTS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      fingerprint: ["sh", "-c", "java -version 2>&1 | sed -n 2p; ls /opt/cassandra/lib | grep -m1 -o 'netty-tcnative-boringssl-static-[0-9.]*Final'"]

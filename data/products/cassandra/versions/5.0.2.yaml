@@ -1,0 +1,16 @@
+product: cassandra
+version: 5.0.2
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-09T04:41:53+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: cassandra:5.0.2
+      digest: sha256:9945dafdc759800f1e129ee871e45c9d3aa304fb5149148bde8685ae9812b81b
+      linked: 'OpenJDK Runtime Environment Temurin-17.0.14+7 (build 17.0.14+7)
+
+        netty-tcnative-boringssl-static-2.0.61.Final'
