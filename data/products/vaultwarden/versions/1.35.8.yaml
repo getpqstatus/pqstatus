@@ -1,0 +1,13 @@
+product: vaultwarden
+version: 1.35.8
+capabilities:
+  tls-hybrid-kex:
+    status: unknown
+    checked_at: '2026-12-09T20:37:13+00:00'
+    attempts: 1
+    last_error: 'default config: server not reachable: dial tcp 127.0.0.1:58577: connect:
+      connection refused me!                             #
+
+      # This will result in permanent data loss when the container is removed or updated!    #
+
+      # If you really want to use volatile storage set `I_REALLY_WANT_VOLATILE_STORAGE=true'
