@@ -1,0 +1,46 @@
+id: weaviate
+name: Weaviate (official Docker image)
+category: server
+homepage: https://weaviate.io
+description: >-
+  Open-source vector database (semitechnologies/weaviate), written in Go. Its gRPC API (port
+  50051, the transport of the v4 client libraries) serves TLS when GRPC_CERT_FILE and
+  GRPC_KEY_FILE are set, through grpc-go's credentials.NewServerTLSFromFile, which sets no
+  curve preferences. So PQ key exchange follows the Go release each image was built with (Go
+  1.24+ offers X25519MLKEM768 by default), and Weaviate has no setting to change the groups.
+match:
+  docker: [semitechnologies/weaviate, cr.weaviate.io/semitechnologies/weaviate]
+versions:
+  source: {type: dockerhub, repository: semitechnologies/weaviate}
+  # Release tags (X.Y.Z); floating, -rc / preview and commit-hash tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "1.24.0"   # Feb 2024, built with Go 1.21: before ML-KEM; GRPC_CERT_FILE exists since 1.23
+  select: latest-patch-per-minor
+  # Several minor lines get patch releases in parallel.
+  since_per: minor
+notes: >-
+  Version strings are Weaviate releases (image tags). The check runs the image's own entrypoint
+  and default command (REST on plain HTTP 8080) as a single node with anonymous access, no
+  vectorizer module and data in /var/lib/weaviate, and sets GRPC_CERT_FILE / GRPC_KEY_FILE to
+  the test certificate and key, which makes the gRPC listener on 50051 TLS-only. No gRPC
+  request is made: the probe only completes the TLS handshake (grpc-go checks ALPN only after
+  the handshake). Weaviate has no TLS group setting for gRPC, so only the default is tested
+  and a build without X25519MLKEM768 answers the PQ-only handshake with a handshake_failure
+  alert, which is the "unsupported" verdict. The REST HTTPS listener (go-swagger --tls-port
+  flags, undocumented) is not tested: its generated server.go pins CurvePreferences to P-256
+  only.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "semitechnologies/weaviate:{version}"
+      port: 50051
+      env:
+        AUTHENTICATION_ANONYMOUS_ACCESS_ENABLED: "true"
+        PERSISTENCE_DATA_PATH: /var/lib/weaviate
+        DEFAULT_VECTORIZER_MODULE: none
+        ENABLE_MODULES: ""
+        CLUSTER_HOSTNAME: node1
+        GRPC_CERT_FILE: /pq/cert.pem
+        GRPC_KEY_FILE: /pq/key.pem
+      wait: 90s
