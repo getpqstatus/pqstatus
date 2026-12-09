@@ -1,0 +1,16 @@
+product: jenkins
+version: 2.580.3
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-09T12:39:29+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: jenkins/jenkins:2.580.3
+      digest: sha256:161ec15b027ea80911256552191034bf2aaede1aa39dd06ca1fef60d9b585be5
+      linked: 'openjdk version "21.0.13.1" 2026-11-17 LTS
+
+        OpenJDK Runtime Environment Temurin-21.0.13.1+2 (build 21.0.13.1+2-LTS)'
