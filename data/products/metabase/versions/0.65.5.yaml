@@ -1,0 +1,17 @@
+product: metabase
+version: 0.65.5
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-09T20:47:09+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: metabase/metabase:v0.65.5
+      digest: sha256:27c039c322266e7db86ff5fa157410edf1b94e988dc386c2f13d2bccaa3d94de
+      linked: 'openjdk version "25.0.5" 2026-10-20 LTS
+
+        OpenJDK Runtime Environment Temurin-25.0.5+8 (build 25.0.5+8-LTS)'
+      negotiated: X25519MLKEM768
