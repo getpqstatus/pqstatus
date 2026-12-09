@@ -1,0 +1,43 @@
+id: drone
+name: Drone CI server (official Docker image)
+category: server
+homepage: https://www.drone.io
+description: >-
+  Container-native CI server written in Go (drone/drone, now maintained by Harness on the
+  "drone" branch of harness/harness). With DRONE_TLS_CERT and DRONE_TLS_KEY set it serves HTTPS
+  on 443 through net/http's ListenAndServeTLS with no tls.Config of its own (server/server.go),
+  and there is no curve or group setting. PQ key exchange therefore follows the Go toolchain and
+  the go.mod language version of each release (go 1.13 up to 2.25, go 1.22 in 2.26, go 1.24
+  from 2.27).
+match:
+  docker: [drone/drone]
+versions:
+  source: {type: dockerhub, repository: drone/drone}
+  include: '^\d+\.\d+\.\d+$'
+  # 2.20 (2023) is long before Go's default ML-KEM; DRONE_TLS_CERT/_KEY are unchanged since 1.x.
+  min: "2.20.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags (multi-arch manifests; the -linux-amd64/-linux-arm64 and
+  -debug variants and the moving 2/2.x/latest tags are left out). The check runs the stock
+  image with its default SQLite store and DRONE_TLS_CERT / DRONE_TLS_KEY pointing at the test
+  certificate and key. Drone refuses to start without a source-code provider, so a placeholder
+  GitHub OAuth client id and secret are set (nothing contacts GitHub until a user logs in), plus
+  DRONE_RPC_SECRET and DRONE_DATADOG_ENABLED=false. The probe only completes the TLS handshake on
+  443. Only the default configuration is tested: Drone has no TLS group setting.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "drone/drone:{version}"
+      port: 443
+      env:
+        DRONE_SERVER_HOST: "localhost"
+        DRONE_SERVER_PROTO: "https"
+        DRONE_TLS_CERT: "/pq/cert.pem"
+        DRONE_TLS_KEY: "/pq/key.pem"
+        DRONE_GITHUB_CLIENT_ID: "pqstatus-placeholder"
+        DRONE_GITHUB_CLIENT_SECRET: "pqstatus-placeholder"
+        DRONE_RPC_SECRET: "pqstatus-placeholder-rpc-secret"
+        DRONE_DATADOG_ENABLED: "false"
+      wait: 60s
