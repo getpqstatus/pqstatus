@@ -1,0 +1,14 @@
+product: asyncssh
+version: 2.24.2
+released: '2026-11-27'
+capabilities:
+  ssh-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-09T02:44:27+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      build: asyncssh 2.24.2, cryptography 51.0.1
+      negotiated: mlkem768x25519-sha256
