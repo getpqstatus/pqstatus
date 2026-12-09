@@ -1,0 +1,15 @@
+product: nomad
+version: 2.0.7
+capabilities:
+  tls-hybrid-kex:
+    status: unknown
+    checked_at: '2026-12-09T10:37:08+00:00'
+    attempts: 1
+    last_error: 'default config: server not reachable: dial tcp 127.0.0.1:46479: connect:
+      connection refused le or directory
+
+      ==> WARNING: mTLS is not configured - Nomad is not secure without mTLS!
+
+      ==> WARNING: Bootstrap mode enabled! Potentially unsafe operation.
+
+      ==> Error starting agent: failed to set up TLS expira'
