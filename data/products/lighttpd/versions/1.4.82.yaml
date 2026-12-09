@@ -1,0 +1,18 @@
+product: lighttpd
+version: 1.4.82
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: ssl.openssl.ssl-conf-cmd = ("Groups" => "X25519MLKEM768:X25519")
+    checked_at: '2026-12-09T16:29:13+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: jitesoft/lighttpd:1.4.82
+      digest: sha256:6bae959e90f3845471dcddc010d93fd53fddb1f2eabefdf24e48d75a85928d34
+      linked: 'lighttpd/1.4.82 (ssl) - a light and fast webserver
+
+        libssl3 3.5.5-r0'
+      negotiated: X25519MLKEM768
