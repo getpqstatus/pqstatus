@@ -353,7 +353,7 @@ def check_docker_server(spec: dict[str, Any], version: str, ctx: Context, kind: 
 
     configured = spec.get("configured")
     if not configured:
-        return Outcome("unsupported", default=False, details=details)
+        return Outcome("unsupported", default=False, details=_closed_on_pq(details, res))
     res2, _, running2 = _serve_and_probe(spec, ref, configured, ctx, kind)
     snippet = spec.get("config_hint") or next(iter(configured.values()))
     if not running2:
@@ -376,7 +376,16 @@ def check_docker_server(spec: dict[str, Any], version: str, ctx: Context, kind: 
     if res2["result"] == "supported":
         details.update(negotiated=res2.get("group") or res2.get("kex"))
         return Outcome("supported", default=False, config=snippet, details=details)
-    return Outcome("unsupported", default=False, details=details)
+    return Outcome("unsupported", default=False, details=_closed_on_pq(details, res2))
+
+
+def _closed_on_pq(details: dict[str, Any], res: dict[str, Any]) -> dict[str, Any]:
+    """Evidence for a server that drops PQ-only offers without a TLS alert: the probe saw
+    the connection close and then completed a classical handshake (`control`) with it."""
+    if res.get("control"):
+        details["note"] = (f"closes the connection when offered only post-quantum key exchange, "
+                           f"while a classical handshake ({res['control']}) succeeds")
+    return details
 
 
 # ---------------------------------------------------------------- script

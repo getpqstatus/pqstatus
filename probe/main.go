@@ -44,6 +44,7 @@ type Result struct {
 	Kex      string   `json:"kex,omitempty"`
 	Offered  []string `json:"offered,omitempty"`
 	Error    string   `json:"error,omitempty"`
+	Control  string   `json:"control,omitempty"` // classical group of a control handshake, see probeTLS
 	Prober   string   `json:"prober"`
 }
 
@@ -145,6 +146,20 @@ func probeTLS(addr, sni, mode, starttls string, wait time.Duration) Result {
 		}
 		time.Sleep(time.Second)
 	}
+	if err != nil && isTransient(err) {
+		// Some servers that share no group with the client close the connection instead of
+		// sending an alert, which looks the same as a server that is down. Tell them apart
+		// with a classical handshake: if that succeeds, the server is up. Then ask once more,
+		// so a server that only just finished starting answers now instead of being misread.
+		if group, ok := classicalHandshake(addr, cfg, starttls); ok {
+			conn, err = dialTLS(addr, cfg, starttls)
+			if err != nil && isTransient(err) {
+				r.Result, r.Control = "unsupported", group
+				r.Error = err.Error() + " (closed on our offer; a classical " + group + " handshake succeeded)"
+				return r
+			}
+		}
+	}
 	if err != nil {
 		r.Error = err.Error()
 		if isTransient(err) {
@@ -165,6 +180,19 @@ func probeTLS(addr, sni, mode, starttls string, wait time.Duration) Result {
 		r.Result = "unsupported"
 	}
 	return r
+}
+
+// classicalHandshake reports whether the server completes a handshake offering only
+// classical groups, and the group it chose.
+func classicalHandshake(addr string, cfg *tls.Config, starttls string) (string, bool) {
+	cc := cfg.Clone()
+	cc.CurvePreferences = classicGroups
+	c, err := dialTLS(addr, cc, starttls)
+	if err != nil {
+		return "", false
+	}
+	defer c.Close()
+	return c.ConnectionState().CurveID.String(), true
 }
 
 func isTransient(err error) bool {

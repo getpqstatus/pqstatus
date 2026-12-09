@@ -20,7 +20,7 @@ jobs:
       - run: pip install -e ".[dev]"
       - run: ruff check src tests
       - run: pqstatus validate
-      - run: go vet ./... && go build -o ../bin/pqprobe .
+      - run: go vet ./... && go test ./... && go build -o ../bin/pqprobe .
         working-directory: probe
       - run: pytest -q
         env:
