@@ -1,0 +1,14 @@
+product: emqx
+version: 5.2.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-09T06:31:02+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: emqx/emqx:5.2.1
+      digest: sha256:f3ca2fad63e75965d5f3d565774fb1ae53bd04ae82ed4c23364168cfc771c384
+      linked: erts-13.2.2 releases/5.2.1
