@@ -1,0 +1,16 @@
+product: syncthing
+version: 2.1.7
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-09T08:31:55+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: syncthing/syncthing:2.1.7
+      digest: sha256:2b71da7c0d0a91a6ae5285ad079226fecc0a365d08b27720e1f7037b018f7546
+      linked: syncthing v2.1.7 "Hafnium Hornet" (go1.27.3 linux-amd64) docker@github.syncthing.net
+        2026-10-20 19:54:38 UTC [noupgrade]
+      negotiated: X25519MLKEM768
