@@ -1,4 +1,5 @@
 import json
+import os
 import subprocess
 from pathlib import Path
 
@@ -770,6 +771,61 @@ def test_update_records_release_lines_cut_off_by_min(tmp_path, monkeypatch):
     s = since(p, "ml-kem")
     assert s["25.x"] == {"supported": "25.0.1", "default": None, "confirmed": True}
     assert s["17.x"]["confirmed"] is False  # 17.0.1 exists upstream and was never tested
+
+
+def test_product_branch_is_brought_up_to_date_with_main(tmp_path):
+    script = Path(__file__).resolve().parents[1] / "automation" / "merge-main.sh"
+
+    def git(cwd, *args, ok=True):
+        r = subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@e.x", "-c", "init.defaultBranch=main",
+                            *args], cwd=cwd, capture_output=True, text=True)
+        assert r.returncode == 0 or not ok, r.stderr
+        return r.stdout.strip()
+
+    def write(repo, rel, text):
+        (repo / rel).parent.mkdir(parents=True, exist_ok=True)
+        (repo / rel).write_text(text)
+
+    def merge(repo):
+        r = subprocess.run([str(script), "data: certify x (merge main)"], cwd=repo, capture_output=True, text=True,
+                           env={**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@e.x",
+                                "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@e.x"})
+        return r.returncode, r.stdout.strip()
+
+    origin, main, branch = tmp_path / "origin.git", tmp_path / "main", tmp_path / "branch"
+    git(tmp_path, "init", "-q", "--bare", str(origin))
+    git(tmp_path, "init", "-q", str(main))
+    write(main, "automation/backlog.yaml", "a: 1\nb: 1\nc: 1\nd: 1\ne: 1\nf: 1\n")
+    write(main, "README.md", "readme\n")
+    git(main, "add", "-A")
+    git(main, "commit", "-qm", "init")
+    git(main, "remote", "add", "origin", str(origin))
+    git(main, "push", "-q", "origin", "HEAD:main")
+    git(tmp_path, "clone", "-q", str(origin), str(branch))
+    # The product branch: new data, a hint changed on line b, a skip added on line f.
+    write(branch, "data/products/x/product.yaml", "id: x\n")
+    write(branch, "automation/backlog.yaml", "a: 1\nb: branch\nc: 1\nd: 1\ne: 1\nf: skip\n")
+    git(branch, "add", "-A")
+    git(branch, "commit", "-qm", "track x")
+    assert merge(branch) == (0, "")                      # main hasn't moved: nothing to do
+    # Meanwhile main changes line b too (another product PR merged).
+    write(main, "automation/backlog.yaml", "a: 1\nb: main\nc: 1\nd: 1\ne: 1\nf: 1\n")
+    git(main, "commit", "-qam", "other product")
+    git(main, "push", "-q", "origin", "HEAD:main")
+    assert merge(branch) == (0, "")
+    assert (branch / "automation/backlog.yaml").read_text() == "a: 1\nb: main\nc: 1\nd: 1\ne: 1\nf: skip\n"
+    assert (branch / "data/products/x/product.yaml").exists()
+    assert git(branch, "log", "-1", "--format=%s") == "data: certify x (merge main)"
+    git(branch, "merge-base", "--is-ancestor", "origin/main", "HEAD")
+    # A conflict anywhere else is left alone for a human.
+    write(main, "README.md", "main\n")
+    git(main, "commit", "-qam", "readme")
+    git(main, "push", "-q", "origin", "HEAD:main")
+    write(branch, "README.md", "branch\n")
+    git(branch, "commit", "-qam", "readme")
+    head = git(branch, "rev-parse", "HEAD")
+    assert merge(branch) == (1, "README.md")
+    assert git(branch, "rev-parse", "HEAD") == head and git(branch, "status", "--porcelain") == ""
 
 
 def test_gate_blocks_a_start_of_support_that_cant_be_confirmed(tmp_path, monkeypatch):
