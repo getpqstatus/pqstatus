@@ -1,0 +1,14 @@
+product: conduit
+version: 0.10.9
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-09T12:40:14+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: matrixconduit/matrix-conduit:v0.10.9
+      digest: sha256:947f248dc92fbb4d29ddcecd9dd4f8064487e5693bb99843418e0133157d1db8
+      negotiated: X25519MLKEM768

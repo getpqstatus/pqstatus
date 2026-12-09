@@ -1,0 +1,62 @@
+id: conduit
+name: Conduit (Matrix homeserver, official Docker image)
+category: server
+homepage: https://conduit.rs
+description: >-
+  Matrix homeserver written in Rust (matrixconduit/matrix-conduit). With a [global.tls] table
+  it serves its client and federation API itself through axum-server's tls-rustls
+  (RustlsConfig::from_pem_file), which builds a rustls ServerConfig with the default crypto
+  provider and no group setting. So PQ key exchange follows the rustls release and provider in
+  each build's Cargo.lock: rustls 0.21 on ring in v0.10.0, rustls 0.23.28 with aws-lc-rs from
+  v0.10.9. Conduit has no TLS group or curve option.
+match:
+  docker: [matrixconduit/matrix-conduit]
+versions:
+  source:
+    type: dockerhub
+    repository: matrixconduit/matrix-conduit
+    # Release tags are v<version>; commit-hash, -amd64/-arm64v8, -alpine/-bullseye variants,
+    # next, master and latest are dropped by the rewrite.
+    rewrite: [['^v(\d+\.\d+\.\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  # 0.10.0 (2024) is the first release whose config and TLS code match this check; it uses
+  # rustls 0.21 on ring, long before rustls' ML-KEM groups.
+  min: "0.10.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are Conduit releases (image tags without the v). The images are built with
+  Nix and contain only the conduit binary, tini and CA certificates (no shell), so the check
+  runs the image's own entrypoint and command with CONDUIT_CONFIG pointing at a mounted TOML
+  file: server_name pqstatus.test, the RocksDB backend in /var/lib/conduit (created by the
+  mount of an empty marker file, the container runs as root), address 0.0.0.0, port 8443,
+  registration and the update check off, and [global.tls] with the test certificate and key,
+  so 8443 is HTTPS-only. No Matrix request is made: the probe only completes the TLS
+  handshake. Conduit has no group setting, so there is no configured run: the default
+  handshake is the whole answer, and a rustls build without X25519MLKEM768 answers the
+  PQ-only handshake with a handshake_failure alert. There is no shell for a fingerprint; the
+  image digest is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "matrixconduit/matrix-conduit:v{version}"
+      port: 8443
+      env:
+        CONDUIT_CONFIG: /etc/conduit-pq/conduit.toml
+      files:
+        /var/lib/conduit/.pqstatus: ""
+        /etc/conduit-pq/conduit.toml: |
+          [global]
+          server_name = "pqstatus.test"
+          database_backend = "rocksdb"
+          database_path = "/var/lib/conduit/"
+          address = "0.0.0.0"
+          port = 8443
+          allow_registration = false
+          allow_check_for_updates = false
+
+          [global.tls]
+          certs = "/pq/cert.pem"
+          key = "/pq/key.pem"
+      wait: 60s
