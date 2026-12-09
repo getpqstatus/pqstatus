@@ -1,0 +1,22 @@
+product: lighttpd
+version: 1.4.71
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-09T16:39:29+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: jitesoft/lighttpd:1.4.71
+      digest: sha256:c5594529d84d8433949cb6decf8fb7811d5d79779d49db66aa4bae025ebb61d7
+      linked: 'lighttpd/1.4.71 (ssl) - a light and fast webserver
+
+        libssl1.1 1.1.1t-r2'
+      note: server refused to start with the PQ group configured
+      log: 'od_openssl.c.2005) SSL: SSL_CONF_cmd Groups X25519MLKEM768:X25519: error:1414E180:SSL
+        routines:SSL_CONF_cmd:bad value
+
+        2026-12-09 16:38:49: (server.c.1637) Initialization of plugins failed. Going
+        down.'

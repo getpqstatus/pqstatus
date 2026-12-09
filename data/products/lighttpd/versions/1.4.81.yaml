@@ -1,0 +1,22 @@
+product: lighttpd
+version: 1.4.81
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-09T16:30:34+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: jitesoft/lighttpd:1.4.81
+      digest: sha256:a78b897dd5f645b08514bccded4096051f7ad614745e3918620a805e3244385f
+      linked: 'lighttpd/1.4.81 (ssl) - a light and fast webserver
+
+        libssl3 3.3.4-r0'
+      note: server refused to start with the PQ group configured
+      log: '2026-12-09 16:29:54: (mod_openssl.c.3371) SSL: Unable to config groups
+        X25519MLKEM768:X25519
+
+        2026-12-09 16:29:54: (server.c.1691) Initialization of plugins failed. Going
+        down.'

@@ -1,0 +1,53 @@
+id: lighttpd
+name: lighttpd (jitesoft/lighttpd Docker image)
+category: server
+homepage: https://www.lighttpd.net
+description: >-
+  Lightweight web server; TLS through mod_openssl. There is no official image: jitesoft/lighttpd
+  (the most-pulled image that is still built for every release) compiles each lighttpd release
+  on the Alpine of its build date and links that Alpine's OpenSSL (libssl1.1 on 3.14 for
+  1.4.69, OpenSSL 3.5 on 3.23 for 1.4.85). lighttpd sets its own group list when none is
+  configured, so whether PQ is on by default depends on the lighttpd release as well as on the
+  OpenSSL it was built with.
+match:
+  docker: [jitesoft/lighttpd]
+versions:
+  source: {type: dockerhub, repository: jitesoft/lighttpd}
+  # Release tags; the -cgi variants (same build plus CGI support), latest, cgi and the
+  # cosign .sig tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  # The 1.4.76 image is broken: its mod_openssl.so needs libssl.so.55, which the image does
+  # not ship, so lighttpd cannot load TLS at all and there is nothing to test.
+  exclude: '^1\.4\.76$'
+  min: "1.4.69"   # Alpine 3.14 / OpenSSL 1.1.1 build, long before ML-KEM
+  select: all     # one release branch (1.4.x); every release is a separate build
+notes: >-
+  Version strings are image tags. The check adds /usr/local/lighttpd.d/pq.conf (the image's
+  lighttpd.conf includes that directory after its own conf.d) with mod_openssl and a TLS
+  socket on :8443 using the test certificate (ssl.pemfile / ssl.privkey). The default run sets
+  no group list, so it shows lighttpd's own default for that build: mod_openssl replaces
+  OpenSSL's default groups with its own list ("X25519:P-256:P-384:X448" in older releases;
+  recent releases built against OpenSSL 3.5+ put X25519MLKEM768 first). The configured run sets
+  ssl.openssl.ssl-conf-cmd = ("Groups" => "X25519MLKEM768:X25519"); builds whose OpenSSL
+  doesn't know the group refuse that setting at startup (the "unsupported" verdict). The
+  lighttpd version and the image's libssl package are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "jitesoft/lighttpd:{version}"
+      port: 8443
+      files:
+        /usr/local/lighttpd.d/pq.conf: |
+          server.modules += ("mod_openssl")
+          $SERVER["socket"] == ":8443" {
+            ssl.engine = "enable"
+            ssl.pemfile = "/pq/cert.pem"
+            ssl.privkey = "/pq/key.pem"
+            {{groups}}
+          }
+      configured:
+        groups: 'ssl.openssl.ssl-conf-cmd = ("Groups" => "X25519MLKEM768:X25519")'
+      config_hint: 'ssl.openssl.ssl-conf-cmd = ("Groups" => "X25519MLKEM768:X25519")'
+      config_rejected: "Unable to config groups|SSL_CONF_cmd"
+      fingerprint: ["sh", "-c", "lighttpd -v 2>&1 | head -1; awk '/^P:libssl/{p=$0} /^V:/{if(p){print substr(p,3) \" \" substr($0,3); p=\"\"}}' /lib/apk/db/installed"]
