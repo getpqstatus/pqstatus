@@ -1,0 +1,18 @@
+product: cassandra
+version: 5.0.9
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: JVM_EXTRA_OPTS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1
+    checked_at: '2026-12-09T04:40:54+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: cassandra:5.0.9
+      digest: sha256:2f273c245a9252da83fae68a926036c4ed7988c69a847c7b6e73e8f802eada31
+      linked: 'OpenJDK Runtime Environment Temurin-17.0.21.1+2 (build 17.0.21.1+2)
+
+        netty-tcnative-boringssl-static-2.0.70.Final'
+      negotiated: X25519MLKEM768
