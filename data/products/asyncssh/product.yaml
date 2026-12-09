@@ -1,0 +1,120 @@
+id: asyncssh
+name: AsyncSSH (Python SSH)
+category: library
+homepage: https://github.com/ronf/asyncssh
+description: >-
+  asyncio SSHv2 client and server library for Python. AsyncSSH implements the SSH key exchange
+  itself (asyncssh/kex_dh.py) and registers mlkem768x25519-sha256 (plus mlkem768nistp256-sha256
+  and mlkem1024nistp384-sha384), enabled by default, only when a KEM implementation is
+  available: from 2.18 through liboqs, loaded with ctypes if the shared library is installed,
+  and from 2.24 through pyca/cryptography 48+ (a required dependency), so a plain PyPI install
+  has it from 2.24. Each release is installed from PyPI and its SSH server is tested with an
+  independent client.
+match:
+  pypi: [asyncssh]
+versions:
+  source: {type: pypi, package: asyncssh}
+  include: '^\d+\.\d+\.\d+$'
+  min: "2.14.0"   # 2023: before any ML-KEM key exchange in AsyncSSH (2.18, through liboqs)
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are PyPI releases. The setup installs asyncssh==<version> as a wheel with the
+  newest dependencies pip resolves (the cryptography version is recorded) and builds liboqs
+  0.15.0 (ML-KEM-768/1024 and sntrup761 only, shared library) into the work directory, where
+  AsyncSSH cannot find it unless the check points the library path at it. The check runs an
+  AsyncSSH server (asyncssh.listen, Ed25519 host key, every password rejected) and connects the
+  pqprobe client (Go x/crypto/ssh, FIPS 203 ML-KEM) offering only mlkem768x25519-sha256: if the
+  key exchange completes and only authentication fails, the server supports it, which also
+  proves the ML-KEM it uses interoperates with the final standard. The plain PyPI install is
+  tried first (on by default?). If refused, the server is restarted with liboqs on the library
+  path and kex_algs set to mlkem768x25519-sha256 first; a release that doesn't know the name
+  rejects that setting (ValueError: "... is not a valid key exchange algorithm"), which is the unsupported verdict.
+capabilities:
+  ssh-hybrid-kex:
+    check:
+      type: script
+      cache_key: asyncssh
+      setup_timeout: 1200
+      setup: |
+        python3 -m pip install --quiet --disable-pip-version-check --no-input --only-binary=:all: \
+          --target site "asyncssh==$VERSION"
+        rm -rf liboqs-src
+        git clone --quiet --depth 1 --branch 0.15.0 https://github.com/open-quantum-safe/liboqs liboqs-src
+        cmake -S liboqs-src -B liboqs-build -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON \
+          -DOQS_BUILD_ONLY_LIB=ON -DOQS_USE_OPENSSL=OFF -DOQS_DIST_BUILD=ON \
+          -DOQS_MINIMAL_BUILD="KEM_ml_kem_768;KEM_ml_kem_1024;KEM_ntruprime_sntrup761" \
+          -DCMAKE_INSTALL_PREFIX="$PWD/oqs" -DCMAKE_INSTALL_LIBDIR=lib > cmake.log
+        cmake --build liboqs-build -j "$JOBS" > build.log
+        cmake --install liboqs-build > install.log
+        ls oqs/lib/liboqs.so* > /dev/null
+        rm -rf liboqs-src liboqs-build
+      files:
+        server.py: |
+          # Minimal AsyncSSH server. argv[1]: "default" (stock settings) or "configured"
+          # (kex_algs with mlkem768x25519-sha256 first; liboqs is put on the library path by the caller).
+          import asyncio, os, sys
+          import asyncssh
+
+          KEX = "mlkem768x25519-sha256"
+
+          class Server(asyncssh.SSHServer):
+              def begin_auth(self, username):
+                  return True
+              def password_auth_supported(self):
+                  return True
+              def validate_password(self, username, password):
+                  return False
+
+          async def main():
+              opts = {}
+              if sys.argv[1] == "configured":
+                  opts["kex_algs"] = [KEX, "curve25519-sha256"]
+              key = asyncssh.generate_private_key("ssh-ed25519")
+              await asyncssh.listen("127.0.0.1", int(os.environ["PQ_PORT"]), server_host_keys=[key],
+                                    server_factory=Server, **opts)
+              print("listening", flush=True)
+              await asyncio.Event().wait()
+
+          asyncio.run(main())
+      code: |
+        export PYTHONPATH=$PWD/site
+        unset LD_LIBRARY_PATH LIBRARY_PATH
+        py() { python3 -s -W ignore "$@"; }
+        info=$(py -c 'import asyncssh, cryptography; print(f"asyncssh {asyncssh.__version__}, cryptography {cryptography.__version__}")') \
+          || { echo "asyncssh does not import"; exit 1; }
+        echo "PQSTATUS:DETAIL build=$info"
+        if py -c 'import ctypes.util, sys; sys.exit(0 if ctypes.util.find_library("oqs") else 1)'; then
+          echo "a system liboqs is installed: the default run would not be a plain install"; exit 1
+        fi
+        run() {  # $1: default | configured
+          python3 -s -W ignore server.py "$1" > server.log 2>&1 & sp=$!  # python itself, so kill stops it
+          r=$("$PQPROBE" ssh -addr "127.0.0.1:$PQ_PORT" -wait 20s); kill $sp 2>/dev/null; wait $sp 2>/dev/null; echo "$r"
+        }
+        r=$(run default)
+        if echo "$r" | grep -q '"result":"supported"'; then
+          echo "PQSTATUS:DETAIL negotiated=mlkem768x25519-sha256"; echo "PQSTATUS:DEFAULT=true"; echo "PQSTATUS:SUPPORTED"; exit 0
+        fi
+        if ! echo "$r" | grep -q '"result":"unsupported"'; then echo "unexpected: $r"; cat server.log; exit 1; fi
+        # Refused by a plain install: with liboqs available, does this release accept the key exchange?
+        export LD_LIBRARY_PATH=$PWD/oqs/lib LIBRARY_PATH=$PWD/oqs/lib
+        py -c 'import asyncssh.crypto as c, sys; sys.exit(0 if c.__dict__.get("mlkem_available", True) else 1)' 2>/dev/null \
+          || { echo "liboqs was not found by asyncssh"; exit 1; }
+        err=$(py -c '
+        import asyncssh
+        try:
+            asyncssh.SSHServerConnectionOptions(kex_algs=["mlkem768x25519-sha256"])
+        except ValueError as e:
+            print(f"ValueError: {e}")
+        ' 2>&1) || { echo "setting kex_algs failed: $err"; exit 1; }
+        if echo "$err" | grep -q 'not a valid key exchange algorithm'; then
+          echo "PQSTATUS:UNSUPPORTED asyncssh rejects kex mlkem768x25519-sha256 even with liboqs ($(echo "$err" | tail -1 | head -c 150))"; exit 0
+        fi
+        if [ -n "$err" ]; then echo "unexpected error setting kex_algs: $err"; exit 1; fi
+        r=$(run configured)
+        if echo "$r" | grep -q '"result":"supported"'; then
+          echo "PQSTATUS:DETAIL liboqs=0.15.0"
+          echo "PQSTATUS:DEFAULT=false"
+          echo "PQSTATUS:CONFIG=install liboqs (shared library; AsyncSSH loads it with ctypes and enables mlkem768x25519-sha256)"
+          echo "PQSTATUS:SUPPORTED"; exit 0
+        fi
+        echo "unexpected: $r"; cat server.log; exit 1
