@@ -1,0 +1,44 @@
+id: kibana
+name: Kibana (official Docker image)
+category: server
+homepage: https://www.elastic.co/kibana
+description: >-
+  Data visualization UI for Elasticsearch (library/kibana). With server.ssl.enabled its HTTP
+  server (hapi on node:https) terminates TLS in the Node.js runtime that Kibana bundles
+  (/usr/share/kibana/node), using the bundled OpenSSL. Kibana passes certificates, protocols
+  and cipher suites to Node (kbn-server-http-tools get_tls_options.ts) but no ecdhCurve and has
+  no TLS group setting, so PQ key exchange follows the default groups of the Node.js and
+  OpenSSL each release ships (Node 18.17 in 8.10, 22.17 in 9.2, 24.x on main).
+match:
+  docker: [kibana, docker.elastic.co/kibana/kibana]
+versions:
+  source: {type: dockerhub, repository: library/kibana}
+  # Release tags (<major>.<minor>.<patch>); 7.17 and older are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "8.10.0"   # 2023, bundled Node 18 with OpenSSL 3.0: long before ML-KEM in OpenSSL
+  select: latest-patch-per-minor
+  # 8.19 and the 9.x lines get patch releases (and Node updates) in parallel.
+  since_per: minor
+notes: >-
+  Version strings are Kibana releases (image tags). The check runs the image's own entrypoint
+  and default command (kibana-docker) with SERVER_SSL_ENABLED, SERVER_SSL_CERTIFICATE and
+  SERVER_SSL_KEY, which that script maps to server.ssl.enabled, .certificate and .key, so port
+  5601 is HTTPS-only. No Elasticsearch is started: Kibana still opens its HTTP server and
+  answers "Kibana server is not ready yet", and no request is made anyway, the probe only
+  completes the TLS handshake. Kibana has no group or curve setting, so there is no
+  configured run: the default handshake is the whole answer, and a bundled OpenSSL without
+  X25519MLKEM768 answers the PQ-only handshake with a handshake_failure alert. The bundled
+  Node.js and OpenSSL versions are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "kibana:{version}"
+      port: 5601
+      env:
+        SERVER_SSL_ENABLED: "true"
+        SERVER_SSL_CERTIFICATE: /pq/cert.pem
+        SERVER_SSL_KEY: /pq/key.pem
+        TELEMETRY_ENABLED: "false"
+      wait: 150s
+      fingerprint: ["sh", "-c", "for n in /usr/share/kibana/node/bin/node /usr/share/kibana/node/*/bin/node; do [ -x \"$n\" ] && exec \"$n\" -p 'process.version + \" openssl \" + process.versions.openssl'; done"]
