@@ -1,0 +1,16 @@
+product: asyncssh
+version: 2.18.0
+released: '2024-10-26'
+capabilities:
+  ssh-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: install liboqs (shared library; AsyncSSH loads it with ctypes and enables
+      mlkem768x25519-sha256)
+    checked_at: '2026-12-09T02:46:33+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      build: asyncssh 2.18.0, cryptography 51.0.1
+      liboqs: 0.15.0

@@ -1,0 +1,14 @@
+product: asyncssh
+version: 2.17.0
+released: '2024-09-02'
+capabilities:
+  ssh-hybrid-kex:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-09T02:46:54+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      build: asyncssh 2.17.0, cryptography 51.0.1
+      reason: 'asyncssh rejects kex mlkem768x25519-sha256 even with liboqs (ValueError:
+        mlkem768x25519-sha256 is not a valid key exchange algorithm)'
