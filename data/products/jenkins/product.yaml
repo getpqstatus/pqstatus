@@ -1,0 +1,55 @@
+id: jenkins
+name: Jenkins (official Docker image)
+category: server
+homepage: https://www.jenkins.io
+description: >-
+  Automation server (jenkins/jenkins). Its built-in HTTPS listener (--httpsPort) is Winstone,
+  an embedded Jetty whose SslContextFactory gets the keystore and protocol excludes but no
+  named groups, on the JDK's JSSE provider. So PQ key exchange follows the Eclipse Temurin
+  runtime each image bundles (/opt/java/openjdk; JDK 17 and later JDK 21 for the default tag).
+  The group list is the JDK's jdk.tls.namedGroups system property, passed with JAVA_OPTS.
+match:
+  docker: [jenkins/jenkins]
+versions:
+  source: {type: dockerhub, repository: jenkins/jenkins}
+  # LTS release tags (2.<baseline>.<patch>, default JDK and Debian base). Weekly tags (2.NNN),
+  # -jdkNN, -alpine, -slim, -rhel and lts/latest variants are left out.
+  include: '^2\.\d+\.\d+$'
+  min: "2.426.1"  # Nov 2023, bundled JDK 17: long before JSSE's hybrid ML-KEM groups
+  select: latest-patch-per-minor  # one image per LTS baseline (its last patch)
+notes: >-
+  Version strings are Jenkins LTS releases (image tags). Jenkins' HTTPS listener only reads a
+  Java keystore (PEM files are not accepted), and the image has keytool but no openssl CLI, so
+  the check first creates a throwaway self-signed RSA key in a PKCS12 keystore with the image's
+  own keytool (the probe does not verify certificates), then runs the image's entrypoint
+  (tini, jenkins.sh) with --httpPort=-1 --httpsPort=8443 and that keystore, so 8443 is
+  HTTPS-only. The setup wizard is turned off to keep start-up short. No request is made: the
+  probe only completes the TLS handshake. The default run passes no JVM option (the JDK's
+  default named groups); the configured run sets JAVA_OPTS to
+  -Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1. A JDK that does not know
+  X25519MLKEM768 skips that name and refuses the PQ-only handshake with an alert, which is the
+  "unsupported" verdict. The bundled Java version is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "jenkins/jenkins:{version}"
+      port: 8443
+      env:
+        JAVA_OPTS: "-Djenkins.install.runSetupWizard=false {{jvm}}"
+      entrypoint: bash
+      cmd:
+        - -c
+        - >-
+          keytool -genkeypair -noprompt -alias pqstatus -keyalg RSA -keysize 2048
+          -dname CN=pqstatus.test -validity 7 -storetype PKCS12
+          -keystore /tmp/pqstatus.p12 -storepass pqstatus -keypass pqstatus &&
+          exec /usr/bin/tini -- /usr/local/bin/jenkins.sh --httpPort=-1 --httpsPort=8443
+          --httpsKeyStore=/tmp/pqstatus.p12 --httpsKeyStorePassword=pqstatus
+      wait: 120s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1 (JAVA_OPTS)"
+      fingerprint: ["sh", "-c", "java -version 2>&1 | head -2"]

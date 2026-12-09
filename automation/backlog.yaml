@@ -127,7 +127,7 @@ candidates:
   - {id: neo4j, kind: tls-server, hint: "library/neo4j; dbms.ssl.policy.https"}
   - {id: arangodb, kind: tls-server, hint: "library/arangodb; --server.endpoint ssl://"}
   - {id: influxdb, kind: tls-server, hint: "library/influxdb; --tls-cert (Go)"}
-  - {id: questdb, kind: tls-server, hint: "questdb/questdb (open source has no TLS?) -> verify"}
+  - {id: questdb, kind: tls-server, skip: "open-source QuestDB has no TLS listener: server.conf on master says only QuestDB Enterprise terminates TLS itself, OSS is meant to sit behind a TLS proxy (2026-12-09)", hint: "questdb/questdb (open source has no TLS?) -> verify"}
   - {id: etcd, kind: tls-server, hint: "quay.io/coreos/etcd (oci) --cert-file (Go)"}
   - {id: consul, kind: tls-server, hint: "hashicorp/consul (Go)"}
   - {id: zookeeper, kind: tls-server, hint: "library/zookeeper; secureClientPort (JDK/netty)"}
