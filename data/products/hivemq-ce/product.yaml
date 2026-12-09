@@ -1,0 +1,67 @@
+id: hivemq-ce
+name: HiveMQ Community Edition (official Docker image)
+category: server
+homepage: https://www.hivemq.com/products/hivemq-community-edition/
+description: >-
+  MQTT broker written in Java. Its TLS listeners (tls-tcp-listener) run on Netty with the JDK
+  SSL provider (SslProvider.JDK), so PQ key exchange follows the JDK the image bundles
+  (OpenJDK 11 in the 2020-2024 images, Temurin 21 later). HiveMQ's TLS settings cover
+  protocols and cipher suites only; the group list is the JDK's jdk.tls.namedGroups system
+  property, passed with JAVA_OPTS.
+match:
+  docker: [hivemq/hivemq-ce]
+versions:
+  source: {type: dockerhub, repository: hivemq/hivemq-ce}
+  # Release tags (<year>.<release>, e.g. 2025.5); latest and snapshot tags are left out.
+  include: '^\d{4}\.\d+$'
+  select: latest-per-major   # one per year: up to ten releases a year, all on the same JDK line
+notes: >-
+  Version strings are HiveMQ CE releases (image tags). The image has no TLS listener by
+  default, so the check copies the image's conf/ folder to /tmp/pqconf, replaces config.xml
+  with one that adds a tls-tcp-listener on 8883 (keystore made with the image's own keytool,
+  no client certificate requested) and points HiveMQ at that folder with HIVEMQ_CONFIG_FOLDER,
+  then runs the image's own entrypoint and run.sh. No MQTT traffic is sent: the probe only
+  completes the TLS handshake. The default run adds no JVM option (the JDK's default named
+  groups); the configured run appends -Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1 to
+  JAVA_OPTS. A JDK that does not know X25519MLKEM768 skips that name and refuses the PQ-only
+  handshake with an alert, which is the "unsupported" verdict. The bundled JDK is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "hivemq/hivemq-ce:{version}"
+      port: 8883
+      files:
+        /pqcfg/config.xml: |
+          <?xml version="1.0"?>
+          <hivemq>
+              <listeners>
+                  <tcp-listener>
+                      <port>1883</port>
+                      <bind-address>0.0.0.0</bind-address>
+                  </tcp-listener>
+                  <tls-tcp-listener>
+                      <port>8883</port>
+                      <bind-address>0.0.0.0</bind-address>
+                      <tls>
+                          <keystore>
+                              <path>/tmp/pqconf/pqstatus.jks</path>
+                              <password>pqstatus</password>
+                              <private-key-password>pqstatus</private-key-password>
+                          </keystore>
+                          <client-authentication-mode>NONE</client-authentication-mode>
+                      </tls>
+                  </tls-tcp-listener>
+              </listeners>
+          </hivemq>
+      entrypoint: sh
+      cmd: ["-c", "mkdir -p /tmp/pqconf && cp -R /opt/hivemq/conf/. /tmp/pqconf/ && cp /pqcfg/config.xml /tmp/pqconf/config.xml && keytool -genkeypair -alias pqstatus -keyalg RSA -keysize 2048 -validity 7 -dname CN=pqstatus.test -storetype JKS -keystore /tmp/pqconf/pqstatus.jks -storepass pqstatus -keypass pqstatus && chmod -R a+rwX /tmp/pqconf && export JAVA_OPTS=\"$JAVA_OPTS {{jvm}}\" && exec /opt/docker-entrypoint.sh /opt/hivemq/bin/run.sh"]
+      env:
+        HIVEMQ_CONFIG_FOLDER: /tmp/pqconf
+      wait: 150s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1 (JAVA_OPTS)"
+      fingerprint: ["sh", "-c", "java -version 2>&1 | grep -v '^NOTE' | head -2"]
