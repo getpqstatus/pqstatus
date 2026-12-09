@@ -1,0 +1,16 @@
+product: solr
+version: 9.7.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-09T06:32:37+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: solr:9.7.0
+      digest: sha256:a09daa1b5960b5cb2b590218baf733b6c7a95b29be29ae066421079c5ea9b987
+      linked: 'openjdk version "17.0.15" 2025-04-15
+
+        OpenJDK Runtime Environment Temurin-17.0.15+6 (build 17.0.15+6)'
