@@ -116,7 +116,7 @@ candidates:
   - {id: elasticsearch, kind: tls-server, hint: "library/elasticsearch; xpack.security.http.ssl (JDK)"}
   - {id: opensearch, kind: tls-server, hint: "opensearchproject/opensearch; demo TLS config"}
   - {id: cassandra, kind: tls-server, hint: "library/cassandra; client_encryption_options (JDK)"}
-  - {id: scylladb, kind: tls-server, hint: "scylladb/scylla; client encryption (GnuTLS)"}
+  - {id: scylladb, kind: tls-server, hint: "scylladb/scylla; client encryption (GnuTLS). PR #221 (fix2) certified 32 versions supported (configured); only 6.2.3 and 2025.1.17 stayed inconclusive with configured: EOF, because the run used a probe from before #220. Retried unchanged as fix3 on a branch with the #220 probe (2026-12-09). If those two still end in EOF, skip it."}
   - {id: cockroachdb, kind: needs-code, hint: "cockroachdb/cockroach; postgres wire -> starttls postgres works"}
   - {id: yugabytedb, kind: tls-server, hint: "yugabytedb/yugabyte; YSQL starttls postgres"}
   - {id: timescaledb, kind: tls-server, hint: "timescale/timescaledb; starttls postgres (inherits postgres image openssl)"}
