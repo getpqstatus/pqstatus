@@ -1,0 +1,22 @@
+product: timescaledb
+version: 2.32.2-pg17
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-09T02:38:53+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: timescale/timescaledb:2.32.2-pg17
+      digest: sha256:844aeb5302947ea03687b2d36e385632095b1aaf5c13ecea5380b25856ea33bc
+      linked: 'postgres (PostgreSQL) 17.12
+
+        libssl3-3.5.10-r0'
+      note: server refused to start with the PQ group configured
+      log: 'by editing pg_hba.conf or using the option -A, or --auth-local and --auth-host,
+        the next time you run initdb.
+
+        2026-12-09 02:37:24.816 GMT [41] FATAL:  unrecognized configuration parameter
+        "ssl_groups"'

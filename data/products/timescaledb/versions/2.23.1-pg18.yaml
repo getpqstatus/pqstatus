@@ -1,0 +1,25 @@
+product: timescaledb
+version: 2.23.1-pg18
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-09T02:56:13+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: timescale/timescaledb:2.23.1-pg18
+      digest: sha256:92dc65a2b1f76fd014efc8d84b4b62c602d0c09721c97f7fc4874c2ccb1d56d1
+      linked: 'postgres (PostgreSQL) 18.0
+
+        libssl3-3.3.5-r0'
+      note: server refused to start with the PQ group configured
+      log: 's
+
+        initdb: hint: You can change this by editing pg_hba.conf or using the option
+        -A, or --auth-local and --auth-host, the next time you run initdb.
+
+        pg_ctl: could not start server
+
+        Examine the log output.'
