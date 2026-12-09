@@ -1,0 +1,99 @@
+id: quantcrypt
+name: QuantCrypt (Python)
+category: library
+homepage: https://github.com/aabmets/quantcrypt
+description: >-
+  Cross-platform Python library for post-quantum cryptography built on PQClean C code
+  (quantcrypt.kem / quantcrypt.dss, cffi bindings shipped in the wheel). Each release is
+  installed from PyPI and tested through its own API.
+match:
+  pypi: [quantcrypt]
+versions:
+  source: {type: pypi, package: quantcrypt}
+  # 0.4.x (2024) has only the pre-standard Kyber / Dilithium classes: the last line before
+  # MLKEM_768 / MLDSA_65 (1.0.0, 2025-03).
+  min: "0.4.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are PyPI releases. 0.x wheels require Python 3.12 exactly; 1.x ships cp310-cp313
+  wheels. QuantCrypt's API has no seeded key generation, so a known-answer test on its own keys is
+  impossible. Each check installs python-cryptography 48.0.1 (certified here as passing the FIPS
+  203 / 204 final known-answer tests) as a reference, re-asserts that known answer, and requires
+  QuantCrypt to interoperate with it in both directions: each side encapsulates to the other's
+  ML-KEM-768 key and the other decapsulates the same shared secret; each side verifies the other's
+  ML-DSA-65 signature (empty context). It also checks QuantCrypt's own round trip and the FIPS
+  sizes. A release whose quantcrypt.kem / quantcrypt.dss module imports but has no MLKEM_768 /
+  MLDSA_65 is "unsupported". SPHINCS+ (FAST_SPHINCS / SMALL_SPHINCS) is the pre-standard round-3
+  scheme, not SLH-DSA, so slh-dsa is not tracked.
+capabilities:
+  ml-kem:
+    check:
+      type: python
+      package: quantcrypt
+      code: |
+        import hashlib, subprocess, sys, tempfile
+        import quantcrypt.kem as K   # must import; a broken install is inconclusive, not unsupported
+        if not hasattr(K, "MLKEM_768"):
+            print("PQSTATUS:UNSUPPORTED quantcrypt.kem has no MLKEM_768 (only: " + ", ".join(getattr(K, "__all__", [])) + ")")
+            raise SystemExit(0)
+        kem = K.MLKEM_768()
+        pk, sk = kem.keygen()
+        ct, ss = kem.encaps(pk)
+        assert kem.decaps(sk, ct) == ss, "ML-KEM-768 round trip failed"
+        if (len(pk), len(sk), len(ct)) != (1184, 2400, 1088):
+            print(f"PQSTATUS:UNSUPPORTED ML-KEM-768 sizes are ek={len(pk)} dk={len(sk)} ct={len(ct)}, not the FIPS 203 1184/2400/1088")
+            raise SystemExit(0)
+        # No seeded keygen: interoperate with a reference that passes the FIPS 203 final known answer.
+        ref = tempfile.mkdtemp()
+        subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", "--disable-pip-version-check",
+                        "--only-binary=:all:", "--target", ref, "cryptography==48.0.1"], check=True)
+        sys.path.insert(0, ref)
+        from cryptography.hazmat.primitives.asymmetric import mlkem
+        rsk = mlkem.MLKEM768PrivateKey.from_seed_bytes(bytes(range(64)))
+        rpk = rsk.public_key().public_bytes_raw()
+        assert hashlib.sha256(rpk).hexdigest() == "0b7934c83125c788995e2ba6bd761e33046b3e40571be53e023309a29f398cc9", "reference failed its known-answer test"
+        ct1, ss1 = kem.encaps(rpk)                                         # QuantCrypt -> reference
+        ss2, ct2 = mlkem.MLKEM768PublicKey.from_public_bytes(pk).encapsulate()   # reference -> QuantCrypt
+        if rsk.decapsulate(ct1) != ss1 or kem.decaps(sk, ct2) != ss2:
+            print("PQSTATUS:UNSUPPORTED ML-KEM-768 does not interoperate with a FIPS 203 final implementation (pre-final draft)")
+            raise SystemExit(0)
+        print("PQSTATUS:DETAIL conformance=interop with a FIPS 203 known-answer-tested reference (cryptography 48.0.1)")
+        print("PQSTATUS:SUPPORTED")
+  ml-dsa:
+    check:
+      type: python
+      package: quantcrypt
+      code: |
+        import hashlib, subprocess, sys, tempfile
+        import quantcrypt.dss as D   # must import; a broken install is inconclusive, not unsupported
+        if not hasattr(D, "MLDSA_65"):
+            print("PQSTATUS:UNSUPPORTED quantcrypt.dss has no MLDSA_65 (only: " + ", ".join(getattr(D, "__all__", [])) + ")")
+            raise SystemExit(0)
+        dss = D.MLDSA_65()
+        msg = b"pqstatus"
+        pk, sk = dss.keygen()
+        sig = dss.sign(sk, msg)
+        assert dss.verify(pk, msg, sig, raises=False), "ML-DSA-65 round trip failed"
+        if (len(pk), len(sk), len(sig)) != (1952, 4032, 3309):
+            print(f"PQSTATUS:UNSUPPORTED ML-DSA-65 sizes are pk={len(pk)} sk={len(sk)} sig={len(sig)}, not the FIPS 204 1952/4032/3309")
+            raise SystemExit(0)
+        # No seeded keygen: interoperate with a reference that passes the FIPS 204 final known answer.
+        ref = tempfile.mkdtemp()
+        subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", "--disable-pip-version-check",
+                        "--only-binary=:all:", "--target", ref, "cryptography==48.0.1"], check=True)
+        sys.path.insert(0, ref)
+        from cryptography.exceptions import InvalidSignature
+        from cryptography.hazmat.primitives.asymmetric import mldsa
+        rsk = mldsa.MLDSA65PrivateKey.from_seed_bytes(bytes(range(32)))
+        rpk = rsk.public_key().public_bytes_raw()
+        assert hashlib.sha256(rpk).hexdigest() == "d666806e11cee19a7c989f7445f90dd419cf4d2d51db8c0fdb4c0f0a542238c9", "reference failed its known-answer test"
+        a = dss.verify(rpk, msg, rsk.sign(msg), raises=False)              # reference -> QuantCrypt
+        try:                                                                 # QuantCrypt -> reference
+            mldsa.MLDSA65PublicKey.from_public_bytes(pk).verify(sig, msg); b = True
+        except InvalidSignature:
+            b = False
+        if not (a and b):
+            print("PQSTATUS:UNSUPPORTED ML-DSA-65 does not interoperate with a FIPS 204 final implementation (pre-final draft)")
+            raise SystemExit(0)
+        print("PQSTATUS:DETAIL conformance=interop with a FIPS 204 known-answer-tested reference (cryptography 48.0.1)")
+        print("PQSTATUS:SUPPORTED")
