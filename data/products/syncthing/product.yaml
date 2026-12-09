@@ -1,0 +1,41 @@
+id: syncthing
+name: Syncthing (official Docker image)
+category: server
+homepage: https://syncthing.net
+description: >-
+  Continuous peer-to-peer file synchronization, written in Go. Its web GUI and REST API are
+  served over HTTPS with crypto/tls when the GUI address uses https:// (or tls is set in the
+  gui config). The GUI's tls.Config comes from lib/tlsutil SecureDefaultWithTLS12(), which
+  sets a TLS 1.2 minimum and cipher suites but no CurvePreferences, and Syncthing has no curve
+  or group setting, so PQ key exchange follows the Go toolchain the image was built with and
+  the go.mod language version of each release (go 1.23 up to 2.0.x early releases, go 1.24
+  from 2.0.10).
+match:
+  docker: [syncthing/syncthing]
+versions:
+  source: {type: dockerhub, repository: syncthing/syncthing}
+  # Release tags only: floating 1 / 1.x / 2 / 2.x / latest tags and -rc.N pre-releases are
+  # left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "1.27.0"     # Jan 2024 (go 1.20): long before Go's default ML-KEM
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags; the image tested is syncthing/syncthing:<version> (Alpine,
+  entrypoint /bin/entrypoint.sh /bin/syncthing). The check runs the stock image with
+  STGUIADDRESS=https://0.0.0.0:8384: Syncthing reads that environment variable in
+  GUIConfiguration.Address() and UseTLS(), so the GUI listens on 8384 with TLS using the
+  self-signed https-cert.pem it generates on first start (the probe tests key exchange, not
+  the certificate). No folder or device is configured and no request is made: the probe only
+  completes the TLS handshake. Syncthing has no curve or group setting, so there is no
+  configured run: the default handshake is the whole answer. "syncthing --version" (which
+  names the Go version) is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "syncthing/syncthing:{version}"
+      port: 8384
+      env:
+        STGUIADDRESS: "https://0.0.0.0:8384"
+      wait: 90s
+      fingerprint: ["sh", "-c", "/bin/syncthing --version 2>&1 | head -1"]
