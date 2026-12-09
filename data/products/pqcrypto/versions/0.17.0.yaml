@@ -1,0 +1,20 @@
+product: pqcrypto
+version: 0.17.0
+released: '2023-10-16'
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-09T00:48:42+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: 'error[E0432]: unresolved import `pqcrypto::sign::mldsa65`'
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-09T00:47:06+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: 'error[E0432]: unresolved import `pqcrypto::kem::mlkem768`'
