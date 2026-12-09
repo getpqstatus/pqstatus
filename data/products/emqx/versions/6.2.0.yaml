@@ -1,0 +1,15 @@
+product: emqx
+version: 6.2.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-09T06:32:13+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: emqx/emqx:6.2.0
+      digest: sha256:da01e1b51c2b60fa735a32922c697bcaa5bcf45c4c76b6ca8214111da752ff25
+      linked: erts-16.3 releases/6.2.0
+      negotiated: X25519MLKEM768

@@ -1,0 +1,38 @@
+id: emqx
+name: EMQX (official Docker image)
+category: server
+homepage: https://www.emqx.com
+description: >-
+  MQTT broker written in Erlang. Its TLS listeners (MQTT over TLS on 8883) use the Erlang/OTP
+  ssl application of the OTP release each image bundles (EMQX ships its own OTP build), so PQ
+  key exchange follows that OTP release: x25519mlkem768 is an ssl group from OTP 28.3 on.
+  EMQX exposes no TLS group setting in its listener ssl_options (ciphers and versions only),
+  so only OTP's default groups can be tested.
+match:
+  docker: [emqx/emqx, emqx]
+versions:
+  source: {type: dockerhub, repository: emqx/emqx}
+  # Release tags (<major>.<minor>.<patch>); -elixir, -alpine, per-arch, -rc/-beta/-patch/-cloud
+  # and floating (5.10, 6, latest) tags are left out. 4.x is a different code base (EMQ X 4)
+  # with a different listener configuration.
+  include: '^\d+\.\d+\.\d+$'
+  min: "5.0.0"      # 2022, OTP 24: long before OTP's ML-KEM groups (28.3)
+  select: latest-patch-per-minor
+  # The 5.8, 5.9, 5.10 and 6.x lines are patched in parallel (5.9.4 and 6.0.5 in late 2026).
+  since_per: minor
+notes: >-
+  Version strings are EMQX releases (image tags). The check runs the image's own entrypoint
+  with its stock configuration and probes the default SSL listener (listeners.ssl.default,
+  bound to 8883 out of the box) with the certificate the image ships or generates. No MQTT
+  traffic is sent: the probe only completes the TLS handshake. EMQX has no setting for the
+  key-exchange groups, so there is no configured run: PQ is on exactly when the bundled OTP
+  release offers x25519mlkem768 by default. An OTP release without that group refuses the
+  PQ-only offer with an alert (the "unsupported" verdict). The bundled ERTS is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "emqx/emqx:{version}"
+      port: 8883
+      wait: 120s
+      fingerprint: ["sh", "-c", "cd /opt/emqx && ls -d erts-* releases/[0-9]* 2>/dev/null | tr '\\n' ' '"]
