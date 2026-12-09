@@ -1,0 +1,14 @@
+product: syncthing
+version: 2.0.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-09T08:32:13+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: syncthing/syncthing:2.0.1
+      digest: sha256:d0d4d861b594ff6e3bd55d11b79d97dddf3d1f6d6450ab2f79750c33d5ea726e
+      linked: 'syncthing: error: unknown flag --version'
