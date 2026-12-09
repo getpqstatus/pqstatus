@@ -1,0 +1,178 @@
+id: oqs-rust
+name: oqs (Rust crate, liboqs bindings)
+category: library
+homepage: https://github.com/open-quantum-safe/liboqs-rust
+description: >-
+  The Open Quantum Safe project's Rust bindings (crates oqs / oqs-sys). oqs-sys vendors and
+  builds liboqs, so each crate release carries its own liboqs; the oqs crate exposes it through
+  oqs::kem::Kem and oqs::sig::Sig. Each release is built from crates.io (default features) and
+  tested through that API.
+match:
+  crates: [oqs, oqs-sys]
+versions:
+  source: {type: crates, package: oqs}
+  # 0.9.0 (2023, liboqs 0.9) has Kyber / Dilithium only: the last release before ML-KEM / ML-DSA.
+  min: "0.9.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are oqs crate versions; the resolved oqs-sys version (which names the vendored
+  liboqs) is recorded. Seeded key generation is not available in every release, so each check
+  pins RustCrypto ml-kem 0.2.1 / ml-dsa 0.0.4 as a reference, asserts that the reference passes
+  the FIPS 203 / 204 final known-answer test (seed 00..3f / 00..1f), and requires oqs to
+  interoperate with it in both directions: ML-KEM decapsulation of each other's ciphertexts
+  (with the reference's decapsulation key loaded into oqs) to the same shared secrets, and
+  ML-DSA verification of each other's signatures (empty context, the reference's signing key
+  loaded into oqs). It also checks oqs's own round trip and the FIPS sizes. A release whose
+  Algorithm enum has no MlKem768 / MlDsa65 fails to compile on it, which is the "unsupported"
+  verdict. The default features build liboqs against OpenSSL (libssl-dev, cmake and clang for
+  bindgen are needed on the runner).
+capabilities:
+  ml-kem:
+    check:
+      type: script
+      cache_key: oqs-rust-kem
+      setup_timeout: 2400
+      files:
+        Cargo.toml: |
+          [package]
+          name = "pqcheck"
+          version = "0.0.0"
+          edition = "2021"
+          publish = false
+          [dependencies]
+          oqs = "={{version}}"
+          ml-kem = { version = "=0.2.1", features = ["deterministic"] }
+          kem = "=0.3.0-pre.0"
+          sha2 = "0.10"
+          [workspace]
+        main.rs: |
+          // liboqs (through the oqs crate) is checked against a reference that passes the FIPS 203
+          // final known-answer test (RustCrypto ml-kem 0.2.1 from seed 00..3f): oqs must decapsulate
+          // the reference's ciphertext under the reference's decapsulation key, and the reference must
+          // decapsulate oqs's ciphertext, to the same shared secrets. A Kyber-era implementation fails.
+          use kem::Decapsulate;
+          use ml_kem::{B32, EncapsulateDeterministic, EncodedSizeUser, KemCore, MlKem768};
+          use oqs::kem::{Algorithm, Kem};
+          use sha2::{Digest, Sha256};
+
+          fn main() {
+              let d: B32 = core::array::from_fn::<u8, 32, _>(|i| i as u8).into();
+              let z: B32 = core::array::from_fn::<u8, 32, _>(|i| (i + 32) as u8).into();
+              let (rdk, rek) = MlKem768::generate_deterministic(&d, &z);
+              let rek_bytes = rek.as_bytes();
+              let rdk_bytes = rdk.as_bytes();
+              let h: String = Sha256::digest(rek_bytes.as_slice()).iter().map(|b| format!("{b:02x}")).collect();
+              assert_eq!(h, "0b7934c83125c788995e2ba6bd761e33046b3e40571be53e023309a29f398cc9",
+                         "the reference failed the FIPS 203 known-answer test");
+
+              oqs::init();
+              let k = Kem::new(Algorithm::MlKem768).expect("ML-KEM-768 is not enabled in this liboqs build");
+              // oqs's own round trip and the FIPS 203 sizes.
+              let (pk, sk) = k.keypair().unwrap();
+              let (ct, ss1) = k.encapsulate(&pk).unwrap();
+              assert!(ss1.as_ref() == k.decapsulate(&sk, &ct).unwrap().as_ref(), "ML-KEM-768 round trip failed");
+              if pk.as_ref().len() != 1184 || sk.as_ref().len() != 2400 || ct.as_ref().len() != 1088 {
+                  println!("PQSTATUS:UNSUPPORTED ML-KEM-768 sizes are ek={} dk={} ct={}, not the FIPS 203 1184/2400/1088",
+                           pk.as_ref().len(), sk.as_ref().len(), ct.as_ref().len());
+                  return;
+              }
+              // reference -> oqs: the reference's key pair and a deterministic encapsulation.
+              let m: B32 = [7u8; 32].into();
+              let (rct, rss) = rek.encapsulate_deterministic(&m).unwrap();
+              let a = k.decapsulate(k.secret_key_from_bytes(rdk_bytes.as_slice()).unwrap(),
+                                    k.ciphertext_from_bytes(rct.as_slice()).unwrap()).unwrap();
+              // oqs -> reference: encapsulate to the reference's encapsulation key.
+              let (oct, oss) = k.encapsulate(k.public_key_from_bytes(rek_bytes.as_slice()).unwrap()).unwrap();
+              let rct2 = ml_kem::Ciphertext::<MlKem768>::try_from(oct.as_ref()).unwrap();
+              let b = rdk.decapsulate(&rct2).unwrap();
+              if a.as_ref() != rss.as_slice() || oss.as_ref() != b.as_slice() {
+                  println!("PQSTATUS:UNSUPPORTED ML-KEM-768 does not interoperate with a FIPS 203 final implementation (pre-final draft)");
+                  return;
+              }
+              println!("PQSTATUS:DETAIL conformance=interop with a FIPS 203 known-answer-tested reference (RustCrypto ml-kem 0.2.1)");
+              println!("PQSTATUS:SUPPORTED");
+          }
+      setup: |
+        mkdir -p src
+        cp main.rs src/main.rs
+        cargo build --quiet --release
+        test -x target/release/pqcheck
+      # A release whose Algorithm enum has no MlKem768 fails to compile on it: the API is missing.
+      setup_unsupported: "no variant[^`]* named `MlKem768`"
+      timeout: 120
+      code: |
+        awk '/^name = "oqs-sys"/ {getline; print "PQSTATUS:DETAIL oqs-sys=" $3}' Cargo.lock | tr -d '"'
+        ./target/release/pqcheck
+  ml-dsa:
+    check:
+      type: script
+      cache_key: oqs-rust-sig
+      setup_timeout: 2400
+      files:
+        Cargo.toml: |
+          [package]
+          name = "pqcheck"
+          version = "0.0.0"
+          edition = "2021"
+          publish = false
+          [dependencies]
+          oqs = "={{version}}"
+          ml-dsa = "=0.0.4"
+          sha2 = "0.10"
+          [workspace]
+        main.rs: |
+          // liboqs (through the oqs crate) is checked against a reference that passes the FIPS 204
+          // final known-answer test (RustCrypto ml-dsa 0.0.4 from seed 00..1f): oqs must verify the
+          // reference's signature, and the reference must verify an oqs signature made with the
+          // reference's signing key (empty context, as FIPS 204 ML-DSA.Sign). Dilithium fails.
+          use ml_dsa::{KeyGen, MlDsa65, B32, EncodedSignature, Signature};
+          use oqs::sig::{Algorithm, Sig};
+          use sha2::{Digest, Sha256};
+
+          fn main() {
+              let xi: B32 = core::array::from_fn::<u8, 32, _>(|i| i as u8).into();
+              let kp = MlDsa65::key_gen_internal(&xi);
+              let rvk = kp.verifying_key().encode();
+              let rsk = kp.signing_key().encode();
+              let h: String = Sha256::digest(rvk.as_slice()).iter().map(|b| format!("{b:02x}")).collect();
+              assert_eq!(h, "d666806e11cee19a7c989f7445f90dd419cf4d2d51db8c0fdb4c0f0a542238c9",
+                         "the reference failed the FIPS 204 known-answer test");
+              let msg = b"pqstatus";
+
+              oqs::init();
+              let s = Sig::new(Algorithm::MlDsa65).expect("ML-DSA-65 is not enabled in this liboqs build");
+              // oqs's own round trip and the FIPS 204 sizes.
+              let (pk, sk) = s.keypair().unwrap();
+              let sig = s.sign(msg, &sk).unwrap();
+              assert!(s.verify(msg, &sig, &pk).is_ok(), "ML-DSA-65 round trip failed");
+              if pk.as_ref().len() != 1952 || sk.as_ref().len() != 4032 || sig.as_ref().len() != 3309 {
+                  println!("PQSTATUS:UNSUPPORTED ML-DSA-65 sizes are pk={} sk={} sig={}, not the FIPS 204 1952/4032/3309",
+                           pk.as_ref().len(), sk.as_ref().len(), sig.as_ref().len());
+                  return;
+              }
+              // reference -> oqs
+              let rsig = kp.signing_key().sign_deterministic(msg, b"").unwrap().encode();
+              let a = s.verify(msg, s.signature_from_bytes(rsig.as_slice()).unwrap(),
+                               s.public_key_from_bytes(rvk.as_slice()).unwrap()).is_ok();
+              // oqs -> reference, signing with the reference's key
+              let osig = s.sign(msg, s.secret_key_from_bytes(rsk.as_slice()).unwrap()).unwrap();
+              let enc = EncodedSignature::<MlDsa65>::try_from(osig.as_ref()).unwrap();
+              let b = Signature::<MlDsa65>::decode(&enc).map_or(false, |x| kp.verifying_key().verify_with_context(msg, b"", &x));
+              if !(a && b) {
+                  println!("PQSTATUS:UNSUPPORTED ML-DSA-65 does not interoperate with a FIPS 204 final implementation (pre-final draft)");
+                  return;
+              }
+              println!("PQSTATUS:DETAIL conformance=interop with a FIPS 204 known-answer-tested reference (RustCrypto ml-dsa 0.0.4)");
+              println!("PQSTATUS:SUPPORTED");
+          }
+      setup: |
+        mkdir -p src
+        cp main.rs src/main.rs
+        cargo build --quiet --release
+        test -x target/release/pqcheck
+      # A release whose Algorithm enum has no MlDsa65 fails to compile on it: the API is missing.
+      setup_unsupported: "no variant[^`]* named `MlDsa65`"
+      timeout: 120
+      code: |
+        awk '/^name = "oqs-sys"/ {getline; print "PQSTATUS:DETAIL oqs-sys=" $3}' Cargo.lock | tr -d '"'
+        ./target/release/pqcheck
