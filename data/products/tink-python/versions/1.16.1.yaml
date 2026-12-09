@@ -1,0 +1,22 @@
+product: tink-python
+version: 1.16.1
+released: '2026-08-13'
+capabilities:
+  ml-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-09T14:32:08+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: FIPS 204 known-answer test
+      python: 3.12.16
+  slh-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-09T14:32:10+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: sign/verify round trip (FIPS 205 sizes), SLH-DSA-SHA2-128s
+      python: 3.12.16

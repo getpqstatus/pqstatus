@@ -1,0 +1,172 @@
+id: tink-python
+name: Tink (Python)
+category: library
+homepage: https://github.com/tink-crypto/tink-py
+description: >-
+  Google's multi-language cryptography library, Python package (PyPI tink). The wheels bundle
+  Tink C++ (pybind11), so the primitives tested here are Tink C++'s, as shipped in each wheel.
+  ML-DSA and SLH-DSA are signature key types (ML_DSA_65, SLH_DSA_SHA2_128S templates). Its
+  ML-KEM is only reachable inside HPKE, so no ml-kem capability is tracked.
+match:
+  pypi: [tink]
+versions:
+  source: {type: pypi, package: tink}
+  min: "1.10.0"   # first release with CPython 3.12 wheels (the certification runner's Python)
+  select: latest-patch-per-minor
+notes: >-
+  The check installs exactly that wheel and uses the public API: a key from Tink's own template
+  must sign, verify and reject another message. For ML-DSA the known-answer test builds a RAW
+  keyset whose private key is the seed 00..1f together with the FIPS 204 final public key for
+  that seed (embedded, its SHA-256 asserted): Tink expands the key from the seed and refuses a
+  public key that does not match, and the signature must verify under that public key.
+capabilities:
+  ml-dsa:
+    check:
+      type: python
+      package: tink
+      code: |
+        import hashlib
+        try:
+            import tink
+            from tink import cleartext_keyset_handle, signature
+            from tink.proto import tink_pb2
+        except ImportError as e:
+            raise SystemExit(f"tink import failed: {e}")
+        try:
+            from tink.proto import ml_dsa_pb2
+        except ImportError:
+            print("PQSTATUS:UNSUPPORTED no ML-DSA key type (tink.proto.ml_dsa_pb2)"); raise SystemExit(0)
+        signature.register()
+        TYPE_URL = "type.googleapis.com/google.crypto.tink.MlDsaPrivateKey"
+        PARAMS = ml_dsa_pb2.MlDsaParams(ml_dsa_instance=ml_dsa_pb2.ML_DSA_65)
+        # FIPS 204 final ML-DSA-65 public key for seed 00..1f (SHA-256 d666806e...238c9).
+        KAT_PK = bytes.fromhex(
+                    "48683d91978e31eb3dddb8b0473482d2b88a5f625949fd8f58a561e696bd4c27d05b38dbb2edf01e664efd81be1ea893"
+                    "688ce68aa2d51c5958f8bbc6eb4e89ee67d2c0320954d57212cac7229ff1d6eaf03928bd51511f8d88d847736c7de273"
+                    "0d5978e5410713160978867711bf5539a0bfc4c350c2be572baf0ee2e2fb16ccfea08028d99ac49aebb75937ddce111c"
+                    "dab62fff3cea8ba2233d1e56fbc5c5a1e726de63fadd2af016b119177fa3d971a2d9277173fce55b67745af0b7c21d59"
+                    "7dbeb93e6a32f341c49a5a8be9e825088d1f2aa45155d6c8ae15367e4eb003b8fdf7851071949739f9fff09023eaf451"
+                    "04d2a84a45906eed4671a44dc28d27987bb55df69e9e8561f61a80a72699503865fed9b7ee72a8e17a19c408144f4b29"
+                    "afef7031c3a6d8571610b42c9f421245a88f197e16812b031159b65b9687e5b3e934c5225ae98a79ba73d2b399d73510"
+                    "effad19e53b8450f0ba8fce1012fd98d260a74aaaa13fae249a006b1c34f5ba0b882f26378222fb36f2283c243f0ffeb"
+                    "5f1bb414a0a70d55e3d40a56b6cbc88ae1f03b7b2882d98deea28e145c9dedfd8eaf1cef2ed94a8b050f8964f46d1ea0"
+                    "d0c2a43e0dda6182adbf4f6ed175b6742257859bf22f3a417ecf1f9d89317b5e539d587af16b9e1313e04514ffa64ba8"
+                    "b3ff2b8321f8811cb3fb022c8f644e70a4b80a2fbfee604abb7379091ea8e6c5c74dfc0283666b40c0793870028204a1"
+                    "36bf5da9568eb798d349038bdb0c11e03445e7847cb5069c75cf28ac601c7799d958210ddbcb226e51afef9f1de47b07"
+                    "3873d6d3f97456bede085082e74a298b2cd48f4b3093155f366c8fa601c6af858dfa32c08491b2a29887f90335949a5d"
+                    "6edaa679882a3a95d6bf6d970a221f4b9d3d8cbf384af81aac95e2b3294e04789ac83727a5dc04559f96af41d8a05351"
+                    "6feeeebc52746eb6ab2819e09108710d835f011fa63065872ad334d5cdffb2b2310507e92fc993ae317da97f4f309cda"
+                    "f0f67ed99d90215576083849f953b246d7fedb3fdb67679850a5ad404e64147fb7cf4f6aeddd05afb4b834968d1fe880"
+                    "14960dce5d942236526e12a478d69e5fbe6970310b308c06845018cfc7b2ab430a13a6b1ac7bb02cccbb3d911ac2f110"
+                    "68613fbe029bfdce02cf5cd38950ed72c83944edfbc75615af87f864c051f3c55456c5412863a40c06d1dab562bdff05"
+                    "71b8d3c3917bbd300880bba5e998239b95fa91b7d6416d4f398b3adbcd30983ed3592b4d9ef7d4236fd00f50d98aa53a"
+                    "235ac4172720f77d96172672980cfe8ff7a5a702783edc2ba31b2259015a112fc7f468a9c2f9464039002d30ef678b4c"
+                    "b798bc116216bf7a9a7c18ba03b7b58fd07515d3115049d3614be7a07e744300750df1d2c58753389059eafc3d785ccd"
+                    "d31c07648bedc03a5c3b8ad46d064d59c13d57374729fc4e295362e2a5191204530428bc1522afa28ff5fe1655e304ca"
+                    "5bc8c27ad0e0c6a39dd4df28956c14b38cc93682cefe402bbd5e82d29c464e44eb5d37b48fc568dfe0cc6e8e16baea05"
+                    "e5135590f19294e73e8367b0216dbb815030b9de55913f08039c42351c59e5515dd5af8e089a15e625e8f6dee639386c"
+                    "46497d7a263288774de581a7de9629b41b4424141f978fb8331208efdec3c6e0de39bc57063f3dcd6c470373c08891ea"
+                    "29cbc7cc6d6483b8889083ace86aa7b51b1c2cfe6e2ad18d97ce36fbc56ea42fae97e6a7ac114864478c366df1ebb1e7"
+                    "b11a9098504fd5975bdf1f49dc70002b63c1739a9d263fbad4073f6a9f6c2b8af4b4c332a103a0cffa5deeb2d062ca3c"
+                    "215fd360026be7c5164f4a4424ef74948804d66f46487732c8202c795478647b4ea71d627c086024cca354a41f0877b3"
+                    "8f19b3774ad2095c8da53b069e21c76ae2d2007e16719ed40080d334f7da52e9f5a5990439caf083a95b833f02ad10a0"
+                    "8c1a6d0f260c007285bd4a2f47703a5aef465287d253b18ac22514316210ff566814b10f87a293d6f199d3c3959990d0"
+                    "c1268b4f50d5f9fcefbbf237bd0c28b80182d6659741f14f10bfbb21bba12ab620aa2396f56c0686b4ea901799022421"
+                    "6b2fe8ad76c4a9148eef9a86a3635a6aa77bc1dcfb6fba59a77dfda9b7530dc0ca8648c8d973738e01bab8f08b4905e8"
+                    "4aa4641bd602410cd97520265f2f231f2b35e15eb2fa04d2bd94d5a77abaf1e0e161010a990087f5b46ea988b2bc0512"
+                    "fda0fa923dadd6c45c5301d09483673265b5ab2e10f4ba520f6bbad564a5c3d5e27bdb080f7d20e13296a3181954c39c"
+                    "649c943ebe17df5c1f7aae0a8fe126c477585a5d4d648a0d008b6af5e8cd31be69a9296d4f3fd25ed86f221e4b93f65f"
+                    "5929967533624b9235750c30707550b58536d109a7131c5a5bbe4a5715567c12534aec7660761eebb9fae2891c774589"
+                    "b80e566ad557ddef7367196b7227ea9870ef09ddfec79d6b9319a6879b5205d76bf7aba5acf33afb59d17fc54e68383d"
+                    "6be5a08e9b66da53dcde008bb294b8582bd132cdcc49959fdbc21e52721880c8ad0352c79f03a43bbd84c4cdfdc6c529"
+                    "005e1e7cd9a349a7168a35569ba5dea818968d5a91466bd6e64e20bf62417198afc4e81c28dd77ed4028232398b52fbd"
+                    "e86bc84f475b9016710ce2aabc11a06b4dbac901ec16cf365ca3f2d53813948a693a0f93e79c46ca5d5a6dca3d28ca50"
+                    "ad18bd13fca55059dd9b185f79f9c47196a4e81b2104bc460a051e02f2e8444f"
+        )
+        assert hashlib.sha256(KAT_PK).hexdigest() == "d666806e11cee19a7c989f7445f90dd419cf4d2d51db8c0fdb4c0f0a542238c9"
+
+
+        def handle(seed, pk):
+            """A RAW (no prefix) keyset holding one ML-DSA-65 private key given as its 32-byte seed."""
+            priv = ml_dsa_pb2.MlDsaPrivateKey(version=0, key_value=seed,
+                                              public_key=ml_dsa_pb2.MlDsaPublicKey(version=0, key_value=pk, params=PARAMS))
+            key = tink_pb2.Keyset.Key(
+                key_data=tink_pb2.KeyData(type_url=TYPE_URL, value=priv.SerializeToString(),
+                                          key_material_type=tink_pb2.KeyData.ASYMMETRIC_PRIVATE),
+                status=tink_pb2.ENABLED, key_id=1, output_prefix_type=tink_pb2.RAW)
+            return cleartext_keyset_handle.from_keyset(tink_pb2.Keyset(primary_key_id=1, key=[key]))
+
+
+        # Fresh key from Tink's own template: the API must exist and round-trip.
+        tmpl = getattr(signature.signature_key_templates, "ML_DSA_65", None)
+        if tmpl is None:
+            print("PQSTATUS:UNSUPPORTED no ML_DSA_65 key template"); raise SystemExit(0)
+        try:
+            h = tink.new_keyset_handle(tmpl)
+        except tink.TinkError as e:
+            if "MlDsaPrivateKey" in str(e) and "manager" in str(e).lower():
+                print(f"PQSTATUS:UNSUPPORTED no ML-DSA key manager in this build: {str(e)[:120]}"); raise SystemExit(0)
+            raise
+        signer = h.primitive(signature.PublicKeySign)
+        verifier = h.public_keyset_handle().primitive(signature.PublicKeyVerify)
+        msg = b"pqstatus"
+        sig = signer.sign(msg)
+        verifier.verify(sig, msg)
+        try:
+            verifier.verify(sig, b"pqstatuz")
+            raise SystemExit("ML-DSA-65 verified a signature over a different message")
+        except tink.TinkError:
+            pass
+
+        # Known answer (FIPS 204 final): Tink expands the private key from its 32-byte seed and refuses
+        # a public key that does not match it, so loading seed 00..1f with the FIPS 204 final public key
+        # only works if its key generation is the final one; the signature must then verify under it.
+        try:
+            kh = handle(bytes(range(32)), KAT_PK)
+            ksig = kh.primitive(signature.PublicKeySign).sign(msg)
+        except tink.TinkError as e:
+            if "match" in str(e):
+                print("PQSTATUS:UNSUPPORTED ML-DSA-65 does not match the FIPS 204 final known-answer test (pre-final draft)"); raise SystemExit(0)
+            raise
+        kh.public_keyset_handle().primitive(signature.PublicKeyVerify).verify(ksig, msg)
+        if len(ksig) != 3309:
+            print(f"PQSTATUS:UNSUPPORTED ML-DSA-65 signature is {len(ksig)} bytes, not the FIPS 204 3309"); raise SystemExit(0)
+        print("PQSTATUS:DETAIL conformance=FIPS 204 known-answer test")
+        print("PQSTATUS:SUPPORTED")
+  slh-dsa:
+    check:
+      type: python
+      package: tink
+      code: |
+        # Tink has no seeded SLH-DSA key generation in its API, so this checks a fresh key's sign/verify
+        # round trip and the FIPS 205 signature size (7856 bytes for SLH-DSA-SHA2-128s), not vectors.
+        try:
+            import tink
+            from tink import signature
+        except ImportError as e:
+            raise SystemExit(f"tink import failed: {e}")
+        signature.register()
+        tmpl = getattr(signature.signature_key_templates, "SLH_DSA_SHA2_128S", None)
+        if tmpl is None:
+            print("PQSTATUS:UNSUPPORTED no SLH_DSA_SHA2_128S key template"); raise SystemExit(0)
+        try:
+            h = tink.new_keyset_handle(tmpl)
+        except tink.TinkError as e:
+            if "SlhDsaPrivateKey" in str(e) and "manager" in str(e).lower():
+                print(f"PQSTATUS:UNSUPPORTED no SLH-DSA key manager in this build: {str(e)[:120]}"); raise SystemExit(0)
+            raise
+        msg = b"pqstatus"
+        sig = h.primitive(signature.PublicKeySign).sign(msg)
+        verifier = h.public_keyset_handle().primitive(signature.PublicKeyVerify)
+        verifier.verify(sig, msg)
+        try:
+            verifier.verify(sig, b"pqstatuz")
+            raise SystemExit("SLH-DSA verified a signature over a different message")
+        except tink.TinkError:
+            pass
+        # The template uses the TINK output prefix (5 bytes: 0x01 + key id) in front of the signature.
+        raw = len(sig) - 5
+        if raw != 7856:
+            print(f"PQSTATUS:UNSUPPORTED SLH-DSA-SHA2-128s signature is {raw} bytes, not the FIPS 205 7856"); raise SystemExit(0)
+        print("PQSTATUS:DETAIL conformance=sign/verify round trip (FIPS 205 sizes), SLH-DSA-SHA2-128s")
+        print("PQSTATUS:SUPPORTED")
