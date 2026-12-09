@@ -382,6 +382,20 @@ def test_server_rejecting_pq_setting_is_unsupported(monkeypatch):
     assert out.details["image"] == "srv:1.0"
 
 
+def test_server_dropping_pq_offers_is_unsupported_with_evidence(monkeypatch):
+    import pqstatus.checks as checks
+
+    # The probe saw the connection close on a PQ-only offer while a classical handshake worked.
+    dropped = {"result": "unsupported", "error": "EOF (closed on our offer; a classical X25519 handshake succeeded)",
+               "control": "X25519"}
+    monkeypatch.setattr(checks, "_pull", lambda ref, ctx, upstream=None: "sha256:x")
+    monkeypatch.setattr(checks, "_serve_and_probe", lambda spec, ref, variant, ctx, kind: (dropped, "", True))
+    for spec in ({"image": "srv:{version}"}, {"image": "srv:{version}", "configured": {"curves": "X25519MLKEM768"}}):
+        out = checks.check_docker_server(spec, "1.0", Context())
+        assert out.status == "unsupported" and out.default is False
+        assert "classical handshake (X25519) succeeds" in out.details["note"]
+
+
 def _script_ctx(tmp_path):
     return Context(probe="/bin/true", work_dir=str(tmp_path / "work"))
 
