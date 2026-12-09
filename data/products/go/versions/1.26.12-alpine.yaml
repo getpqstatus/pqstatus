@@ -1,0 +1,23 @@
+product: go
+version: 1.26.12-alpine
+capabilities:
+  ml-kem:
+    status: supported
+    method: certified
+    checked_at: '2026-12-09T16:56:06+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: FIPS 203 known-answer test
+      image: golang:1.26.12-alpine
+      digest: sha256:e48d0fb2a2d1aa6959b08cc4424ac6ec0f166af3812b6beec13b56dfc401c674
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-09T16:56:14+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: golang:1.26.12-alpine
+      digest: sha256:e48d0fb2a2d1aa6959b08cc4424ac6ec0f166af3812b6beec13b56dfc401c674

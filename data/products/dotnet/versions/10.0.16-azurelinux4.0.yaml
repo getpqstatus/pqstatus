@@ -1,0 +1,39 @@
+product: dotnet
+version: 10.0.16-azurelinux4.0
+capabilities:
+  ml-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-09T16:53:56+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      runtime: .NET 10.0.16
+      openssl: '0x30500090'
+      conformance: FIPS 204 known-answer test
+      image: mcr.microsoft.com/dotnet/runtime:10.0.16-azurelinux4.0
+      digest: sha256:7b3bad6bccc96771700e93c29f57728ebf1fe50fe98e4a5e1d83952ca43d54a3
+  ml-kem:
+    status: supported
+    method: certified
+    checked_at: '2026-12-09T16:53:56+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      runtime: .NET 10.0.16
+      openssl: '0x30500090'
+      conformance: FIPS 203 known-answer test
+      image: mcr.microsoft.com/dotnet/runtime:10.0.16-azurelinux4.0
+      digest: sha256:7b3bad6bccc96771700e93c29f57728ebf1fe50fe98e4a5e1d83952ca43d54a3
+  slh-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-09T16:53:57+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      runtime: .NET 10.0.16
+      openssl: '0x30500090'
+      conformance: sign/verify round trip (FIPS 205 sizes)
+      image: mcr.microsoft.com/dotnet/runtime:10.0.16-azurelinux4.0
+      digest: sha256:7b3bad6bccc96771700e93c29f57728ebf1fe50fe98e4a5e1d83952ca43d54a3
