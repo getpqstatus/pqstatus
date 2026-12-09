@@ -1,0 +1,58 @@
+id: solr
+name: Apache Solr (official Docker image)
+category: server
+homepage: https://solr.apache.org
+description: >-
+  Search server running on Jetty. Its HTTPS listener (SOLR_SSL_ENABLED) uses the JDK's JSSE,
+  so PQ key exchange follows the JDK the image bundles (Eclipse Temurin: JDK 17 for Solr 9,
+  JDK 21 for Solr 10). Solr has no TLS group setting of its own; the group list is the
+  JDK's jdk.tls.namedGroups system property, passed with SOLR_OPTS.
+match:
+  docker: [solr]
+versions:
+  source: {type: dockerhub, repository: library/solr}
+  # Release tags (<major>.<minor>.<patch>); -slim variants and floating tags (9, 9.11,
+  # latest) are left out. Solr 8 images use a different start script.
+  include: '^\d+\.\d+\.\d+$'
+  min: "9.0.0"      # 2022, JDK 17: long before JSSE's hybrid ML-KEM groups
+  select: latest-patch-per-minor
+  # The 9.x and 10.x lines are released and the images rebuilt in parallel
+  # (9.10.1, 9.11.0 and 10.1.0 were all pushed in late 2026).
+  since_per: minor
+notes: >-
+  Version strings are Solr releases (image tags). The check generates a self-signed RSA key
+  pair with the image's own keytool into a PKCS12 keystore under /tmp, then runs the image's
+  docker-entrypoint.sh solr-foreground with SOLR_SSL_ENABLED=true and that keystore (no
+  client certificate requested), so Solr's Jetty serves HTTPS on 8983. No request is made:
+  the probe only completes the TLS handshake. The default run passes no JVM option (the
+  JDK's default named groups); the configured run sets
+  SOLR_OPTS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1. A JDK that does not know
+  X25519MLKEM768 skips that name and refuses the PQ-only handshake with an alert, which is
+  the "unsupported" verdict. The bundled JDK version is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "solr:{version}"
+      port: 8983
+      entrypoint: sh
+      cmd: ["-c", "keytool -genkeypair -alias pqstatus -keyalg RSA -keysize 2048 -validity 7 -dname CN=pqstatus.test -storetype PKCS12 -keystore /tmp/pqstatus.p12 -storepass pqstatus -keypass pqstatus && exec docker-entrypoint.sh solr-foreground"]
+      env:
+        SOLR_SSL_ENABLED: "true"
+        SOLR_SSL_KEY_STORE: /tmp/pqstatus.p12
+        SOLR_SSL_KEY_STORE_PASSWORD: pqstatus
+        SOLR_SSL_KEY_STORE_TYPE: PKCS12
+        SOLR_SSL_TRUST_STORE: /tmp/pqstatus.p12
+        SOLR_SSL_TRUST_STORE_PASSWORD: pqstatus
+        SOLR_SSL_TRUST_STORE_TYPE: PKCS12
+        SOLR_SSL_NEED_CLIENT_AUTH: "false"
+        SOLR_SSL_WANT_CLIENT_AUTH: "false"
+        SOLR_SSL_CHECK_PEER_NAME: "false"
+        SOLR_OPTS: "{{jvm}}"
+      wait: 150s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1 (SOLR_OPTS in solr.in.sh or the environment)"
+      fingerprint: ["sh", "-c", "java -version 2>&1 | grep -v '^NOTE' | head -2"]
