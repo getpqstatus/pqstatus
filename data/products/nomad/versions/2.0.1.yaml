@@ -1,0 +1,19 @@
+product: nomad
+version: 2.0.1
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-09T12:37:50+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: hashicorp/nomad:2.0.1
+      digest: sha256:663f69da57a52ed18ac84796a7d20711e59a035dc8da1c53f7fe0bdf564d0c28
+      linked: 'Nomad v2.0.1
+
+        BuildDate 2026-05-12T13:14:32Z
+
+        Revision 5c11f948ba7e9e709abf7f2ab7895ba5b44feb39'
+      negotiated: X25519MLKEM768
