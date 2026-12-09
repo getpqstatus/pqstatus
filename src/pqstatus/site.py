@@ -126,8 +126,10 @@ def build(products: dict[str, Product], out: Path, data_dir: Path | None = None)
             msg, color = _badge_for(s, cap)
             (bdir / f"{cap}.svg").write_text(badge_svg(SHORT.get(cap, cap), msg, color), encoding="utf-8")
     web = resources.files("pqstatus") / "web"
-    for name in ("app.js", "style.css"):
-        (out / name).write_text((web / name).read_text(encoding="utf-8"), encoding="utf-8")
+    # Static files as-is (app, styles, search-engine verification files); index.html gets metadata below.
+    for f in web.iterdir():
+        if f.is_file() and f.name != "index.html":
+            (out / f.name).write_bytes(f.read_bytes())
     # Static, crawlable "how to enable" guides (one page per product) + sitemap + llms.txt.
     from .guide import answers, description, head_meta, markdown, to_html
 
