@@ -120,7 +120,7 @@ candidates:
   - {id: cockroachdb, kind: needs-code, hint: "cockroachdb/cockroach; postgres wire -> starttls postgres works"}
   - {id: yugabytedb, kind: tls-server, hint: "yugabytedb/yugabyte; YSQL starttls postgres"}
   - {id: timescaledb, kind: tls-server, hint: "timescale/timescaledb; starttls postgres (inherits postgres image openssl)"}
-  - {id: postgis, kind: tls-server, hint: "postgis/postgis; starttls postgres"}
+  - {id: postgis, kind: needs-code, hint: "postgis/postgis has only moving tags (<pg major>-<postgis minor>[-alpine], e.g. 18-3.6, rebuilt on every postgres/postgis patch; the only patch-level tags are prereleases, checked 2026-12-09), so a certified result could not name a release: needs a version source that reads the postgres/postgis versions from the image or another pinned source. The check itself would be the postgres one (starttls: postgres)."}
   - {id: clickhouse, kind: tls-server, hint: "clickhouse/clickhouse-server; https_port 8443"}
   - {id: couchdb, kind: tls-server, hint: "library/couchdb; [ssl] enable (Erlang ssl)"}
   - {id: couchbase, kind: tls-server, hint: "library/couchbase; 18091 TLS"}
