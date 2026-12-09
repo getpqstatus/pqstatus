@@ -134,12 +134,12 @@ candidates:
   - {id: memcached, kind: tls-server, hint: "library/memcached; -Z -o ssl_chain_cert (OpenSSL)"}
   - {id: keydb, kind: tls-server, hint: "eqalpha/keydb; copy redis check"}
   - {id: dragonfly, kind: tls-server, hint: "docker.dragonflydb.io/dragonflydb/dragonfly (oci) --tls"}
-  - {id: garnet, kind: tls-server, hint: "ghcr.io/microsoft/garnet (.NET)"}
+  - {id: garnet, kind: tls-server, hint: "ghcr.io/microsoft/garnet (.NET SslStream on the image OpenSSL). ghcr has only one release tag (1.0.6, plus 1/1.0/latest/main and sha-* tags, checked 2026-12-09), so the matrix would be one version unless another source (GitHub releases + a source build) is used. --tls needs a PKCS#12 file (--cert-file-name/--cert-password), and /pq has only PEM files: convert with openssl in a wrapper image or a prebuild step."}
   - {id: tidb, kind: needs-code, hint: "pingcap/tidb; MySQL protocol"}
   - {id: vitess, kind: needs-code, hint: "MySQL protocol"}
   - {id: proxysql, kind: needs-code, hint: "MySQL protocol"}
   - {id: pgbouncer, kind: tls-server, hint: "bitnami or edoburu/pgbouncer; client_tls_* ; starttls postgres"}
-  - {id: pgpool, kind: tls-server, hint: "starttls postgres"}
+  - {id: pgpool, kind: tls-server, hint: "starttls postgres. Docker Hub pgpool/pgpool stops at 4.4.3 (old) and bitnami/pgpool is gone (checked 2026-12-09): find a maintained image or build from source (script) before adding."}
   - {id: rqlite, kind: tls-server, hint: "rqlite/rqlite (Go) -http-cert"}
   - {id: dgraph, kind: tls-server, hint: "dgraph/dgraph (Go)"}
   - {id: meilisearch, kind: tls-server, hint: "getmeili/meilisearch --ssl-cert-path (rustls)"}
@@ -189,7 +189,7 @@ candidates:
   - {id: casdoor, kind: tls-server, hint: "casbin/casdoor (Go)"}
   - {id: step-ca, kind: tls-server, hint: "smallstep/step-ca (Go)"}
   - {id: openldap, kind: tls-server, hint: "bitnami/openldap or osixia/openldap; ldaps 636"}
-  - {id: 389ds, kind: tls-server, hint: "389ds/dirsrv; ldaps (NSS)"}
+  - {id: 389ds, kind: tls-server, hint: "389ds/dirsrv; ldaps (NSS). Only minor-line tags (2.1..3.1, latest pushed 2025-06, checked 2026-12-09): no patch versions, so a result names a moving tag; the container self-generates its TLS cert and serves LDAPS on 3636."}
   - {id: freeradius, kind: tls-server, hint: "freeradius/freeradius-server; RadSec 2083 (OpenSSL)"}
   - {id: teleport, kind: tls-server, hint: "public.ecr.aws/gravitational/teleport (Go)"}
   - {id: boundary, kind: tls-server, hint: "hashicorp/boundary (Go)"}

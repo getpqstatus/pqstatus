@@ -1,0 +1,63 @@
+id: mqtt-nanomq
+name: NanoMQ MQTT broker (official Docker image, full build)
+category: server
+homepage: https://nanomq.io
+description: >-
+  Lightweight MQTT broker for the edge (EMQ). Its TLS listener (listeners.ssl, MQTT over TLS on
+  8883) runs on NanoNNG's TLS engine, which is mbedTLS: the -full packages are built with
+  -DNNG_ENABLE_TLS=ON against an mbedTLS release (v3.5.2 in the current packaging workflow).
+  The listener config only takes key, certificate, CA, password and peer-verification options
+  (NanoNNG conf_ver2.c), so there is no key-exchange group setting: PQ is on exactly when the
+  mbedTLS it is built with offers it by default.
+match:
+  docker: [emqx/nanomq]
+versions:
+  source:
+    type: dockerhub
+    repository: emqx/nanomq
+    # Only the -full images: the plain tags are built without TLS (Dockerfile: cmake .. with
+    # no NNG_ENABLE_TLS) and -slim was not published for every release. Repackaged tags
+    # (0.23.7-11-full), betas and the moving 0.x-full / latest-full tags are dropped.
+    rewrite: [['^(\d+\.\d+\.\d+)-full$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  # 0.14 (2022) is the first line whose default config is HOCON with listeners.ssl.
+  min: "0.14.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are NanoMQ releases; the image tested is emqx/nanomq:<version>-full. The check
+  runs the image's entrypoint with "--conf /srv/nanomq.conf" (it becomes "nanomq start --conf
+  ..."), a minimal HOCON config with a plain TCP listener on 1883 and listeners.ssl on 8883 with
+  the test certificate and key (the same self-signed certificate as cacertfile; verify_peer and
+  fail_if_no_peer_cert off, so no client certificate is requested). "enable = true" is set
+  because 0.14-0.18 shipped the SSL listener disabled by that key; later releases still read
+  it. No MQTT client is needed: the probe only completes the TLS handshake. Only the default
+  configuration is tested, since there is no group setting. The installed nanomq package is
+  recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "emqx/nanomq:{version}-full"
+      port: 8883
+      files:
+        /srv/nanomq.conf: |
+          listeners.tcp {
+            bind = "0.0.0.0:1883"
+          }
+          listeners.ssl {
+            enable = true
+            bind = "0.0.0.0:8883"
+            keyfile = "/pq/key.pem"
+            certfile = "/pq/cert.pem"
+            cacertfile = "/pq/cert.pem"
+            verify_peer = false
+            fail_if_no_peer_cert = false
+          }
+          log {
+            to = [console]
+            level = info
+          }
+      cmd: ["--conf", "/srv/nanomq.conf"]
+      wait: 60s
+      fingerprint: ["sh", "-c", "dpkg-query -W -f='${Package} ${Version}\\n' 'nanomq*' 2>/dev/null"]
