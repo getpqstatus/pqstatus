@@ -1,0 +1,61 @@
+id: neo4j
+name: Neo4j Community (official Docker image)
+category: server
+homepage: https://neo4j.com
+description: >-
+  Graph database. Its HTTPS connector (server.https.enabled, port 7473) is Jetty on the JDK's
+  JSSE, configured from the dbms.ssl.policy.https SSL policy, so PQ key exchange follows the
+  JDK the image bundles. Neo4j has no TLS group setting of its own (the policy only has
+  tls_versions and ciphers); the group list is the JDK's jdk.tls.namedGroups system property,
+  passed with server.jvm.additional. The policy's tls_versions defaults to TLSv1.2 only, and
+  the hybrid ML-KEM groups exist only in TLS 1.3, so enabling PQ also needs
+  tls_versions=TLSv1.3.
+match:
+  docker: [neo4j]
+versions:
+  source: {type: dockerhub, repository: library/neo4j}
+  # Release tags (5.x.y, then calendar versions 2025.MM.P / 2026.MM.P); the -community,
+  # -enterprise, -trixie and -ubi10 variants and the floating tags are left out. 4.4 uses the
+  # older dbms.connector.* setting names.
+  include: '^\d+\.\d+\.\d+$'
+  min: "5.1.0"       # Nov 2022, JDK 17: long before JSSE's hybrid ML-KEM groups
+  select: latest-per-major
+  # 5.26 LTS keeps getting patch releases next to the 2025.x/2026.x calendar releases.
+  since_per: major
+notes: >-
+  Version strings are Neo4j releases (image tags, Community edition). The check runs the
+  image's own entrypoint with NEO4J_AUTH=none and the HTTPS connector enabled with the
+  dbms.ssl.policy.https policy pointing at the test certificate and key in /pq (no client
+  certificate requested), so Jetty serves HTTPS on 7473. No request is made: the probe only
+  completes the TLS handshake. The default run sets nothing else (the policy's default
+  tls_versions TLSv1.2 and the JDK's default named groups; the harmless
+  -Dpqstatus.run=default only keeps server.jvm.additional non-empty in both runs); the
+  configured run sets dbms.ssl.policy.https.tls_versions=TLSv1.3 and server.jvm.additional
+  -Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1. A JDK that does not know
+  X25519MLKEM768 skips that name and refuses the PQ-only handshake with an alert, which is
+  the "unsupported" verdict. The Neo4j and bundled JDK versions are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "neo4j:{version}"
+      port: 7473
+      env:
+        NEO4J_AUTH: none
+        NEO4J_server_https_enabled: "true"
+        NEO4J_dbms_ssl_policy_https_enabled: "true"
+        NEO4J_dbms_ssl_policy_https_base__directory: /pq
+        NEO4J_dbms_ssl_policy_https_private__key: key.pem
+        NEO4J_dbms_ssl_policy_https_public__certificate: cert.pem
+        NEO4J_dbms_ssl_policy_https_client__auth: NONE
+        NEO4J_dbms_ssl_policy_https_tls__versions: "{{tls}}"
+        NEO4J_server_jvm_additional: "{{jvm}}"
+      wait: 150s
+      default:
+        tls: TLSv1.2
+        jvm: "-Dpqstatus.run=default"
+      configured:
+        tls: TLSv1.3
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "dbms.ssl.policy.https.tls_versions=TLSv1.3 and server.jvm.additional=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      fingerprint: ["sh", "-c", "neo4j --version 2>/dev/null | head -1; java -version 2>&1 | grep -v '^NOTE' | head -2"]
