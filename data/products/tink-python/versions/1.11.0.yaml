@@ -1,0 +1,22 @@
+product: tink-python
+version: 1.11.0
+released: '2025-03-18'
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-09T14:32:21+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: no ML_DSA_65 key template
+      python: 3.12.16
+  slh-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-09T14:32:22+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: no SLH_DSA_SHA2_128S key template
+      python: 3.12.16
