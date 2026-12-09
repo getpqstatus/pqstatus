@@ -1,0 +1,22 @@
+product: mitmproxy
+version: 9.0.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-09T16:51:03+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: mitmproxy/mitmproxy:9.0.1
+      digest: sha256:a9c53ffd341b5fafad94bafef69997b0fa7b2933710e41c4dc1ef8a7cd5537d3
+      linked: 'Mitmproxy: 9.0.1
+
+        Python:    3.11.0
+
+        OpenSSL:   OpenSSL 3.0.7 1 Nov 2022
+
+        Platform:  Linux-7.0.0-1020-azure-x86_64-with-glibc2.31'
+      note: closes the connection when offered only post-quantum key exchange, while
+        a classical handshake (X25519) succeeds

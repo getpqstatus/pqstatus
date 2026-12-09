@@ -1,0 +1,22 @@
+product: mitmproxy
+version: 11.1.3
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-09T16:36:09+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: mitmproxy/mitmproxy:11.1.3
+      digest: sha256:e0deb0df7edf9f909053f274a067cd1cacb90f5c17d74459e1693179c0b98d8f
+      linked: 'Mitmproxy: 11.1.3
+
+        Python:    3.13.2
+
+        OpenSSL:   OpenSSL 3.4.1 11 Feb 2025
+
+        Platform:  Linux-7.0.0-1020-azure-x86_64-with-glibc2.36'
+      note: server refused to start with the PQ group configured
+      log: '/usr/local/bin/mitmdump: Invalid ECDH curve: ''X25519MLKEM768'''
