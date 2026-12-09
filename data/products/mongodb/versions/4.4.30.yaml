@@ -1,0 +1,16 @@
+product: mongodb
+version: 4.4.30
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-09T18:36:46+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: mongo:4.4.30
+      digest: sha256:4be76f674fc4b27859816811b8baa3c51830eb1dbf4ca81a51e26b79edd662ef
+      linked: db version v4.4.30
+      note: closes the connection when offered only post-quantum key exchange, while
+        a classical handshake (X25519) succeeds
