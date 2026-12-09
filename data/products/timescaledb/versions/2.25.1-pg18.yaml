@@ -1,0 +1,18 @@
+product: timescaledb
+version: 2.25.1-pg18
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: ssl_groups = 'X25519MLKEM768:X25519:prime256v1'   (PostgreSQL 18+)
+    checked_at: '2026-12-09T03:03:10+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: timescale/timescaledb:2.25.1-pg18
+      digest: sha256:42ffa71e12b69a7d8ff4fd04c177e4519f66d3c9d1a026e5c4adf296a8168240
+      linked: 'postgres (PostgreSQL) 18.2
+
+        libssl3-3.5.5-r0'
+      negotiated: X25519MLKEM768
