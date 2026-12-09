@@ -1,0 +1,18 @@
+product: payara
+version: 6.2025.11
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-09T18:46:45+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: payara/server-full:6.2025.11
+      digest: sha256:172c3fa79a47d5063f6dba0b94a99e82da5cc2340fd199989cebf9182e7e4a5b
+      linked: 'openjdk version "11.0.29" 2025-10-21 LTS
+
+        OpenJDK Runtime Environment Zulu11.84+17-CA (build 11.0.29+7-LTS)'
+      note: closes the connection when offered only post-quantum key exchange, while
+        a classical handshake (X25519) succeeds
