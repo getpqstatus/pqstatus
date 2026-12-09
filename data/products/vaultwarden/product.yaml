@@ -1,0 +1,42 @@
+id: vaultwarden
+name: Vaultwarden (official Docker image)
+category: server
+homepage: https://github.com/dani-garcia/vaultwarden
+description: >-
+  Bitwarden-compatible password manager server written in Rust. With ROCKET_TLS set, its web
+  framework Rocket terminates HTTPS itself with rustls (Rocket 0.5's "tls" feature, ring
+  provider). Rocket's TLS config only takes certificates, key, ciphersuites and client
+  authentication, so there is no setting for key-exchange groups: PQ is on exactly when the
+  rustls build Rocket uses offers ML-KEM by default.
+match:
+  docker: [vaultwarden/server]
+versions:
+  source: {type: dockerhub, repository: vaultwarden/server}
+  # Release tags; the -alpine variants and the moving latest/alpine/testing tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  # 1.25.0 (2022) is the first release on Rocket 0.5 (rustls 0.20) and its ROCKET_TLS format
+  # with PEM certs/key; earlier releases use Rocket 0.4.
+  min: "1.25.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are Vaultwarden releases (image tags, Debian variant). The check runs the
+  image's own entrypoint with ROCKET_TLS={certs="/pq/cert.pem",key="/pq/key.pem"} (the setting
+  the Vaultwarden wiki documents for HTTPS without a reverse proxy) and ROCKET_PORT=8443, with
+  its default SQLite store in /data, and I_REALLY_WANT_VOLATILE_STORAGE=true because newer
+  releases refuse to start on a /data that is not a mounted volume. No request is made: the probe only completes the TLS
+  handshake. Only the default configuration is tested: Rocket has no TLS group setting.
+  "/vaultwarden --version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "vaultwarden/server:{version}"
+      port: 8443
+      env:
+        ROCKET_PORT: "8443"
+        ROCKET_TLS: '{certs="/pq/cert.pem",key="/pq/key.pem"}'
+        # Recent images refuse to start when /data is not a mounted volume unless this is set; older
+        # releases ignore it.
+        I_REALLY_WANT_VOLATILE_STORAGE: "true"
+      wait: 60s
+      fingerprint: ["/vaultwarden", "--version"]
