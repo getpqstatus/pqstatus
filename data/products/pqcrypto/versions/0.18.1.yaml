@@ -1,0 +1,28 @@
+product: pqcrypto
+version: 0.18.1
+released: '2024-12-11'
+capabilities:
+  ml-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-09T00:45:27+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      pqcrypto-internals: 0.2.11
+      pqcrypto-mldsa: 0.1.2
+      pqcrypto-mlkem: 0.1.1
+      conformance: interop with a FIPS 204 known-answer-tested reference (RustCrypto
+        ml-dsa 0.0.4)
+  ml-kem:
+    status: supported
+    method: certified
+    checked_at: '2026-12-09T00:43:39+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      pqcrypto-internals: 0.2.11
+      pqcrypto-mldsa: 0.1.2
+      pqcrypto-mlkem: 0.1.1
+      conformance: interop with a FIPS 203 known-answer-tested reference (RustCrypto
+        ml-kem 0.2.1)
