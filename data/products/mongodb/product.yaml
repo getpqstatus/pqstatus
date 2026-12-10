@@ -15,6 +15,10 @@ versions:
   # Release tags; the -jammy/-noble/-windowsservercore variants and the moving <major>,
   # <major.minor> and latest tags are left out.
   include: '^\d+\.\d+\.\d+$'
+  # 9.0.2 aborts at startup on kernels >= 6.19 (GitHub's runners): "MongoDB cannot start: Linux
+  # kernel versions 6.19 and newer has a known incompatibility with this version". The product
+  # itself refuses to run there, so that one release cannot be tested; 9.0.4+ start fine.
+  exclude: '^9\.0\.2$'
   min: "4.2.0"       # --tlsMode/--tls* options exist from 4.2; OpenSSL 1.1.1 images, no ML-KEM
   select: latest-patch-per-minor
   since_per: minor   # 6.0, 7.0, 8.0 and the rapid releases receive patches in parallel
