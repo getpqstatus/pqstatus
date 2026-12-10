@@ -24,8 +24,8 @@ versions:
 notes: >-
   Version strings are "<squid version>-<Ubuntu release>"; the image tested is
   ubuntu/squid:<version>_beta. The check mounts a minimal /etc/squid/squid.conf with one
-  https_port (3129) using the test certificate and key, http_access deny all, and logging to
-  stderr; the probe only completes the TLS handshake. There is no group setting, so no
+  https_port (3129) using the test certificate and key, http_access deny all, and logs kept in /tmp
+  (older images run squid as user proxy, which cannot open /dev/stderr); the probe only completes the TLS handshake. There is no group setting, so no
   configured run: the default handshake is the whole answer. The image is a bare rock without a
   shell, so no package fingerprint is recorded.
 capabilities:
@@ -41,7 +41,7 @@ capabilities:
           https_port 3129 tls-cert=/pq/cert.pem tls-key=/pq/key.pem
           http_access deny all
           cache deny all
-          access_log stdio:/dev/stderr
-          cache_log /dev/stderr
+          access_log none
+          cache_log /tmp/squid-cache.log
           pid_filename none
           coredump_dir /tmp
