@@ -340,11 +340,11 @@ candidates:
   - {id: node-forge, kind: library, hint: "npm node-forge; no PQ -> unsupported (missing API)"}
   - {id: jose-npm, kind: library, hint: "npm jose; ML-DSA JWS? verify"}
   - {id: nimbus-jose-jwt, kind: library, hint: "maven com.nimbusds:nimbus-jose-jwt"}
-  - {id: tink-java, kind: library, hint: "maven com.google.crypto.tink:tink; ML-KEM HPKE / ML-DSA"}
+  - {id: tink-java, kind: library, hint: "maven com.google.crypto.tink:tink; ML-KEM HPKE / ML-DSA", skip: "Tink Java has no PQ code of its own: ML-DSA, SLH-DSA and X-Wing HPKE (1.24.0) are only MlDsaSignConscrypt / SlhDsaSignConscrypt / XWingHpkeConscrypt* wrappers over the optional Conscrypt provider, which is tracked as conscrypt (2026-12-10)"}
   - {id: tink-go, kind: library, hint: "go module github.com/tink-crypto/tink-go/v2"}
   - {id: tink-python, kind: library, hint: "pypi tink"}
   - {id: filippo-mlkem768, kind: library, hint: "go module filippo.io/mlkem768", skip: "no tagged releases: proxy.golang.org lists no versions, only pseudo-versions; superseded by crypto/mlkem in Go 1.24 (2026-12-07)"}
-  - {id: gopenpgp, kind: library, hint: "go module github.com/ProtonMail/gopenpgp/v3"}
+  - {id: gopenpgp, kind: library, hint: "go module github.com/ProtonMail/gopenpgp/v3", skip: "wrapper over ProtonMail go-crypto, whose OpenPGP PQC (RFC 9980 composites) it inherits; tracked as go-crypto-protonmail (2026-12-10)"}
   - {id: go-crypto-protonmail, kind: library, hint: "go module github.com/ProtonMail/go-crypto"}
   - {id: gnupg, kind: library, hint: "gnupg.org tarballs; gpg --quick-gen-key ky768_cv25519 (2.5+)"}
   - {id: sequoia-pgp, kind: library, hint: "crates sequoia-openpgp / sq"}
