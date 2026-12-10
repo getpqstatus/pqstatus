@@ -1,0 +1,16 @@
+product: mqtt-nanomq
+version: 0.25.7
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-10T00:28:23+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: emqx/nanomq:0.25.7-full
+      digest: sha256:d70de1ed9b38a90437d3b8fa877bd622f21ac6b0b3246d654cf8314a6fdcb9b2
+      linked: nanomq 0.25.7
+      note: closes the connection when offered only post-quantum key exchange, while
+        a classical handshake (X25519) succeeds

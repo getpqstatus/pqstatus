@@ -1,0 +1,19 @@
+product: mqtt-nanomq
+version: 0.14.8
+capabilities:
+  tls-hybrid-kex:
+    status: unknown
+    checked_at: '2026-12-10T00:36:15+00:00'
+    attempts: 1
+    last_error: 'default config: server not reachable: dial tcp 127.0.0.1:37431: connect:
+      connection refused 11c) [0x582323d8101c]
+
+      nanomq(file_load_data+0x28) [0x582323ec0518]
+
+      nanomq(+0x23500b) [0x582323ebc00b]
+
+      nanomq(conf_parse_ver2+0x86) [0x582323ebcf96]
+
+      nanomq(broker_start+0x8a) [0x582323d6c42a]
+
+      /lib/x86_64-linux'
