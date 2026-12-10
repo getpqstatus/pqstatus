@@ -10,10 +10,10 @@ match:
   docker: [spx01/blocky, ghcr.io/0xerr0r/blocky]
 versions:
   source: {type: dockerhub, repository: spx01/blocky}
-  # Full x.y.z release tags only (older releases have only x.y tags; -arch variants and
-  # branch tags are left out).
-  include: '^v\d+\.\d+\.\d+$'
-  min: "v0.26.1"
+  # Full x.y.z release tags, plus the frozen v0.25 line (older releases have only x.y tags;
+  # -arch variants and branch tags are left out). v0.25 is the release before support began.
+  include: '^(v\d+\.\d+\.\d+|v0\.25)$'
+  min: "v0.25"
   select: latest-patch-per-minor
 notes: >-
   Version strings are image tags. The check runs blocky with a minimal config: one plain
