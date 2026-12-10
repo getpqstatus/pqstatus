@@ -1,0 +1,21 @@
+product: go-crypto-protonmail
+version: 1.4.1
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-10T00:37:16+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: 'NewEntity rejects ML-DSA-65+Ed25519 (algorithm 30): openpgp: invalid
+        argument: unsupported public key algorithm'
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-10T00:37:16+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: 'NewEntity rejects ML-DSA-65+Ed25519 (algorithm 30): openpgp: invalid
+        argument: unsupported public key algorithm'
