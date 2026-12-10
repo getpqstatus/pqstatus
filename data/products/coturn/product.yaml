@@ -1,0 +1,34 @@
+id: coturn
+name: coturn TURN/STUN server (official Docker image)
+category: server
+homepage: https://github.com/coturn/coturn
+description: >-
+  The most widely deployed open-source TURN/STUN relay (WebRTC). It terminates TLS on its
+  TURN-over-TLS listener (tls-listening-port, 5349) with OpenSSL from the image's OS (Debian).
+  coturn has no key-exchange group setting (its ec-curve-name only selects a single legacy ECDH
+  curve), so PQ key exchange is on exactly when the image's OpenSSL offers X25519MLKEM768 by
+  default (OpenSSL 3.5+).
+match:
+  docker: [coturn/coturn]
+versions:
+  source: {type: dockerhub, repository: coturn/coturn}
+  # Plain <major>.<minor>.<patch> tags (Debian-based) only: -alpine, -debian, -trixie, -rN
+  # rebuilds, per-arch tags, edge and latest are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "4.6.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The check runs turnserver with the test certificate and key on
+  TURN-over-TLS (5349), long-term credentials with a shared secret, no CLI and no DTLS; the probe
+  only completes the TLS handshake. Only the default configuration is tested, since coturn has
+  no group setting. The turnserver version and the image's libssl package are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "coturn/coturn:{version}"
+      port: 5349
+      entrypoint: turnserver
+      cmd: ["--no-cli", "--no-dtls", "--log-file=stdout", "--cert=/pq/cert.pem", "--pkey=/pq/key.pem", "--tls-listening-port=5349", "--listening-ip=0.0.0.0", "--realm=pqstatus.test", "--use-auth-secret", "--static-auth-secret=pqstatus"]
+      wait: 60s
+      fingerprint: ["sh", "-c", "turnserver --version 2>&1 | head -1; dpkg-query -W -f='${Package} ${Version}\\n' 'libssl3*' 2>/dev/null"]
