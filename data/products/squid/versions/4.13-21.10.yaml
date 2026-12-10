@@ -1,0 +1,11 @@
+product: squid
+version: 4.13-21.10
+capabilities:
+  tls-hybrid-kex:
+    status: unknown
+    checked_at: '2026-12-10T04:40:44+00:00'
+    attempts: 1
+    last_error: "default config: server not reachable: dial tcp 127.0.0.1:39715: connect:\
+      \ connection refused e parent directory must be writeable by the\n\tuser 'proxy',\
+      \ which is the cache_effective_user\n\tset in squid.conf.\n2026/12/10 04:39:14|\
+      \ Squid Cache (Version 4.13): Terminated abnormally.\nCPU Usage: 0.016 second"
