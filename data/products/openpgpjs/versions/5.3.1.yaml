@@ -1,0 +1,22 @@
+product: openpgpjs
+version: 5.3.1
+released: '2022-06-29'
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-10T00:31:44+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: enums.publicKey has no ML-DSA-65+Ed25519 (algorithm 30)
+      node: v22.23.5
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-10T00:31:43+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: enums.publicKey has no ML-KEM-768+X25519 (algorithm 35)
+      node: v22.23.5
