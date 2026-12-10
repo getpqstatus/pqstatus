@@ -10,9 +10,10 @@ match:
   docker: [coturn/coturn]
 versions:
   source: {type: dockerhub, repository: coturn/coturn}
-  # Plain x.y.z tags (Debian base); -alpine/-debian/-trixie/-rN variants, edge and latest are left out.
-  include: '^\d+\.\d+\.\d+$'
-  min: "4.7.0"
+  # Plain x.y.z tags (Debian base) plus the frozen 4.6 line (only an x.y tag exists, last release before 4.7.0);
+  # -alpine/-debian/-trixie/-rN variants, edge and latest are left out.
+  include: '^(\d+\.\d+\.\d+|4\.6)$'
+  min: "4.6"
   select: latest-patch-per-minor
 notes: >-
   Version strings are image tags. The check starts turnserver with --no-auth, the test
