@@ -175,7 +175,7 @@ candidates:
   - {id: redpanda, kind: tls-server, hint: "redpandadata/redpanda; kafka_api_tls"}
   - {id: nsq, kind: tls-server, hint: "nsqio/nsq; --tls-cert (Go)"}
   - {id: centrifugo, kind: tls-server, hint: "centrifugo/centrifugo (Go)"}
-  - {id: mqtt-nanomq, kind: tls-server, hint: "emqx/nanomq"}
+  - {id: mqtt-nanomq, kind: tls-server, skip: "two fixes failed (PR #249 is the second): 0.24.14 and 0.25.7 default run ends with nng 'Peer could not be authenticated' (likely client-certificate verification on by default); 0.19-0.23 certified unsupported. Past the playbook fix limit: a human can adjust the broker config or accept #249 (2026-12-10)", hint: "emqx/nanomq"}
 
   # --- Identity, secrets, security --------------------------------------------------------
   - {id: vault, kind: tls-server, hint: "hashicorp/vault; listener tcp tls_cert_file (Go)"}
@@ -232,10 +232,10 @@ candidates:
   - {id: terraform-enterprise, kind: tls-server, hint: "not public -> skip"}
 
   # --- Collaboration, mail, voice ---------------------------------------------------------
-  - {id: nextcloud, kind: tls-server, hint: "library/nextcloud apache variant; enable mod_ssl (Debian OpenSSL)"}
-  - {id: wordpress, kind: tls-server, hint: "library/wordpress apache; a2enmod ssl"}
-  - {id: drupal, kind: tls-server, hint: "library/drupal apache; a2enmod ssl"}
-  - {id: joomla, kind: tls-server, hint: "library/joomla apache"}
+  - {id: nextcloud, kind: tls-server, skip: "web app on a Debian Apache image: it only inherits TLS from Apache/OpenSSL (already tracked as apache-httpd and debian), so a test would not be of this product (2026-12-10)", hint: "library/nextcloud apache variant; enable mod_ssl (Debian OpenSSL)"}
+  - {id: wordpress, kind: tls-server, skip: "web app on a Debian Apache image: it only inherits TLS from Apache/OpenSSL (already tracked as apache-httpd and debian), so a test would not be of this product (2026-12-10)", hint: "library/wordpress apache; a2enmod ssl"}
+  - {id: drupal, kind: tls-server, skip: "web app on a Debian Apache image: it only inherits TLS from Apache/OpenSSL (already tracked as apache-httpd and debian), so a test would not be of this product (2026-12-10)", hint: "library/drupal apache; a2enmod ssl"}
+  - {id: joomla, kind: tls-server, skip: "web app on a Debian Apache image: it only inherits TLS from Apache/OpenSSL (already tracked as apache-httpd and debian), so a test would not be of this product (2026-12-10)", hint: "library/joomla apache"}
   - {id: ghost, kind: tls-server, hint: "Node, no native TLS -> skip"}
   - {id: mattermost, kind: tls-server, hint: "mattermost/mattermost-team-edition ConnectionSecurity TLS (Go)"}
   - {id: rocketchat, kind: tls-server, hint: "no native TLS -> skip"}
