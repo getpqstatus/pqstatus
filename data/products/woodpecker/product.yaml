@@ -1,0 +1,43 @@
+id: woodpecker
+name: Woodpecker CI server (official Docker image)
+category: server
+homepage: https://woodpecker-ci.org
+description: >-
+  Community CI/CD engine written in Go. The server's HTTPS listener (WOODPECKER_SERVER_CERT /
+  WOODPECKER_SERVER_KEY) is Go crypto/tls with no group setting, so PQ key exchange follows
+  the Go toolchain each release was built with (X25519MLKEM768 is on by default from Go 1.24).
+match:
+  docker: [woodpeckerci/woodpecker-server]
+versions:
+  source: {type: dockerhub, repository: woodpeckerci/woodpecker-server}
+  # Final release tags only: next-*, -alpine variants, release candidates and latest are left out.
+  include: '^v\d+\.\d+\.\d+$'
+  min: "v2.7.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The check starts the server with its default SQLite database,
+  a placeholder Gitea forge (only configured, never contacted at startup), and the HTTPS
+  listener on 9443 using the test certificate (no client certificate). The probe only
+  completes the TLS handshake. Woodpecker exposes no TLS group or curve setting, so only the
+  default handshake is tested: a release that does not offer X25519MLKEM768 by default is
+  "unsupported". "woodpecker-server --version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "woodpeckerci/woodpecker-server:{version}"
+      port: 9443
+      env:
+        WOODPECKER_HOST: "https://pqstatus.test"
+        WOODPECKER_AGENT_SECRET: "pqstatus-test-agent-secret"
+        WOODPECKER_OPEN: "true"
+        WOODPECKER_GITEA: "true"
+        WOODPECKER_GITEA_URL: "http://127.0.0.1:3000"
+        WOODPECKER_GITEA_CLIENT: "pqstatus"
+        WOODPECKER_GITEA_SECRET: "pqstatus"
+        WOODPECKER_SERVER_ADDR: ":8000"
+        WOODPECKER_SERVER_ADDR_TLS: ":9443"
+        WOODPECKER_SERVER_CERT: "/pq/cert.pem"
+        WOODPECKER_SERVER_KEY: "/pq/key.pem"
+      wait: 90s
+      fingerprint: ["/bin/woodpecker-server", "--version"]

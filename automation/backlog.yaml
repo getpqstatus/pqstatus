@@ -175,7 +175,7 @@ candidates:
   - {id: redpanda, kind: tls-server, hint: "redpandadata/redpanda; kafka_api_tls"}
   - {id: nsq, kind: tls-server, hint: "nsqio/nsq; --tls-cert (Go)"}
   - {id: centrifugo, kind: tls-server, hint: "centrifugo/centrifugo (Go)"}
-  - {id: mqtt-nanomq, kind: tls-server, hint: "emqx/nanomq"}
+  - {id: mqtt-nanomq, kind: tls-server, skip: "two fix attempts (PR #249 is the second): certified 0.19-0.23 unsupported, but 0.24.14 and 0.25.7 abort the TLS handshake with 'Peer could not be authenticated' in the configuration the check uses; needs a human to find the right server-side TLS settings (2026-12-10)", hint: "emqx/nanomq"}
 
   # --- Identity, secrets, security --------------------------------------------------------
   - {id: vault, kind: tls-server, hint: "hashicorp/vault; listener tcp tls_cert_file (Go)"}
