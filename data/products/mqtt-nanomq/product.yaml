@@ -1,0 +1,95 @@
+id: mqtt-nanomq
+name: NanoMQ MQTT broker (official Docker image, full build)
+category: server
+homepage: https://nanomq.io
+description: >-
+  Lightweight MQTT broker for the edge (EMQ). Its TLS listener (listeners.ssl, MQTT over TLS on
+  8883) runs on NanoNNG's TLS engine, which is mbedTLS: the -full packages are built with
+  -DNNG_ENABLE_TLS=ON against an mbedTLS release (v3.5.2 in the current packaging workflow).
+  The listener config only takes key, certificate, CA, password and peer-verification options
+  (NanoNNG conf_ver2.c), so there is no key-exchange group setting: PQ is on exactly when the
+  mbedTLS it is built with offers it by default.
+match:
+  docker: [emqx/nanomq]
+versions:
+  source:
+    type: dockerhub
+    repository: emqx/nanomq
+    # Only the -full images: the plain tags are built without TLS (Dockerfile: cmake .. with
+    # no NNG_ENABLE_TLS) and -slim was not published for every release. Repackaged tags
+    # (0.23.7-11-full), betas and the moving 0.x-full / latest-full tags are dropped.
+    rewrite: [['^(\d+\.\d+\.\d+)-full$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  # 0.19 is the first line this config format works for (see notes); 0.14-0.18 need extra
+  # top-level sections that make 0.23 segfault, and none of 0.19-0.25 supports PQ anyway.
+  min: "0.19.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are NanoMQ releases; the image tested is emqx/nanomq:<version>-full. The check
+  runs the image's entrypoint with "--conf /srv/nanomq.conf" (it becomes "nanomq start --conf
+  ..."), a HOCON config with the top-level sections the parser (NanoNNG conf_ver2.c) requires
+  before it reads the listeners: system, mqtt.session, listeners.tcp, listeners.ws and
+  http_server. Only 0.19+ is tested: 0.14-0.18 additionally need sqlite/webhook sections
+  ("Read config nanomq sqlite failed!" otherwise), which crash 0.23.10 (segfault, exit 139),
+  so one config cannot serve both ranges. The HTTP API has no JWT key files. It has a plain TCP
+  listener on 1883 and listeners.ssl on 8883 with the test certificate and key (the same
+  self-signed certificate as cacertfile; verify_peer and fail_if_no_peer_cert off, so no client
+  certificate is requested). "enable = true" is set because it is the documented switch. No MQTT
+  client is needed: the probe only completes the TLS handshake. Only the default configuration
+  is tested, since there is no group setting. The installed nanomq package is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "emqx/nanomq:{version}-full"
+      port: 8883
+      files:
+        /srv/nanomq.conf: |
+          system {
+            daemon = false
+            num_taskq_thread = 0
+            max_taskq_thread = 0
+            parallel = 0
+          }
+          mqtt.session {
+            property_size = 32
+            max_packet_size = 10240
+            client_max_packet_size = 10240
+            msq_len = 2048
+            qos_duration = 10s
+            keepalive_backoff = 1250
+            allow_anonymous = true
+          }
+          listeners.tcp {
+            enable = true
+            bind = "0.0.0.0:1883"
+          }
+          listeners.ws {
+            enable = true
+            bind = "0.0.0.0:8083/mqtt"
+          }
+          http_server {
+            enable = false
+            port = 8081
+            parallel = 2
+            username = admin
+            password = public
+            auth_type = basic
+          }
+          listeners.ssl {
+            enable = true
+            bind = "0.0.0.0:8883"
+            keyfile = "/pq/key.pem"
+            certfile = "/pq/cert.pem"
+            cacertfile = "/pq/cert.pem"
+            verify_peer = false
+            fail_if_no_peer_cert = false
+          }
+          log {
+            to = [console]
+            level = info
+          }
+      cmd: ["--conf", "/srv/nanomq.conf"]
+      wait: 60s
+      fingerprint: ["sh", "-c", "dpkg-query -W -f='${Package} ${Version}\\n' 'nanomq*' 2>/dev/null"]
