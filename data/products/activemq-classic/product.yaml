@@ -1,0 +1,68 @@
+id: activemq-classic
+name: Apache ActiveMQ Classic (apache/activemq-classic Docker image)
+category: server
+homepage: https://activemq.apache.org
+description: >-
+  Message broker (JMS, OpenWire, AMQP, MQTT, STOMP) in the official apache/activemq-classic
+  image, which runs on an Eclipse Temurin JRE. Its ssl:// transport connector terminates TLS
+  with the JDK's JSSE, so PQ key exchange follows that JRE build. ActiveMQ has no named-group
+  setting (only transport.enabledProtocols and enabledCipherSuites); the group list is the JDK's
+  jdk.tls.namedGroups system property, passed through JAVA_TOOL_OPTIONS.
+match:
+  docker: [apache/activemq-classic]
+versions:
+  source: {type: dockerhub, repository: apache/activemq-classic}
+  # Release tags only: latest and any floating or pre-release tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  select: latest-patch-per-minor
+  # 5.18/5.19 and 6.x are maintained in parallel.
+  since_per: minor
+notes: >-
+  Version strings are ActiveMQ Classic releases (image tags). The check replaces the image's
+  entrypoint with a shell that makes a PKCS12 key store with the JRE's own keytool (a fresh
+  self-signed P-256 key for pqstatus.test) and starts the broker from /opt/apache-activemq with
+  its own minimal activemq.xml (non-persistent, no JMX, no web console): one transport
+  connector, ssl://0.0.0.0:61617, using that key store. No JMS request is made: the probe only
+  completes the TLS handshake. The default run sets no JVM option (the JDK's default named
+  groups); the configured run sets JAVA_TOOL_OPTIONS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1.
+  A JDK that does not know X25519MLKEM768 ignores that name (JSSE skips unsupported groups) and
+  refuses the PQ-only handshake, which is the "unsupported" verdict. The JRE version is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "apache/activemq-classic:{version}"
+      port: 61617
+      entrypoint: /bin/sh
+      cmd: ["/tmp/pq/start.sh"]
+      env:
+        JAVA_TOOL_OPTIONS: "{{jvm}}"
+      files:
+        /tmp/pq/start.sh: |
+          set -e
+          keytool -genkeypair -alias pqstatus -keyalg EC -groupname secp256r1 -dname CN=pqstatus.test \
+            -ext SAN=dns:pqstatus.test,dns:localhost -validity 7 -keystore /tmp/amq-pq.p12 \
+            -storetype PKCS12 -storepass pqstatus -keypass pqstatus
+          exec /opt/apache-activemq/bin/activemq console xbean:file:/tmp/pq/activemq.xml
+        /tmp/pq/activemq.xml: |
+          <beans xmlns="http://www.springframework.org/schema/beans"
+                 xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                 xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd
+                 http://activemq.apache.org/schema/core http://activemq.apache.org/schema/core/activemq-core.xsd">
+            <broker xmlns="http://activemq.apache.org/schema/core" brokerName="pqstatus"
+                    persistent="false" useJmx="false" dataDirectory="/tmp/amq-data">
+              <sslContext>
+                <sslContext keyStore="file:/tmp/amq-pq.p12" keyStoreType="PKCS12" keyStorePassword="pqstatus"/>
+              </sslContext>
+              <transportConnectors>
+                <transportConnector name="ssl" uri="ssl://0.0.0.0:61617"/>
+              </transportConnectors>
+            </broker>
+          </beans>
+      wait: 90s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "JAVA_TOOL_OPTIONS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      fingerprint: ["sh", "-c", "java -version 2>&1 | sed -n 2p"]
