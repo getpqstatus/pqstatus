@@ -1,0 +1,17 @@
+product: dart
+version: 3.1.5
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-09T18:41:45+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: dart:3.1.5
+      digest: sha256:2432c3e2162542ee9d701b9d8524a3220f0182d37407382efa8fd782d1273e82
+      linked: 'Dart SDK version: 3.1.5 (stable) (Tue Oct 24 04:57:17 2023 +0000) on
+        "linux_x64"'
+      note: closes the connection when offered only post-quantum key exchange, while
+        a classical handshake (X25519) succeeds

@@ -272,6 +272,29 @@ def cmd_site(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_indexnow(args: argparse.Namespace) -> int:
+    import urllib.request
+
+    from . import indexnow
+
+    if args.action == "changed":
+        try:
+            with urllib.request.urlopen(indexnow.BASE + "sitemap.xml", timeout=30) as r:
+                live = r.read().decode("utf-8")
+        except OSError as e:  # first deploy, or the site is down: submit nothing
+            print(f"warning: could not read the live sitemap ({e}); nothing to submit", file=sys.stderr)
+            return 0
+        print("\n".join(indexnow.changed_urls(live, Path(args.path).read_text(encoding="utf-8"))))
+        return 0
+    urls = [u.strip() for u in Path(args.path).read_text(encoding="utf-8").splitlines() if u.strip()]
+    if not urls:
+        print("no changed pages")
+        return 0
+    status = indexnow.submit(urls)
+    print(f"IndexNow: {len(urls)} URL(s), HTTP {status}")
+    return 0 if status in (200, 202) else 1
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="pqstatus", description="Post-quantum support, verified per product version.")
     ap.add_argument("--data", help="data directory (default: the snapshot bundled with this package)")
@@ -326,6 +349,12 @@ def main(argv: list[str] | None = None) -> int:
     st = sub.add_parser("site", help="build the static website + JSON API + badges")
     st.add_argument("-o", "--output", default="_site")
     st.set_defaults(fn=cmd_site)
+
+    ix = sub.add_parser("indexnow", help="list pages changed vs the live site, or submit them to IndexNow")
+    ix.add_argument("action", choices=["changed", "submit"],
+                    help="changed: compare a built sitemap.xml with the live one; submit: send a URL list")
+    ix.add_argument("path", help="changed: the new sitemap.xml; submit: a file with one URL per line")
+    ix.set_defaults(fn=cmd_indexnow)
 
     args = ap.parse_args(argv)
     try:

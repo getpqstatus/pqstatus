@@ -1,0 +1,191 @@
+id: go-crypto-protonmail
+name: ProtonMail go-crypto (Go OpenPGP)
+category: library
+homepage: https://github.com/ProtonMail/go-crypto
+description: >-
+  Proton's maintained fork of golang.org/x/crypto/openpgp, the OpenPGP implementation behind
+  GopenPGP, Proton Mail Bridge and many Go tools. Post-quantum OpenPGP (RFC 9980, formerly
+  draft-ietf-openpgp-pqc) adds composite keys: ML-DSA-65+Ed25519 (public-key algorithm 30) for
+  signatures and ML-KEM-768+X25519 (35) for encryption; go-crypto implements the composites
+  itself (openpgp/mlkem_ecdh, openpgp/mldsa_eddsa) on top of CIRCL's ML-KEM / ML-DSA.
+match:
+  go: [github.com/ProtonMail/go-crypto]
+versions:
+  source: {type: github-tags, repo: ProtonMail/go-crypto, strip_prefix: "v"}
+  # Plain releases only: the parallel vX.Y.Z-proton tags (Proton's own build, which had PQC
+  # before the plain releases) and alphas/betas are not tracked.
+  include: '^\d+\.\d+\.\d+$'
+  # 1.1.0 is the first release with v6 keys (packet.Config.V6Keys), which the PQC keys require.
+  min: "1.1.0"
+  select: latest-patch-per-minor
+notes: >-
+  Tests the v1 openpgp API, which is the same in every tracked release. The check asks
+  openpgp.NewEntity for a v6 key of public-key algorithm 30 (by number, so the same code builds
+  on releases without the PQC constants); releases without PQC reject it with "unsupported public
+  key algorithm", which is recorded as unsupported. With PQC the primary key is ML-DSA-65+Ed25519
+  and the encryption subkey ML-KEM-768+X25519. ml-dsa: a detached signature must verify (and be
+  at least the 3309 bytes of an ML-DSA-65 signature), and the key's own seeded derivation
+  (DeriveMlDsaKeys, seed 00..1f) must give the FIPS 204 known-answer public key. ml-kem: a
+  message encrypted to the key must decrypt, and DeriveMlKemKeys with seed 00..3f must give the
+  FIPS 203 known-answer encapsulation key. The derive methods are called by reflection so older
+  releases still compile.
+_check: &check
+  type: script
+  cache_key: go-crypto-protonmail
+  setup_timeout: 900
+  files:
+    go.mod: |
+      module pqcheck
+
+      go 1.21
+
+      require github.com/ProtonMail/go-crypto v{{version}}
+    main.go: |
+      // pqstatus check for ProtonMail go-crypto: one binary, the capability is the first argument.
+      package main
+
+      import (
+      	"bytes"
+      	"crypto/sha256"
+      	"fmt"
+      	"io"
+      	"os"
+      	"reflect"
+      	"strings"
+
+      	"github.com/ProtonMail/go-crypto/openpgp"
+      	"github.com/ProtonMail/go-crypto/openpgp/packet"
+      )
+
+      const (
+      	algMldsa65Ed25519 = 30 // RFC 9980
+      	algMlkem768X25519 = 35
+      )
+
+      func seq(n int) []byte {
+      	b := make([]byte, n)
+      	for i := range b {
+      		b[i] = byte(i)
+      	}
+      	return b
+      }
+
+      func must(err error, what string) {
+      	if err != nil {
+      		panic(what + ": " + err.Error())
+      	}
+      }
+
+      // newKey returns nil after printing UNSUPPORTED when this release rejects algorithm 30.
+      func newKey(cfg *packet.Config) *openpgp.Entity {
+      	e, err := openpgp.NewEntity("pqstatus", "", "pqstatus@example.org", cfg)
+      	if err != nil && strings.Contains(err.Error(), "unsupported public key algorithm") {
+      		fmt.Println("PQSTATUS:UNSUPPORTED NewEntity rejects ML-DSA-65+Ed25519 (algorithm 30): " + err.Error())
+      		return nil
+      	}
+      	must(err, "NewEntity")
+      	return e
+      }
+
+      // derive calls priv.<method>(seed, true) and returns SHA-256 of the derived public key field.
+      func derive(priv interface{}, method string, seed []byte, field string) string {
+      	v := reflect.ValueOf(priv)
+      	m := v.MethodByName(method)
+      	if !m.IsValid() {
+      		panic(fmt.Sprintf("%T has no %s", priv, method))
+      	}
+      	if out := m.Call([]reflect.Value{reflect.ValueOf(seed), reflect.ValueOf(true)}); !out[0].IsNil() {
+      		panic(fmt.Sprint(method, ": ", out[0].Interface()))
+      	}
+      	pub := v.Elem().FieldByName(field).Interface().(interface{ MarshalBinary() ([]byte, error) })
+      	raw, err := pub.MarshalBinary()
+      	must(err, "MarshalBinary")
+      	return fmt.Sprintf("%x", sha256.Sum256(raw))
+      }
+
+      func mldsa(cfg *packet.Config) {
+      	e := newKey(cfg)
+      	if e == nil {
+      		return
+      	}
+      	if e.PrimaryKey.PubKeyAlgo != algMldsa65Ed25519 {
+      		panic(fmt.Sprint("primary key algorithm ", e.PrimaryKey.PubKeyAlgo))
+      	}
+      	msg := []byte("pqstatus")
+      	var sig bytes.Buffer
+      	must(openpgp.DetachSign(&sig, e, bytes.NewReader(msg), cfg), "DetachSign")
+      	if sig.Len() < 3309 {
+      		panic(fmt.Sprint("signature is ", sig.Len(), " bytes, too short for ML-DSA-65"))
+      	}
+      	_, err := openpgp.CheckDetachedSignature(openpgp.EntityList{e}, bytes.NewReader(msg), bytes.NewReader(sig.Bytes()), cfg)
+      	must(err, "CheckDetachedSignature")
+      	// Known answer (FIPS 204 final): seed 00..1f -> SHA-256 of the 1952-byte public key.
+      	if derive(e.PrivateKey.PrivateKey, "DeriveMlDsaKeys", seq(32), "PublicMldsa") != "d666806e11cee19a7c989f7445f90dd419cf4d2d51db8c0fdb4c0f0a542238c9" {
+      		fmt.Println("PQSTATUS:UNSUPPORTED ML-DSA-65 does not match the FIPS 204 final known-answer test")
+      		return
+      	}
+      	fmt.Println("PQSTATUS:DETAIL conformance=FIPS 204 known-answer test")
+      	fmt.Println("PQSTATUS:DETAIL algorithm=ML-DSA-65+Ed25519 (OpenPGP 30)")
+      	fmt.Println("PQSTATUS:SUPPORTED")
+      }
+
+      func mlkem(cfg *packet.Config) {
+      	e := newKey(cfg)
+      	if e == nil {
+      		return
+      	}
+      	var sub *openpgp.Subkey
+      	for i := range e.Subkeys {
+      		if e.Subkeys[i].PublicKey.PubKeyAlgo == algMlkem768X25519 {
+      			sub = &e.Subkeys[i]
+      		}
+      	}
+      	if sub == nil {
+      		panic("no ML-KEM-768+X25519 subkey")
+      	}
+      	var ct bytes.Buffer
+      	w, err := openpgp.Encrypt(&ct, []*openpgp.Entity{e}, nil, nil, cfg)
+      	must(err, "Encrypt")
+      	_, err = w.Write([]byte("pqstatus"))
+      	must(err, "Write")
+      	must(w.Close(), "Close")
+      	md, err := openpgp.ReadMessage(&ct, openpgp.EntityList{e}, nil, cfg)
+      	must(err, "ReadMessage")
+      	got, err := io.ReadAll(md.UnverifiedBody)
+      	must(err, "ReadAll")
+      	if string(got) != "pqstatus" {
+      		panic("decrypt round trip failed")
+      	}
+      	// Known answer (FIPS 203 final): seed 00..3f -> SHA-256 of the 1184-byte encapsulation key.
+      	if derive(sub.PrivateKey.PrivateKey, "DeriveMlKemKeys", seq(64), "PublicMlkem") != "0b7934c83125c788995e2ba6bd761e33046b3e40571be53e023309a29f398cc9" {
+      		fmt.Println("PQSTATUS:UNSUPPORTED ML-KEM-768 does not match the FIPS 203 final known-answer test")
+      		return
+      	}
+      	fmt.Println("PQSTATUS:DETAIL conformance=FIPS 203 known-answer test")
+      	fmt.Println("PQSTATUS:DETAIL algorithm=ML-KEM-768+X25519 (OpenPGP 35)")
+      	fmt.Println("PQSTATUS:SUPPORTED")
+      }
+
+      func main() {
+      	cfg := &packet.Config{Algorithm: packet.PublicKeyAlgorithm(algMldsa65Ed25519), V6Keys: true}
+      	switch os.Args[1] {
+      	case "ml-kem":
+      		mlkem(cfg)
+      	case "ml-dsa":
+      		mldsa(cfg)
+      	}
+      }
+  setup: |
+    export GOFLAGS=-mod=mod  # GOTOOLCHAIN stays auto: newer releases need a newer Go
+    go mod tidy >/dev/null
+    go build -o pqcheck .
+    test -x pqcheck
+capabilities:
+  ml-kem:
+    check:
+      <<: *check
+      code: ./pqcheck ml-kem
+  ml-dsa:
+    check:
+      <<: *check
+      code: ./pqcheck ml-dsa

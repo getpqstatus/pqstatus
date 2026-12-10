@@ -1,0 +1,14 @@
+product: vaultwarden
+version: 1.31.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-09T22:31:56+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: vaultwarden/server:1.31.0
+      digest: sha256:4e28425bad4bd13568e1779f682ff7e441eca2ecd079bd77cfcba6e4eaf1b999
+      linked: vaultwarden 1.31.0

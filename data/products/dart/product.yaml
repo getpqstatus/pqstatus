@@ -1,0 +1,53 @@
+id: dart
+name: Dart (official Docker image)
+category: runtime
+homepage: https://dart.dev
+description: >-
+  Google's Dart SDK and VM. Its TLS (dart:io SecureSocket/SecureServerSocket, HttpClient,
+  HttpServer.bindSecure) is built on the BoringSSL compiled into the Dart VM, not on a system
+  library, so support follows the SDK release.
+match:
+  docker: [dart]
+versions:
+  source: {type: dockerhub, repository: library/dart}
+  # SDK release tags; the moving stable/beta/latest and <major>/<major.minor> tags and the
+  # -sdk variants are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "3.0.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The check runs a minimal TLS server with
+  SecureServerSocket.bind and the test certificate (dart <file>); handshake errors from the
+  probe's readiness check are printed, not fatal. dart:io's SecurityContext takes
+  certificates, keys, trusted roots, ALPN and a minimum protocol version but no key exchange
+  group list, so only the stock configuration is tested: PQ is supported exactly when the
+  BoringSSL in the VM offers it by default. "dart --version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "dart:{version}"
+      port: 8443
+      files:
+        /srv/server.dart: |
+          // Minimal TLS server on dart:io SecureServerSocket (BoringSSL inside the Dart VM).
+          import 'dart:async';
+          import 'dart:io';
+
+          void main() {
+            runZonedGuarded(() async {
+              final ctx = SecurityContext()
+                ..useCertificateChain('/pq/cert.pem')
+                ..usePrivateKey('/pq/key.pem');
+              final server = await SecureServerSocket.bind('0.0.0.0', 8443, ctx);
+              print('listening, dart ${Platform.version}');
+              server.listen((SecureSocket s) {
+                s.listen((_) {}, onError: (Object e) {}, cancelOnError: true);
+                s.write('HTTP/1.0 200 OK\r\n\r\nok\n');
+                s.close().then((_) {}, onError: (Object e) {});
+              }, onError: (Object e) => print('connection: $e'), cancelOnError: false);
+            }, (Object e, StackTrace st) => print('error: $e'));
+          }
+      entrypoint: dart
+      cmd: ["/srv/server.dart"]
+      fingerprint: ["sh", "-c", "dart --version 2>&1"]

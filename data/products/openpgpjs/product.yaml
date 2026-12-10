@@ -1,0 +1,83 @@
+id: openpgpjs
+name: OpenPGP.js (npm openpgp)
+category: library
+homepage: https://openpgpjs.org
+description: >-
+  JavaScript implementation of OpenPGP (RFC 9580) used by Proton Mail, Mailvelope and many web
+  apps. Post-quantum OpenPGP (draft-ietf-openpgp-pqc) defines composite key types: ML-KEM-768+X25519
+  (public-key algorithm 35) for encryption and ML-DSA-65+Ed25519 (algorithm 30) for signatures.
+match:
+  npm: [openpgp]
+versions:
+  source: {type: npm, package: openpgp}
+  # Stable releases only (no alphas, betas or the 6.0.0-beta.3.patch.N builds).
+  include: '^\d+\.\d+\.\d+$'
+  min: "5.0.0"
+  select: latest-patch-per-minor
+  since_per: major   # 5.11.x kept getting patch releases after 6.0
+notes: >-
+  OpenPGP has no raw ML-KEM or ML-DSA API: the checks test the OpenPGP composite algorithms that
+  carry them. A version supports ml-kem when it knows public-key algorithm 35 (ML-KEM-768+X25519)
+  and can generate such a key, encrypt to it and decrypt again; ml-dsa when it knows algorithm 30
+  (ML-DSA-65+Ed25519) and can sign and verify with it. The API takes no seed, so there is no
+  known-answer test: the checks verify FIPS sizes instead (an ML-KEM-768 ciphertext is 1088 bytes,
+  an ML-DSA-65 signature 3309 bytes, so the PKESK / signature packet must be at least that long).
+  A version is unsupported only when its own enums.publicKey lacks the algorithm id; an unknown
+  new algorithm id without it stops the check (inconclusive) so a human reviews the check.
+capabilities:
+  ml-kem:
+    check:
+      type: npm
+      package: openpgp
+      code: |
+        const mod = await import("openpgp");
+        const pgp = mod.enums ? mod : mod.default;
+        const ids = Object.values(pgp.enums.publicKey);
+        // RFC 9580 / RFC 4880 ids end at 28 (Ed448); draft-ietf-openpgp-pqc adds 30-36.
+        if (!ids.includes(35)) {
+          const unknown = ids.filter((i) => i > 28);
+          if (unknown.length) throw new Error(`new public-key algorithm ids ${unknown} without 35: review the check`);
+          console.log("PQSTATUS:UNSUPPORTED enums.publicKey has no ML-KEM-768+X25519 (algorithm 35)");
+          process.exit(0);
+        }
+        const { privateKey, publicKey } = await pgp.generateKey({ type: "pqc", userIDs: [{ name: "pqstatus" }], format: "object" });
+        const algs = publicKey.subkeys.map((s) => s.keyPacket.algorithm);
+        if (!algs.includes(35)) throw new Error(`generateKey({type: "pqc"}) made subkeys ${algs}, not algorithm 35`);
+        const text = "pqstatus";
+        const encrypted = await pgp.encrypt({ message: await pgp.createMessage({ text }), encryptionKeys: publicKey, format: "object" });
+        const pkesk = encrypted.packets.filter((p) => p.publicKeyAlgorithm === 35);
+        if (pkesk.length !== 1) throw new Error("no PKESK packet for algorithm 35");
+        // FIPS 203: the ML-KEM-768 ciphertext alone is 1088 bytes.
+        if (pkesk[0].write().length < 1088) throw new Error(`PKESK is ${pkesk[0].write().length} bytes, too short for ML-KEM-768`);
+        const { data } = await pgp.decrypt({ message: await pgp.readMessage({ armoredMessage: encrypted.armor() }), decryptionKeys: privateKey });
+        if (data !== text) throw new Error("decrypt round-trip failed");
+        console.log("PQSTATUS:DETAIL conformance=round-trip and FIPS 203 ciphertext size (no seeded keygen API)");
+        console.log("PQSTATUS:DETAIL algorithm=ML-KEM-768+X25519 (OpenPGP 35)");
+        console.log("PQSTATUS:SUPPORTED");
+  ml-dsa:
+    check:
+      type: npm
+      package: openpgp
+      code: |
+        const mod = await import("openpgp");
+        const pgp = mod.enums ? mod : mod.default;
+        const ids = Object.values(pgp.enums.publicKey);
+        // RFC 9580 / RFC 4880 ids end at 28 (Ed448); draft-ietf-openpgp-pqc adds 30-36.
+        if (!ids.includes(30)) {
+          const unknown = ids.filter((i) => i > 28);
+          if (unknown.length) throw new Error(`new public-key algorithm ids ${unknown} without 30: review the check`);
+          console.log("PQSTATUS:UNSUPPORTED enums.publicKey has no ML-DSA-65+Ed25519 (algorithm 30)");
+          process.exit(0);
+        }
+        const { privateKey, publicKey } = await pgp.generateKey({ type: "pqc", userIDs: [{ name: "pqstatus" }], format: "object" });
+        if (publicKey.keyPacket.algorithm !== 30) throw new Error(`generateKey({type: "pqc"}) made a primary key of algorithm ${publicKey.keyPacket.algorithm}, not 30`);
+        const message = await pgp.createMessage({ text: "pqstatus" });
+        const signature = await pgp.sign({ message, signingKeys: privateKey, detached: true, format: "object" });
+        const sigPacket = signature.packets[0];
+        // FIPS 204: the ML-DSA-65 signature alone is 3309 bytes.
+        if (sigPacket.write().length < 3309) throw new Error(`signature packet is ${sigPacket.write().length} bytes, too short for ML-DSA-65`);
+        const res = await pgp.verify({ message, signature, verificationKeys: publicKey });
+        await res.signatures[0].verified;
+        console.log("PQSTATUS:DETAIL conformance=round-trip and FIPS 204 signature size (no seeded keygen API)");
+        console.log("PQSTATUS:DETAIL algorithm=ML-DSA-65+Ed25519 (OpenPGP 30)");
+        console.log("PQSTATUS:SUPPORTED");

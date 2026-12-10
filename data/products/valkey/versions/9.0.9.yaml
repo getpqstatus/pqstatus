@@ -1,0 +1,15 @@
+product: valkey
+version: 9.0.9
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-09T16:57:23+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: valkey/valkey:9.0.9
+      digest: sha256:576f01afef3e5fa0110d73dfc24b33369a16c74c16d5f31846c71fc345355d9d
+      linked: libssl3t64 3.5.10-1~deb13u1
+      negotiated: X25519MLKEM768
