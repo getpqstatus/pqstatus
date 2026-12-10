@@ -1,0 +1,14 @@
+product: mqtt-nanomq
+version: 0.19.5
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-10T12:52:13+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: emqx/nanomq:0.19.5-full
+      digest: sha256:8ecbefdda2b261f2b45ae0d4ac7a6004b2908392ddd3ff6d87aef1593f0de1b3
+      linked: nanomq 0.19.5
