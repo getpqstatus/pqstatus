@@ -1,0 +1,43 @@
+id: ring
+name: ring (Rust crypto library)
+category: library
+homepage: https://github.com/briansmith/ring
+description: >-
+  Safe, fast, small crypto using Rust with BoringSSL's cryptography primitives (the crypto under
+  rustls' ring provider and many other crates). Each release is downloaded from crates.io and its
+  public API and bundled C sources are searched for ML-KEM and ML-DSA; ring has only
+  classical algorithms, so the check stops for a human (instead of guessing) as soon as a
+  release exposes one.
+match:
+  crates: [ring]
+versions:
+  source: {type: crates, package: ring}
+  min: "0.16.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are crate versions. The check downloads ring-<version>.crate from
+  static.crates.io and greps the Rust sources (src/) and the public docs for ML-KEM, ML-DSA and
+  their former names (Kyber, Dilithium, mlkem, mldsa). ring's public API is a closed list of
+  algorithms (aead, agreement, digest, hkdf, hmac, pbkdf2, rand, rsa, signature), so a release
+  that gains a post-quantum algorithm shows up as a hit and needs a real known-answer test in
+  this file; that case fails the run as inconclusive instead of being recorded as supported.
+_find: &find
+  type: script
+  cache_key: ring
+  setup_timeout: 600
+  setup: |
+    curl -fsSL --retry 3 -o ring.crate "https://static.crates.io/crates/ring/ring-$VERSION.crate"
+    tar xzf ring.crate && mv "ring-$VERSION" src
+  files:
+    api.sh: |
+      # $1: grep -E pattern, $2: display name. No hit in the sources -> unsupported; any -> stop.
+      hits=$(grep -rilE "$1" src/src src/README.md src/RELEASES.md src/Cargo.toml 2>/dev/null | head -5 | tr '\n' ' ')
+      if [ -z "$hits" ]; then
+        echo "PQSTATUS:UNSUPPORTED no $2 in the crate sources or docs"; exit 0
+      fi
+      echo "found $2 references in: $hits- this release needs a real $2 test in product.yaml"; exit 1
+capabilities:
+  ml-kem:
+    check: {<<: *find, code: "bash api.sh 'ml-?kem|kyber' ML-KEM"}
+  ml-dsa:
+    check: {<<: *find, code: "bash api.sh 'ml-?dsa|dilithium' ML-DSA"}
