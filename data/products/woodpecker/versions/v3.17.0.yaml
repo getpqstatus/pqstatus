@@ -1,0 +1,15 @@
+product: woodpecker
+version: v3.17.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-10T18:29:22+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: woodpeckerci/woodpecker-server:v3.17.0
+      digest: sha256:23bdea05bc35ce150d9ba768889c3f00b3a618785c85b268e8fbf9b06d5a21e0
+      linked: woodpecker-server version 3.17.0
+      negotiated: X25519MLKEM768
