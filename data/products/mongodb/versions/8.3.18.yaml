@@ -1,0 +1,14 @@
+product: mongodb
+version: 8.3.18
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-10T02:26:02+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: mongo:8.3.18
+      digest: sha256:19ff07e5287e53fda5f44b72880109fda006d97f3120f512b10af9ccbf6c2b77
+      linked: db version v8.3.18
