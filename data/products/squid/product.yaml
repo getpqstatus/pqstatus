@@ -1,0 +1,47 @@
+id: squid
+name: Squid (ubuntu/squid Docker image)
+category: server
+homepage: https://www.squid-cache.org
+description: >-
+  Caching and forwarding HTTP proxy. With an https_port line it terminates TLS for its clients.
+  Canonical's ubuntu/squid image packages Ubuntu's squid, which is built against GnuTLS, so the
+  key-exchange groups on offer are those of the image's GnuTLS (ML-KEM hybrids from GnuTLS 3.8.9
+  on). Squid has no group-list setting for https_port (its tls-dh option only takes DH
+  parameters or a curve for DHE), so only the default configuration can be tested.
+match:
+  docker: [ubuntu/squid]
+versions:
+  source:
+    type: dockerhub
+    repository: ubuntu/squid
+    # Tags are <squid>-<ubuntu>_beta (and _edge/_stable/_candidate channels, plus a bare
+    # <squid>-<ubuntu> for the newest). Only the _beta channel is kept, as it exists for every
+    # release line; the rewrite turns it into "<squid>-<ubuntu>".
+    rewrite: [['^(\d+\.\d+-\d+\.\d+)_beta$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+-\d+\.\d+$'
+  select: latest-per-major
+notes: >-
+  Version strings are "<squid version>-<Ubuntu release>"; the image tested is
+  ubuntu/squid:<version>_beta. The check mounts a minimal /etc/squid/squid.conf with one
+  https_port (3129) using the test certificate and key, http_access deny all, and logs kept in /tmp
+  (older images run squid as user proxy, which cannot open /dev/stderr); the probe only completes the TLS handshake. There is no group setting, so no
+  configured run: the default handshake is the whole answer. The image is a bare rock without a
+  shell, so no package fingerprint is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "ubuntu/squid:{version}_beta"
+      port: 3129
+      wait: 90s
+      files:
+        /etc/squid/squid.conf: |
+          http_port 3128
+          https_port 3129 tls-cert=/pq/cert.pem tls-key=/pq/key.pem
+          http_access deny all
+          cache deny all
+          access_log none
+          cache_log /tmp/squid-cache.log
+          pid_filename none
+          coredump_dir /tmp

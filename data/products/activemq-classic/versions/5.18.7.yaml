@@ -1,0 +1,14 @@
+product: activemq-classic
+version: 5.18.7
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-10T08:29:23+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: apache/activemq-classic:5.18.7
+      digest: sha256:65814d0a18a16bef9096ce7829fcb27e501e281e0ef1064857b9eded4927508c
+      linked: openjdk version "11.0.26" 2025-01-21
