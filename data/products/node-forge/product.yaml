@@ -1,0 +1,57 @@
+id: node-forge
+name: Forge (npm node-forge)
+category: library
+homepage: https://github.com/digitalbazaar/forge
+description: >-
+  Pure-JavaScript implementation of TLS, PKI (X.509, PKCS#7/#12), RSA, Ed25519, AES and hashes,
+  one of the most downloaded crypto packages on npm. It implements its algorithms itself rather
+  than calling Node's crypto.
+match:
+  npm: [node-forge]
+versions:
+  source: {type: npm, package: node-forge}
+  include: '^\d+\.\d+\.\d+$'
+  min: "0.10.0"
+  select: latest-patch-per-minor
+notes: >-
+  The checks look for ML-KEM / ML-DSA in Forge's own API: any exported function or namespace
+  named ml-kem / kyber (ml-dsa / dilithium) at the top level or one level down (forge.kem,
+  forge.pki, ...), and the FIPS 203 / 204 algorithm OIDs in forge.pki.oids. A version without
+  either is unsupported. If a version has one but the check does not know how to call it, the
+  check stops (inconclusive) instead of guessing, so a human writes the known-answer test.
+capabilities:
+  ml-kem:
+    check:
+      type: npm
+      package: node-forge
+      code: |
+        const forge = (await import("node-forge")).default;
+        const rx = /ml.?kem|kyber/i;
+        const hits = [];
+        for (const [k, v] of Object.entries(forge)) {
+          if (rx.test(k)) hits.push(k);
+          if (v && typeof v === "object") for (const k2 of Object.keys(v)) if (rx.test(k2)) hits.push(`${k}.${k2}`);
+        }
+        // FIPS 203 OIDs: id-alg-ml-kem-512/768/1024 = 2.16.840.1.101.3.4.4.1-3.
+        const oids = forge.pki.oids || {};
+        for (const o of ["2.16.840.1.101.3.4.4.1", "2.16.840.1.101.3.4.4.2", "2.16.840.1.101.3.4.4.3"]) if (o in oids) hits.push(`oid ${o}`);
+        if (hits.length) throw new Error(`ML-KEM API found (${hits.join(", ")}): the check needs a known-answer test for it`);
+        console.log(`PQSTATUS:DETAIL modules=${Object.keys(forge.kem || {}).map((k) => "kem." + k).join(",")}`);
+        console.log("PQSTATUS:UNSUPPORTED no ML-KEM API or OID (forge.kem has only RSA-KEM)");
+  ml-dsa:
+    check:
+      type: npm
+      package: node-forge
+      code: |
+        const forge = (await import("node-forge")).default;
+        const rx = /ml.?dsa|dilithium/i;
+        const hits = [];
+        for (const [k, v] of Object.entries(forge)) {
+          if (rx.test(k)) hits.push(k);
+          if (v && typeof v === "object") for (const k2 of Object.keys(v)) if (rx.test(k2)) hits.push(`${k}.${k2}`);
+        }
+        // FIPS 204 OIDs: id-ml-dsa-44/65/87 = 2.16.840.1.101.3.4.3.17-19.
+        const oids = forge.pki.oids || {};
+        for (const o of ["2.16.840.1.101.3.4.3.17", "2.16.840.1.101.3.4.3.18", "2.16.840.1.101.3.4.3.19"]) if (o in oids) hits.push(`oid ${o}`);
+        if (hits.length) throw new Error(`ML-DSA API found (${hits.join(", ")}): the check needs a known-answer test for it`);
+        console.log("PQSTATUS:UNSUPPORTED no ML-DSA API or OID (signatures: RSA PKCS#1/PSS and Ed25519 only)");
