@@ -1,0 +1,14 @@
+product: russh
+version: 0.66.1
+released: '2026-12-05'
+capabilities:
+  ssh-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-10T12:51:04+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      build: russh 0.66.1, default features
+      negotiated: mlkem768x25519-sha256

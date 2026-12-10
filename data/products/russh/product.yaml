@@ -1,0 +1,109 @@
+id: russh
+name: russh (Rust SSH library)
+category: library
+homepage: https://github.com/Eugeny/russh
+description: >-
+  Async SSH client and server library for Rust (the SSH stack behind many Rust tools).
+  Each release's server (russh::server) is built into a tiny program and tested with a client
+  that offers only mlkem768x25519-sha256 (the probe uses golang.org/x/crypto/ssh). Releases
+  that do not know the algorithm refuse the handshake, which is the unsupported verdict.
+match:
+  crates: [russh]
+versions:
+  source: {type: crates, package: russh}
+  # 0.45 is the first release line whose public API (russh::keys, server::Server) the check
+  # compiles unchanged; mlkem768x25519-sha256 arrived much later, so older lines are not needed
+  # to show when support began. Pre-releases are left out, and so is 0.54.x: every 0.54 release
+  # depends on a yanked libcrux-ml-kem, so cargo cannot resolve it for anyone. 0.56-0.59 depend on
+  # pre-release RustCrypto crates (rsa 0.10.0-rc.x) that no longer compile against the now-stable
+  # pkcs1 0.8.0 / pkcs8 0.11.0 that cargo resolves, so no one can build them today either
+  # (seen on 0.56.0-0.59.0 in CI, 2026-12-10). 0.55 and 0.60+ build and are tested.
+  include: '^0\.(?!54\.|56\.|57\.|58\.|59\.)\d+\.\d+$'
+  min: "0.45.0"
+  select: latest-patch-per-minor
+capabilities:
+  ssh-hybrid-kex:
+    check:
+      type: script
+      cache_key: russh
+      setup_timeout: 2400
+      files:
+        Cargo.toml: |
+          [package]
+          name = "pqcheck"
+          version = "0.0.0"
+          edition = "2021"
+          publish = false
+          [dependencies]
+          russh = "={{version}}"
+          tokio = { version = "1", features = ["rt-multi-thread", "net", "macros", "time"] }
+          [workspace]
+        src/main.rs: |
+          // russh's own SSH server with an empty Handler: key exchange happens before any handler
+          // callback, so this tests exactly what the library negotiates.
+          // usage: pqcheck <port> default|pq
+          //   default: the library's stock Preferred algorithms
+          //   pq:      kex list = mlkem768x25519-sha256 + curve25519-sha256 (the release's own
+          //            name registry decides whether it knows the algorithm; exit 3 if not)
+          use std::borrow::Cow;
+          use std::sync::Arc;
+          use russh::server::{self, Server as _};
+
+          #[derive(Clone)]
+          struct S;
+          impl server::Server for S {
+              type Handler = S;
+              fn new_client(&mut self, _: Option<std::net::SocketAddr>) -> S { S }
+          }
+          impl server::Handler for S {
+              type Error = russh::Error;
+          }
+
+          #[tokio::main]
+          async fn main() {
+              let a: Vec<String> = std::env::args().collect();
+              let port: u16 = a[1].parse().unwrap();
+              let key = russh::keys::decode_secret_key(&std::fs::read_to_string("hostkey.pem").unwrap(), None).unwrap();
+              let mut config = server::Config { keys: vec![key], ..Default::default() };
+              if a[2] == "pq" {
+                  let pq = russh::kex::Name::try_from("mlkem768x25519-sha256");
+                  let classic = russh::kex::Name::try_from("curve25519-sha256");
+                  match (pq, classic) {
+                      (Ok(p), Ok(c)) => config.preferred.kex = Cow::Owned(vec![p, c]),
+                      _ => { println!("KEX_NAME_UNKNOWN"); std::process::exit(3); }
+                  }
+              }
+              let mut s = S;
+              s.run_on_address(Arc::new(config), ("127.0.0.1", port)).await.unwrap();
+          }
+      setup: |
+        openssl genpkey -algorithm ed25519 -out hostkey.pem
+        cargo build --quiet --release --locked 2>/dev/null || cargo build --quiet --release
+        cargo tree --quiet -e normal --depth 1 | head -20 > deps.txt || true
+      timeout: 300
+      code: |
+        B=./target/release/pqcheck
+        run() {  # $1 = default|pq; prints the probe's JSON verdict, or KEX_NAME_UNKNOWN
+          $B "$PQ_PORT" "$1" > srv.log 2>&1 & sp=$!
+          sleep 1
+          if grep -q KEX_NAME_UNKNOWN srv.log; then echo KEX_NAME_UNKNOWN; wait $sp 2>/dev/null; return; fi
+          "$PQPROBE" ssh -addr "127.0.0.1:$PQ_PORT" -wait 15s
+          kill $sp 2>/dev/null; wait $sp 2>/dev/null
+        }
+        ok() { echo "$1" | grep -q '"result":"supported"'; }
+        echo "PQSTATUS:DETAIL build=russh $VERSION, default features"
+        r=$(run default)
+        if ok "$r"; then echo "PQSTATUS:DETAIL negotiated=mlkem768x25519-sha256"; echo "PQSTATUS:DEFAULT=true"; echo "PQSTATUS:SUPPORTED"; exit 0; fi
+        echo "$r" | grep -q '"result":"unsupported"' || { echo "unexpected default: $r"; cat srv.log; exit 1; }
+        r2=$(run pq)
+        if [ "$r2" = KEX_NAME_UNKNOWN ]; then
+          echo "PQSTATUS:UNSUPPORTED russh::kex::Name does not know mlkem768x25519-sha256"; exit 0
+        fi
+        if ok "$r2"; then
+          echo "PQSTATUS:DEFAULT=false"; echo "PQSTATUS:CONFIG=server::Config.preferred.kex including mlkem768x25519-sha256"
+          echo "PQSTATUS:SUPPORTED"; exit 0
+        fi
+        if echo "$r2" | grep -q '"result":"unsupported"'; then
+          echo "PQSTATUS:UNSUPPORTED server refuses mlkem768x25519-sha256 even when configured"; exit 0
+        fi
+        echo "unexpected pq: $r2"; cat srv.log; exit 1
