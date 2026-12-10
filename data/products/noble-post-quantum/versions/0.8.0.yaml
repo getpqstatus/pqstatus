@@ -1,0 +1,31 @@
+product: noble-post-quantum
+version: 0.8.0
+released: '2026-12-08'
+capabilities:
+  ml-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-09T16:59:11+00:00'
+    harness: pqstatus/0.1.0
+    revision: 2
+    details:
+      conformance: FIPS 204 known-answer test
+      node: v22.23.5
+  ml-kem:
+    status: supported
+    method: certified
+    checked_at: '2026-12-09T16:59:11+00:00'
+    harness: pqstatus/0.1.0
+    revision: 2
+    details:
+      conformance: FIPS 203 known-answer test
+      node: v22.23.5
+  slh-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-09T16:59:11+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: round-trip only (not checked against FIPS 205 vectors)
+      node: v22.23.5

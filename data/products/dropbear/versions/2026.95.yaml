@@ -1,0 +1,14 @@
+product: dropbear
+version: '2026.95'
+capabilities:
+  ssh-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-09T17:00:03+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      build: Dropbear 2026.95 (github tag DROPBEAR_2026.95), default options
+      default_options: DROPBEAR_SNTRUP761=1 DROPBEAR_MLKEM768=1
+      negotiated: mlkem768x25519-sha256
