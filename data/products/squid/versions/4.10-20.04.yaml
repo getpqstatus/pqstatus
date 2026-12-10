@@ -1,0 +1,15 @@
+product: squid
+version: 4.10-20.04
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-10T08:43:30+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: ubuntu/squid:4.10-20.04_beta
+      digest: sha256:df4a60ef617add9e86fec9061df03bd5627325596f96b39a199f83aad81f4152
+      note: closes the connection when offered only post-quantum key exchange, while
+        a classical handshake (X25519) succeeds
