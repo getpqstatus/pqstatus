@@ -1,0 +1,13 @@
+product: russh
+version: 0.51.1
+released: '2025-03-11'
+capabilities:
+  ssh-hybrid-kex:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-10T10:47:32+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      build: russh 0.51.1, default features
+      reason: russh::kex::Name does not know mlkem768x25519-sha256

@@ -1,0 +1,12 @@
+product: russh
+version: 0.56.0
+released: '2025-12-22'
+capabilities:
+  ssh-hybrid-kex:
+    status: unknown
+    checked_at: '2026-12-10T10:44:39+00:00'
+    attempts: 1
+    last_error: "setup failed (exit 101): equired for `RngAdapter<R>` to implement\
+      \ `TryRng`\nnote: required by a bound in `rsa::rand_core::CryptoRng`\n   -->\
+      \ /home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/rand_core-0.10.1/src/lib.rs:95:41\n\
+      \    |\n 95 | pub trait CryptoRng: Rng + TryCryptoRng<Error = I"

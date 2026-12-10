@@ -1,0 +1,12 @@
+product: russh
+version: 0.58.0
+released: '2026-03-18'
+capabilities:
+  ssh-hybrid-kex:
+    status: unknown
+    checked_at: '2026-12-10T10:43:19+00:00'
+    attempts: 1
+    last_error: "setup failed (exit 101): enum constructor\n231 | |     }\n    | |_____-\
+      \ `match` arms have incompatible types\n    |\n    = note:          expected\
+      \ enum `pkcs8::Error`\n            found enum constructor `fn(KeyError) -> pkcs8::Error\
+      \ {pkcs8::Error::KeyMalformed}`\nhelp: use parentheses to construct this tu"
