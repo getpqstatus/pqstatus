@@ -1,0 +1,21 @@
+product: go-crypto-protonmail
+version: 1.5.1
+capabilities:
+  ml-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-10T00:37:23+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: FIPS 204 known-answer test
+      algorithm: ML-DSA-65+Ed25519 (OpenPGP 30)
+  ml-kem:
+    status: supported
+    method: certified
+    checked_at: '2026-12-10T00:37:23+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: FIPS 203 known-answer test
+      algorithm: ML-KEM-768+X25519 (OpenPGP 35)
