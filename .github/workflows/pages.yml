@@ -14,6 +14,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.changed.outputs.urls }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -21,6 +23,12 @@ jobs:
           python-version: "3.12"
       - run: pip install -e .
       - run: pqstatus validate && pqstatus site -o _site
+      - name: Pages that changed compared with the live site (for IndexNow)
+        id: changed
+        run: |
+          pqstatus indexnow changed _site/sitemap.xml > changed.txt || : > changed.txt
+          echo "$(grep -c . changed.txt || true) changed page(s)"
+          { echo "urls<<EOF"; cat changed.txt; echo "EOF"; } >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: _site
@@ -33,3 +41,23 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+  indexnow:
+    # Once the pages are live, tell Bing, Yandex, Seznam and Naver which ones changed,
+    # so they re-read them within hours instead of at their next sitemap visit.
+    # Never fails the deploy: a rejected submission only shows as a warning.
+    needs: [build, deploy]
+    if: needs.build.outputs.changed != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: pip install -e .
+      - name: Submit the changed pages to IndexNow
+        continue-on-error: true
+        env:
+          URLS: ${{ needs.build.outputs.changed }}
+        run: |
+          printf '%s\n' "$URLS" > changed.txt
+          pqstatus indexnow submit changed.txt

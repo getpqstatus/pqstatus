@@ -527,6 +527,38 @@ def test_guide_uses_only_certified_facts(tmp_path):
     assert "<table>" in page and "<pre><code>pq_groups X25519MLKEM768</code></pre>" in page
 
 
+def test_indexnow_submits_only_pages_that_changed(tmp_path):
+    from pqstatus import indexnow
+
+    base = "https://getpqstatus.github.io/pqstatus/"
+
+    def sitemap(entries):
+        return ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+                + "".join(f"<url><loc>{u}</loc><lastmod>{d}</lastmod></url>" for u, d in entries) + "</urlset>")
+
+    live = sitemap([(base, "2026-12-09"), (base + "guides/a/", "2026-12-01"), (base + "guides/b/", "2026-12-01")])
+    new = sitemap([(base, "2026-12-10"), (base + "guides/a/", "2026-12-01"), (base + "guides/b/", "2026-12-10"),
+                   (base + "guides/c/", "2026-12-10"), ("https://elsewhere.example/x", "2026-12-10")])
+    assert indexnow.changed_urls(live, new) == [base, base + "guides/b/", base + "guides/c/"]
+
+    sent = []
+
+    def post(url, body):
+        sent.append(json.loads(body))
+        return 202
+    assert indexnow.submit([f"{base}guides/{i}/" for i in range(10001)], post) == 202
+    assert [len(p["urlList"]) for p in sent] == [10000, 1]
+    assert sent[0]["host"] == "getpqstatus.github.io" and sent[0]["keyLocation"] == indexnow.KEY_URL
+    assert indexnow.submit([base], lambda url, body: 403) == 403
+    # The key file is published where keyLocation says, containing the key.
+    out = tmp_path / "site"
+    build(load_all(REPO_DATA), out)
+    assert indexnow.KEY_URL == f"{base}{indexnow.KEY}.txt"
+    assert (out / f"{indexnow.KEY}.txt").read_text() == indexnow.KEY
+    (tmp_path / "none.txt").write_text("\n")
+    assert main(["indexnow", "submit", str(tmp_path / "none.txt")]) == 0   # nothing changed: no request
+
+
 def test_guide_answers_each_capability_in_one_sentence(tmp_path):
     from pqstatus.guide import answers, description, markdown
 
