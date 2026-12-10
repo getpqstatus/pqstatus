@@ -1,0 +1,12 @@
+product: apache-mina-sshd
+version: 2.12.1
+capabilities:
+  ssh-hybrid-kex:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-10T12:50:50+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      sshd-core: 2.12.1, bcprov-jdk18on-1.77.jar
+      reason: BuiltinDHFactories has no mlkem768x25519-sha256

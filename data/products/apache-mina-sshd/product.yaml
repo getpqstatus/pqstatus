@@ -1,0 +1,124 @@
+id: apache-mina-sshd
+name: Apache MINA SSHD (Java SSH library)
+category: library
+homepage: https://mina.apache.org/sshd-project/
+description: >-
+  Apache MINA SSHD (org.apache.sshd:sshd-core on Maven Central), the SSH server/client library
+  inside Apache Karaf, Apache Mina-based SFTP servers, Gerrit and many Java tools. Each
+  release is resolved from Maven Central with its own dependencies, an SshServer built from it
+  is started, and the pqprobe SSH client (Go x/crypto/ssh) offers only mlkem768x25519-sha256.
+versions:
+  source: {type: maven, group: org.apache.sshd, artifact: sshd-core}
+  # Final releases only (the 3.0.0-Mx milestones are left out). 2.12 is two releases older than
+  # the first ML-KEM key exchange (2.15.0), so the start of support is visible.
+  include: '^\d+\.\d+\.\d+$'
+  min: "2.12.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are sshd-core releases; maven resolves the matching sshd-common and slf4j. BouncyCastle
+  (bcprov-jdk18on, in the version each release's own parent pom manages, 1.80-1.84) is added explicitly: MINA's ML-KEM classes are built on it but sshd-core
+  declares it optional, and without it the key exchange fails at the first KEXDH_INIT
+  (NoClassDefFoundError org.bouncycastle.crypto.params.AsymmetricKeyParameter, seen on 2.15.0).
+  "On by default" therefore means: on in the stock server once BouncyCastle is on the classpath.
+  The test server is SshServer.setUpDefaultServer() with a
+  generated host key and a password authenticator that rejects everything, so a client that
+  completes the key exchange only fails at authentication. The stock configuration is tried
+  first (is mlkem768x25519-sha256 on by default?). If it is not, the server is rebuilt with
+  its key exchange list set to the BuiltinDHFactories entry named mlkem768x25519-sha256 plus
+  curve25519-sha256; releases whose BuiltinDHFactories has no such name print
+  KEX_NAME_UNKNOWN, which is the unsupported verdict. The ML-KEM key exchange is the
+  library's own (org.apache.sshd.common.kex.MLKEM, 2.15.0+), using BouncyCastle's ML-KEM.
+capabilities:
+  ssh-hybrid-kex:
+    check:
+      type: script
+      cache_key: apache-mina-sshd
+      setup_timeout: 900
+      files:
+        pom.xml: |
+          <project xmlns="http://maven.apache.org/POM/4.0.0">
+            <modelVersion>4.0.0</modelVersion>
+            <parent>
+              <groupId>org.apache.sshd</groupId><artifactId>sshd</artifactId><version>{{version}}</version>
+            </parent>
+            <groupId>pq</groupId><artifactId>check</artifactId><version>0</version>
+            <dependencies>
+              <dependency>
+                <groupId>org.apache.sshd</groupId><artifactId>sshd-core</artifactId>
+                <version>{{version}}</version>
+              </dependency>
+              <dependency>
+                <groupId>org.bouncycastle</groupId><artifactId>bcprov-jdk18on</artifactId>
+              </dependency>
+              <dependency>
+                <groupId>org.slf4j</groupId><artifactId>slf4j-nop</artifactId><version>1.7.36</version>
+              </dependency>
+            </dependencies>
+          </project>
+        Srv.java: |
+          import java.nio.file.Paths;
+          import java.util.Arrays;
+          import java.util.List;
+          import org.apache.sshd.common.NamedFactory;
+          import org.apache.sshd.common.kex.BuiltinDHFactories;
+          import org.apache.sshd.server.ServerBuilder;
+          import org.apache.sshd.server.SshServer;
+          import org.apache.sshd.server.keyprovider.SimpleGeneratorHostKeyProvider;
+
+          // java -cp ... Srv.java <port> default|pq
+          //   default: SshServer.setUpDefaultServer() as shipped
+          //   pq:      key exchange list = mlkem768x25519-sha256 + curve25519-sha256 (exit 3 if the
+          //            release's BuiltinDHFactories does not know the name)
+          public class Srv {
+              public static void main(String[] a) throws Exception {
+                  SshServer sshd = SshServer.setUpDefaultServer();
+                  if (a[1].equals("pq")) {
+                      BuiltinDHFactories pq = BuiltinDHFactories.fromFactoryName("mlkem768x25519-sha256");
+                      BuiltinDHFactories classic = BuiltinDHFactories.fromFactoryName("curve25519-sha256");
+                      if (pq == null || classic == null) {
+                          System.out.println("KEX_NAME_UNKNOWN");
+                          System.exit(3);
+                      }
+                      sshd.setKeyExchangeFactories(
+                          NamedFactory.setUpTransformedFactories(false, Arrays.asList(pq, classic), ServerBuilder.DH2KEX));
+                  }
+                  sshd.setHost("127.0.0.1");
+                  sshd.setPort(Integer.parseInt(a[0]));
+                  sshd.setKeyPairProvider(new SimpleGeneratorHostKeyProvider(Paths.get("hostkey.ser")));
+                  sshd.setPasswordAuthenticator((u, p, s) -> false);
+                  sshd.start();
+                  System.out.println("listening");
+                  Thread.sleep(Long.MAX_VALUE);
+              }
+          }
+      setup: |
+        mvn -q -B dependency:build-classpath -Dmdep.outputFile=cp.txt
+        java -version 2>&1 | head -1
+      timeout: 300
+      code: |
+        CP="$(cat cp.txt)"
+        mkdir -p classes && javac -nowarn -cp "$CP" -d classes Srv.java
+        run() {  # $1 = default|pq; prints the probe's JSON verdict, or KEX_NAME_UNKNOWN
+          java -cp "classes:$CP" Srv "$PQ_PORT" "$1" > srv.log 2>&1 & sp=$!
+          for i in $(seq 1 30); do grep -q -E "listening|KEX_NAME_UNKNOWN" srv.log && break; sleep 1; done
+          if grep -q KEX_NAME_UNKNOWN srv.log; then echo KEX_NAME_UNKNOWN; wait $sp 2>/dev/null; return; fi
+          "$PQPROBE" ssh -addr "127.0.0.1:$PQ_PORT" -wait 15s
+          kill $sp 2>/dev/null; wait $sp 2>/dev/null
+        }
+        ok() { echo "$1" | grep -q '"result":"supported"'; }
+        echo "PQSTATUS:DETAIL sshd-core=$VERSION, $(tr ':' '\n' < cp.txt | grep bcprov | sed 's#.*/##')"
+        r=$(run default)
+        if ok "$r"; then echo "PQSTATUS:DETAIL negotiated=mlkem768x25519-sha256"; echo "PQSTATUS:DEFAULT=true"; echo "PQSTATUS:SUPPORTED"; exit 0; fi
+        echo "$r" | grep -q '"result":"unsupported"' || { echo "unexpected default: $r"; cat srv.log; exit 1; }
+        r2=$(run pq)
+        if [ "$r2" = KEX_NAME_UNKNOWN ]; then
+          echo "PQSTATUS:UNSUPPORTED BuiltinDHFactories has no mlkem768x25519-sha256"; exit 0
+        fi
+        if ok "$r2"; then
+          echo "PQSTATUS:DEFAULT=false"; echo "PQSTATUS:CONFIG=SshServer.setKeyExchangeFactories with BuiltinDHFactories.mlkem768x25519"
+          echo "PQSTATUS:SUPPORTED"; exit 0
+        fi
+        if echo "$r2" | grep -q '"result":"unsupported"'; then
+          echo "PQSTATUS:UNSUPPORTED server refuses mlkem768x25519-sha256 even when configured"; exit 0
+        fi
+        echo "unexpected pq: $r2"; cat srv.log; exit 1
