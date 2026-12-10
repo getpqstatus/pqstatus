@@ -1,0 +1,56 @@
+id: activemq-artemis
+name: Apache ActiveMQ Artemis (apache/activemq-artemis Docker image)
+category: server
+homepage: https://activemq.apache.org/components/artemis/
+description: >-
+  Message broker (core, AMQP, MQTT, STOMP, OpenWire) in the official apache/activemq-artemis
+  image, which runs on a JDK. Acceptors with sslEnabled=true terminate TLS with the JDK's JSSE,
+  so PQ key exchange follows that JDK build. Artemis has no named-group setting (only
+  enabledProtocols and enabledCipherSuites); the group list is the JDK's jdk.tls.namedGroups
+  system property, passed through JAVA_TOOL_OPTIONS.
+match:
+  docker: [apache/activemq-artemis]
+versions:
+  source: {type: dockerhub, repository: apache/activemq-artemis}
+  # Release tags only: -alpine variants and latest are left out.
+  include: '^\d+\.\d+\.\d+$'
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are Artemis releases (image tags). The check replaces the image's entrypoint
+  with a shell that makes a JKS key store with the image's own keytool (a fresh self-signed
+  P-256 key for pqstatus.test), then runs the image's /docker-run.sh, which creates a broker
+  instance with "artemis create" and starts it. EXTRA_ARGS makes that instance's acceptors
+  SSL-enabled with the key store (--ssl-key), so the default acceptor on 61616 terminates TLS.
+  No messaging request is made: the probe only completes the TLS handshake. The default run
+  sets no JVM option (the JDK's default named groups); the configured run sets
+  JAVA_TOOL_OPTIONS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1. A JDK that does not
+  know X25519MLKEM768 ignores that name (JSSE skips unsupported groups) and refuses the PQ-only
+  handshake, which is the "unsupported" verdict. The JDK version is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "apache/activemq-artemis:{version}"
+      port: 61616
+      entrypoint: /bin/sh
+      cmd: ["/tmp/pq/start.sh"]
+      env:
+        JAVA_TOOL_OPTIONS: "{{jvm}}"
+        ARTEMIS_USER: artemis
+        ARTEMIS_PASSWORD: artemis
+        ANONYMOUS_LOGIN: "true"
+        EXTRA_ARGS: "--http-host 0.0.0.0 --relax-jolokia --ssl-key /tmp/artemis-pq.jks --ssl-key-password pqstatus"
+      files:
+        /tmp/pq/start.sh: |
+          set -e
+          keytool -genkeypair -alias pqstatus -keyalg EC -groupname secp256r1 -dname CN=pqstatus.test \
+            -ext SAN=dns:pqstatus.test,dns:localhost -validity 7 -keystore /tmp/artemis-pq.jks \
+            -storetype JKS -storepass pqstatus -keypass pqstatus
+          exec /docker-run.sh run
+      wait: 120s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "JAVA_TOOL_OPTIONS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      fingerprint: ["sh", "-c", "java -version 2>&1 | sed -n 2p"]
