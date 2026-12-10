@@ -1,0 +1,15 @@
+product: mongodb
+version: 9.0.8
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-10T02:32:12+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: mongo:9.0.8
+      digest: sha256:f3ab7aaf2a3e69494655e418eb450569a0bb6a1a913c3dc624245a0000bfaf4b
+      linked: db version v9.0.8
+      negotiated: X25519MLKEM768
