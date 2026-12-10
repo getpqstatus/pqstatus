@@ -1,0 +1,23 @@
+product: node-forge
+version: 0.10.0
+released: '2020-09-02'
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-10T00:33:27+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: 'no ML-DSA API or OID (signatures: RSA PKCS#1/PSS and Ed25519 only)'
+      node: v22.23.5
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-10T00:33:27+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      modules: kem.rsa,kem.kdf1,kem.kdf2
+      reason: no ML-KEM API or OID (forge.kem has only RSA-KEM)
+      node: v22.23.5
