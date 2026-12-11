@@ -1,0 +1,48 @@
+product: erlang
+version: 27.3.4.21-slim
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-11T19:50:42+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      linked: OpenSSL 3.0.22 25 Aug 2026
+      reason: no mldsa65 in crypto:supports(public_keys) (OpenSSL 3.0.22 25 Aug 2026)
+      image: erlang:27.3.4.21-slim
+      digest: sha256:9ab81fe1d11c7f7ac914d02708fe28a119e3aedd961250b641c388a6f1924231
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-11T19:50:41+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      linked: OpenSSL 3.0.22 25 Aug 2026
+      reason: no mlkem768 in crypto:supports(kems) (OpenSSL 3.0.22 25 Aug 2026)
+      image: erlang:27.3.4.21-slim
+      digest: sha256:9ab81fe1d11c7f7ac914d02708fe28a119e3aedd961250b641c388a6f1924231
+  slh-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-11T19:50:42+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      linked: OpenSSL 3.0.22 25 Aug 2026
+      reason: no slh_dsa_shake_128s in crypto:supports(public_keys) (OpenSSL 3.0.22
+        25 Aug 2026)
+      image: erlang:27.3.4.21-slim
+      digest: sha256:9ab81fe1d11c7f7ac914d02708fe28a119e3aedd961250b641c388a6f1924231
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-11T19:50:41+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: erlang:27.3.4.21-slim
+      digest: sha256:9ab81fe1d11c7f7ac914d02708fe28a119e3aedd961250b641c388a6f1924231
+      linked: OpenSSL 3.0.22 25 Aug 2026

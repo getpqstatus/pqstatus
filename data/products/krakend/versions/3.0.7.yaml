@@ -1,0 +1,16 @@
+product: krakend
+version: 3.0.7
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: '"tls": {"curve_preferences": [4588, 29, 23]} (4588 = X25519MLKEM768)'
+    checked_at: '2026-12-11T19:53:06+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: krakend:3.0.7
+      digest: sha256:5b8fbadcd957aade1b5af6a73c854535dd46bb4058c1010007d5270223401bc1
+      linked: 'KrakenD Version: 3.0.7 Go Version: 1.27.5'
+      negotiated: X25519MLKEM768
