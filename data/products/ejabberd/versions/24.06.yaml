@@ -1,0 +1,15 @@
+product: ejabberd
+version: '24.06'
+capabilities:
+  tls-hybrid-kex:
+    status: unknown
+    checked_at: '2026-12-11T06:33:27+00:00'
+    attempts: 1
+    last_error: 'default config: server not reachable: read tcp 127.0.0.1:46188->127.0.0.1:60177:
+      read: connection reset by peer 12466+00:00 [info] Start accepting TLS connections
+      at [::]:5443 for ejabberd_http
+
+      2026-12-11 06:31:58.612511+00:00 [info] Start accepting TCP connections at [::]:5269
+      for ejabberd_s2s_in
+
+      2'
