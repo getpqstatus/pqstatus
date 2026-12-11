@@ -1,0 +1,39 @@
+id: seaweedfs
+name: SeaweedFS (official Docker image)
+category: server
+homepage: https://github.com/seaweedfs/seaweedfs
+description: >-
+  Distributed object store and file system written in Go. Its S3 gateway serves HTTPS with
+  crypto/tls (s3.go builds a tls.Config with the certificate and client-auth settings and
+  security.FixTlsConfig, which reads minimum version and cipher suites from security.toml);
+  there is no curve setting, so PQ key exchange follows the Go toolchain and go.mod language
+  version each release was built with (X25519MLKEM768 is on by default from Go 1.24).
+match:
+  docker: [chrislusf/seaweedfs]
+versions:
+  source: {type: dockerhub, repository: chrislusf/seaweedfs}
+  # Release tags are <major>.<nn> (3.97, 4.05); the _full, _large_disk and testing variants and
+  # the sha256-*.sig signature tags are left out.
+  include: '^\d+\.\d+$'
+  min: "3.80"      # Sept 2024, built before Go's default ML-KEM
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are the image tags. The check starts "weed server" (master, volume server and
+  filer in one process, data in /tmp) with the S3 gateway on HTTPS port 8443 using the test
+  certificate and key (-s3.port.https, -s3.cert.file, -s3.key.file). The S3 gateway has no group
+  or curve setting, so there is no configured run: the default handshake is the whole answer.
+  "weed version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "chrislusf/seaweedfs:{version}"
+      port: 8443
+      wait: 90s
+      entrypoint: sh
+      cmd:
+        - -c
+        - >-
+          mkdir -p /tmp/sw && exec weed server -dir=/tmp/sw -volume.max=1 -master.volumeSizeLimitMB=64
+          -s3 -s3.port=8333 -s3.port.https=8443 -s3.cert.file=/pq/cert.pem -s3.key.file=/pq/key.pem
+      fingerprint: ["weed", "version"]

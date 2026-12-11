@@ -215,7 +215,7 @@ candidates:
   - {id: kube-apiserver, kind: tls-server, hint: "registry.k8s.io/kube-apiserver (oci); needs etcd -> maybe k3s instead"}
   - {id: k3s, kind: tls-server, hint: "rancher/k3s server, port 6443 (Go)"}
   - {id: coredns, kind: tls-server, hint: "coredns/coredns tls:// DoT plugin (Go)"}
-  - {id: minio, kind: tls-server, hint: "minio/minio; certs dir (Go)"}
+  - {id: minio, kind: tls-server, skip: "no public image to test: minio/minio on Docker Hub answers UNAUTHORIZED for tag listing and quay.io/minio/minio lists no tags (2026-12-11)", hint: "minio/minio; certs dir (Go)"}
   - {id: seaweedfs, kind: tls-server, hint: "chrislusf/seaweedfs (Go)"}
   - {id: garage, kind: tls-server, hint: "dxflrs/garage; no TLS? verify"}
   - {id: traefik-mesh, kind: tls-server, hint: "low value -> skip"}
