@@ -1,0 +1,48 @@
+product: erlang
+version: 28.5.0.10-slim
+capabilities:
+  ml-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-11T19:50:21+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      linked: OpenSSL 3.5.10 1 Dec 2026
+      conformance: sign/verify round trip (FIPS sizes)
+      image: erlang:28.5.0.10-slim
+      digest: sha256:a78a7bcbbadc1935bc79d8d8c3bb4a6e0f8ec0edb50dbd9053fc241f76e92e00
+  ml-kem:
+    status: supported
+    method: certified
+    checked_at: '2026-12-11T19:50:20+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      linked: OpenSSL 3.5.10 1 Dec 2026
+      conformance: encapsulate/decapsulate round trip (FIPS 203 sizes)
+      image: erlang:28.5.0.10-slim
+      digest: sha256:a78a7bcbbadc1935bc79d8d8c3bb4a6e0f8ec0edb50dbd9053fc241f76e92e00
+  slh-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-11T19:50:22+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      linked: OpenSSL 3.5.10 1 Dec 2026
+      conformance: sign/verify round trip (FIPS sizes)
+      image: erlang:28.5.0.10-slim
+      digest: sha256:a78a7bcbbadc1935bc79d8d8c3bb4a6e0f8ec0edb50dbd9053fc241f76e92e00
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-11T19:50:20+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: erlang:28.5.0.10-slim
+      digest: sha256:a78a7bcbbadc1935bc79d8d8c3bb4a6e0f8ec0edb50dbd9053fc241f76e92e00
+      linked: OpenSSL 3.5.10 1 Dec 2026
+      negotiated: X25519MLKEM768

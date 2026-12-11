@@ -1,0 +1,15 @@
+product: apache-httpd
+version: 2.4.72
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-11T19:42:38+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: httpd:2.4.72
+      digest: sha256:543c39317cef5a4b81b145fb549cd3eed16b8e1d9cba86b168a5e870cb72b8af
+      linked: libssl3t64 3.5.10-1~deb13u1
+      negotiated: X25519MLKEM768

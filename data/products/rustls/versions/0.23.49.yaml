@@ -1,0 +1,17 @@
+product: rustls
+version: 0.23.49
+released: '2026-12-11'
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-11T19:44:21+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      provider: aws-lc-rs (default)
+      client_default: supported
+      server_default: supported
+      client_offered: X25519MLKEM768,CurveP384,X25519,CurveP256
+      negotiated: X25519MLKEM768

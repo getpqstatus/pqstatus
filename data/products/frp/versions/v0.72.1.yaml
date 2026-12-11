@@ -1,0 +1,15 @@
+product: frp
+version: v0.72.1
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-11T19:42:57+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: fatedier/frps:v0.72.1
+      digest: sha256:046bd956b6c3cae4ce0756081536ec09d2fe797b4e55a0dcea3e8b63123a6b1a
+      linked: 0.72.1
+      negotiated: X25519MLKEM768

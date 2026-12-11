@@ -1,0 +1,20 @@
+product: neo4j
+version: 2026.11.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: dbms.ssl.policy.https.tls_versions=TLSv1.3 and server.jvm.additional=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1
+    checked_at: '2026-12-11T19:51:37+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: neo4j:2026.11.0
+      digest: sha256:c105b85158dc45022ad53f976d59feb00502d128292f1b75fe61aaa13b4847a2
+      linked: '2026.11.0
+
+        openjdk version "25.0.5.1" 2026-11-17 LTS
+
+        OpenJDK Runtime Environment Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS)'
+      negotiated: X25519MLKEM768
