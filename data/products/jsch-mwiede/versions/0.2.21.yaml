@@ -1,0 +1,12 @@
+product: jsch-mwiede
+version: 0.2.21
+capabilities:
+  ssh-hybrid-kex:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-11T04:37:35+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      jsch: 0.2.21
+      reason: no mlkem768x25519-sha256 key exchange in this JSch
