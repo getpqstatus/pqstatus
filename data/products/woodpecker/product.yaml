@@ -37,11 +37,15 @@ capabilities:
         WOODPECKER_GITEA_SECRET: "pqstatus"
         WOODPECKER_SERVER_ADDR: ":8000"
         # v3.3.0 and older cannot create /var/lib/woodpecker/woodpecker.sqlite in a bare container
-        # ("unable to open database file"): keep the database in /tmp, which is always writable.
+        # ("unable to open database file"): keep the database in /tmp (created by the placeholder file below).
         WOODPECKER_DATABASE_DRIVER: "sqlite3"
         WOODPECKER_DATABASE_DATASOURCE: "/tmp/woodpecker.sqlite"
         WOODPECKER_SERVER_ADDR_TLS: ":9443"
         WOODPECKER_SERVER_CERT: "/pq/cert.pem"
         WOODPECKER_SERVER_KEY: "/pq/key.pem"
+      # The image is built FROM scratch and has no /tmp: even the /tmp database fails with
+      # "unable to open database file". Mounting a file there makes Docker create the directory.
+      files:
+        /tmp/.pqstatus: "pqstatus placeholder so that /tmp exists in this scratch image\n"
       wait: 90s
       fingerprint: ["/bin/woodpecker-server", "--version"]
