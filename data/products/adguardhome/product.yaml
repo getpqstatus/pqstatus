@@ -19,7 +19,8 @@ versions:
   select: all
 notes: >-
   Version strings are image tags. The check starts the image's own binary with a minimal
-  AdGuardHome.yaml (the setup wizard is skipped because a config exists): web UI on 3000, DNS on
+  AdGuardHome.yaml (copied to a writable path first: the config migrator renames the file, which fails on a
+  read-only single-file mount) (the setup wizard is skipped because a config exists): web UI on 3000, DNS on
   5353 bound to loopback, and the tls section enabled with the test certificate on port_https
   8443 (DNS-over-TLS and QUIC off). The probe only completes the TLS handshake. AdGuard Home
   exposes no TLS group or curve setting, so only the default handshake is tested: a release
@@ -31,10 +32,10 @@ capabilities:
       type: docker-tls-server
       image: "adguard/adguardhome:{version}"
       port: 8443
-      entrypoint: /opt/adguardhome/AdGuardHome
-      cmd: ["--no-check-update", "-c", "/tmp/AdGuardHome.yaml", "-w", "/tmp", "--host", "0.0.0.0", "--port", "3000"]
+      entrypoint: /bin/sh
+      cmd: ["-c", "cp /tmp/seed/AdGuardHome.yaml /tmp/AdGuardHome.yaml && exec /opt/adguardhome/AdGuardHome --no-check-update -c /tmp/AdGuardHome.yaml -w /tmp --host 0.0.0.0 --port 3000"]
       files:
-        /tmp/AdGuardHome.yaml: |
+        /tmp/seed/AdGuardHome.yaml: |
           http:
             address: 0.0.0.0:3000
           dns:
