@@ -323,7 +323,7 @@ candidates:
   - {id: dilithium-py, kind: needs-code, hint: "pypi dilithium-py: first PyPI release 1.0.0 (2025-03) is already ML-DSA (seeded keygen is ML_DSA_65._keygen_internal(zeta) in 1.0.0, key_derive later), so likely the same gate problem as kyber-py: supported in its first published release (2026-12-06)."}
   - {id: quantcrypt, kind: library, hint: "pypi quantcrypt"}
   - {id: pqcrypto-python, kind: needs-code, hint: "pypi pqcrypto (backbone-hq, PQClean): 0.1.x (2020) has only sdists, which the python check (--only-binary) cannot install, and every wheel release from 0.3.0 has pqcrypto.kem.ml_kem_768 / sign.ml_dsa_65 (checked 2026-12-06), so the gate would refuse \"supported since 0.3.0, earlier not tested\": needs sdist installs or the gate change kyber-py needs."}
-  - {id: pyopenssl, kind: library, hint: "pypi pyOpenSSL; Context.set_groups? verify; inherits cryptography's OpenSSL"}
+  - {id: pyopenssl, kind: library, hint: "pypi pyOpenSSL; Context.set_groups? verify; inherits cryptography's OpenSSL", skip: "pyOpenSSL only inherits crypto from cryptography/OpenSSL; no test of the product itself is possible (2026-12-11)"}
   - {id: oqs-provider, kind: library, hint: "github open-quantum-safe/oqs-provider; build against openssl 3"}
   - {id: tongsuo, kind: library, hint: "github Tongsuo-Project/Tongsuo tags (OpenSSL fork)"}
   - {id: quictls, kind: library, hint: "github quictls/openssl (archived?) verify"}
@@ -355,7 +355,7 @@ candidates:
   - {id: net-ssleay, kind: library, hint: "cpan Net::SSLeay -> low value"}
   - {id: phpseclib, kind: library, hint: "packagist phpseclib -> needs packagist source (needs-code)"}
   - {id: wolfcrypt-py, kind: library, hint: "pypi wolfcrypt"}
-  - {id: wolfssl-py, kind: library, hint: "pypi wolfssl"}
+  - {id: wolfssl-py, kind: library, hint: "pypi wolfssl", skip: "pypi wolfssl 5.9.2 wraps only SSLContext (no groups/KEM API), so there is no PQ feature of the binding to test (2026-12-11)"}
   - {id: mbedtls-python, kind: library, hint: "pypi python-mbedtls"}
   - {id: hacl-star, kind: library, hint: "github hacl-star/hacl-star; ML-KEM in libcrux"}
   - {id: pqclean, kind: library, hint: "reference implementations, no releases -> skip"}
