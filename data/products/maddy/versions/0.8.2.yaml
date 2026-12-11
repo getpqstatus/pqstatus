@@ -1,0 +1,16 @@
+product: maddy
+version: 0.8.2
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-11T14:29:06+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: foxcpp/maddy:0.8.2
+      digest: sha256:eeb5813fc4d101ec5d8f7b08b7255fd76ced2a06884ea94450c8a9a22fd6a08d
+      linked: "Incorrect Usage: flag provided but not defined: -version\n\nNAME:\n\
+        \   maddy - composable all-in-one mail server\n\nUSAGE:\n   maddy [global\
+        \ options] command [command options]\n\nDESCRIPTION:\n   Maddy is Mail "

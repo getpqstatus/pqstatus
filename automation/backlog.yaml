@@ -269,7 +269,7 @@ candidates:
   - {id: adguardhome, kind: tls-server, hint: "adguard/adguardhome DoT/DoH (Go)"}
 
   # --- DNS ----------------------------------------------------------------------------------
-  - {id: bind9, kind: tls-server, hint: "internetsystemsconsortium/bind9; tls block + listen-on tls (DoT 853)"}
+  - {id: bind9, kind: tls-server, hint: "internetsystemsconsortium/bind9; tls block + listen-on tls (DoT 853)", skip: "official image has only floating 9.18/9.20/9.21 tags rebuilt in place, so a certified result could not name a fixed version (2026-12-11)"}
   - {id: unbound, kind: tls-server, hint: "mvance/unbound or klutchell/unbound; tls-service-key (DoT)"}
   - {id: powerdns-recursor, kind: tls-server, hint: "powerdns/pdns-recursor; dnsdist for DoT"}
   - {id: dnsdist, kind: tls-server, hint: "powerdns/dnsdist; addTLSLocal (OpenSSL or GnuTLS)"}
