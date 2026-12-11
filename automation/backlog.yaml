@@ -175,7 +175,7 @@ candidates:
   - {id: redpanda, kind: tls-server, hint: "redpandadata/redpanda; kafka_api_tls"}
   - {id: nsq, kind: tls-server, hint: "nsqio/nsq; --tls-cert (Go)"}
   - {id: centrifugo, kind: tls-server, hint: "centrifugo/centrifugo (Go)"}
-  - {id: mqtt-nanomq, kind: tls-server, hint: "emqx/nanomq"}
+  - {id: mqtt-nanomq, kind: tls-server, hint: "emqx/nanomq", skip: "two failed fixes (PR #249 is the second); no Docker in the agent session to debug the NanoMQ TLS config, a human with Docker should look (2026-12-11)"}
 
   # --- Identity, secrets, security --------------------------------------------------------
   - {id: vault, kind: tls-server, hint: "hashicorp/vault; listener tcp tls_cert_file (Go)"}
@@ -220,7 +220,7 @@ candidates:
   - {id: garage, kind: tls-server, hint: "dxflrs/garage; no TLS? verify"}
   - {id: traefik-mesh, kind: tls-server, skip: "low value (hint); project is archived (2026-12-11)", hint: "low value -> skip"}
   - {id: drone, kind: tls-server, hint: "drone/drone DRONE_TLS_CERT (Go)"}
-  - {id: woodpecker, kind: tls-server, hint: "woodpeckerci/woodpecker-server (Go)"}
+  - {id: woodpecker, kind: tls-server, hint: "woodpeckerci/woodpecker-server (Go)", skip: "two failed fixes (PR #266 is the second): the server never opens the HTTPS listener on the runner (sqlite/forge startup), no Docker in the agent session to debug (2026-12-11)"}
   - {id: concourse, kind: tls-server, hint: "concourse/concourse --tls-cert (Go)"}
   - {id: buildkit, kind: tls-server, hint: "moby/buildkit --tlscert (Go)"}
   - {id: docker-engine, kind: tls-server, hint: "library/docker:dind with --tlsverify (Go)"}
@@ -371,3 +371,13 @@ candidates:
   - {id: python-requests, kind: library, skip: "no crypto of its own: inherits Python ssl / OpenSSL (user decision 2026-12-05)"}
   - {id: spring-boot, kind: library, skip: "no crypto of its own: inherits the JDK / Tomcat / Bouncy Castle (user decision 2026-12-05)"}
   - {id: express, kind: library, skip: "no crypto of its own: inherits Node.js (user decision 2026-12-05)"}
+  # --- Added 2026-12-11 (backlog top-up) ---------------------------------------------------
+  - {id: sftpgo, kind: tls-server, hint: "drakkan/sftpgo (Go); httpd binding certificate_file/certificate_key via env SFTPGO_HTTPD__BINDINGS__0__ENABLE_HTTPS"}
+  - {id: ergo, kind: tls-server, hint: "ghcr.io/ergochat/ergo (Go IRC); listeners TLS :6697 with tls.cert/key in ircd.yaml"}
+  - {id: gotify, kind: tls-server, hint: "gotify/server (Go); GOTIFY_SERVER_SSL_ENABLED, certfile, certkey"}
+  - {id: uptime-kuma, kind: tls-server, hint: "louislam/uptime-kuma (Node); UPTIME_KUMA_SSL_CERT / UPTIME_KUMA_SSL_KEY env"}
+  - {id: nginx-proxy-manager, kind: tls-server, hint: "jc21/nginx-proxy-manager (OpenResty); admin UI is HTTP only, a proxy host with a custom cert needs API calls: maybe skip"}
+  - {id: proftpd, kind: tls-server, hint: "proftpd/proftpd or build; mod_tls implicit FTPS port 990 (TLSOptions UseImplicit), OpenSSL"}
+  - {id: inspircd, kind: tls-server, hint: "inspircd/inspircd-docker; ssl_openssl / ssl_gnutls module, bind type=clients ssl=..."}
+  - {id: unrealircd, kind: tls-server, hint: "unrealircd/unrealircd; listen options ssl, set::tls::ciphers/groups ('ecdh-curves')"}
+  - {id: znc, kind: tls-server, hint: "library/znc; SSL listener 6697 (Listener ssl=true), OpenSSL"}
