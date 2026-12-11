@@ -1,0 +1,46 @@
+id: ejabberd
+name: ejabberd XMPP server (official ecs Docker image)
+category: server
+homepage: https://www.ejabberd.im
+description: >-
+  Widely deployed XMPP server written in Erlang. Client connections with direct TLS (port 5223)
+  go through fast_tls, ejabberd's own OpenSSL binding, which links the OpenSSL of the Linux
+  base each image is built on. ejabberd sets no group list, so PQ key exchange is on exactly
+  when that OpenSSL enables it by default.
+match:
+  docker: [ejabberd/ecs]
+versions:
+  source: {type: dockerhub, repository: ejabberd/ecs}
+  # Release tags (YY.MM and YY.MM.N); latest and other moving tags are left out.
+  include: '^\d{2}\.\d{2}(\.\d+)?$'
+  min: "23.01"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The check replaces /opt/ejabberd/conf/ejabberd.yml with a
+  minimal configuration: one virtual host, the test certificate (certfiles with the combined
+  certificate and key) and a single ejabberd_c2s listener with direct TLS on 5223. The probe
+  only completes the TLS handshake. ejabberd has no setting for TLS key-exchange groups, so
+  only the default handshake is tested: a release whose OpenSSL does not offer X25519MLKEM768
+  by default is "unsupported". "ejabberdctl version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "ejabberd/ecs:{version}"
+      port: 5223
+      wait: 90s
+      files:
+        /opt/ejabberd/conf/ejabberd.yml: |
+          hosts:
+            - pqstatus.test
+          loglevel: info
+          certfiles:
+            - /pq/combined.pem
+          listen:
+            -
+              port: 5223
+              ip: "::"
+              module: ejabberd_c2s
+              tls: true
+              max_stanza_size: 262144
+      fingerprint: ["/opt/ejabberd/bin/ejabberdctl", "version"]
