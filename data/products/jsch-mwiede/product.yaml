@@ -1,0 +1,146 @@
+id: jsch-mwiede
+name: JSch (mwiede fork, Java SSH client library)
+category: library
+homepage: https://github.com/mwiede/jsch
+description: >-
+  The maintained fork of JSch (com.github.mwiede:jsch on Maven Central), the SSH client library
+  inside Ant, Jenkins SSH steps, Maven wagons, Spring Integration and many Java tools. Each
+  release is resolved from Maven Central, a JSch client built from it connects to a local SSH
+  server and reports which key exchange it negotiated.
+versions:
+  source: {type: maven, group: com.github.mwiede, artifact: jsch}
+  include: '^\d+\.\d+\.\d+$'
+  # Four 0.2.x releases before the first ML-KEM key exchange (0.2.24), so the start is visible.
+  min: "0.2.20"
+  # 0.2.x numbers every release as a patch of one minor: keep them all (26 versions in total).
+  select: all
+notes: >-
+  Version strings are jsch releases. The client uses JSch's own key exchange code; the ML-KEM
+  part of mlkem768x25519-sha256 comes from BouncyCastle (bcprov-jdk18on 1.84, added to the
+  class path explicitly: JSch declares it optional, and on Java before 24 the JDK has no ML-KEM
+  of its own), so "on by default" means: first in the stock kex list once BouncyCastle is on
+  the class path. 1.84 is the version that works with every release from 0.2.24 to 2.28 (1.87
+  breaks 2.27 and older). The server is always the same, Apache MINA SSHD 2.17.1 with its
+  default configuration (which offers mlkem768x25519-sha256), with a password authenticator
+  that rejects everything, so the client only fails at authentication after the key exchange.
+  The client first connects with JSch's default settings and reads the negotiated key exchange
+  from JSch's own log line ("kex: algorithm: ..."). If that is not mlkem768x25519-sha256 it
+  connects again with the kex setting "mlkem768x25519-sha256,curve25519-sha256". A release
+  with no implementation registered for mlkem768x25519-sha256 (JSch.getConfig returns null) is
+  "unsupported".
+capabilities:
+  ssh-hybrid-kex:
+    check:
+      type: script
+      cache_key: jsch-mwiede
+      setup_timeout: 900
+      files:
+        pom.xml: |
+          <project xmlns="http://maven.apache.org/POM/4.0.0">
+            <modelVersion>4.0.0</modelVersion>
+            <groupId>pq</groupId><artifactId>check</artifactId><version>0</version>
+            <dependencies>
+              <dependency><groupId>com.github.mwiede</groupId><artifactId>jsch</artifactId><version>{{version}}</version></dependency>
+              <dependency><groupId>org.bouncycastle</groupId><artifactId>bcprov-jdk18on</artifactId><version>1.84</version></dependency>
+            </dependencies>
+          </project>
+        srv/pom.xml: |
+          <project xmlns="http://maven.apache.org/POM/4.0.0">
+            <modelVersion>4.0.0</modelVersion>
+            <parent><groupId>org.apache.sshd</groupId><artifactId>sshd</artifactId><version>2.17.1</version></parent>
+            <groupId>pq</groupId><artifactId>srv</artifactId><version>0</version>
+            <dependencies>
+              <dependency><groupId>org.apache.sshd</groupId><artifactId>sshd-core</artifactId><version>2.17.1</version></dependency>
+              <dependency><groupId>org.bouncycastle</groupId><artifactId>bcprov-jdk18on</artifactId></dependency>
+              <dependency><groupId>org.slf4j</groupId><artifactId>slf4j-nop</artifactId><version>1.7.36</version></dependency>
+            </dependencies>
+          </project>
+        srv/Srv.java: |
+          import java.nio.file.Paths;
+          import org.apache.sshd.server.SshServer;
+          import org.apache.sshd.server.keyprovider.SimpleGeneratorHostKeyProvider;
+          public class Srv {
+              public static void main(String[] a) throws Exception {
+                  SshServer sshd = SshServer.setUpDefaultServer();
+                  sshd.setHost("127.0.0.1");
+                  sshd.setPort(Integer.parseInt(a[0]));
+                  sshd.setKeyPairProvider(new SimpleGeneratorHostKeyProvider(Paths.get("hostkey.ser")));
+                  sshd.setPasswordAuthenticator((u, p, s) -> false);
+                  sshd.start();
+                  System.out.println("listening");
+                  Thread.sleep(Long.MAX_VALUE);
+              }
+          }
+        Cli.java: |
+          import com.jcraft.jsch.*;
+
+          // java -cp ... Cli.java <port>   (prints PQSTATUS markers; a JSch client against a local SSH server)
+          public class Cli {
+              static final String PQ = "mlkem768x25519-sha256";
+              static String kex = "";
+
+              /** One connection; the server rejects every login, so success = the key exchange finished. Returns the message. */
+              static String connect(int port, String kexList) throws Exception {
+                  kex = "";
+                  JSch j = new JSch();
+                  Session s = j.getSession("pq", "127.0.0.1", port);
+                  s.setPassword("x");
+                  s.setConfig("StrictHostKeyChecking", "no");
+                  s.setConfig("PreferredAuthentications", "password");
+                  if (kexList != null) s.setConfig("kex", kexList);
+                  try {
+                      s.connect(15000);
+                      return "connected";
+                  } catch (JSchException e) {
+                      return String.valueOf(e.getMessage());
+                  } finally {
+                      s.disconnect();
+                  }
+              }
+
+              public static void main(String[] a) throws Exception {
+                  int port = Integer.parseInt(a[0]);
+                  // JSch's own report of the negotiated key exchange ("kex: algorithm: <name>").
+                  JSch.setLogger(new Logger() {
+                      public boolean isEnabled(int l) { return true; }
+                      public void log(int l, String m) { if (m.startsWith("kex: algorithm:")) kex = m.substring(15).trim(); }
+                  });
+                  System.out.println("PQSTATUS:DETAIL jsch=" + JSch.VERSION);
+                  if (JSch.getConfig(PQ) == null) {
+                      System.out.println("PQSTATUS:UNSUPPORTED no " + PQ + " key exchange in this JSch");
+                      return;
+                  }
+                  String r = connect(port, null);
+                  System.out.println("default: " + r + " kex=" + kex);
+                  if (kex.equals(PQ)) {
+                      System.out.println("PQSTATUS:DETAIL negotiated=" + PQ);
+                      System.out.println("PQSTATUS:DEFAULT=true");
+                      System.out.println("PQSTATUS:SUPPORTED");
+                      return;
+                  }
+                  r = connect(port, PQ + ",curve25519-sha256");
+                  System.out.println("configured: " + r + " kex=" + kex);
+                  if (kex.equals(PQ)) {
+                      System.out.println("PQSTATUS:DEFAULT=false");
+                      System.out.println("PQSTATUS:CONFIG=Session.setConfig(\"kex\", \"" + PQ + ",...\")");
+                      System.out.println("PQSTATUS:SUPPORTED");
+                      return;
+                  }
+                  System.out.println("PQSTATUS:UNSUPPORTED the key exchange is not usable even when configured: " + r);
+              }
+          }
+      setup: |
+        mvn -q -B dependency:build-classpath -Dmdep.outputFile=cp.txt
+        (cd srv && mvn -q -B dependency:build-classpath -Dmdep.outputFile=cp.txt \
+          && mkdir -p classes && javac -nowarn -cp "$(cat cp.txt)" -d classes Srv.java)
+        mkdir -p classes && javac -nowarn -cp "$(cat cp.txt)" -d classes Cli.java
+        java -version 2>&1 | head -1
+      timeout: 300
+      code: |
+        SCP="$(cat srv/cp.txt)"
+        (cd srv && exec java -cp "classes:$SCP" Srv "$PQ_PORT") > srv.log 2>&1 & sp=$!
+        for i in $(seq 1 30); do grep -q listening srv.log && break; sleep 1; done
+        grep -q listening srv.log || { echo "test server did not start"; cat srv.log; exit 1; }
+        java -cp "classes:$(cat cp.txt)" Cli "$PQ_PORT"; rc=$?
+        kill $sp 2>/dev/null; wait $sp 2>/dev/null
+        exit $rc
