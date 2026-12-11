@@ -12,7 +12,7 @@ match:
 versions:
   source: {type: dockerhub, repository: adguard/adguardhome}
   # Release tags only: beta/edge/latest and the pre-release tags (-b.N) are left out.
-  include: '^v\d+\.\d+\.\d+$'
+  include: '^v0\.107\.\d+$'
   # Late 2024 (Go 1.23): well before Go's default ML-KEM.
   min: "v0.107.52"
   # AdGuard Home ships every patch of the single 0.107 line as a separate image.
@@ -32,7 +32,7 @@ capabilities:
       image: "adguard/adguardhome:{version}"
       port: 8443
       entrypoint: /opt/adguardhome/AdGuardHome
-      cmd: ["--no-check-update", "-c", "/tmp/AdGuardHome.yaml", "-w", "/tmp/agh", "--host", "0.0.0.0", "--port", "3000"]
+      cmd: ["--no-check-update", "-c", "/tmp/AdGuardHome.yaml", "-w", "/tmp", "--host", "0.0.0.0", "--port", "3000"]
       files:
         /tmp/AdGuardHome.yaml: |
           http:
