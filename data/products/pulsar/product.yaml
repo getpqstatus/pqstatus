@@ -1,0 +1,63 @@
+id: pulsar
+name: Apache Pulsar (official Docker image)
+category: server
+homepage: https://pulsar.apache.org
+description: >-
+  Distributed messaging and streaming platform (apachepulsar/pulsar). The broker's TLS
+  listener (brokerServicePortTls) is Java JSSE from the JDK the image is built on, so PQ key
+  exchange follows that JDK build; Pulsar has no named-group setting of its own, the group
+  list is the JDK's jdk.tls.namedGroups system property, passed with PULSAR_EXTRA_OPTS.
+match:
+  docker: [apachepulsar/pulsar]
+versions:
+  source: {type: dockerhub, repository: apachepulsar/pulsar}
+  # Release tags only: milestones, previews and latest are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "2.10.0"    # JDK 17 images: long before JSSE's hybrid ML-KEM groups
+  select: latest-patch-per-minor
+  # 3.0 and 4.0 are LTS lines maintained alongside the newest minors.
+  since_per: minor
+notes: >-
+  Version strings are Pulsar releases (image tags). The check starts a standalone broker from a
+  copy of the image's standalone.conf with TLS enabled on the broker port 6651 using a key
+  store (tlsEnabledWithKeyStore) that the JRE's own keytool writes first (a fresh self-signed
+  P-256 key for pqstatus.test; the shared test certificate is PEM and is not used). The
+  functions worker and stream storage are off to start faster. No Pulsar request is made:
+  the probe only completes the TLS handshake. The default run passes no JVM option (the JDK's
+  default named groups); the configured run sets
+  PULSAR_EXTRA_OPTS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1. A JDK that does not
+  know X25519MLKEM768 ignores that name (JSSE skips unsupported groups) and refuses the PQ-only
+  handshake, which is the "unsupported" verdict. The JRE version is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "apachepulsar/pulsar:{version}"
+      port: 6651
+      entrypoint: /bin/bash
+      cmd: ["/tmp/pq/start.sh"]
+      env:
+        PULSAR_EXTRA_OPTS: "{{jvm}}"
+      files:
+        /tmp/pq/start.sh: |
+          set -e
+          keytool -genkeypair -alias pqstatus -keyalg EC -groupname secp256r1 -dname CN=pqstatus.test \
+            -validity 7 -keystore /tmp/pq/pulsar.p12 -storetype PKCS12 -storepass pqstatus -keypass pqstatus
+          cp /pulsar/conf/standalone.conf /tmp/pq/standalone.conf
+          cat >> /tmp/pq/standalone.conf <<EOF
+          brokerServicePortTls=6651
+          tlsEnabledWithKeyStore=true
+          tlsKeyStoreType=PKCS12
+          tlsKeyStore=/tmp/pq/pulsar.p12
+          tlsKeyStorePassword=pqstatus
+          tlsRequireTrustedClientCertOnConnect=false
+          tlsAllowInsecureConnection=true
+          EOF
+          exec /pulsar/bin/pulsar standalone -c /tmp/pq/standalone.conf --no-functions-worker --no-stream-storage
+      wait: 180s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "PULSAR_EXTRA_OPTS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      fingerprint: ["sh", "-c", "java -version 2>&1 | sed -n 2p"]
