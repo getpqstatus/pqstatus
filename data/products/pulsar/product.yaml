@@ -20,7 +20,7 @@ versions:
 notes: >-
   Version strings are Pulsar releases (image tags). The check starts a standalone broker from a
   copy of the image's standalone.conf with TLS enabled on the broker port 6651 using a key
-  store (tlsEnabledWithKeyStore) that the JRE's own keytool writes first (a fresh self-signed
+  store (tlsEnabledWithKeyStore, under /tmp/work: the mounted /tmp/pq is not writable by the image user) that the JRE's own keytool writes first (a fresh self-signed
   P-256 key for pqstatus.test; the shared test certificate is PEM and is not used). The
   functions worker and stream storage are off to start faster. No Pulsar request is made:
   the probe only completes the TLS handshake. The default run passes no JVM option (the JDK's
@@ -41,19 +41,21 @@ capabilities:
       files:
         /tmp/pq/start.sh: |
           set -e
+          # /tmp/pq is a root-owned mount and the image runs as a non-root user: write elsewhere.
+          mkdir -p /tmp/work
           keytool -genkeypair -alias pqstatus -keyalg EC -groupname secp256r1 -dname CN=pqstatus.test \
-            -validity 7 -keystore /tmp/pq/pulsar.p12 -storetype PKCS12 -storepass pqstatus -keypass pqstatus
-          cp /pulsar/conf/standalone.conf /tmp/pq/standalone.conf
-          cat >> /tmp/pq/standalone.conf <<EOF
+            -validity 7 -keystore /tmp/work/pulsar.p12 -storetype PKCS12 -storepass pqstatus -keypass pqstatus
+          cp /pulsar/conf/standalone.conf /tmp/work/standalone.conf
+          cat >> /tmp/work/standalone.conf <<EOF
           brokerServicePortTls=6651
           tlsEnabledWithKeyStore=true
           tlsKeyStoreType=PKCS12
-          tlsKeyStore=/tmp/pq/pulsar.p12
+          tlsKeyStore=/tmp/work/pulsar.p12
           tlsKeyStorePassword=pqstatus
           tlsRequireTrustedClientCertOnConnect=false
           tlsAllowInsecureConnection=true
           EOF
-          exec /pulsar/bin/pulsar standalone -c /tmp/pq/standalone.conf --no-functions-worker --no-stream-storage
+          exec /pulsar/bin/pulsar standalone -c /tmp/work/standalone.conf --no-functions-worker --no-stream-storage
       # Must stay below the runner's 180s hard limit per probe: with wait=180s a server that never
       # came up ended as a bare timeout, with no container log to diagnose it.
       wait: 150s
