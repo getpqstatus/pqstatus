@@ -1,0 +1,37 @@
+id: home-assistant
+name: Home Assistant Core (official Docker image)
+category: server
+homepage: https://www.home-assistant.io
+description: >-
+  Home automation server. Its http integration (ssl_certificate / ssl_key) serves HTTPS from
+  Python's ssl module and has no setting for key-exchange groups, so PQ key exchange follows
+  the OpenSSL that the release's Python and image were built with.
+match:
+  docker: [homeassistant/home-assistant]
+versions:
+  source: {type: dockerhub, repository: homeassistant/home-assistant}
+  # Final YYYY.M.P releases only: betas, dev builds and the moving YYYY.M tags are left out.
+  include: '^\d{4}\.\d+\.\d+$'
+  min: "2025.1.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The check starts Home Assistant with a minimal configuration
+  (only the http integration with the test certificate on port 8123); the probe only completes
+  the TLS handshake. Only the default handshake is tested (there is no group setting): a release
+  whose OpenSSL does not offer X25519MLKEM768 by default is "unsupported".
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "homeassistant/home-assistant:{version}"
+      port: 8123
+      # Must stay below the runner's 180s hard limit per probe: with wait=180s a server that never
+      # came up ended as a bare timeout, with no container log to diagnose it.
+      wait: 150s
+      files:
+        /config/configuration.yaml: |
+          http:
+            server_port: 8123
+            ssl_certificate: /pq/cert.pem
+            ssl_key: /pq/key.pem
+      fingerprint: ["sh", "-c", "python3 -c 'import ssl,sys; print(\"python\", sys.version.split()[0], ssl.OPENSSL_VERSION)'"]

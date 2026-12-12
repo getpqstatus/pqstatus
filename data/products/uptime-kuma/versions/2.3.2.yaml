@@ -1,0 +1,15 @@
+product: uptime-kuma
+version: 2.3.2
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-12T02:28:48+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: louislam/uptime-kuma:2.3.2
+      digest: sha256:9aeb4e51d038047f414309c77a1af553281ca535723cb88907d907269d0a908e
+      linked: v22.22.2
+      negotiated: X25519MLKEM768

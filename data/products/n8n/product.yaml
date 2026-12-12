@@ -1,0 +1,39 @@
+id: n8n
+name: n8n (official Docker image)
+category: server
+homepage: https://n8n.io
+description: >-
+  Workflow automation server. With N8N_PROTOCOL=https n8n serves its editor and webhooks over
+  Node.js TLS and exposes no setting for key-exchange groups, so PQ key exchange follows the
+  Node.js runtime bundled in each release's image (X25519MLKEM768 is on by default from
+  Node.js builds with OpenSSL 3.5).
+match:
+  docker: [n8nio/n8n]
+versions:
+  source: {type: dockerhub, repository: n8nio/n8n}
+  # Final release tags only: -amd64/-arm64/-debian/-pc variants, hash suffixes and latest are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "1.0.0"
+  select: latest-per-major   # n8n ships a new minor every week: one version per major line
+notes: >-
+  Version strings are image tags. The check starts n8n with its default SQLite database and
+  N8N_PROTOCOL=https using the test certificate; the probe only completes the TLS handshake.
+  Only the default handshake is tested (n8n has no group setting): a release whose Node.js
+  does not offer X25519MLKEM768 by default is "unsupported". Only the newest release of each
+  major line is tested, and the Node.js version is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "n8nio/n8n:{version}"
+      port: 5678
+      env:
+        N8N_PROTOCOL: "https"
+        N8N_PORT: "5678"
+        N8N_SSL_CERT: "/pq/cert.pem"
+        N8N_SSL_KEY: "/pq/key.pem"
+        N8N_DIAGNOSTICS_ENABLED: "false"
+        N8N_VERSION_NOTIFICATIONS_ENABLED: "false"
+        N8N_PERSONALIZATION_ENABLED: "false"
+      wait: 150s
+      fingerprint: ["sh", "-c", "echo n8n $(n8n --version 2>/dev/null) node $(node --version)"]

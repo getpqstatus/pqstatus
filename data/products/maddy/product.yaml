@@ -1,0 +1,60 @@
+id: maddy
+name: Maddy Mail Server (official Docker image)
+category: server
+homepage: https://maddy.email
+description: >-
+  Composable all-in-one mail server written in Go. Its IMAP, SMTP and submission endpoints
+  terminate TLS with crypto/tls. The "tls" directive only offers certificate loaders plus
+  protocol, cipher and curve settings, and the curve setting takes the classic curve names
+  only, so PQ key exchange follows the Go toolchain the image was built with (X25519MLKEM768
+  is on by default from Go 1.24).
+match:
+  docker: [foxcpp/maddy]
+versions:
+  source: {type: dockerhub, repository: foxcpp/maddy}
+  # Release tags are plain <major>.<minor>.<patch>; the floating <major>.<minor>, latest and
+  # the old dev tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "0.7.0"      # May 2023 (go 1.19 in go.mod): well before Go's default ML-KEM
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are the image tags. The check writes a minimal maddy.conf (certificate and
+  key from the test pair, SQLite credentials and mailbox storage in /tmp, an IMAP endpoint with
+  implicit TLS on port 993) and starts "maddy run" with it. Maddy has no way to name a hybrid
+  group, so there is no configured run: the default handshake is the whole answer. "maddy
+  --version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "foxcpp/maddy:{version}"
+      port: 993
+      wait: 60s
+      entrypoint: sh
+      cmd:
+        - -c
+        - |
+          cat > /tmp/maddy.conf <<'EOF'
+          state_dir /tmp/maddy-state
+          runtime_dir /tmp/maddy-run
+          hostname localhost
+          tls file /pq/cert.pem /pq/key.pem
+          auth.pass_table local_authdb {
+              table sql_table {
+                  driver sqlite3
+                  dsn /tmp/credentials.db
+                  table_name passwords
+              }
+          }
+          storage.imapsql local_mailboxes {
+              driver sqlite3
+              dsn /tmp/imapsql.db
+          }
+          imap tls://0.0.0.0:993 {
+              auth &local_authdb
+              storage &local_mailboxes
+          }
+          EOF
+          mkdir -p /tmp/maddy-state /tmp/maddy-run
+          exec /bin/maddy -config /tmp/maddy.conf run
+      fingerprint: ["/bin/maddy", "--version"]

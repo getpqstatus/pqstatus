@@ -1,0 +1,14 @@
+product: gotify
+version: 3.0.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-12T02:27:14+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: gotify/server:3.0.0
+      digest: sha256:d75e89e0e28389c00c2556afe01282a37ee9756b0285799aa25214243aebd5e5
+      negotiated: X25519MLKEM768

@@ -1,0 +1,16 @@
+product: home-assistant
+version: 2025.6.3
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-12T00:52:00+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: homeassistant/home-assistant:2025.6.3
+      digest: sha256:e207929bdf5dc95db43c618b877364e99f7ad506ec5440aeef80d5c9c1cae668
+      linked: python 3.13.3 OpenSSL 3.3.3 11 Feb 2025
+      note: closes the connection when offered only post-quantum key exchange, while
+        a classical handshake (X25519) succeeds

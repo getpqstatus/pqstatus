@@ -1,0 +1,14 @@
+product: ejabberd
+version: '25.03'
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-11T16:27:15+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: ejabberd/ecs:25.03
+      digest: sha256:0e9f7070b90c8a32c6f8ca411bcc2839935703cc07087d149877635a54d37d66
+      linked: 'Error: unknown command ''version''. Did you mean ''restore''?'

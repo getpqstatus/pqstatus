@@ -1,0 +1,39 @@
+id: navidrome
+name: Navidrome (official Docker image)
+category: server
+homepage: https://www.navidrome.org
+description: >-
+  Self-hosted music streaming server written in Go. With ND_TLSCERT / ND_TLSKEY it serves HTTPS
+  through Go's crypto/tls and has no setting for key-exchange groups, so PQ key exchange follows
+  the Go toolchain each release was built with (X25519MLKEM768 is on by default from Go 1.24).
+match:
+  docker: [deluan/navidrome]
+versions:
+  source: {type: dockerhub, repository: deluan/navidrome}
+  # Final release tags only: pr-*, develop, latest and distro variants are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "0.50.0"
+  select: latest-patch-per-minor
+notes: >-
+  The image tested is deluan/navidrome:<version>. HTTPS is switched on with the documented
+  ND_TLSCERT / ND_TLSKEY settings (test certificate, no client certificate); data and music
+  folders point to /tmp so that nothing needs a volume. Navidrome has no group setting, so there
+  is no configured run: the default handshake is the whole answer, and a release that does not
+  offer X25519MLKEM768 by default is "unsupported".
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "deluan/navidrome:{version}"
+      port: 4533
+      wait: 90s
+      env:
+        ND_PORT: "4533"
+        ND_ADDRESS: "0.0.0.0"
+        ND_TLSCERT: /pq/cert.pem
+        ND_TLSKEY: /pq/key.pem
+        ND_DATAFOLDER: /tmp/data
+        ND_MUSICFOLDER: /tmp/music
+        ND_SCANSCHEDULE: "0"
+        ND_ENABLEINSIGHTSCOLLECTOR: "false"
+      fingerprint: ["/app/navidrome", "--version"]

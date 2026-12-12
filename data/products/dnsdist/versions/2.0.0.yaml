@@ -1,0 +1,17 @@
+product: dnsdist
+version: 2.0.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-11T20:28:21+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: powerdns/dnsdist-20:2.0.0
+      digest: sha256:f1a0d2793d14eb4b32372d4afc77bd6f9cff69d9e8962e4ff4a22e6b3d24e90c
+      linked: 'dnsdist 2.0.0 (Lua 5.1.4 [LuaJIT 2.1.0-beta3])
+
+        Enabled features: AF_XDP cdb dns-over-quic dns-over-http3 dns-over-tls(gnutls
+        openssl) dns-over-https(nghttp2) dnscrypt ebpf fstrm ipcipher libedit libso'

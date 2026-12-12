@@ -1,0 +1,54 @@
+id: unbound
+name: Unbound (mvance/unbound Docker image)
+category: server
+homepage: https://github.com/MatthewVance/unbound-docker
+description: >-
+  Validating recursive DNS resolver. The community image mvance/unbound builds Unbound from
+  source against an OpenSSL it compiles itself (3.x in the recent images), and Unbound's
+  DNS-over-TLS listener (tls-service-key / tls-service-pem, port 853) uses that library. Unbound
+  has no group setting for the listener, so PQ key exchange follows the bundled OpenSSL
+  (X25519MLKEM768 is on by default from OpenSSL 3.5).
+match:
+  docker: [mvance/unbound]
+versions:
+  source: {type: dockerhub, repository: mvance/unbound}
+  # Release tags are <unbound version>; the -stubby variants and latest are left out. The image
+  # has not been rebuilt since October 2024, so newer Unbound releases have no tag here.
+  include: '^\d+\.\d+\.\d+$'
+  min: "1.17.0"     # 2023, bundled OpenSSL 3.0/3.1: before any ML-KEM support
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are the image tags (the Unbound version they package). The check runs the
+  image with a minimal unbound.conf (DNS-over-TLS on port 853 with the test certificate and
+  key, queries allowed from anywhere, no control socket) in the foreground. There is no
+  configured run: the default handshake is the whole answer. "unbound -V" (Unbound version and
+  the OpenSSL it links) is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "mvance/unbound:{version}"
+      port: 853
+      wait: 60s
+      entrypoint: sh
+      cmd:
+        - -c
+        - |
+          cat > /tmp/unbound.conf <<'EOF'
+          server:
+              username: ""
+              chroot: ""
+              directory: "/tmp"
+              pidfile: "/tmp/unbound.pid"
+              interface: 0.0.0.0@853
+              interface-automatic: no
+              access-control: 0.0.0.0/0 allow
+              tls-service-key: "/pq/key.pem"
+              tls-service-pem: "/pq/cert.pem"
+              tls-port: 853
+              verbosity: 1
+          remote-control:
+              control-enable: no
+          EOF
+          exec /opt/unbound/sbin/unbound -d -c /tmp/unbound.conf
+      fingerprint: ["sh", "-c", "/opt/unbound/sbin/unbound -V 2>&1 | head -n 4"]

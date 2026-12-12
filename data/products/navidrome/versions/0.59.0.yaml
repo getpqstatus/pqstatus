@@ -1,0 +1,15 @@
+product: navidrome
+version: 0.59.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-12T12:27:57+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: deluan/navidrome:0.59.0
+      digest: sha256:4edc8a1de3e042f30b78a478325839f4395177eb8201c27543dccc0eba674f23
+      linked: 0.59.0 (cc3cca60)
+      negotiated: X25519MLKEM768

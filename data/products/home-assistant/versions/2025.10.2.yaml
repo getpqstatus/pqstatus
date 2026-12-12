@@ -1,0 +1,15 @@
+product: home-assistant
+version: 2025.10.2
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-12T01:08:29+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: homeassistant/home-assistant:2025.10.2
+      digest: sha256:5ae78cf2e6d8b53439cac50ed184ff1336cfbbb878fce16f75589e048fcdcdd9
+      linked: python 3.13.7 OpenSSL 3.5.2 5 Aug 2025
+      negotiated: X25519MLKEM768
