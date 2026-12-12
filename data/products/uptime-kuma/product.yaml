@@ -1,0 +1,31 @@
+id: uptime-kuma
+name: Uptime Kuma (official Docker image)
+category: server
+homepage: https://uptime.kuma.pet
+description: >-
+  Self-hosted monitoring tool on Node.js. With UPTIME_KUMA_SSL_KEY and UPTIME_KUMA_SSL_CERT it
+  serves HTTPS through Node's https module with default TLS options, so PQ key exchange follows
+  the Node.js (OpenSSL) version bundled in each image.
+match:
+  docker: [louislam/uptime-kuma]
+versions:
+  source: {type: dockerhub, repository: louislam/uptime-kuma}
+  include: '^\d+\.\d+\.\d+$'
+  min: "1.23.0"
+  select: latest-patch-per-minor
+notes: >-
+  The image tested is louislam/uptime-kuma:<version> (the full variant). HTTPS is enabled with
+  the documented UPTIME_KUMA_SSL_CERT / UPTIME_KUMA_SSL_KEY variables on port 3001. Uptime Kuma
+  has no group setting, so the default handshake is the whole answer. First start can take a
+  while (database setup), hence the longer wait.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "louislam/uptime-kuma:{version}"
+      port: 3001
+      wait: 120s
+      env:
+        UPTIME_KUMA_SSL_CERT: /pq/cert.pem
+        UPTIME_KUMA_SSL_KEY: /pq/key.pem
+      fingerprint: ["node", "--version"]
