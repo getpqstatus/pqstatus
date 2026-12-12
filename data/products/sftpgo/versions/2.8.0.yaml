@@ -1,0 +1,16 @@
+product: sftpgo
+version: 2.8.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-12T02:27:10+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: drakkan/sftpgo:v2.8.0
+      digest: sha256:0696fa76dce518256ab2defbe64be3a2cc8ec3c64e419069ba35a877cc3f236a
+      linked: SFTPGo 2.8.0-bf7454b8-2026-12-08T17:40:04Z +metrics +azblob +gcs +s3
+        +bolt +mysql +pgsql +sqlite +unixcrypt +portable
+      negotiated: X25519MLKEM768
