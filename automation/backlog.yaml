@@ -116,7 +116,7 @@ candidates:
   - {id: elasticsearch, kind: tls-server, hint: "library/elasticsearch; xpack.security.http.ssl (JDK)"}
   - {id: opensearch, kind: tls-server, hint: "opensearchproject/opensearch; demo TLS config"}
   - {id: cassandra, kind: tls-server, hint: "library/cassandra; client_encryption_options (JDK)"}
-  - {id: scylladb, kind: tls-server, hint: "scylladb/scylla; client encryption (GnuTLS)", skip: "four attempts (PR #208, #212, #221, #228); #228 certified 33 of 34 versions but 2025.1.17's configured run hit a connection reset on GitHub's runner. Past the playbook's fix limit: a human can re-run or accept #228 (2026-12-09)"}
+  - {id: scylladb, kind: tls-server, skip: "its check failed three times, see closed PR fix3 (2026-12-12)", hint: "scylladb/scylla; client encryption (GnuTLS)", skip: "four attempts (PR #208, #212, #221, #228); #228 certified 33 of 34 versions but 2025.1.17's configured run hit a connection reset on GitHub's runner. Past the playbook's fix limit: a human can re-run or accept #228 (2026-12-09)"}
   - {id: cockroachdb, kind: needs-code, hint: "cockroachdb/cockroach; postgres wire -> starttls postgres works"}
   - {id: yugabytedb, kind: tls-server, hint: "yugabytedb/yugabyte; YSQL starttls postgres"}
   - {id: timescaledb, kind: tls-server, hint: "timescale/timescaledb; starttls postgres (inherits postgres image openssl)"}
@@ -175,7 +175,7 @@ candidates:
   - {id: redpanda, kind: tls-server, hint: "redpandadata/redpanda; kafka_api_tls"}
   - {id: nsq, kind: tls-server, hint: "nsqio/nsq; --tls-cert (Go)"}
   - {id: centrifugo, kind: tls-server, hint: "centrifugo/centrifugo (Go)"}
-  - {id: mqtt-nanomq, kind: tls-server, hint: "emqx/nanomq"}
+  - {id: mqtt-nanomq, kind: tls-server, skip: "its check failed twice, see closed PR fix2 (2026-12-12)", hint: "emqx/nanomq"}
 
   # --- Identity, secrets, security --------------------------------------------------------
   - {id: vault, kind: tls-server, hint: "hashicorp/vault; listener tcp tls_cert_file (Go)"}
@@ -220,7 +220,7 @@ candidates:
   - {id: garage, kind: tls-server, hint: "dxflrs/garage; no TLS? verify"}
   - {id: traefik-mesh, kind: tls-server, hint: "low value -> skip"}
   - {id: drone, kind: tls-server, hint: "drone/drone DRONE_TLS_CERT (Go)"}
-  - {id: woodpecker, kind: tls-server, hint: "woodpeckerci/woodpecker-server (Go)"}
+  - {id: woodpecker, kind: tls-server, skip: "its check failed twice: v3.x images start without a usable /tmp and sqlite3 database ('unable to open database file') even with the /tmp mount (2026-12-12)", hint: "woodpeckerci/woodpecker-server (Go)"}
   - {id: concourse, kind: tls-server, hint: "concourse/concourse --tls-cert (Go)"}
   - {id: buildkit, kind: tls-server, hint: "moby/buildkit --tlscert (Go)"}
   - {id: docker-engine, kind: tls-server, hint: "library/docker:dind with --tlsverify (Go)"}
@@ -371,3 +371,8 @@ candidates:
   - {id: python-requests, kind: library, skip: "no crypto of its own: inherits Python ssl / OpenSSL (user decision 2026-12-05)"}
   - {id: spring-boot, kind: library, skip: "no crypto of its own: inherits the JDK / Tomcat / Bouncy Castle (user decision 2026-12-05)"}
   - {id: express, kind: library, skip: "no crypto of its own: inherits Node.js (user decision 2026-12-05)"}
+  # --- Added 2026-12-12 (names only; verify image names, tags and TLS syntax before use) ---
+  - {id: knot-resolver, kind: tls-server, hint: "cznic/knot-resolver; DNS-over-TLS (tls listen 853), GnuTLS"}
+  - {id: knot-dns, kind: tls-server, hint: "cznic/knot; DoT/DoQ listener (GnuTLS)"}
+  - {id: nsd, kind: tls-server, hint: "NLnetLabs/nsd image; tls-port 853 (OpenSSL)"}
+  - {id: powerdns-dnsdist-doh, kind: tls-server, hint: "only if distinct from dnsdist: skip when redundant"}

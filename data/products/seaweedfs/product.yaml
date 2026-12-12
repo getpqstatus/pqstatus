@@ -1,0 +1,36 @@
+id: seaweedfs
+name: SeaweedFS (official Docker image)
+category: server
+homepage: https://github.com/seaweedfs/seaweedfs
+description: >-
+  Distributed object and file store written in Go. The master's HTTPS listener (security.toml
+  [https.master]) is Go crypto/tls with no group setting, so PQ key exchange follows the Go
+  toolchain each release was built with (X25519MLKEM768 is on by default from Go 1.24).
+match:
+  docker: [chrislusf/seaweedfs]
+versions:
+  source: {type: dockerhub, repository: chrislusf/seaweedfs}
+  # Plain MAJOR.MINOR release tags only: the _large_disk/_full/_rocksdb variants, dev and latest are left out.
+  include: '^\d+\.\d+$'
+  min: "3.0"
+  select: latest-per-major
+notes: >-
+  Version strings are image tags. The check starts a single master (weed master) with HTTPS
+  enabled through /etc/seaweedfs/security.toml using the test certificate on port 9333 (no
+  client certificate); the probe only completes the TLS handshake. SeaweedFS exposes no TLS
+  group or curve setting, so only the default handshake is tested: a release that does not
+  offer X25519MLKEM768 by default is "unsupported". "weed version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "chrislusf/seaweedfs:{version}"
+      port: 9333
+      cmd: ["master", "-ip=127.0.0.1", "-port=9333", "-mdir=/tmp/m"]
+      files:
+        /etc/seaweedfs/security.toml: |
+          [https.master]
+          cert = "/pq/cert.pem"
+          key = "/pq/key.pem"
+      wait: 60s
+      fingerprint: ["weed", "version"]
