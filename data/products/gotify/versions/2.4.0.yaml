@@ -1,0 +1,18 @@
+product: gotify
+version: 2.4.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-12T02:27:41+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: gotify/server:2.4.0
+      digest: sha256:436a75a37795fed03df4d183c007b9d7d84329d4e92067121ff77f08e78cdadf
+      linked: 'Starting Gotify version 2.4.0@2023-09-17-08:24:00
+
+        Started Listening for TLS connection on :8443
+
+        Started Listening for plain HTTP connection on :8080'
