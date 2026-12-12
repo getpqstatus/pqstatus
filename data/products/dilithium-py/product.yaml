@@ -1,0 +1,43 @@
+id: dilithium-py
+name: dilithium-py (pure Python ML-DSA)
+category: library
+homepage: https://github.com/GiacomoPope/dilithium-py
+description: >-
+  Pure-Python implementation of Dilithium / ML-DSA by Giacomo Pope (PyPI: dilithium-py). Each
+  release is installed from PyPI and tested through its own API.
+match:
+  pypi: [dilithium-py]
+versions:
+  source: {type: pypi, package: dilithium-py}
+  select: latest-patch-per-minor
+notes: >-
+  Early releases only have the pre-standard Dilithium (dilithium_py.dilithium); the FIPS 204
+  class dilithium_py.ml_dsa.ML_DSA_65 is what is tested here. The package is documented as
+  educational and not constant-time; it is tracked for conformance only.
+capabilities:
+  ml-dsa:
+    check:
+      type: python
+      package: dilithium-py
+      code: |
+        import hashlib
+        try:
+            from dilithium_py.ml_dsa import ML_DSA_65
+        except ModuleNotFoundError as e:
+            if e.name not in ("dilithium_py.ml_dsa", "dilithium_py"):
+                raise   # a broken install is inconclusive, not unsupported
+            print("PQSTATUS:UNSUPPORTED no dilithium_py.ml_dsa module (only pre-standard Dilithium)")
+            raise SystemExit(0)
+        except ImportError:
+            print("PQSTATUS:UNSUPPORTED dilithium_py.ml_dsa has no ML_DSA_65"); raise SystemExit(0)
+        # Known answer (FIPS 204 final): seed 00..1f -> SHA-256 of the public key.
+        # key_derive is the public seeded keygen; releases before 1.1 only have the same function as _keygen_internal.
+        derive = getattr(ML_DSA_65, "key_derive", None) or ML_DSA_65._keygen_internal
+        pk, sk = derive(bytes(range(32)))
+        if hashlib.sha256(pk).hexdigest() != "d666806e11cee19a7c989f7445f90dd419cf4d2d51db8c0fdb4c0f0a542238c9":
+            print("PQSTATUS:UNSUPPORTED does not match the FIPS 204 final known-answer test"); raise SystemExit(0)
+        sig = ML_DSA_65.sign(sk, b"pqstatus")
+        assert len(sig) == 3309 and ML_DSA_65.verify(pk, b"pqstatus", sig)
+        print("PQSTATUS:DETAIL conformance=FIPS 204 known-answer test")
+        print("PQSTATUS:SUPPORTED")
+      revision: 1
