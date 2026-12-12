@@ -1,0 +1,15 @@
+product: code-server
+version: 4.132.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-11T22:43:02+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: codercom/code-server:4.132.0
+      digest: sha256:b88ed46a6ace76a0294a17a24f39aa88032ed0a3692c3d8ab5433b47ab57ccbf
+      linked: node v24.18.0 openssl 3.5.7
+      negotiated: X25519MLKEM768

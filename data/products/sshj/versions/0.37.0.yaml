@@ -1,0 +1,11 @@
+product: sshj
+version: 0.37.0
+capabilities:
+  ssh-hybrid-kex:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-11T08:29:12+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: no MLKEM768X25519SHA256 key exchange class in this sshj

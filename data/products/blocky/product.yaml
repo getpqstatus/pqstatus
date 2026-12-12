@@ -1,0 +1,47 @@
+id: blocky
+name: Blocky DNS (official Docker image)
+category: server
+homepage: https://0xerr0r.github.io/blocky/
+description: >-
+  DNS proxy and ad-blocker written in Go. Its DNS-over-TLS (and DoH) listener is Go crypto/tls
+  with no group setting, so PQ key exchange follows the Go toolchain each release was built with
+  (X25519MLKEM768 is on by default from Go 1.24).
+match:
+  docker: [spx01/blocky, ghcr.io/0xerr0r/blocky]
+versions:
+  source: {type: dockerhub, repository: spx01/blocky}
+  # Full x.y.z release tags, plus the frozen v0.25 line (older releases have only x.y tags;
+  # -arch variants and branch tags are left out). v0.25 is the release before support began.
+  include: '^(v\d+\.\d+\.\d+|v0\.25)$'
+  min: "v0.25"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The check runs blocky with a minimal config: one plain
+  upstream that is never queried, and the DNS-over-TLS listener (ports.tls) on 8853 with the
+  test certificate. The probe only completes the TLS handshake. Blocky has no TLS group or
+  curve setting (only minTlsServeVersion), so only the default handshake is tested: a release
+  that does not offer X25519MLKEM768 by default is "unsupported". "blocky version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "spx01/blocky:{version}"
+      port: 8853
+      files:
+        /app/config.yml: |
+          upstreams:
+            init:
+              strategy: fast
+            groups:
+              default:
+                - 127.0.0.1
+          ports:
+            dns: 5353
+            tls: 8853
+          certFile: /pq/cert.pem
+          keyFile: /pq/key.pem
+          minTlsServeVersion: "1.3"
+          log:
+            level: error
+      cmd: ["--config", "/app/config.yml"]
+      fingerprint: ["/app/blocky", "version"]

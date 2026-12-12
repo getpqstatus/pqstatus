@@ -1,0 +1,19 @@
+product: unbound
+version: 1.18.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-11T14:29:25+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: mvance/unbound:1.18.0
+      digest: sha256:606dbdc725f87343f72768df487cfe5923a77366b8afb4d83e6961f464fbcff6
+      linked: 'Version 1.18.0
+
+
+        Configure line: --disable-dependency-tracking --prefix=/opt/unbound --with-pthreads
+        --with-username=_unbound --with-ssl=/opt/openssl --with-libevent --with-libnghttp2
+        --enable-dnstap -'
