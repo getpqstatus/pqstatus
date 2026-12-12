@@ -1,0 +1,41 @@
+id: kyber-py
+name: kyber-py (pure Python ML-KEM)
+category: library
+homepage: https://github.com/GiacomoPope/kyber-py
+description: >-
+  Pure-Python implementation of Kyber / ML-KEM by Giacomo Pope (PyPI: kyber-py). Each release is
+  installed from PyPI and tested through its own API.
+match:
+  pypi: [kyber-py]
+versions:
+  source: {type: pypi, package: kyber-py}
+  select: latest-patch-per-minor
+notes: >-
+  Releases before 1.1 only have the pre-standard Kyber (kyber_py.kyber); the FIPS 203 class
+  kyber_py.ml_kem.ML_KEM_768 is what is tested here. The package is documented as educational
+  and not constant-time; it is tracked for conformance only.
+capabilities:
+  ml-kem:
+    check:
+      type: python
+      package: kyber-py
+      code: |
+        import hashlib
+        try:
+            from kyber_py.ml_kem import ML_KEM_768
+        except ModuleNotFoundError as e:
+            if e.name not in ("kyber_py.ml_kem", "kyber_py"):
+                raise   # a broken install is inconclusive, not unsupported
+            print("PQSTATUS:UNSUPPORTED no kyber_py.ml_kem module (only pre-standard Kyber)")
+            raise SystemExit(0)
+        except ImportError:
+            print("PQSTATUS:UNSUPPORTED kyber_py.ml_kem has no ML_KEM_768"); raise SystemExit(0)
+        # Known answer (FIPS 203 final): seed 00..3f -> SHA-256 of the encapsulation key.
+        ek, dk = ML_KEM_768.key_derive(bytes(range(64)))
+        if hashlib.sha256(ek).hexdigest() != "0b7934c83125c788995e2ba6bd761e33046b3e40571be53e023309a29f398cc9":
+            print("PQSTATUS:UNSUPPORTED does not match the FIPS 203 final known-answer test"); raise SystemExit(0)
+        key, ct = ML_KEM_768.encaps(ek)
+        assert len(ct) == 1088 and ML_KEM_768.decaps(dk, ct) == key
+        print("PQSTATUS:DETAIL conformance=FIPS 203 known-answer test")
+        print("PQSTATUS:SUPPORTED")
+      revision: 1
