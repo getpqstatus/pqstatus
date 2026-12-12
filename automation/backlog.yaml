@@ -206,7 +206,7 @@ candidates:
   - {id: harbor, kind: tls-server, hint: "goharbor/harbor-core (Go) - multi-container, maybe skip"}
   - {id: distribution, kind: tls-server, hint: "library/registry; REGISTRY_HTTP_TLS_CERTIFICATE (Go)"}
   - {id: zot, kind: tls-server, hint: "ghcr.io/project-zot/zot (Go)"}
-  - {id: sonarqube, kind: tls-server, hint: "no native TLS -> skip"}
+  - {id: sonarqube, kind: tls-server, skip: "no native TLS listener in the product (hint says so); TLS is terminated by a proxy (2026-12-11)", hint: "no native TLS -> skip"}
   - {id: grafana, kind: tls-server, hint: "grafana/grafana GF_SERVER_PROTOCOL=https (Go)"}
   - {id: kibana, kind: tls-server, hint: "library/kibana server.ssl (Node)"}
   - {id: argocd, kind: tls-server, hint: "quay.io/argoproj/argocd argocd-server (Go)"}
@@ -215,34 +215,34 @@ candidates:
   - {id: kube-apiserver, kind: tls-server, hint: "registry.k8s.io/kube-apiserver (oci); needs etcd -> maybe k3s instead"}
   - {id: k3s, kind: tls-server, hint: "rancher/k3s server, port 6443 (Go)"}
   - {id: coredns, kind: tls-server, hint: "coredns/coredns tls:// DoT plugin (Go)"}
-  - {id: minio, kind: tls-server, hint: "minio/minio; certs dir (Go)"}
+  - {id: minio, kind: tls-server, skip: "no public image to test: minio/minio on Docker Hub answers UNAUTHORIZED for tag listing and quay.io/minio/minio lists no tags (2026-12-11)", hint: "minio/minio; certs dir (Go)"}
   - {id: seaweedfs, kind: tls-server, hint: "chrislusf/seaweedfs (Go)"}
   - {id: garage, kind: tls-server, hint: "dxflrs/garage; no TLS? verify"}
-  - {id: traefik-mesh, kind: tls-server, hint: "low value -> skip"}
+  - {id: traefik-mesh, kind: tls-server, skip: "low value (hint); project is archived (2026-12-11)", hint: "low value -> skip"}
   - {id: drone, kind: tls-server, hint: "drone/drone DRONE_TLS_CERT (Go)"}
   - {id: woodpecker, kind: tls-server, hint: "woodpeckerci/woodpecker-server (Go)"}
   - {id: concourse, kind: tls-server, hint: "concourse/concourse --tls-cert (Go)"}
   - {id: buildkit, kind: tls-server, hint: "moby/buildkit --tlscert (Go)"}
   - {id: docker-engine, kind: tls-server, hint: "library/docker:dind with --tlsverify (Go)"}
-  - {id: podman, kind: tls-server, hint: "quay.io/podman/stable; no TLS listener -> skip"}
+  - {id: podman, kind: tls-server, skip: "no TLS listener in the image (2026-12-11)", hint: "quay.io/podman/stable; no TLS listener -> skip"}
   - {id: syncthing, kind: tls-server, hint: "syncthing/syncthing GUI https (Go)"}
   - {id: filebrowser, kind: tls-server, hint: "filebrowser/filebrowser --cert (Go)"}
-  - {id: caddy-l4, kind: tls-server, hint: "duplicate of caddy -> skip"}
+  - {id: caddy-l4, kind: tls-server, skip: "duplicate of caddy (2026-12-11)", hint: "duplicate of caddy -> skip"}
   - {id: nomad, kind: tls-server, hint: "hashicorp/nomad tls stanza (Go)"}
-  - {id: terraform-enterprise, kind: tls-server, hint: "not public -> skip"}
+  - {id: terraform-enterprise, kind: tls-server, skip: "not publicly available, cannot be tested (2026-12-11)", hint: "not public -> skip"}
 
   # --- Collaboration, mail, voice ---------------------------------------------------------
-  - {id: nextcloud, kind: tls-server, hint: "library/nextcloud apache variant; enable mod_ssl (Debian OpenSSL)"}
-  - {id: wordpress, kind: tls-server, hint: "library/wordpress apache; a2enmod ssl"}
-  - {id: drupal, kind: tls-server, hint: "library/drupal apache; a2enmod ssl"}
-  - {id: joomla, kind: tls-server, hint: "library/joomla apache"}
-  - {id: ghost, kind: tls-server, hint: "Node, no native TLS -> skip"}
+  - {id: nextcloud, kind: tls-server, skip: "the apache image only inherits TLS from Debian's Apache/OpenSSL; Nextcloud adds no crypto (2026-12-11)", hint: "library/nextcloud apache variant; enable mod_ssl (Debian OpenSSL)"}
+  - {id: wordpress, kind: tls-server, skip: "the apache image only inherits TLS from Debian's Apache/OpenSSL (already covered by apache-httpd/debian); WordPress adds no crypto (2026-12-11)", hint: "library/wordpress apache; a2enmod ssl"}
+  - {id: drupal, kind: tls-server, skip: "the apache image only inherits TLS from Debian's Apache/OpenSSL; Drupal adds no crypto (2026-12-11)", hint: "library/drupal apache; a2enmod ssl"}
+  - {id: joomla, kind: tls-server, skip: "the apache image only inherits TLS from Debian's Apache/OpenSSL; Joomla adds no crypto (2026-12-11)", hint: "library/joomla apache"}
+  - {id: ghost, kind: tls-server, skip: "Node app with no native TLS listener; sits behind a proxy (2026-12-11)", hint: "Node, no native TLS -> skip"}
   - {id: mattermost, kind: tls-server, hint: "mattermost/mattermost-team-edition ConnectionSecurity TLS (Go)"}
-  - {id: rocketchat, kind: tls-server, hint: "no native TLS -> skip"}
+  - {id: rocketchat, kind: tls-server, skip: "no native TLS listener; sits behind a proxy (2026-12-11)", hint: "no native TLS -> skip"}
   - {id: synapse, kind: tls-server, hint: "matrixdotorg/synapse tls listener (Twisted/OpenSSL)"}
   - {id: conduit, kind: tls-server, hint: "matrixconduit/matrix-conduit (rustls)"}
   - {id: ejabberd, kind: tls-server, hint: "ejabberd/ecs; direct TLS 5223 (Erlang/OpenSSL fast_tls)"}
-  - {id: prosody, kind: tls-server, hint: "prosody/prosody direct TLS 5223 (LuaSec/OpenSSL)"}
+  - {id: prosody, kind: tls-server, skip: "Docker Hub prosody/prosody stops at 0.11.9 (0.12/13 not published there, checked 2026-12-11), so current releases can't be tested from the image (2026-12-11)", hint: "prosody/prosody direct TLS 5223 (LuaSec/OpenSSL)"}
   - {id: openfire, kind: tls-server, hint: "JDK direct TLS 5223"}
   - {id: postfix, kind: tls-server, hint: "boky/postfix or build; smtps 465 direct TLS"}
   - {id: dovecot, kind: tls-server, hint: "dovecot/dovecot; imaps 993"}
@@ -256,11 +256,11 @@ candidates:
   - {id: kamailio, kind: tls-server, hint: "kamailio/kamailio tls module"}
   - {id: coturn, kind: tls-server, hint: "coturn/coturn TURN over TLS 5349"}
   - {id: livekit, kind: tls-server, hint: "livekit/livekit-server (Go)"}
-  - {id: jitsi-prosody, kind: tls-server, hint: "duplicate of prosody -> skip"}
+  - {id: jitsi-prosody, kind: tls-server, skip: "duplicate of prosody (2026-12-11)", hint: "duplicate of prosody -> skip"}
   - {id: home-assistant, kind: tls-server, hint: "homeassistant/home-assistant http ssl_certificate (Python)"}
   - {id: n8n, kind: tls-server, hint: "n8nio/n8n N8N_PROTOCOL=https (Node)"}
   - {id: metabase, kind: tls-server, hint: "metabase/metabase MB_JETTY_SSL (JDK)"}
-  - {id: superset, kind: tls-server, hint: "no native TLS -> skip"}
+  - {id: superset, kind: tls-server, skip: "no native TLS listener of its own (gunicorn/Python ssl); would only inherit python results (2026-12-11)", hint: "no native TLS -> skip"}
   - {id: airflow, kind: tls-server, hint: "apache/airflow webserver --ssl-cert (Python)"}
   - {id: jupyter, kind: tls-server, hint: "quay.io/jupyter/base-notebook --certfile (Python/tornado)"}
   - {id: code-server, kind: tls-server, hint: "codercom/code-server --cert (Node)"}
@@ -269,7 +269,7 @@ candidates:
   - {id: adguardhome, kind: tls-server, hint: "adguard/adguardhome DoT/DoH (Go)"}
 
   # --- DNS ----------------------------------------------------------------------------------
-  - {id: bind9, kind: tls-server, hint: "internetsystemsconsortium/bind9; tls block + listen-on tls (DoT 853)"}
+  - {id: bind9, kind: tls-server, hint: "internetsystemsconsortium/bind9; tls block + listen-on tls (DoT 853)", skip: "official image has only floating 9.18/9.20/9.21 tags rebuilt in place, so a certified result could not name a fixed version (2026-12-11)"}
   - {id: unbound, kind: tls-server, hint: "mvance/unbound or klutchell/unbound; tls-service-key (DoT)"}
   - {id: powerdns-recursor, kind: tls-server, hint: "powerdns/pdns-recursor; dnsdist for DoT"}
   - {id: dnsdist, kind: tls-server, hint: "powerdns/dnsdist; addTLSLocal (OpenSSL or GnuTLS)"}
@@ -283,8 +283,8 @@ candidates:
   - {id: libreswan, kind: needs-code, hint: "IKEv2 ML-KEM; self test between two pluto instances (docker-run)"}
   - {id: openvpn, kind: tls-server, hint: "OpenVPN TLS is inside its own protocol -> self test with --tls-groups in docker-run"}
   - {id: rosenpass, kind: library, hint: "PQ by design; versions from github tags; verify binary runs"}
-  - {id: wireguard-go, kind: library, hint: "no PQ (static result) -> skip unless documented"}
-  - {id: tailscale, kind: library, hint: "closed control plane; WireGuard data plane -> skip"}
+  - {id: wireguard-go, kind: library, skip: "no PQ key exchange to test (static result), nothing to certify (2026-12-11)", hint: "no PQ (static result) -> skip unless documented"}
+  - {id: tailscale, kind: library, skip: "closed control plane over a WireGuard data plane: no testable PQ feature of its own (2026-12-11)", hint: "closed control plane; WireGuard data plane -> skip"}
   - {id: softether, kind: tls-server, hint: "softethervpn TLS 443 (OpenSSL)"}
   - {id: ocserv, kind: tls-server, hint: "OpenConnect server (GnuTLS)"}
 
@@ -303,7 +303,7 @@ candidates:
   - {id: wolfssh, kind: ssh, hint: "github wolfSSL/wolfssh tags"}
   - {id: tinyssh, kind: ssh, hint: "github janmojzis/tinyssh (sntrup761 only)"}
   - {id: gitea-ssh, kind: ssh, hint: "gitea built-in SSH server (Go x/crypto)"}
-  - {id: teleport-ssh, kind: ssh, hint: "duplicate -> skip"}
+  - {id: teleport-ssh, kind: ssh, skip: "duplicate of teleport (2026-12-11)", hint: "duplicate -> skip"}
 
   # --- Crypto libraries and bindings ---------------------------------------------------------
   - {id: s2n-tls, kind: library, hint: "github aws/s2n-tls tags; build against aws-lc; s2nd server (docker-tls-server style script)"}
@@ -323,7 +323,7 @@ candidates:
   - {id: dilithium-py, kind: needs-code, hint: "pypi dilithium-py: first PyPI release 1.0.0 (2025-03) is already ML-DSA (seeded keygen is ML_DSA_65._keygen_internal(zeta) in 1.0.0, key_derive later), so likely the same gate problem as kyber-py: supported in its first published release (2026-12-06)."}
   - {id: quantcrypt, kind: library, hint: "pypi quantcrypt"}
   - {id: pqcrypto-python, kind: needs-code, hint: "pypi pqcrypto (backbone-hq, PQClean): 0.1.x (2020) has only sdists, which the python check (--only-binary) cannot install, and every wheel release from 0.3.0 has pqcrypto.kem.ml_kem_768 / sign.ml_dsa_65 (checked 2026-12-06), so the gate would refuse \"supported since 0.3.0, earlier not tested\": needs sdist installs or the gate change kyber-py needs."}
-  - {id: pyopenssl, kind: library, hint: "pypi pyOpenSSL; Context.set_groups? verify; inherits cryptography's OpenSSL"}
+  - {id: pyopenssl, kind: library, hint: "pypi pyOpenSSL; Context.set_groups? verify; inherits cryptography's OpenSSL", skip: "pyOpenSSL only inherits crypto from cryptography/OpenSSL; no test of the product itself is possible (2026-12-11)"}
   - {id: oqs-provider, kind: library, hint: "github open-quantum-safe/oqs-provider; build against openssl 3"}
   - {id: tongsuo, kind: library, hint: "github Tongsuo-Project/Tongsuo tags (OpenSSL fork)"}
   - {id: quictls, kind: library, hint: "github quictls/openssl (archived?) verify"}
@@ -331,7 +331,7 @@ candidates:
   - {id: nettle, kind: library, hint: "ftp.gnu.org nettle tarballs; ML-KEM in 4.0?"}
   - {id: cryptopp, kind: library, hint: "github weidai11/cryptopp tags"}
   - {id: libtomcrypt, kind: library, hint: "github libtom/libtomcrypt"}
-  - {id: monocypher, kind: library, hint: "no PQ -> low value"}
+  - {id: monocypher, kind: library, skip: "no PQ algorithms: nothing to test (2026-12-11)", hint: "no PQ -> low value"}
   - {id: libgcrypt, kind: library, skip: "1.11.x ships the FIPS 203 draft and seeded keygen only arrived in 1.12.3; a decaps KAT can't tell draft from final (2026-12-05)"}
   - {id: openpgpjs, kind: library, hint: "npm openpgp; v6 ML-KEM+X25519 / ML-DSA keys"}
   - {id: mlkem-npm, kind: library, hint: "npm mlkem"}
@@ -355,13 +355,13 @@ candidates:
   - {id: net-ssleay, kind: library, hint: "cpan Net::SSLeay -> low value"}
   - {id: phpseclib, kind: library, hint: "packagist phpseclib -> needs packagist source (needs-code)"}
   - {id: wolfcrypt-py, kind: library, hint: "pypi wolfcrypt"}
-  - {id: wolfssl-py, kind: library, hint: "pypi wolfssl"}
+  - {id: wolfssl-py, kind: library, hint: "pypi wolfssl", skip: "pypi wolfssl 5.9.2 wraps only SSLContext (no groups/KEM API), so there is no PQ feature of the binding to test (2026-12-11)"}
   - {id: mbedtls-python, kind: library, hint: "pypi python-mbedtls"}
   - {id: hacl-star, kind: library, hint: "github hacl-star/hacl-star; ML-KEM in libcrux"}
-  - {id: pqclean, kind: library, hint: "reference implementations, no releases -> skip"}
+  - {id: pqclean, kind: library, skip: "reference implementations without releases: no version to certify (2026-12-11)", hint: "reference implementations, no releases -> skip"}
   - {id: mlkem-native, kind: library, hint: "github pq-code-package/mlkem-native tags"}
   - {id: mldsa-native, kind: library, hint: "github pq-code-package/mldsa-native tags"}
-  - {id: sp800-185, kind: library, hint: "not PQ -> skip"}
+  - {id: sp800-185, kind: library, skip: "not a PQ algorithm (2026-12-11)", hint: "not PQ -> skip"}
 
   # --- TLS clients (needs-code: the probe tests servers; client checks need a local PQ server) ----
   - {id: curl, kind: library, hint: "curlimages/curl; run against `openssl s_server -groups X25519MLKEM768` in the same container and grep the negotiated group (docker-run)"}
