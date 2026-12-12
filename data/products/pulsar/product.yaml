@@ -54,7 +54,9 @@ capabilities:
           tlsAllowInsecureConnection=true
           EOF
           exec /pulsar/bin/pulsar standalone -c /tmp/pq/standalone.conf --no-functions-worker --no-stream-storage
-      wait: 180s
+      # Must stay below the runner's 180s hard limit per probe: with wait=180s a server that never
+      # came up ended as a bare timeout, with no container log to diagnose it.
+      wait: 150s
       default:
         jvm: ""
       configured:
