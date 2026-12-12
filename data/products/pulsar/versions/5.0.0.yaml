@@ -1,0 +1,15 @@
+product: pulsar
+version: 5.0.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-12T04:36:10+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: apachepulsar/pulsar:5.0.0
+      digest: sha256:7222f3199a0b2418abde9ce0906862598415b19b494ae185db189938cfc43fd3
+      linked: OpenJDK Runtime Environment Corretto-25.0.4.10.1 (build 25.0.4.1+10-LTS)
+      negotiated: X25519MLKEM768
