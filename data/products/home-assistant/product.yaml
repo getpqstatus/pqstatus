@@ -25,7 +25,9 @@ capabilities:
       type: docker-tls-server
       image: "homeassistant/home-assistant:{version}"
       port: 8123
-      wait: 180s
+      # Must stay below the runner's 180s hard limit per probe: with wait=180s a server that never
+      # came up ended as a bare timeout, with no container log to diagnose it.
+      wait: 150s
       files:
         /config/configuration.yaml: |
           http:
