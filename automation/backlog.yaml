@@ -171,7 +171,7 @@ candidates:
   - {id: vernemq, kind: tls-server, hint: "vernemq/vernemq (Erlang; tags 1.13.0, 2.0.x, 2.1.x, 2.2.x). The official images start only with DOCKER_VERNEMQ_ACCEPT_EULA=yes, and the docker-vernemq README says accepting it promises a paid subscription for commercial use: a maintainer must decide whether CI may accept it or whether to build from source instead. listener.ssl.eccs sets the groups (vmq_server.schema) (2026-12-09)."}
   - {id: activemq-artemis, kind: tls-server, hint: "apache/activemq-artemis; sslEnabled acceptor"}
   - {id: activemq-classic, kind: tls-server, hint: "apache/activemq-classic"}
-  - {id: pulsar, kind: tls-server, hint: "apachepulsar/pulsar; tls ports"}
+  - {id: pulsar, kind: tls-server, hint: "apachepulsar/pulsar; tls ports", skip: "three attempts (PR #284 is the third); tls port 6651 still not reachable on 2.10.6 and 4.0.14 (2026-12-12)"}
   - {id: redpanda, kind: tls-server, hint: "redpandadata/redpanda; kafka_api_tls"}
   - {id: nsq, kind: tls-server, hint: "nsqio/nsq; --tls-cert (Go)"}
   - {id: centrifugo, kind: tls-server, hint: "centrifugo/centrifugo (Go)"}
