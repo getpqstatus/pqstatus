@@ -1,0 +1,14 @@
+product: seaweedfs
+version: '4.57'
+capabilities:
+  tls-hybrid-kex:
+    status: unknown
+    checked_at: '2026-12-12T00:30:42+00:00'
+    attempts: 1
+    last_error: 'default config: server not reachable: EOF 964416 master_grpc_server.go:794
+      + client .master@127.0.0.1:9333.19333
+
+      I1212 00:29:43.964648 masterclient.go:583 updateVidMap ignore short heartbeat:
+      volume_location:{leader:"127.0.0.1:9333.19333"}
+
+      I1212 00:29:43.964704 masterclient.go:504 + master@127.0.0.1'
