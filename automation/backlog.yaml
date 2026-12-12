@@ -381,3 +381,14 @@ candidates:
   - {id: inspircd, kind: tls-server, hint: "inspircd/inspircd-docker; ssl_openssl / ssl_gnutls module, bind type=clients ssl=..."}
   - {id: unrealircd, kind: tls-server, hint: "unrealircd/unrealircd; listen options ssl, set::tls::ciphers/groups ('ecdh-curves')"}
   - {id: znc, kind: tls-server, hint: "library/znc; SSL listener 6697 (Listener ssl=true), OpenSSL"}
+  # --- Added 2026-12-12 (backlog top-up) ---------------------------------------------------
+  - {id: navidrome, kind: tls-server, hint: "deluan/navidrome (Go); ND_TLSCERT / ND_TLSKEY env, port 4533"}
+  - {id: jellyfin, kind: tls-server, hint: "jellyfin/jellyfin (.NET Kestrel); needs network.xml / https cert as PFX (certificate path + password): probably needs a prebuilt PFX file"}
+  - {id: authelia, kind: tls-server, hint: "authelia/authelia (Go); server.tls.certificate/key in configuration.yml, needs minimal storage+session+auth config"}
+  - {id: lldap, kind: tls-server, hint: "lldap/lldap (Rust); LLDAP_LDAPS_OPTIONS__ENABLED, ldaps port 6360 (rustls or native-tls: verify)"}
+  - {id: nsd, kind: tls-server, hint: "NSD DoT (OpenSSL); tls-service-key/tls-service-pem, tls-port 853; verify an official image exists, else build from source"}
+  - {id: pdns-authoritative, kind: tls-server, hint: "powerdns/pdns-auth-50 webserver/api TLS is not native: skip unless dnsdist-style DoT is available"}
+  - {id: vector, kind: tls-server, hint: "timberio/vector; http_server source with tls.crt_file/key_file (rustls/openssl: verify)"}
+  - {id: fluent-bit, kind: tls-server, hint: "fluent/fluent-bit; http input with tls on, tls.crt_file/tls.key_file (OpenSSL)"}
+  - {id: logstash, kind: tls-server, hint: "docker.elastic.co/logstash/logstash (oci); http input ssl_enabled (JDK)"}
+  - {id: nextcloud-aio-mastercontainer, kind: tls-server, hint: "nextcloud/all-in-one mastercontainer: apache TLS 8080/8443 self-signed; verify whether cert can be supplied"}
