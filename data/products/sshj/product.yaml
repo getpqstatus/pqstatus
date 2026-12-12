@@ -1,0 +1,150 @@
+id: sshj
+name: SSHJ (Java SSH library)
+category: library
+homepage: https://github.com/hierynomus/sshj
+description: >-
+  SSHJ (com.hierynomus:sshj on Maven Central), the SSH client library behind many Java
+  tools (Testcontainers, Apache Camel's SFTP component, Jenkins plugins, Ansible-style Java
+  automation). Each release is resolved from Maven Central, an SSHJ client built from it
+  connects to a local SSH server and reports which key exchange it negotiated.
+versions:
+  source: {type: maven, group: com.hierynomus, artifact: sshj}
+  include: '^\d+\.\d+\.\d+$'
+  # Six releases before the first ML-KEM key exchange (0.50.0).
+  min: "0.36.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are sshj releases. The client uses SSHJ's own key exchange code; the ML-KEM
+  part of mlkem768x25519-sha256 comes from BouncyCastle (bcprov-jdk18on 1.84, added to the class
+  path explicitly: SSHJ declares it optional, and on Java before 24 the JDK has no ML-KEM of
+  its own), so "on by default" means: in the stock key exchange list once BouncyCastle is on
+  the class path. The server is always the same, Apache MINA SSHD 2.17.1 with its default
+  configuration (which offers mlkem768x25519-sha256), with a password authenticator that
+  rejects everything, so the client only fails at authentication after the key exchange. The
+  client first connects with SSHJ's DefaultConfig and reads the negotiated key exchange from
+  an AlgorithmsVerifier. If that is not mlkem768x25519-sha256 it connects again with
+  MLKEM768X25519SHA256.Factory put first in the key exchange factories. A release without
+  that class (looked up by name) is "unsupported".
+capabilities:
+  ssh-hybrid-kex:
+    check:
+      type: script
+      cache_key: sshj
+      setup_timeout: 900
+      files:
+        pom.xml: |
+          <project xmlns="http://maven.apache.org/POM/4.0.0">
+            <modelVersion>4.0.0</modelVersion>
+            <groupId>pq</groupId><artifactId>check</artifactId><version>0</version>
+            <dependencies>
+              <dependency><groupId>com.hierynomus</groupId><artifactId>sshj</artifactId><version>{{version}}</version></dependency>
+              <dependency><groupId>org.bouncycastle</groupId><artifactId>bcprov-jdk18on</artifactId><version>1.84</version></dependency>
+              <dependency><groupId>org.slf4j</groupId><artifactId>slf4j-nop</artifactId><version>1.7.36</version></dependency>
+            </dependencies>
+          </project>
+        srv/pom.xml: |
+          <project xmlns="http://maven.apache.org/POM/4.0.0">
+            <modelVersion>4.0.0</modelVersion>
+            <parent><groupId>org.apache.sshd</groupId><artifactId>sshd</artifactId><version>2.17.1</version></parent>
+            <groupId>pq</groupId><artifactId>srv</artifactId><version>0</version>
+            <dependencies>
+              <dependency><groupId>org.apache.sshd</groupId><artifactId>sshd-core</artifactId><version>2.17.1</version></dependency>
+              <dependency><groupId>org.bouncycastle</groupId><artifactId>bcprov-jdk18on</artifactId></dependency>
+              <dependency><groupId>org.slf4j</groupId><artifactId>slf4j-nop</artifactId><version>1.7.36</version></dependency>
+            </dependencies>
+          </project>
+        srv/Srv.java: |
+          import java.nio.file.Paths;
+          import org.apache.sshd.server.SshServer;
+          import org.apache.sshd.server.keyprovider.SimpleGeneratorHostKeyProvider;
+          public class Srv {
+              public static void main(String[] a) throws Exception {
+                  SshServer sshd = SshServer.setUpDefaultServer();
+                  sshd.setHost("127.0.0.1");
+                  sshd.setPort(Integer.parseInt(a[0]));
+                  sshd.setKeyPairProvider(new SimpleGeneratorHostKeyProvider(Paths.get("hostkey.ser")));
+                  sshd.setPasswordAuthenticator((u, p, s) -> false);
+                  sshd.start();
+                  System.out.println("listening");
+                  Thread.sleep(Long.MAX_VALUE);
+              }
+          }
+        Cli.java: |
+          import java.util.ArrayList;
+          import java.util.List;
+          import net.schmizz.sshj.DefaultConfig;
+          import net.schmizz.sshj.SSHClient;
+          import net.schmizz.sshj.common.Factory;
+          import net.schmizz.sshj.transport.NegotiatedAlgorithms;
+          import net.schmizz.sshj.transport.kex.KeyExchange;
+
+          // java -cp ... Cli <port>   (prints PQSTATUS markers; an sshj client against a local SSH server)
+          public class Cli {
+              static final String PQ = "mlkem768x25519-sha256";
+              static String kex = "";
+
+              /** One connection; the server rejects every login, so success = the key exchange finished. */
+              static String connect(int port, DefaultConfig cfg) {
+                  kex = "";
+                  try (SSHClient c = new SSHClient(cfg)) {
+                      c.addHostKeyVerifier(new net.schmizz.sshj.transport.verification.PromiscuousVerifier());
+                      c.getTransport().addAlgorithmsVerifier((NegotiatedAlgorithms n) -> { kex = n.getKeyExchangeAlgorithm(); return true; });
+                      c.setConnectTimeout(15000);
+                      c.setTimeout(15000);
+                      c.connect("127.0.0.1", port);
+                      c.authPassword("pq", "x");
+                      return "authenticated?!";
+                  } catch (Exception e) {
+                      return e.getClass().getSimpleName() + ": " + e.getMessage();
+                  }
+              }
+
+              @SuppressWarnings("unchecked")
+              public static void main(String[] a) throws Exception {
+                  int port = Integer.parseInt(a[0]);
+                  Class<?> f;
+                  try {
+                      f = Class.forName("net.schmizz.sshj.transport.kex.MLKEM768X25519SHA256$Factory");
+                  } catch (ClassNotFoundException e) {
+                      System.out.println("PQSTATUS:UNSUPPORTED no MLKEM768X25519SHA256 key exchange class in this sshj");
+                      return;
+                  }
+                  String r = connect(port, new DefaultConfig());
+                  System.out.println("default: " + r + " kex=" + kex);
+                  if (kex.equals(PQ)) {
+                      System.out.println("PQSTATUS:DETAIL negotiated=" + PQ);
+                      System.out.println("PQSTATUS:DEFAULT=true");
+                      System.out.println("PQSTATUS:SUPPORTED");
+                      return;
+                  }
+                  DefaultConfig cfg = new DefaultConfig();
+                  List<Factory.Named<KeyExchange>> list = new ArrayList<>();
+                  list.add((Factory.Named<KeyExchange>) f.getDeclaredConstructor().newInstance());
+                  list.addAll(cfg.getKeyExchangeFactories());
+                  cfg.setKeyExchangeFactories(list);
+                  r = connect(port, cfg);
+                  System.out.println("configured: " + r + " kex=" + kex);
+                  if (kex.equals(PQ)) {
+                      System.out.println("PQSTATUS:DEFAULT=false");
+                      System.out.println("PQSTATUS:CONFIG=Config.setKeyExchangeFactories with MLKEM768X25519SHA256.Factory first");
+                      System.out.println("PQSTATUS:SUPPORTED");
+                      return;
+                  }
+                  System.out.println("PQSTATUS:UNSUPPORTED the key exchange is not usable even when configured: " + r);
+              }
+          }
+      setup: |
+        mvn -q -B dependency:build-classpath -Dmdep.outputFile=cp.txt
+        (cd srv && mvn -q -B dependency:build-classpath -Dmdep.outputFile=cp.txt \
+          && mkdir -p classes && javac -nowarn -cp "$(cat cp.txt)" -d classes Srv.java)
+        mkdir -p classes && javac -nowarn -cp "$(cat cp.txt)" -d classes Cli.java
+        java -version 2>&1 | head -1
+      timeout: 300
+      code: |
+        SCP="$(cat srv/cp.txt)"
+        (cd srv && exec java -cp "classes:$SCP" Srv "$PQ_PORT") > srv.log 2>&1 & sp=$!
+        for i in $(seq 1 30); do grep -q listening srv.log && break; sleep 1; done
+        grep -q listening srv.log || { echo "test server did not start"; cat srv.log; exit 1; }
+        java -cp "classes:$(cat cp.txt)" Cli "$PQ_PORT"; rc=$?
+        kill $sp 2>/dev/null; wait $sp 2>/dev/null
+        exit $rc

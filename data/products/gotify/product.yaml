@@ -1,0 +1,35 @@
+id: gotify
+name: Gotify server (official Docker image)
+category: server
+homepage: https://gotify.net
+description: >-
+  Self-hosted push notification server written in Go. With server.ssl.enabled it serves HTTPS
+  through Go's crypto/tls and has no setting for key-exchange groups, so PQ key exchange follows
+  the Go toolchain each release was built with.
+match:
+  docker: [gotify/server]
+versions:
+  source: {type: dockerhub, repository: gotify/server}
+  include: '^\d+\.\d+\.\d+$'
+  min: "2.0.0"
+  select: latest-patch-per-minor
+notes: >-
+  The image tested is gotify/server:<version>. TLS is switched on with the documented
+  GOTIFY_SERVER_SSL_* environment variables (enabled, port, certfile, certkey) and the HTTP
+  listener is moved off port 80. Gotify has no group setting, so there is no configured run:
+  the default handshake is the whole answer.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "gotify/server:{version}"
+      port: 8443
+      wait: 90s
+      env:
+        GOTIFY_SERVER_PORT: "8080"
+        GOTIFY_SERVER_SSL_ENABLED: "true"
+        GOTIFY_SERVER_SSL_REDIRECTTOHTTPS: "false"
+        GOTIFY_SERVER_SSL_PORT: "8443"
+        GOTIFY_SERVER_SSL_CERTFILE: /pq/cert.pem
+        GOTIFY_SERVER_SSL_CERTKEY: /pq/key.pem
+      fingerprint: ["/app/gotify-app", "--version"]

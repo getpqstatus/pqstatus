@@ -1,0 +1,15 @@
+product: adguardhome
+version: v0.107.77
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-11T04:26:39+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: adguard/adguardhome:v0.107.77
+      digest: sha256:e6f2b8bcda06064ab055b44933a4f0e983c35558b9cdb8d2e7ab1efcee36d890
+      linked: AdGuard Home, version v0.107.77
+      negotiated: X25519MLKEM768

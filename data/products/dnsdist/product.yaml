@@ -1,0 +1,38 @@
+id: dnsdist
+name: PowerDNS dnsdist 2.0 (official container image)
+category: server
+homepage: https://dnsdist.org
+description: >-
+  DNS load balancer and DoS shield of PowerDNS. Its DNS-over-TLS listener (addTLSLocal) is
+  served by the TLS library dnsdist was built with (OpenSSL in the official images; the
+  tlsProvider is left at its default). dnsdist has no setting for key-exchange groups in its
+  TLS listener, so PQ key exchange follows the OpenSSL of the image: it is on by default exactly
+  when that OpenSSL offers X25519MLKEM768.
+match:
+  docker: [powerdns/dnsdist-20]
+versions:
+  source: {type: dockerhub, repository: powerdns/dnsdist-20}
+  # Final releases of the 2.0 line only: alpha/beta/rc tags, signature tags and latest are left out.
+  include: '^\d+\.\d+\.\d+$'
+  select: latest-patch-per-minor
+notes: >-
+  Only the 2.0 line (powerdns/dnsdist-20) is tracked: PowerDNS publishes one image repository
+  per dnsdist release line (dnsdist-18, dnsdist-19, dnsdist-20), and a product has one version
+  source. Version strings are image tags. The check starts dnsdist (through the image's startup script, as the image's pdns user) with a Lua
+  configuration that serves one DNS-over-TLS listener on an unprivileged port (8853) with the
+  test certificate and key and a dummy backend; the probe only completes the TLS handshake.
+  There is no group setting, so there is no configured run: the default handshake is the whole
+  answer. "dnsdist --version" (which names the TLS library and its version) is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "powerdns/dnsdist-20:{version}"
+      port: 8853
+      files:
+        /etc/pq/dnsdist.conf: |
+          setLocal("127.0.0.1:5300")
+          newServer({address="127.0.0.1:5301"})
+          addTLSLocal("0.0.0.0:8853", "/pq/cert.pem", "/pq/key.pem", {minTLSVersion="tls1.3"})
+      cmd: ["-C", "/etc/pq/dnsdist.conf"]
+      fingerprint: ["dnsdist", "--version"]

@@ -1,0 +1,55 @@
+id: adguardhome
+name: AdGuard Home (official Docker image)
+category: server
+homepage: https://adguard.com/adguard-home.html
+description: >-
+  Network-wide DNS filtering server written in Go. With the tls section of AdGuardHome.yaml
+  enabled it serves its web interface and DNS-over-HTTPS over HTTPS (port_https), using Go
+  crypto/tls with no key-exchange group setting, so PQ key exchange follows the Go toolchain
+  each release was built with (X25519MLKEM768 is on by default from Go 1.24).
+match:
+  docker: [adguard/adguardhome]
+versions:
+  source: {type: dockerhub, repository: adguard/adguardhome}
+  # Release tags only: beta/edge/latest and the pre-release tags (-b.N) are left out.
+  include: '^v0\.107\.\d+$'
+  # Late 2024 (Go 1.23): well before Go's default ML-KEM.
+  min: "v0.107.52"
+  # AdGuard Home ships every patch of the single 0.107 line as a separate image.
+  select: all
+notes: >-
+  Version strings are image tags. The check starts the image's own binary with a minimal
+  AdGuardHome.yaml (copied to a writable path first: the config migrator renames the file, which fails on a
+  read-only single-file mount) (the setup wizard is skipped because a config exists): web UI on 3000, DNS on
+  5353 bound to loopback, and the tls section enabled with the test certificate on port_https
+  8443 (DNS-over-TLS and QUIC off). The probe only completes the TLS handshake. AdGuard Home
+  exposes no TLS group or curve setting, so only the default handshake is tested: a release
+  that does not offer X25519MLKEM768 by default is "unsupported". The binary's version output
+  is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "adguard/adguardhome:{version}"
+      port: 8443
+      entrypoint: /bin/sh
+      cmd: ["-c", "cp /tmp/seed/AdGuardHome.yaml /tmp/AdGuardHome.yaml && exec /opt/adguardhome/AdGuardHome --no-check-update -c /tmp/AdGuardHome.yaml -w /tmp --host 0.0.0.0 --port 3000"]
+      files:
+        /tmp/seed/AdGuardHome.yaml: |
+          http:
+            address: 0.0.0.0:3000
+          dns:
+            bind_hosts:
+              - 127.0.0.1
+            port: 5353
+          tls:
+            enabled: true
+            server_name: pqstatus.test
+            force_https: false
+            port_https: 8443
+            port_dns_over_tls: 0
+            port_dns_over_quic: 0
+            certificate_path: /pq/cert.pem
+            private_key_path: /pq/key.pem
+      wait: 60s
+      fingerprint: ["/opt/adguardhome/AdGuardHome", "--version"]

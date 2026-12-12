@@ -1,0 +1,13 @@
+product: jsch-mwiede
+version: 2.28.6
+capabilities:
+  ssh-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-11T04:35:00+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      jsch: 2.28.6
+      negotiated: mlkem768x25519-sha256

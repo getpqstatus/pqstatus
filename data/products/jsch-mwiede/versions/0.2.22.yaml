@@ -1,0 +1,13 @@
+product: jsch-mwiede
+version: 0.2.22
+capabilities:
+  ssh-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: Session.setConfig("kex", "mlkem768x25519-sha256,...")
+    checked_at: '2026-12-11T04:37:28+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      jsch: 0.2.22

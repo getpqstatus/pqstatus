@@ -1,0 +1,40 @@
+id: sftpgo
+name: SFTPGo (official Docker image)
+category: server
+homepage: https://sftpgo.com
+description: >-
+  SFTP/FTPS/WebDAV server written in Go. Its HTTPS binding (web UI and REST API) uses Go's
+  crypto/tls and has no setting for key-exchange groups, so PQ key exchange follows the Go
+  toolchain each release was built with.
+match:
+  docker: [drakkan/sftpgo]
+versions:
+  source:
+    type: dockerhub
+    repository: drakkan/sftpgo
+    # Release tags are v<version>; variants (-alpine, -slim, -plugins, ...) and floating tags
+    # are dropped by the rewrite.
+    rewrite: [['^v(\d+\.\d+\.\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  min: "2.5.0"
+  select: latest-patch-per-minor
+notes: >-
+  The image tested is drakkan/sftpgo:v<version> (the default Debian variant). The httpd binding
+  on port 8443 is switched to HTTPS with SFTPGO_HTTPD__BINDINGS__0__* and the certificate
+  options of the httpd section. The other services (SFTP, FTP, WebDAV) are not tested; SFTP
+  key exchange comes from x/crypto/ssh and is a different capability. No group setting exists,
+  so the default handshake is the whole answer.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "drakkan/sftpgo:v{version}"
+      port: 8443
+      wait: 90s
+      env:
+        SFTPGO_HTTPD__BINDINGS__0__PORT: "8443"
+        SFTPGO_HTTPD__BINDINGS__0__ENABLE_HTTPS: "1"
+        SFTPGO_HTTPD__CERTIFICATE_FILE: /pq/cert.pem
+        SFTPGO_HTTPD__CERTIFICATE_KEY_FILE: /pq/key.pem
+      fingerprint: ["sftpgo", "--version"]
