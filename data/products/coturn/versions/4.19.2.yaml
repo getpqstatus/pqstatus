@@ -1,0 +1,15 @@
+product: coturn
+version: 4.19.2
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-10T20:25:56+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: coturn/coturn:4.19.2
+      digest: sha256:ccdbc51e6f072130b0fc9eebda21f8d026d0a25581746c52557e887818011a3f
+      linked: 4.19.2
+      negotiated: X25519MLKEM768

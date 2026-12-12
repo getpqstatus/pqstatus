@@ -1,0 +1,31 @@
+id: code-server
+name: code-server (official Docker image)
+category: server
+homepage: https://coder.com/docs/code-server
+description: >-
+  VS Code in the browser. The server terminates TLS itself with the Node.js bundled in each
+  release (--cert/--cert-key), so PQ key exchange is on exactly when that bundled Node/OpenSSL
+  offers X25519MLKEM768 by default.
+match:
+  docker: [codercom/code-server]
+versions:
+  source: {type: dockerhub, repository: codercom/code-server}
+  # Plain release tags only; the distro variants (-debian, -noble, ...) and moving tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "4.96.0"  # bundles Node 20 (OpenSSL 3.0), well before any hybrid key exchange
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The check starts code-server with --cert and --cert-key (the
+  test certificate), --auth none and a single HTTPS listener on 8080. The probe only completes the
+  TLS handshake. code-server has no setting for TLS key-exchange groups, so only the default
+  handshake is tested: a release whose bundled Node does not offer X25519MLKEM768 by default is
+  "unsupported". The bundled Node and OpenSSL versions are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "codercom/code-server:{version}"
+      port: 8080
+      wait: 90s
+      cmd: ["--auth", "none", "--cert", "/pq/cert.pem", "--cert-key", "/pq/key.pem"]
+      fingerprint: ["/usr/lib/code-server/lib/node", "-p", "'node ' + process.version + ' openssl ' + process.versions.openssl"]

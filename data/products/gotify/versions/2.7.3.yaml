@@ -1,0 +1,17 @@
+product: gotify
+version: 2.7.3
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-12T02:27:27+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: gotify/server:2.7.3
+      digest: sha256:2ae0e4e689f183137c8247884382fcb174d5a72253ce1897e7e5267090093fc8
+      linked: 'Starting Gotify version 2.7.3@2025-09-21-12:13:23
+
+        Server error:  listen tcp :8080: bind: address already in use'
+      negotiated: X25519MLKEM768

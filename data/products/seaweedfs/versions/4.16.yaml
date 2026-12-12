@@ -1,0 +1,15 @@
+product: seaweedfs
+version: '4.16'
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-11T12:33:43+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: chrislusf/seaweedfs:4.16
+      digest: sha256:8550d861c9383b5db177f725e58775f036323c4adb2c335a2346dddc7da75e5e
+      linked: version 30GB 4.16 d4d2e511e linux amd64
+      negotiated: X25519MLKEM768

@@ -1,0 +1,16 @@
+product: gotify
+version: 2.6.3
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-12T02:27:32+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: gotify/server:2.6.3
+      digest: sha256:dfbee7fc4701b300936a24b01d24620b4d62e405204c71fd749a63abfb9b4ec4
+      linked: 'Starting Gotify version 2.6.3@2025-04-27-09:10:38
+
+        Server error:  listen tcp :8080: bind: address already in use'
