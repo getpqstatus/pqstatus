@@ -35,7 +35,12 @@ capabilities:
       cache_key: libssh
       setup_timeout: 1800
       setup: |
-        git clone -q --depth 1 --branch "libssh-$VERSION" https://gitlab.com/libssh/libssh-mirror.git src
+        # init+fetch+checkout instead of `clone --branch <annotated tag>`: some git versions
+        # fail on the annotated tag object ("... is not a commit!") when cloning it directly.
+        git init -q src && cd src
+        git fetch -q --depth 1 https://gitlab.com/libssh/libssh-mirror.git "refs/tags/libssh-$VERSION"
+        git -c advice.detachedHead=false checkout -q FETCH_HEAD
+        cd ..
         mkdir src/build && cd src/build
         cmake .. -DCMAKE_BUILD_TYPE=Release -DWITH_EXAMPLES=ON -DWITH_SERVER=ON -DWITH_GSSAPI=OFF \
           -DUNIT_TESTING=OFF -DCLIENT_TESTING=OFF -DSERVER_TESTING=OFF >../../cmake.log 2>&1 || { tail -30 ../../cmake.log; exit 1; }
