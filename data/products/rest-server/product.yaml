@@ -1,0 +1,33 @@
+id: rest-server
+name: restic REST server (official Docker image)
+category: server
+homepage: https://github.com/restic/rest-server
+description: >-
+  The HTTP backend for restic backups, written in Go. With --tls it serves HTTPS through Go's
+  crypto/tls and has no setting for key-exchange groups, so PQ key exchange follows the Go
+  toolchain each release was built with (X25519MLKEM768 is on by default from Go 1.24).
+match:
+  docker: [restic/rest-server]
+versions:
+  source: {type: dockerhub, repository: restic/rest-server}
+  # Release tags (the default image); per-architecture tags like 0.15.0-arm64v8 and latest are
+  # left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "0.9.5"
+  select: latest-patch-per-minor
+notes: >-
+  The image tested is restic/rest-server:<version>. The image's entrypoint script is bypassed
+  and the rest-server binary is run directly with --tls, --tls-cert and --tls-key pointing at
+  the test certificate, --no-auth and a data directory in /tmp. rest-server has no group
+  setting, so there is no configured run: the default handshake is the whole answer.
+  "rest-server --version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "restic/rest-server:{version}"
+      port: 8000
+      entrypoint: rest-server
+      cmd: ["--path", "/tmp/data", "--listen", ":8000", "--no-auth", "--tls",
+            "--tls-cert", "/pq/cert.pem", "--tls-key", "/pq/key.pem"]
+      fingerprint: ["rest-server", "--version"]
