@@ -1,0 +1,15 @@
+product: ergo
+version: 2.8.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-13T06:29:47+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: ghcr.io/ergochat/ergo:v2.8.0
+      digest: sha256:deb460e85e4206db4efd810c3a9d8b01bf3f889580de0b861380d9cb53037f68
+      linked: "Usage:\n\tergo initdb [--conf <filename>] [--quiet]\n\tergo upgradedb\
+        \ [--conf <filename>] [--quiet]"
