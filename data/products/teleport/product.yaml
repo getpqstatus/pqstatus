@@ -1,0 +1,61 @@
+id: teleport
+name: Teleport (official Docker image)
+category: server
+homepage: https://goteleport.com
+description: >-
+  Gravitational Teleport, the open-source access plane for SSH, Kubernetes, databases and web
+  apps, written in Go. The Proxy Service's web/API listener (port 3080) terminates TLS with Go's
+  crypto/tls. Teleport lets you restrict cipher suites but has no setting for TLS key-exchange
+  groups, so PQ key exchange follows the Go toolchain each release was built with
+  (X25519MLKEM768 is on by default from Go 1.24).
+match:
+  docker: [public.ecr.aws/gravitational/teleport-distroless, public.ecr.aws/gravitational/teleport, gravitational/teleport]
+versions:
+  source: {type: github-tags, repo: gravitational/teleport, strip_prefix: "v"}
+  # Versions come from the GitHub release tags (public.ecr.aws does not list tags anonymously,
+  # so the oci source cannot read it); the image tag is the same version without the "v".
+  # Pre-release and dev tags (v18.0.0-dev.x) are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "12.0.0"     # 2023 (Go 1.20): well before Go's default ML-KEM
+  # Minor releases every few months (about 50 since 12.0); test the newest of each major and
+  # let bisection find the boundary.
+  select: latest-per-major
+notes: >-
+  The image tested is public.ecr.aws/gravitational/teleport-distroless:<version> (the plain teleport repository on public.ecr.aws stops at 14.4.x; teleport-distroless has every release from 12 to 19, checked 2026-12-13). The check runs the
+  teleport binary with a minimal configuration that starts only the Auth Service and the Proxy
+  Service (SSH service off, local file storage in /tmp) and serves the proxy web listener on
+  3080 with the test certificate and key (https_keypairs). The probe only completes the TLS
+  handshake. Teleport has no key-exchange group setting, so there is no configured run: the
+  default handshake is the whole answer. "teleport version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "public.ecr.aws/gravitational/teleport-distroless:{version}"
+      port: 3080
+      wait: 90s
+      entrypoint: teleport
+      files:
+        /etc/pq/teleport.yaml: |
+          version: v3
+          teleport:
+            nodename: pqstatus
+            data_dir: /tmp/teleport
+            log:
+              output: stderr
+              severity: INFO
+          auth_service:
+            enabled: "yes"
+            listen_addr: 0.0.0.0:3025
+            cluster_name: pqstatus
+          ssh_service:
+            enabled: "no"
+          proxy_service:
+            enabled: "yes"
+            web_listen_addr: 0.0.0.0:3080
+            public_addr: localhost:3080
+            https_keypairs:
+              - cert_file: /pq/cert.pem
+                key_file: /pq/key.pem
+      cmd: ["start", "--config", "/etc/pq/teleport.yaml"]
+      fingerprint: ["teleport", "version"]

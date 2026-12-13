@@ -1,0 +1,15 @@
+product: teleport
+version: 19.0.2
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-13T12:26:46+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: public.ecr.aws/gravitational/teleport-distroless:19.0.2
+      digest: sha256:c167b54d4551a5ec9695472971358e53dd2fc9a96f8068a5b39191da0b8c9c6a
+      linked: Teleport v19.0.2 git:v19.0.2-0-ga52ade00 go1.27.3
+      negotiated: X25519MLKEM768
