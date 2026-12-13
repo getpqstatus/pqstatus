@@ -1,0 +1,30 @@
+id: rclone
+name: rclone (official Docker image)
+category: server
+homepage: https://rclone.org
+description: >-
+  Command-line tool to sync and serve files on cloud and local storage, written in Go. Its
+  "rclone serve http" listener takes --cert, --key and --min-tls-version but no curve or group
+  setting, so PQ key exchange follows the Go toolchain each release was built with
+  (X25519MLKEM768 is on by default from Go 1.24).
+match:
+  docker: [rclone/rclone]
+versions:
+  source: {type: dockerhub, repository: rclone/rclone}
+  # Release tags only: the moving <major.minor>, sha-*, beta, branch and test tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "1.50.0"     # 2019, Go 1.13 era: long before Go's default ML-KEM
+  select: latest-patch-per-minor
+notes: >-
+  The image tested is rclone/rclone:<version>. The check runs the image's own entrypoint as
+  "rclone serve http /etc --addr :8443 --cert --key" with the test certificate and key, which
+  serves a read-only directory over HTTPS. rclone has no group setting, so there is no
+  configured run: the default handshake is the whole answer. "rclone version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "rclone/rclone:{version}"
+      port: 8443
+      cmd: ["serve", "http", "/etc", "--addr", ":8443", "--cert", "/pq/cert.pem", "--key", "/pq/key.pem"]
+      fingerprint: ["rclone", "version"]
