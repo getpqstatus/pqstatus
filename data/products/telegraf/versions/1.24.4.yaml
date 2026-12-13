@@ -1,0 +1,14 @@
+product: telegraf
+version: 1.24.4
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-13T08:29:10+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: telegraf:1.24.4
+      digest: sha256:9dbddc0b06e68a37465fd6c58e93945fd9d0e9181390378109ce6319eba465eb
+      linked: 'Telegraf 1.24.4 (git: HEAD@c79edb5b)'

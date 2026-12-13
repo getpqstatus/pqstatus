@@ -1,0 +1,15 @@
+product: telegraf
+version: 1.40.4
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-13T08:27:22+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: telegraf:1.40.4
+      digest: sha256:ed12bf60e0d634c48d403ed02ae8b67fb3f885cbd939c4d4ba7ea05c05a4741a
+      linked: 'Telegraf 1.40.4 (git: HEAD@c1b3d7f7)'
+      negotiated: X25519MLKEM768
