@@ -13,14 +13,15 @@ versions:
   # Release tags (the default image); per-architecture tags like 0.15.0-arm64v8 and latest are
   # left out.
   include: '^\d+\.\d+\.\d+$'
-  min: "0.9.5"
+  min: "0.10.0"
   select: latest-patch-per-minor
 notes: >-
   The image tested is restic/rest-server:<version>. The image's entrypoint script is bypassed
   and the rest-server binary is run directly with --tls, --tls-cert and --tls-key pointing at
   the test certificate, --no-auth and a data directory in /tmp. rest-server has no group
   setting, so there is no configured run: the default handshake is the whole answer.
-  "rest-server --version" is recorded.
+  "rest-server --version" is recorded. Releases before 0.10.0 are not tested: 0.9.x does not know the
+  --no-auth flag and cannot be started this way (0.9.7 failed with "unknown flag: --no-auth").
 capabilities:
   tls-hybrid-kex:
     check:
