@@ -1,0 +1,29 @@
+product: rclone
+version: 1.74.4
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-13T18:27:41+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: rclone/rclone:1.74.4
+      digest: sha256:c61954aaa32328a5486715dd063a81c7879f5195ad3505cd362deddd509dc4a1
+      linked: 'rclone v1.74.4
+
+        - os/version: alpine 3.24.1 (64 bit)
+
+        - os/kernel: 7.0.0-1020-azure (x86_64)
+
+        - os/type: linux
+
+        - os/arch: amd64
+
+        - go/version: go1.26.5
+
+        - go/linking: static
+
+        - go/tags: none'
+      negotiated: X25519MLKEM768

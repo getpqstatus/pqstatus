@@ -300,7 +300,7 @@ candidates:
   - {id: jsch-mwiede, kind: ssh, hint: "maven com.github.mwiede:jsch"}
 
   # --- Added 2026-12-13 (backlog top-up, ranked by Docker Hub pulls / GitHub stars) ---------
-  - {id: registry, kind: tls-server, hint: "library/registry (Docker Distribution, Go); REGISTRY_HTTP_TLS_CERTIFICATE/KEY env, port 5000; tags 2.x, 3.x"}
+  - {id: registry, kind: tls-server, hint: "library/registry (Docker Distribution, Go); REGISTRY_HTTP_TLS_CERTIFICATE/KEY env, port 5000; tags 2.x, 3.x", skip: "duplicate of the distribution product, which already tests library/registry (2026-12-13)"}
   - {id: telegraf, kind: tls-server, hint: "library/telegraf (Go); [[inputs.http_listener_v2]] tls_cert/tls_key in telegraf.conf, no group setting"}
   - {id: node-red, kind: tls-server, hint: "nodered/node-red (Node.js); settings.js https: {key, cert}; Node's OpenSSL decides, tls ecdhCurve not set"}
   - {id: ntfy, kind: tls-server, hint: "binwiederhall/ntfy (Go); serve with listen-https/key-file/cert-file in server.yml"}
