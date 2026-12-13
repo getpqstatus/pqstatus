@@ -405,3 +405,6 @@ candidates:
   - {id: ceph, kind: tls-server, hint: "quay.io/ceph/ceph rgw beast ssl_certificate; heavy, probably skip"}
   - {id: cilium-agent, kind: tls-server, hint: "quay.io/cilium/cilium hubble TLS (Go); needs a running agent: probably skip"}
   - {id: linkerd-proxy, kind: tls-server, hint: "ghcr.io/linkerd/proxy (Rust rustls): needs a control plane: verify before use"}
+  - {id: zookeeper, kind: tls-server, hint: "library/zookeeper (Java); secureClientPort with ssl.keyStore.* in zoo.cfg; JDK jdk.tls.namedGroups (added 2026-12-13, unverified)"}
+  - {id: trino, kind: tls-server, hint: "trinodb/trino (Java); http-server.https.enabled with a PEM/keystore; JDK jdk.tls.namedGroups (added 2026-12-13, unverified)"}
+  - {id: vsftpd, kind: tls-server, hint: "fauria/vsftpd or a maintained image; FTPS ssl_enable=YES needs an explicit-TLS (AUTH TLS) probe mode, check whether it needs code (added 2026-12-13, unverified)"}
