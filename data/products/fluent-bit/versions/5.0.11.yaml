@@ -1,0 +1,17 @@
+product: fluent-bit
+version: 5.0.11
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-13T06:29:31+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: fluent/fluent-bit:5.0.11
+      digest: sha256:07716ab389f360fbcf1e69b98b8a0dfe2ab1995ec45971557a1b3060990d6b89
+      linked: 'Fluent Bit v5.0.11
+
+        Git commit: 25931c7c99c7f5174496ec924c99b0271626990d'
+      negotiated: X25519MLKEM768
