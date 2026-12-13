@@ -1,0 +1,18 @@
+product: rclone
+version: 1.50.2
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-13T18:28:44+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: rclone/rclone:1.50.2
+      digest: sha256:04cf227b4632163ce488c2cc074aa484d4d040dc88dfba50adb0c8a2210128a2
+      linked: 'rclone v1.50.2
+
+        - os/arch: linux/amd64
+
+        - go version: go1.13.4'
