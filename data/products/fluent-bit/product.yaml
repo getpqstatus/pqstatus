@@ -1,0 +1,50 @@
+id: fluent-bit
+name: Fluent Bit (official Docker image)
+category: server
+homepage: https://fluentbit.io
+description: >-
+  Log and metrics processor and forwarder written in C. Its HTTP input (and other network
+  inputs) terminate TLS with the OpenSSL the release is built against (flb_tls_openssl.c).
+  Fluent Bit has a cipher-list setting (tls.ciphers) but no key-exchange group setting, so PQ
+  key exchange is on exactly when that OpenSSL enables it by default.
+match:
+  docker: [fluent/fluent-bit, cr.fluentbit.io/fluent/fluent-bit]
+versions:
+  source: {type: dockerhub, repository: fluent/fluent-bit}
+  # Release tags only: the -debug, -amd64/-arm64 and windows-* variants and dated rebuilds
+  # (5.1.5-20261117) are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "2.0.0"    # 2022, Debian images with OpenSSL 1.1.1/3.0: long before OpenSSL's ML-KEM
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The check starts the stock image with a classic-mode
+  configuration: an http input on port 9880 with tls on (test certificate and key,
+  tls.verify off because no client certificate is requested) and a null output. Fluent Bit has
+  no group setting, so there is no configured run: the default handshake is the whole answer.
+  The images are distroless (no shell), so the version fingerprint comes from fluent-bit
+  --version.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "fluent/fluent-bit:{version}"
+      port: 9880
+      wait: 60s
+      files:
+        /etc/pq/fluent-bit.conf: |
+          [SERVICE]
+              flush     1
+              log_level info
+          [INPUT]
+              name            http
+              listen          0.0.0.0
+              port            9880
+              tls             on
+              tls.verify      off
+              tls.crt_file    /pq/cert.pem
+              tls.key_file    /pq/key.pem
+          [OUTPUT]
+              name   null
+              match  *
+      cmd: ["-c", "/etc/pq/fluent-bit.conf"]
+      fingerprint: ["/fluent-bit/bin/fluent-bit", "--version"]
