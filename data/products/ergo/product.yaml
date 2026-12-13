@@ -1,0 +1,36 @@
+id: ergo
+name: Ergo (official container image)
+category: server
+homepage: https://ergo.chat
+description: >-
+  IRC server written in Go (the successor of Oragono). Its TLS listener (port 6697) uses Go's
+  crypto/tls with a plain tls.Config (certificate and minimum version only, irc/config.go,
+  loadTlsConfig): there is no curve or group setting, so post-quantum key exchange follows the
+  Go toolchain that built the release (X25519MLKEM768 is on by default from Go 1.24).
+match:
+  docker: [ghcr.io/ergochat/ergo, ergochat/ergo]
+versions:
+  source:
+    type: oci
+    registry: ghcr.io
+    repository: ergochat/ergo
+    # Release tags are v<version>; release candidates, stable, latest and master are dropped.
+    rewrite: [['^v(\d+\.\d+\.\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  min: "2.8.0"    # 2021-2022 builds on Go 1.1x, long before Go's default ML-KEM
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are Ergo releases; the image tested is ghcr.io/ergochat/ergo:v<version>.
+  The check starts the stock image unchanged: its entrypoint (run.sh) writes the default
+  ircd.yaml, creates a self-signed certificate (ergo mkcerts) and serves TLS on 6697. Ergo has
+  no group setting, so there is no configured run: the default handshake is the whole answer.
+  "ergo version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "ghcr.io/ergochat/ergo:v{version}"
+      port: 6697
+      wait: 60s
+      fingerprint: ["sh", "-c", "/ircd-bin/ergo version 2>&1 | head -3"]
