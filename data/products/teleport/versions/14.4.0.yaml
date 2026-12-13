@@ -1,0 +1,14 @@
+product: teleport
+version: 14.4.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-13T12:27:54+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: public.ecr.aws/gravitational/teleport-distroless:14.4.0
+      digest: sha256:a27ecc6c1ab4c25810bf2076388fb27b019faef8e8006753d68c88f81f751fa6
+      linked: Teleport v14.4.0 git:v14.4.0-0-g8113e07 go1.22.9
