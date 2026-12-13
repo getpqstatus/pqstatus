@@ -1,0 +1,14 @@
+product: libssh
+version: 0.10.6
+capabilities:
+  ssh-hybrid-kex:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-13T06:26:21+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      build: libssh 0.10.6 (tag libssh-0.10.6), default CMake options
+      openssl: OpenSSL 3.5.5
+      reason: libssh (default build) does not offer mlkem768x25519-sha256 and has
+        no run-time key-exchange setting
