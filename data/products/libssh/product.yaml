@@ -1,0 +1,64 @@
+id: libssh
+name: libssh
+category: library
+homepage: https://www.libssh.org
+description: >-
+  The C SSH client and server library used by KDE, Git hosting software, cURL (as an
+  alternative backend) and many embedded products. Each release is built from source with its
+  default options and its own server example (ssh_server_fork) is tested with a client that
+  offers only mlkem768x25519-sha256. libssh has no run-time key-exchange setting that is needed
+  to enable it: the server's default proposal either contains the algorithm or it does not.
+match:
+  docker: []
+versions:
+  source:
+    type: git-tags
+    url: "https://gitlab.com/libssh/libssh-mirror.git"
+    strip_prefix: "libssh-"
+  include: '^0\.\d+\.\d+$'
+  min: "0.10.0"   # 2022, years before libssh's ML-KEM key exchange
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are libssh releases (0.12.2 is tag libssh-0.12.2 of the upstream GitLab
+  mirror). The setup builds the release with CMake (WITH_SERVER=ON, WITH_EXAMPLES=ON, no
+  GSSAPI, no unit tests) and creates an ed25519 host key. The check starts the example server
+  ssh_server_fork on 127.0.0.1 and connects the pqprobe client (Go x/crypto/ssh) offering only
+  mlkem768x25519-sha256: if the key exchange completes (the example server then only fails
+  authentication), the server supports it. A release whose proposal lacks the algorithm makes
+  the client fail with "no common algorithm for key exchange", which is the unsupported
+  verdict. Only the default build is tested; the system OpenSSL version is recorded with each
+  result because libssh can use it for ML-KEM from OpenSSL 3.5.
+capabilities:
+  ssh-hybrid-kex:
+    check:
+      type: script
+      cache_key: libssh
+      setup_timeout: 1800
+      setup: |
+        git clone -q --depth 1 --branch "libssh-$VERSION" https://gitlab.com/libssh/libssh-mirror.git src
+        mkdir src/build && cd src/build
+        cmake .. -DCMAKE_BUILD_TYPE=Release -DWITH_EXAMPLES=ON -DWITH_SERVER=ON -DWITH_GSSAPI=OFF \
+          -DUNIT_TESTING=OFF -DCLIENT_TESTING=OFF -DSERVER_TESTING=OFF >../../cmake.log 2>&1 || { tail -30 ../../cmake.log; exit 1; }
+        make -j"$JOBS" ssh_server_fork >../../make.log 2>&1 || { tail -30 ../../make.log; exit 1; }
+        python3 - <<'PY'
+        from cryptography.hazmat.primitives.asymmetric import ed25519
+        from cryptography.hazmat.primitives import serialization as s
+        k = ed25519.Ed25519PrivateKey.generate()
+        open("../../hostkey", "wb").write(k.private_bytes(s.Encoding.PEM, s.PrivateFormat.OpenSSH, s.NoEncryption()))
+        PY
+        chmod 600 ../../hostkey
+      timeout: 120
+      code: |
+        echo "PQSTATUS:DETAIL build=libssh $VERSION (tag libssh-$VERSION), default CMake options"
+        echo "PQSTATUS:DETAIL openssl=$(openssl version 2>/dev/null | cut -d' ' -f1-2)"
+        src/build/examples/ssh_server_fork -k "$PWD/hostkey" -p "$PQ_PORT" 127.0.0.1 > server.log 2>&1 & sp=$!
+        r=$("$PQPROBE" ssh -addr "127.0.0.1:$PQ_PORT" -wait 15s)
+        kill $sp 2>/dev/null; wait $sp 2>/dev/null
+        if echo "$r" | grep -q '"result":"supported"'; then
+          echo "PQSTATUS:DETAIL negotiated=mlkem768x25519-sha256"; echo "PQSTATUS:DEFAULT=true"; echo "PQSTATUS:SUPPORTED"; exit 0
+        fi
+        if echo "$r" | grep -q '"result":"unsupported"'; then
+          echo "PQSTATUS:UNSUPPORTED libssh (default build) does not offer mlkem768x25519-sha256 and has no run-time key-exchange setting"
+          exit 0
+        fi
+        echo "unexpected: $r"; cat server.log; exit 1
