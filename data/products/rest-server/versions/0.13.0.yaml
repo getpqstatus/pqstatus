@@ -1,0 +1,14 @@
+product: rest-server
+version: 0.13.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-13T08:27:22+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: restic/rest-server:0.13.0
+      digest: sha256:8668c235a932745585fef5cabbab9eccb501035f90138085a6e74963dcd1a71f
+      linked: rest-server version rest-server 0.13.0 compiled with go1.22.5 on linux/amd64
