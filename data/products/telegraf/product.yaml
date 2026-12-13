@@ -1,0 +1,42 @@
+id: telegraf
+name: Telegraf (official Docker image)
+category: server
+homepage: https://www.influxdata.com/time-series-platform/telegraf/
+description: >-
+  InfluxData's metrics agent, written in Go. Its http_listener_v2 input serves HTTPS through
+  Go's crypto/tls with tls_cert and tls_key and has no setting for key-exchange groups, so PQ
+  key exchange follows the Go toolchain each release was built with (X25519MLKEM768 is on by
+  default from Go 1.24).
+match:
+  docker: [telegraf, library/telegraf]
+versions:
+  source: {type: dockerhub, repository: library/telegraf}
+  # Release tags only; the -alpine variants, release candidates and moving tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "1.17.0"
+  select: latest-patch-per-minor
+notes: >-
+  The image tested is telegraf:<version> with its own entrypoint. A minimal configuration is
+  mounted at /etc/telegraf/telegraf.conf: an http_listener_v2 input on 8443 with tls_cert and
+  tls_key set to the test certificate, and the file output writing to stdout (so the agent has
+  a valid pipeline). Telegraf has no group setting, so there is no configured run: the default
+  handshake is the whole answer. "telegraf --version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "telegraf:{version}"
+      port: 8443
+      wait: 90s
+      files:
+        /etc/telegraf/telegraf.conf: |
+          [agent]
+            interval = "60s"
+            flush_interval = "60s"
+          [[inputs.http_listener_v2]]
+            service_address = ":8443"
+            tls_cert = "/pq/cert.pem"
+            tls_key = "/pq/key.pem"
+          [[outputs.file]]
+            files = ["stdout"]
+      fingerprint: ["telegraf", "--version"]
