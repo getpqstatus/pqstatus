@@ -9,7 +9,7 @@ description: >-
   groups, so PQ key exchange follows the Go toolchain each release was built with
   (X25519MLKEM768 is on by default from Go 1.24).
 match:
-  docker: [public.ecr.aws/gravitational/teleport, gravitational/teleport]
+  docker: [public.ecr.aws/gravitational/teleport-distroless, public.ecr.aws/gravitational/teleport, gravitational/teleport]
 versions:
   source: {type: github-tags, repo: gravitational/teleport, strip_prefix: "v"}
   # Versions come from the GitHub release tags (public.ecr.aws does not list tags anonymously,
@@ -21,7 +21,7 @@ versions:
   # let bisection find the boundary.
   select: latest-per-major
 notes: >-
-  The image tested is public.ecr.aws/gravitational/teleport:<version>. The check runs the
+  The image tested is public.ecr.aws/gravitational/teleport-distroless:<version> (the plain teleport repository on public.ecr.aws stops at 14.4.x; teleport-distroless has every release from 12 to 19, checked 2026-12-13). The check runs the
   teleport binary with a minimal configuration that starts only the Auth Service and the Proxy
   Service (SSH service off, local file storage in /tmp) and serves the proxy web listener on
   3080 with the test certificate and key (https_keypairs). The probe only completes the TLS
@@ -31,7 +31,7 @@ capabilities:
   tls-hybrid-kex:
     check:
       type: docker-tls-server
-      image: "public.ecr.aws/gravitational/teleport:{version}"
+      image: "public.ecr.aws/gravitational/teleport-distroless:{version}"
       port: 3080
       wait: 90s
       entrypoint: teleport
