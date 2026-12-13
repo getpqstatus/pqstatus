@@ -21,7 +21,7 @@ versions:
 notes: >-
   Version strings are libssh releases (0.12.2 is tag libssh-0.12.2 of the upstream GitLab
   mirror). The setup builds the release with CMake (WITH_SERVER=ON, WITH_EXAMPLES=ON, no
-  GSSAPI, no unit tests) and creates an ed25519 host key. The check starts the example server
+  GSSAPI, no unit tests; CMAKE_POLICY_VERSION_MINIMUM=3.5 lets old releases whose CMakeLists asks for CMake < 3.5 configure with a current CMake) and creates an ed25519 host key. The check starts the example server
   ssh_server_fork on 127.0.0.1 and connects the pqprobe client (Go x/crypto/ssh) offering only
   mlkem768x25519-sha256: if the key exchange completes (the example server then only fails
   authentication), the server supports it. A release whose proposal lacks the algorithm makes
@@ -43,7 +43,8 @@ capabilities:
         cd ..
         mkdir src/build && cd src/build
         cmake .. -DCMAKE_BUILD_TYPE=Release -DWITH_EXAMPLES=ON -DWITH_SERVER=ON -DWITH_GSSAPI=OFF \
-          -DUNIT_TESTING=OFF -DCLIENT_TESTING=OFF -DSERVER_TESTING=OFF >../../cmake.log 2>&1 || { tail -30 ../../cmake.log; exit 1; }
+          -DUNIT_TESTING=OFF -DCLIENT_TESTING=OFF -DSERVER_TESTING=OFF \
+          -DCMAKE_POLICY_VERSION_MINIMUM=3.5 >../../cmake.log 2>&1 || { tail -30 ../../cmake.log; exit 1; }
         make -j"$JOBS" ssh_server_fork >../../make.log 2>&1 || { tail -30 ../../make.log; exit 1; }
         python3 - <<'PY'
         from cryptography.hazmat.primitives.asymmetric import ed25519
