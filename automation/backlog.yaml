@@ -298,6 +298,21 @@ candidates:
   - {id: russh, kind: ssh, hint: "crates russh; kex list"}
   - {id: apache-mina-sshd, kind: ssh, hint: "maven org.apache.sshd:sshd-core"}
   - {id: jsch-mwiede, kind: ssh, hint: "maven com.github.mwiede:jsch"}
+
+  # --- Added 2026-12-13 (backlog top-up, ranked by Docker Hub pulls / GitHub stars) ---------
+  - {id: registry, kind: tls-server, hint: "library/registry (Docker Distribution, Go); REGISTRY_HTTP_TLS_CERTIFICATE/KEY env, port 5000; tags 2.x, 3.x"}
+  - {id: telegraf, kind: tls-server, hint: "library/telegraf (Go); [[inputs.http_listener_v2]] tls_cert/tls_key in telegraf.conf, no group setting"}
+  - {id: node-red, kind: tls-server, hint: "nodered/node-red (Node.js); settings.js https: {key, cert}; Node's OpenSSL decides, tls ecdhCurve not set"}
+  - {id: ntfy, kind: tls-server, hint: "binwiederhall/ntfy (Go); serve with listen-https/key-file/cert-file in server.yml"}
+  - {id: rclone, kind: tls-server, hint: "rclone/rclone (Go); `rclone serve http --cert --key` on a local dir"}
+  - {id: rest-server, kind: tls-server, hint: "restic/rest-server (Go); --tls --tls-cert --tls-key"}
+  - {id: zipkin, kind: tls-server, hint: "openzipkin/zipkin (Java, Armeria); ARMERIA_SSL_ENABLED, ARMERIA_SSL_KEY_STORE needs JKS/PKCS12 (see other JVM products)"}
+  - {id: syslog-ng, kind: tls-server, hint: "balabit/syslog-ng; network() source with transport(tls) key-file/cert-file, OpenSSL"}
+  - {id: xray, kind: tls-server, hint: "ghcr.io/xtls/xray-core (Go); inbound with streamSettings security tls; curvePreferences setting; verify image tags"}
+  - {id: sing-box, kind: tls-server, hint: "ghcr.io/sagernet/sing-box (Go); inbound tls with certificate_path/key_path, curve_preferences option (1.12+); verify"}
+  - {id: v2ray, kind: tls-server, hint: "v2fly/v2fly-core (Go); inbound tls certificates; verify tags"}
+  - {id: hysteria, kind: needs-code, hint: "apernet/hysteria is QUIC-only (UDP): the probe has no QUIC mode"}
+  - {id: pure-ftpd, kind: needs-code, hint: "stilliard/pure-ftpd supports only explicit FTPS (AUTH TLS): needs a probe STARTTLS ftp mode"}
   - {id: sshj, kind: ssh, hint: "maven com.hierynomus:sshj"}
   - {id: putty, kind: ssh, hint: "tarballs from the.earth.li; plink kex list"}
   - {id: wolfssh, kind: ssh, hint: "github wolfSSL/wolfssh tags"}
