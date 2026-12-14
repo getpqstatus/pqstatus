@@ -1,0 +1,21 @@
+product: syslog-ng
+version: 4.9.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-14T08:32:08+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: balabit/syslog-ng:4.9.0
+      digest: sha256:c9bb4eaf85fd96db11ce7463bfcc381683f2cfe9f12be765fd77bfedfb4dfb05
+      linked: 'syslog-ng 4 (4.9.0)
+
+        libssl3 3.0.17-1~deb12u2'
+      note: server refused to start with the PQ group configured
+      log: 'e name in list; ecdh_curve_list=''X25519MLKEM768:X25519:prime256v1''
+
+        [2026-12-14T08:31:08.785322] Error initializing message pipeline; plugin_name=''network'',
+        location=''/etc/syslog-ng/syslog-ng.conf:3:3'''

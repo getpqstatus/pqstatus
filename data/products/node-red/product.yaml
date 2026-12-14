@@ -1,0 +1,50 @@
+id: node-red
+name: Node-RED (official Docker image)
+category: server
+homepage: https://nodered.org
+description: >-
+  Low-code flow-based programming tool on Node.js (nodered/node-red). With an "https" object in
+  settings.js, red.js serves the editor and HTTP endpoints through Node's https.createServer
+  with exactly those options, so PQ key exchange follows the Node.js (OpenSSL) version bundled in
+  each image, and Node's ecdhCurve option in the same object sets the TLS groups.
+match:
+  docker: [nodered/node-red]
+versions:
+  source: {type: dockerhub, repository: nodered/node-red}
+  # Plain release tags use the image's default Node.js; the -<node major>, -minimal, -debian
+  # variants, latest and the moving major/minor tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "3.0.0"   # 2022, Node 16 / OpenSSL 1.1-3.0: before any ML-KEM
+  select: latest-patch-per-minor
+  # 4.1 keeps getting patch releases next to 5.0.
+  since_per: minor
+notes: >-
+  Version strings are Node-RED releases (image tags). The image starts red.js with
+  --userDir /data, so the check mounts a minimal /data/settings.js that sets uiPort 1880 and
+  https {key, cert} with the test certificate. The probe only completes the TLS handshake.
+  First the stock options (Node's default groups), then the same object with
+  ecdhCurve 'X25519MLKEM768:X25519:P-256', which Node passes to OpenSSL as the group list. A
+  Node.js whose OpenSSL does not know the group makes https.createServer throw and Node-RED
+  exit, which is the "unsupported" verdict. The fingerprint records the Node.js and OpenSSL
+  versions.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "nodered/node-red:{version}"
+      port: 1880
+      wait: 120s
+      files:
+        /data/settings.js: |
+          module.exports = {
+            uiPort: 1880,
+            https: {
+              key: require("fs").readFileSync("/pq/key.pem"),
+              cert: require("fs").readFileSync("/pq/cert.pem"),
+              {{curve}}
+            },
+          };
+      configured:
+        curve: "ecdhCurve: 'X25519MLKEM768:X25519:P-256',"
+      config_hint: "settings.js: https: { key, cert, ecdhCurve: 'X25519MLKEM768:X25519:P-256' }"
+      fingerprint: ["node", "-p", "process.version + ' openssl ' + process.versions.openssl"]

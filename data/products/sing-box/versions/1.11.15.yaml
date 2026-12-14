@@ -1,0 +1,24 @@
+product: sing-box
+version: 1.11.15
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-14T08:31:58+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: ghcr.io/sagernet/sing-box:v1.11.15
+      digest: sha256:5b77d12e854e8a99abf68baf759e1c849abd32aa3edf3291b076a40dcb5fff02
+      linked: 'sing-box version 1.11.15
+
+
+        Environment: go1.24.4 linux/amd64
+
+        Tags: with_gvisor,with_quic,with_dhcp,with_wireguard,with_ech,with_utls,with_reality_server,with_acme,with_clash_api
+
+        Revision: bc35aca017044'
+      note: server refused to start with the PQ group configured
+      log: 'FATAL[0000] decode config at /etc/pqstatus/config.json: inbounds[0].tls.curve_preferences:
+        json: unknown field "curve_preferences"'

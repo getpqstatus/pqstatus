@@ -1,0 +1,53 @@
+id: syslog-ng
+name: syslog-ng (official Docker image)
+category: server
+homepage: https://www.syslog-ng.com/products/open-source-log-management/
+description: >-
+  Log collector and forwarder (balabit/syslog-ng, built from syslog-ng/syslog-ng). Its network()
+  source with transport("tls") terminates TLS with OpenSSL; syslog-ng sets no group list of its
+  own (ECDH "auto" is OpenSSL's default), so PQ key exchange follows the Debian OpenSSL in each
+  image, and the documented tls(ecdh-curve-list()) option passes a group list to
+  SSL_CTX_set1_curves_list.
+match:
+  docker: [balabit/syslog-ng]
+versions:
+  source: {type: dockerhub, repository: balabit/syslog-ng}
+  # Release tags; latest, nightly and the old two-part 3.6 tag are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "3.35.0"   # 2022, Debian with OpenSSL 1.1 / 3.0: before any ML-KEM
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are syslog-ng releases (image tags). The check replaces
+  /etc/syslog-ng/syslog-ng.conf with a config that has one network() source on 6514 with
+  transport("tls"), the test key and certificate and peer-verify(optional-untrusted) (syslog-ng
+  asks for a client certificate by default), logging to /dev/null. The image entrypoint runs
+  syslog-ng -F; "-e" sends its internal messages to stderr for the log. The probe only completes
+  the TLS handshake. First the stock tls() options (OpenSSL's default groups), then with
+  ecdh-curve-list("X25519MLKEM768:X25519:prime256v1"). An OpenSSL that does not know the group
+  makes syslog-ng refuse the list ("invalid curve name in list") and fail to start the source,
+  which is the "unsupported" verdict. The config is written for @version 3.35, which 4.x runs in
+  its compatibility mode (no TLS option changes between them). The fingerprint records syslog-ng's
+  version and the OpenSSL package.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "balabit/syslog-ng:{version}"
+      port: 6514
+      cmd: ["-e"]
+      wait: 60s
+      files:
+        /etc/syslog-ng/syslog-ng.conf: |
+          @version: 3.35
+          source s_tls {
+            network(ip("0.0.0.0") port(6514) transport("tls")
+              tls(key-file("/pq/key.pem") cert-file("/pq/cert.pem")
+                  peer-verify(optional-untrusted) {{groups}}));
+          };
+          destination d_null { file("/dev/null"); };
+          log { source(s_tls); destination(d_null); };
+      configured:
+        groups: 'ecdh-curve-list("X25519MLKEM768:X25519:prime256v1")'
+      config_hint: 'network(... transport("tls") tls(... ecdh-curve-list("X25519MLKEM768:X25519:prime256v1")))'
+      config_rejected: 'invalid curve name in list'
+      fingerprint: ["sh", "-c", "/usr/sbin/syslog-ng -V 2>&1 | head -1; dpkg-query -W -f '${Package} ${Version}' libssl3t64 libssl3 libssl1.1 2>/dev/null"]
