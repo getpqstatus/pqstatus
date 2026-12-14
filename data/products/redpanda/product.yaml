@@ -1,0 +1,75 @@
+id: redpanda
+name: Redpanda (official Docker image)
+category: server
+homepage: https://redpanda.com
+description: >-
+  Kafka-API compatible streaming platform written in C++ on Seastar. Its Kafka listener can be
+  wrapped in TLS (kafka_api_tls); the TLS library, and with it the PQ key exchange, is whatever
+  each release links.
+match:
+  docker: [redpandadata/redpanda, docker.redpanda.com/redpandadata/redpanda]
+versions:
+  source: {type: dockerhub, repository: redpandadata/redpanda}
+  # Final release tags only: -amd64/-arm64/-fips variants, release candidates and latest are left out.
+  include: '^v\d+\.\d+\.\d+$'
+  min: "v23.3.1"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The check starts a single dev-mode broker
+  ("rpk redpanda start" through the image's own /entrypoint.sh, 1 core, 512M, no checks) with
+  its own redpanda.yaml, copied into /etc/redpanda first because rpk rewrites that file on start
+  (a read-only bind mount there makes rpk exit with its usage text): one
+  Kafka listener on 9092 (advertised as 127.0.0.1, which a 0.0.0.0 listener requires) with kafka_api_tls using the test certificate and key (no client
+  certificate required). No Kafka client is needed: the probe only completes the TLS handshake.
+  Redpanda has no setting for TLS key-exchange groups (kafka_api_tls takes only certificates,
+  require_client_auth and min TLS version), so only the default handshake is tested: a release
+  that does not offer X25519MLKEM768 by default is "unsupported". The redpanda version is
+  recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "redpandadata/redpanda:{version}"
+      port: 9092
+      entrypoint: /bin/sh
+      cmd: ["/tmp/pq/start.sh"]
+      files:
+        /tmp/pq/start.sh: |
+          set -e
+          cp /tmp/pq/redpanda.yaml /etc/redpanda/redpanda.yaml
+          exec /entrypoint.sh redpanda start --smp=1 --memory=512M --reserve-memory=0M \
+            --overprovisioned --check=false --mode=dev-container
+        /tmp/pq/redpanda.yaml: |
+          redpanda:
+            data_directory: /var/lib/redpanda/data
+            node_id: 0
+            seed_servers: []
+            rpc_server:
+              address: 127.0.0.1
+              port: 33145
+            kafka_api:
+              - name: tls
+                address: 0.0.0.0
+                port: 9092
+            # A listener bound to 0.0.0.0 must have an advertised address, or the broker
+            # refuses to start ("improperly configured with ADDR_ANY").
+            advertised_kafka_api:
+              - name: tls
+                address: 127.0.0.1
+                port: 9092
+            advertised_rpc_api:
+              address: 127.0.0.1
+              port: 33145
+            kafka_api_tls:
+              - name: tls
+                enabled: true
+                require_client_auth: false
+                cert_file: /pq/cert.pem
+                key_file: /pq/key.pem
+            admin:
+              - address: 127.0.0.1
+                port: 9644
+          rpk:
+            overprovisioned: true
+      wait: 120s
+      fingerprint: ["redpanda", "--version"]
