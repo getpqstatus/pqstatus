@@ -1,0 +1,17 @@
+product: ntfy
+version: v2.19.2
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-14T06:36:04+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: binwiederhier/ntfy:v2.19.2
+      digest: sha256:9114cd5cdcb8c2ea1239bd710caae867e82c2deda68271b9db151240b403b3f4
+      linked: "Incorrect Usage: flag provided but not defined: -version\n\nNAME:\n\
+        \   ntfy - Simple pub-sub notification service\n\nUSAGE:\n   ntfy [OPTION..]\n\
+        \nCOMMANDS:\n   help, h  Shows a list of commands or help for one"
+      negotiated: X25519MLKEM768

@@ -1,0 +1,36 @@
+id: ntfy
+name: ntfy (binwiederhier/ntfy Docker image)
+category: server
+homepage: https://ntfy.sh
+description: >-
+  Self-hosted HTTP pub-sub notification server written in Go. With listen-https, key-file and
+  cert-file it serves HTTPS itself through net/http's ListenAndServeTLS with no tls.Config of
+  its own, so the key-exchange groups are Go's defaults for the Go release each image was
+  built with (X25519MLKEM768 is on by default from Go 1.24, which ntfy's go.mod requires from
+  v2.12.0). ntfy has no setting for TLS groups.
+match:
+  docker: [binwiederhier/ntfy]
+versions:
+  source: {type: dockerhub, repository: binwiederhier/ntfy}
+  # Release tags vX.Y.Z only: the moving v2 / v2.NN / latest tags and the per-arch
+  # (-amd64, -arm64v8, -armv6, -armv7) tags are left out.
+  include: '^v\d+\.\d+\.\d+$'
+  min: "v2.11.0"   # 2024, go.mod go 1.21: before Go's ML-KEM
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags (ntfy releases). The check runs the image's entrypoint
+  ("ntfy") with "serve --listen-https :8443 --key-file /pq/key.pem --cert-file
+  /pq/cert.pem" (the image runs as root, so the read-only test key is readable; plain HTTP
+  stays on its default :80). No HTTP request is made: the probe only completes the TLS
+  handshake on 8443. ntfy has no TLS group setting, so only the default is tested and a build
+  whose Go does not offer X25519MLKEM768 refuses the PQ-only handshake, which is the
+  "unsupported" verdict. "ntfy --version" (release, commit and Go runtime) is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "binwiederhier/ntfy:{version}"
+      port: 8443
+      cmd: ["serve", "--listen-https", ":8443", "--key-file", "/pq/key.pem", "--cert-file", "/pq/cert.pem"]
+      wait: 60s
+      fingerprint: ["ntfy", "--version"]

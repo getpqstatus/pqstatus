@@ -1,0 +1,15 @@
+product: ntfy
+version: v2.29.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-14T06:35:31+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: binwiederhier/ntfy:v2.29.0
+      digest: sha256:4c599cf0818965782f93f652bd843e92714992e84d6b88ad17713dc0951cda1f
+      linked: ntfy version 2.29.0
+      negotiated: X25519MLKEM768
