@@ -1,0 +1,53 @@
+id: grafana-alloy
+name: Grafana Alloy (official container image)
+category: server
+homepage: https://grafana.com/oss/alloy-opentelemetry-collector/
+description: >-
+  Grafana's OpenTelemetry Collector distribution with Prometheus pipelines (successor of
+  Grafana Agent), written in Go. Its HTTP server (UI, API, metrics and push receivers on
+  --server.http.listen-addr) serves TLS when the http config block has a tls block, with Go's
+  crypto/tls. With no curve_preferences the Go defaults apply, so PQ key exchange follows the
+  Go toolchain and go.mod language version of each release (X25519MLKEM768 is on by default
+  from Go 1.24 for modules that declare go 1.24 or later). The tls block's curve_preferences
+  accepts "X25519MLKEM768" from v1.23.0 (grafana/alloy#7866); earlier releases know only
+  CurveP256/P384/P521 and X25519 there.
+match:
+  docker: [grafana/alloy]
+versions:
+  source: {type: dockerhub, repository: grafana/alloy}
+  # Release tags; release candidates, the -nanoserver/-windowsservercore/-boringcrypto
+  # variants, latest and the per-commit main builds are left out.
+  include: '^v\d+\.\d+\.\d+$'
+  min: "v1.0.0"     # April 2024, built with Go 1.22: before ML-KEM
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The check runs "alloy run" on a configuration that has only
+  the http block, whose tls block points at the test certificate and key, and listens on
+  0.0.0.0:12345 (--server.http.listen-addr; the default is 127.0.0.1). The default run sets no
+  curve_preferences, so it shows the Go defaults of that build. The configured run sets
+  curve_preferences = ["X25519MLKEM768", "X25519"]; releases whose tls block doesn't know the
+  name fail the initial config load with 'unknown curve "X25519MLKEM768"' and exit (the
+  "unsupported" verdict). "alloy --version" (which names the Go version) is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "grafana/alloy:{version}"
+      port: 12345
+      wait: 60s
+      files:
+        /etc/pq/config.alloy: |
+          http {
+            tls {
+              cert_file = "/pq/cert.pem"
+              key_file  = "/pq/key.pem"
+              {{curves}}
+            }
+          }
+      cmd: ["run", "/etc/pq/config.alloy", "--storage.path=/var/lib/alloy/data",
+            "--server.http.listen-addr=0.0.0.0:12345"]
+      configured:
+        curves: 'curve_preferences = ["X25519MLKEM768", "X25519"]'
+      config_hint: 'config.alloy: http { tls { curve_preferences = ["X25519MLKEM768", "X25519"] } }'
+      config_rejected: "unknown curve"
+      fingerprint: ["sh", "-c", "/bin/alloy --version 2>&1 | head -3"]
