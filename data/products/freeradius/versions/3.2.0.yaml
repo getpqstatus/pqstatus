@@ -1,0 +1,21 @@
+product: freeradius
+version: 3.2.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-14T18:55:54+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: freeradius/freeradius-server:3.2.0
+      digest: sha256:19f238e7018d780e4537295741a4182d425db549457e95787631cd35f3f2cdac
+      linked: "radiusd: FreeRADIUS Version 3.2.0 (git #87528a8), for host x86_64-pc-linux-gnu\n\
+        libssl1.0.0 \nlibssl1.1 1.1.1f-1ubuntu2.12"
+      note: server refused to start with the PQ group configured
+      log: '8:54:54 2026 : Info: Loaded virtual server inner-tunnel
+
+        Mon Dec 14 18:54:54 2026 : Info: Loaded virtual server default
+
+        Mon Dec 14 18:54:54 2026 : Error: tls: Unknown ecdh_curve "X25519MLKEM768:X25519"'

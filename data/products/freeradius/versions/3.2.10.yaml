@@ -1,0 +1,16 @@
+product: freeradius
+version: 3.2.10
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-14T18:39:01+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: freeradius/freeradius-server:3.2.10
+      digest: sha256:337856ea35b77472f15dad159064ce46219a54b499bef5f6a7cba38aefd39fe9
+      linked: "radiusd: FreeRADIUS Version 3.2.10 (git #9071ea041), for host x86_64-pc-linux-gnu\n\
+        libssl1.0.0 \nlibssl1.1 \nlibssl3 \nlibssl3t64 3.5.5-1ubuntu3.7"
+      negotiated: X25519MLKEM768
