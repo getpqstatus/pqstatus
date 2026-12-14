@@ -1,0 +1,20 @@
+product: sing-box
+version: 1.13.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-14T08:34:29+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: ghcr.io/sagernet/sing-box:v1.13.0
+      digest: sha256:d12357595495228bd673b4b3ef8d882c774ce7c4369bd22e89a2761029c53758
+      linked: 'sing-box version 1.13.0
+
+
+        Environment: go1.25.7 linux/amd64
+
+        Tags: with_gvisor,with_quic,with_dhcp,with_wireguard,with_utls,with_acme,with_clash_api,with_tailscale,with_ccm,with_ocm,badlinkname,tfogo_ch'
+      negotiated: X25519MLKEM768
