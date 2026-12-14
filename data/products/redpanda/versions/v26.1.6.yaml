@@ -1,0 +1,15 @@
+product: redpanda
+version: v26.1.6
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-14T06:35:23+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: redpandadata/redpanda:v26.1.6
+      digest: sha256:12ddbd8e5572210a48d39afecac44db61503ce1cbdae50ee9b1ff5998a8d91e1
+      linked: v26.1.6 - 20875b567f3b0dc931b4bb42c7dc76535999c8f2
+      negotiated: X25519MLKEM768
