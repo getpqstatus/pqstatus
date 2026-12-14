@@ -1,0 +1,54 @@
+id: znc
+name: ZNC (official Docker image)
+category: server
+homepage: https://znc.in
+description: >-
+  IRC bouncer (library/znc). A listener with SSL = true serves IRC over TLS (6697 by
+  convention) with OpenSSL, using the znc.pem certificate in its data directory. ZNC has no
+  setting for TLS key-exchange groups (only SSLCiphers and SSLProtocols; its Csocket layer
+  calls SSL_CTX_set_ecdh_auto, a no-op on OpenSSL 3), so PQ key exchange follows the OpenSSL
+  of the Alpine release each image was built on (X25519MLKEM768 is a default group from
+  OpenSSL 3.5, Alpine 3.22).
+match:
+  docker: [znc]
+versions:
+  source: {type: dockerhub, repository: library/znc}
+  # Patch release tags only; the -slim variants (same build without perl/python), the moving
+  # 1.x / slim / latest tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "1.9.0"   # June 2024 on Alpine 3.20 (OpenSSL 3.3): before ML-KEM
+  # A tag is rebuilt only while it is the newest release, so every patch keeps the Alpine of
+  # its own build date; 1.9.0 to 1.10.3 is six versions.
+notes: >-
+  Version strings are ZNC releases (image tags). The check runs a shell as the container's
+  first command (the image's entrypoint executes it, as for "docker run znc sh") that writes
+  the config into /znc-data/configs/znc.conf (Version 1.9; one admin user with a plain-text
+  password, which the test never uses; one IPv4 listener on 6697 with SSL = true) and the test
+  certificate and key into /znc-data/znc.pem, then hands over to /entrypoint.sh --debug, which
+  chowns the data directory and starts znc --foreground as the znc user exactly as the image
+  normally does. The config is copied rather than mounted because the entrypoint chowns
+  /znc-data. No IRC client is needed: the probe only completes the TLS handshake. ZNC has no
+  group setting, so only the default configuration is tested. "znc --version" and the image's
+  libssl/libcrypto packages are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "znc:{version}"
+      port: 6697
+      files:
+        /srv/znc.conf: |
+          Version = 1.9
+          <Listener tls>
+            Port = 6697
+            IPv4 = true
+            IPv6 = false
+            SSL = true
+          </Listener>
+          <User pqstatus>
+            Pass = plain#pqstatus-test-only
+            Admin = true
+          </User>
+      cmd: ["sh", "-c", "mkdir -p /znc-data/configs && cp /srv/znc.conf /znc-data/configs/znc.conf && cat /pq/cert.pem /pq/key.pem > /znc-data/znc.pem && exec /entrypoint.sh --debug"]
+      wait: 60s
+      fingerprint: ["sh", "-c", "/opt/znc/bin/znc --version 2>&1 | head -1; apk info -v 2>/dev/null | grep -E '^lib(ssl|crypto)'"]

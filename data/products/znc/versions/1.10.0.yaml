@@ -1,0 +1,19 @@
+product: znc
+version: 1.10.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-14T16:31:43+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: znc:1.10.0
+      digest: sha256:8678ec544aae22d8fd5773319a141e3d921e2522b6b77413b9b422a2eea136c2
+      linked: 'ZNC 1.10.0 - https://znc.in
+
+        libcrypto3-3.5.0-r0
+
+        libssl3-3.5.0-r0'
+      negotiated: X25519MLKEM768

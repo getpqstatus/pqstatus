@@ -1,0 +1,14 @@
+product: lldap
+version: 0.6.4
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-14T16:32:50+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: lldap/lldap:v0.6.4
+      digest: sha256:e788c81d3533c9af927d0ec077103f36c298b542223366da965d39ad3af89703
+      linked: lldap 0.6.4
