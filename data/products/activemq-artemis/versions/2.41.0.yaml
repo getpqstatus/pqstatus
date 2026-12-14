@@ -1,0 +1,14 @@
+product: activemq-artemis
+version: 2.41.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-14T04:34:16+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: apache/activemq-artemis:2.41.0
+      digest: sha256:c6c3bdce5a7af6f1bb3dfa9c2f5c7398b621f530f4d06395c59239f4b4c1adbf
+      linked: openjdk version "21.0.7" 2025-04-15 LTS

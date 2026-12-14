@@ -1,0 +1,20 @@
+product: dovecot
+version: 2.4.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-14T04:41:11+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: dovecot/dovecot:2.4.1
+      digest: sha256:1296e0f1029cdd95e6849fb82f5d142a6e2a46218451773316cea678de75254b
+      linked: '2.4.1 (7d8c0e5759)
+
+        OpenSSL 3.0.17 1 Jul 2025 (Library: OpenSSL 3.0.17 1 Jul 2025)'
+      note: server rejected the PQ group setting
+      log: 'KEM768:X25519'' (ssl_curve_list setting): error:0A080106:SSL routines::passed
+        invalid argument: group ''X25519MLKEM768'' cannot be set: user=<>, rip=172.17.0.1,
+        lip=172.17.0.2, session=<ToYoppBiLJCsEQAB>'
