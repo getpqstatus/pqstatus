@@ -1,0 +1,17 @@
+product: memgraph
+version: 3.9.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-14T14:34:37+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: memgraph/memgraph:3.9.0
+      digest: sha256:50c64e0446d79b82999de87715dfd5d2abc35f8c8545d6f4cdf28948f2e17d5a
+      linked: 'memgraph version 3.9.0
+
+        libssl3t64 3.5.4-0ubuntu0custom1'
+      negotiated: X25519MLKEM768
