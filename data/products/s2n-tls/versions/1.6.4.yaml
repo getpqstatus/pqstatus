@@ -1,0 +1,11 @@
+product: s2n-tls
+version: 1.6.4
+capabilities:
+  tls-hybrid-kex:
+    status: unknown
+    checked_at: '2026-12-14T22:34:43+00:00'
+    attempts: 1
+    last_error: "setup failed (exit 1): om pointer target type [-Werror=discarded-qualifiers]\n\
+      \  939 |   return memchr(s, c, n);\n      |          ^~~~~~\nAt top level:\n\
+      cc1: note: unrecognized command-line option ‘-Wno-c11-extensions’ may have been\
+      \ intended to silence earlier diagnostics\ncc1: all warnings being treated"
