@@ -1,0 +1,46 @@
+id: yugabytedb
+name: YugabyteDB (official Docker image)
+category: server
+homepage: https://www.yugabyte.com
+description: >-
+  Distributed SQL database whose YSQL API is a PostgreSQL fork (PG 11 based until 2.25, PG 15
+  based from 2.25 / 2025.1). With encryption in transit for client connections
+  (use_client_to_server_encryption) YSQL answers the PostgreSQL SSLRequest on port 5433 with
+  PostgreSQL's own server TLS code, so the key-exchange group comes from PostgreSQL's
+  ssl_ecdh_curve (one curve, prime256v1 by default) on top of the OpenSSL the release ships.
+  PostgreSQL only gained a group list (ssl_groups) in 18, which no YSQL release is based on, so
+  there is no documented way to enable X25519MLKEM768.
+match:
+  docker: [yugabytedb/yugabyte]
+versions:
+  source: {type: dockerhub, repository: yugabytedb/yugabyte}
+  # Release tags <x.y.z.w>-b<build>; the -x86_64/-aarch64 per-arch tags, latest and other
+  # moving tags are left out. The build number is not part of the release line. Several lines
+  # (2.20 LTS, 2024.2 LTS, 2025.2, 2026.1 ...) get patch releases in parallel.
+  include: '^\d+\.\d+\.\d+\.\d+-b\d+$'
+  min: "2.18.0.0"   # 2023, OpenSSL 1.1/3.0 era: before any ML-KEM
+  select: latest-patch-per-minor
+  variant_strip: '^-b\d+$'
+  since_per: minor
+notes: >-
+  Version strings are image tags (<release>-b<build>). The check runs the image's documented
+  single-node command, "bin/yugabyted start --background=false", with --secure: yugabyted then
+  generates its own root CA and node certificate (with the image's openssl) for the node's
+  hostname and starts yb-master and yb-tserver with use_client_to_server_encryption=true and
+  allow_insecure_connections=false, so YSQL on 5433 terminates TLS after the PostgreSQL
+  SSLRequest. No SQL login is made (--secure also turns on password authentication): the probe
+  only completes the TLS handshake. Only the default is tested, since YSQL has no TLS group
+  list setting: a release whose server does not offer X25519MLKEM768 by default refuses the
+  PQ-only handshake, which is the "unsupported" verdict. The probe waits up to 170s for the
+  node (the harness stops the probe at 180s). The YugabyteDB build is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "yugabytedb/yugabyte:{version}"
+      port: 5433
+      starttls: postgres
+      cmd: ["/home/yugabyte/bin/yugabyted", "start", "--secure", "--background=false"]
+      # The probe subprocess is killed after 180s, so a longer wait only hides the server log.
+      wait: 170s
+      fingerprint: ["sh", "-c", "grep -hoE '\"(version_number|build_number)\": *\"[^\"]*\"' /home/yugabyte/version_metadata.json | tr '\\n' ' '"]
