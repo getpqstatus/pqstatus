@@ -1,0 +1,46 @@
+id: dovecot
+name: Dovecot (official dovecot/dovecot Docker image)
+category: server
+homepage: https://www.dovecot.org
+description: >-
+  IMAP/POP3 server in the Dovecot project's dovecot/dovecot image (2.4 line, rootless, built on
+  Debian slim). TLS is OpenSSL through Dovecot's lib-ssl-iostream; ssl_curve_list hands its
+  value to SSL_CTX_set1_curves_list, and an empty value (the default) leaves OpenSSL's default
+  groups, so the Debian OpenSSL each image was built on decides the default.
+match:
+  docker: [dovecot/dovecot]
+versions:
+  source: {type: dockerhub, repository: dovecot/dovecot}
+  # 2.4.x release tags only: the 2.3 images use another layout (Debian packages, port 993 instead
+  # of 31993), and -root/-dev/-arm64/-amd64 variants, latest* and sha256-* tags are left out.
+  include: '^2\.4\.\d+$'
+  # Every patch release is its own image built on the Debian of its time (2.4.1 on bookworm,
+  # 2.4.2 on trixie), so each one is tracked.
+  select: all
+notes: >-
+  Version strings are Dovecot releases (image tags). The check runs the image's own command
+  ("dovecot -F" as the vmail user) and default configuration, whose imaps listener on 31993
+  uses the image's own self-signed (snakeoil) certificate. The only addition is
+  /etc/dovecot/conf.d/zz-pq.conf, which the image's dovecot.conf includes: it sets
+  ssl_curve_list to the empty default in the default run and to X25519MLKEM768:X25519 in the
+  configured run. No IMAP command is sent: the probe only completes the TLS handshake. An
+  OpenSSL that does not know X25519MLKEM768 makes imap-login log "Can't set curve list to ...
+  (ssl_curve_list setting)", which is the "unsupported" verdict (config_rejected). The Dovecot
+  and OpenSSL versions are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "dovecot/dovecot:{version}"
+      port: 31993
+      files:
+        /etc/dovecot/conf.d/zz-pq.conf: |
+          ssl_curve_list = {{curves}}
+      default:
+        curves: ""
+      configured:
+        curves: "X25519MLKEM768:X25519"
+      config_hint: "ssl_curve_list = X25519MLKEM768:X25519"
+      config_rejected: "Can't set curve list to .*ssl_curve_list"
+      wait: 60s
+      fingerprint: ["sh", "-c", "dovecot --version; openssl version"]
