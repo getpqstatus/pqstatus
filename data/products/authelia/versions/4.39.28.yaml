@@ -1,0 +1,9 @@
+product: authelia
+version: 4.39.28
+capabilities:
+  tls-hybrid-kex:
+    status: unknown
+    checked_at: '2026-12-14T16:39:55+00:00'
+    attempts: 1
+    last_error: 'default config: server not reachable: dial tcp 127.0.0.1:48239: connect:
+      connection refused and.go:1071               (*Command).Execute\ngithub.com/authelia/authelia/v4/cmd/authelia/main.go:16      main\ninternal/runtime/atomic/types.go:194                         (*Uint32).Load\nruntime/asm_amd64.'
