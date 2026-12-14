@@ -1,0 +1,15 @@
+product: 389ds
+version: '3.1'
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-14T04:37:00+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: 389ds/dirsrv:3.1
+      digest: sha256:af99ccf42c1cd02799d674ffdee3612a1bbd426c1a8a636da67ea349659ee5e0
+      linked: 389-ds-3.1.2~git90.2bc7250be-195.5.x86_64 mozilla-nss-3.110-1.1.x86_64
+      negotiated: X25519MLKEM768
