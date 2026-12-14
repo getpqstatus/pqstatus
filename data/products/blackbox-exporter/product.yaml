@@ -1,0 +1,48 @@
+id: blackbox-exporter
+name: Prometheus Blackbox Exporter (official container image)
+category: server
+homepage: https://github.com/prometheus/blackbox_exporter
+description: >-
+  Prober of the Prometheus project (HTTP, TCP, DNS, ICMP, gRPC probes), written in Go. Its
+  HTTPS endpoint (--web.config.file, tls_server_config from prometheus/exporter-toolkit) uses
+  crypto/tls. With no curve_preferences the Go defaults apply, so PQ key exchange follows the
+  Go toolchain and go.mod language version of each release (X25519MLKEM768 is on by default
+  from Go 1.24 for modules that declare go 1.24 or later); exporter-toolkit versions that know
+  the name accept X25519MLKEM768 in curve_preferences.
+match:
+  docker: [prom/blackbox-exporter, quay.io/prometheus/blackbox-exporter]
+versions:
+  source: {type: dockerhub, repository: prom/blackbox-exporter}
+  # Release tags; release candidates, the -busybox/-distroless variants and the
+  # master/latest/v0 tags are left out.
+  include: '^v\d+\.\d+\.\d+$'
+  min: "v0.23.0"    # Dec 2022 (Go 1.19), the first release with --web.config.file
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The check starts blackbox_exporter with the image's stock
+  probe configuration (--config.file=/etc/blackbox_exporter/config.yml, the image's default
+  command) and --web.config.file pointing at a tls_server_config with the test certificate and
+  key (the flag was --web.config before 0.23.0, hence the minimum). The default run sets no
+  curve_preferences, so it shows the Go defaults of that build. The configured run sets
+  curve_preferences: [X25519MLKEM768, X25519]; exporter-toolkit versions that don't know the
+  name fail with "unknown curve" and the exporter refuses to start (the "unsupported"
+  verdict). "blackbox_exporter --version" (which names the Go version) is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "prom/blackbox-exporter:{version}"
+      port: 9115
+      files:
+        /etc/pq/web.yml: |
+          tls_server_config:
+            cert_file: /pq/cert.pem
+            key_file: /pq/key.pem
+            {{curves}}
+      cmd: ["--config.file=/etc/blackbox_exporter/config.yml", "--web.listen-address=:9115",
+            "--web.config.file=/etc/pq/web.yml"]
+      configured:
+        curves: "curve_preferences: [X25519MLKEM768, X25519]"
+      config_hint: "web.yml: tls_server_config: curve_preferences: [X25519MLKEM768, X25519]"
+      config_rejected: "unknown curve"
+      fingerprint: ["sh", "-c", "/bin/blackbox_exporter --version 2>&1 | head -3"]

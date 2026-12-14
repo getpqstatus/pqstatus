@@ -1,0 +1,20 @@
+product: blackbox-exporter
+version: v0.23.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-14T20:35:01+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: prom/blackbox-exporter:v0.23.0
+      digest: sha256:ca04aa9d90934a2a4d29861d1ebf0e9802e1119ae68690a461e7f6648f6967e2
+      linked: "blackbox_exporter, version 0.23.0 (branch: HEAD, revision: 26fc98b9c6db21457653ed752f34d1b7fb5bba43)\n\
+        \  build user:       root@f360719453e3\n  build date:       20221202-12:26:32"
+      note: server refused to start with the PQ group configured
+      log: 'caller=tls_config.go:232 level=info msg="Listening on" address=[::]:9115
+
+        ts=2026-12-14T20:34:21.567Z caller=main.go:247 level=error msg="Error starting
+        HTTP server" err="unknown curve: X25519MLKEM768"'
