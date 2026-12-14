@@ -1,0 +1,79 @@
+id: wolfssh
+name: wolfSSH
+category: library
+homepage: https://www.wolfssl.com/products/wolfssh/
+description: >-
+  wolfSSL's SSH library (client and server, SFTP, SCP) for embedded and real-time systems,
+  built on the wolfCrypt primitives of wolfSSL. Its key exchanges are compiled in from what
+  the wolfSSL build provides; a server can narrow them at run time
+  (wolfSSH_CTX_SetAlgoListKex). Each release is built against one pinned wolfSSL and its
+  example echoserver is tested with a client that offers only mlkem768x25519-sha256.
+match:
+  docker: []
+versions:
+  source:
+    type: github-tags
+    repo: wolfSSL/wolfssh
+    strip_prefix: "v"
+    rewrite: [['-stable$', '']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  min: "1.4.15"   # December 2023, long before wolfSSH's ML-KEM key exchanges
+  # Releases are few (a handful a year) and nearly all are 1.4.x patches: test every one.
+  select: all
+notes: >-
+  Version strings are wolfSSH releases (tag v<version>-stable). The setup builds wolfSSL
+  5.9.1 (pinned, recorded with each result) as a static library with ./configure
+  --enable-ssh --enable-keygen --enable-curve25519 (ML-KEM is on by default in that
+  configure; curve25519 is not, and mlkem768x25519-sha256 needs it). 5.9.1 is the last
+  wolfSSL release that ships both wolfcrypt/mlkem.h (included by wolfSSH 1.4.x and 1.5.0) and
+  wolfcrypt/wc_mlkem.h (1.6.0+), so every release in the matrix builds against the same
+  library; the setup checks that options.h defines WOLFSSL_HAVE_MLKEM and HAVE_CURVE25519.
+  Then the wolfSSH release is built from its git tag (./configure --with-wolfssl,
+  static). The check starts examples/echoserver/echoserver (its built-in test host keys, no
+  key-exchange option, i.e. the library's default list) on 127.0.0.1 and connects the
+  pqprobe client (Go x/crypto/ssh) offering only mlkem768x25519-sha256: a completed key
+  exchange is supported; "no common algorithm for key exchange" is unsupported, and the
+  key exchanges the server offered are recorded (1.4.22, for one, offers mlkem768nistp256-sha256,
+  an ML-KEM hybrid on P-256, but not mlkem768x25519-sha256).
+capabilities:
+  ssh-hybrid-kex:
+    check:
+      type: script
+      cache_key: wolfssh
+      setup_timeout: 2400
+      setup: |
+        WOLFSSL=5.9.1
+        echo "$WOLFSSL" > wolfssl-version
+        git -c advice.detachedHead=false clone -q --depth 1 --branch "v$WOLFSSL-stable" https://github.com/wolfSSL/wolfssl wolfssl-src
+        (cd wolfssl-src && ./autogen.sh >/dev/null 2>&1 \
+          && ./configure --enable-ssh --enable-keygen --enable-curve25519 --enable-static --disable-shared \
+               --prefix="$PWD/../wolfssl" >../wolfssl-configure.log 2>&1 \
+          && make -j"$JOBS" >../wolfssl-make.log 2>&1 && make install >/dev/null) \
+          || { tail -20 wolfssl-configure.log wolfssl-make.log 2>/dev/null; exit 1; }
+        for d in WOLFSSL_HAVE_MLKEM HAVE_CURVE25519; do
+          grep -q "#define $d\$" wolfssl/include/wolfssl/options.h || { echo "wolfSSL build lacks $d"; exit 1; }
+        done
+        git -c advice.detachedHead=false clone -q --depth 1 --branch "v$VERSION-stable" https://github.com/wolfSSL/wolfssh src
+        cd src
+        ./autogen.sh >/dev/null 2>&1
+        ./configure --with-wolfssl="$PWD/../wolfssl" --disable-shared >../configure.log 2>&1 || { tail -20 ../configure.log; exit 1; }
+        make -j"$JOBS" >../make.log 2>&1 || { tail -30 ../make.log; exit 1; }
+        test -x examples/echoserver/echoserver
+      timeout: 120
+      code: |
+        echo "PQSTATUS:DETAIL build=wolfSSH $VERSION (github tag v$VERSION-stable), wolfSSL $(cat wolfssl-version) (--enable-ssh --enable-keygen --enable-curve25519)"
+        # The echoserver loads its test keys from paths relative to the source tree.
+        (cd src && exec ./examples/echoserver/echoserver -p "$PQ_PORT") > echoserver.log 2>&1 & sp=$!
+        r=$("$PQPROBE" ssh -addr "127.0.0.1:$PQ_PORT" -wait 15s)
+        kill $sp 2>/dev/null; wait $sp 2>/dev/null
+        if echo "$r" | grep -q '"result":"supported"'; then
+          echo "PQSTATUS:DETAIL negotiated=mlkem768x25519-sha256"; echo "PQSTATUS:DEFAULT=true"; echo "PQSTATUS:SUPPORTED"; exit 0
+        fi
+        if echo "$r" | grep -q '"result":"unsupported"'; then
+          offered=$(echo "$r" | sed -n 's/.*peer offered: \[\([^]]*\)\].*/\1/p' | sed 's/\\"//g; s/ /,/g')
+          echo "PQSTATUS:DETAIL server_kex=${offered:-not read}"
+          echo "PQSTATUS:UNSUPPORTED wolfSSH does not offer mlkem768x25519-sha256 (it offers: ${offered:-not read})"
+          exit 0
+        fi
+        echo "unexpected: $r"; cat echoserver.log; exit 1
