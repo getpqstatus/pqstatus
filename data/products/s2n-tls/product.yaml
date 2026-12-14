@@ -18,9 +18,12 @@ notes: >-
   Version strings are s2n-tls releases (tag v<version>). The setup builds AWS-LC 1.73.0
   (pinned, recorded with each result) as a static libcrypto, then the s2n-tls release
   tarball against it with CMake (only the s2nd test server target; warnings are not errors,
-  since today's compilers warn where older releases' did not), and refuses a build that
-  linked another libcrypto. The check starts s2nd with the test certificate on 127.0.0.1
-  (--negotiate, --self-service-blinding) and connects the probe, which offers only
+  since today's compilers warn where older releases' did not; CMAKE_POLICY_VERSION_MINIMUM=3.5
+  lets CMake 4 configure releases whose CMakeLists.txt still declares an older minimum), and
+  refuses a build that linked another libcrypto. The check starts s2nd with the test
+  certificate on 127.0.0.1 (--negotiate, --self-service-blinding, --parallelize: without it
+  s2nd serves one connection in-process and exits when a handshake fails, e.g. on the probe's
+  plain TCP readiness check) and connects the probe, which offers only
   X25519MLKEM768: first with no -c, i.e. s2n's "default" security policy (is it on by
   default?), then with -c default_pq. A release without that policy name fails to set it at
   startup, and a policy without the X25519MLKEM768 group fails the handshake: both are the
@@ -45,7 +48,7 @@ capabilities:
         curl -fsSL --retry 3 -o s2n.tar.gz "https://github.com/aws/s2n-tls/archive/refs/tags/v$VERSION.tar.gz"
         tar xzf s2n.tar.gz && mv "s2n-tls-$VERSION" src
         cmake "${gen[@]}" -S src -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$PWD/awslc" \
-          -DUNSAFE_TREAT_WARNINGS_AS_ERRORS=OFF -DBUILD_SHARED_LIBS=OFF >s2n-cmake.log 2>&1 \
+          -DUNSAFE_TREAT_WARNINGS_AS_ERRORS=OFF -DBUILD_SHARED_LIBS=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5 >s2n-cmake.log 2>&1 \
           || { tail -30 s2n-cmake.log; exit 1; }
         grep -iE "libcrypto|crypto_" s2n-cmake.log | head -5 || true
         cmake --build build --target s2nd -j"$JOBS" >s2n-build.log 2>&1 || { tail -30 s2n-build.log; exit 1; }
@@ -59,7 +62,7 @@ capabilities:
         echo "PQSTATUS:DETAIL build=s2n-tls $VERSION (github tag v$VERSION), AWS-LC $(cat awslc-version)"
         serve() {  # $@: extra s2nd options; prints the probe's JSON line
           ./s2nd --cert "$PQ_CERTS/cert.pem" --key "$PQ_CERTS/key.pem" --negotiate --self-service-blinding \
-            "$@" 127.0.0.1 "$PQ_PORT" >srv.log 2>&1 &
+            --parallelize "$@" 127.0.0.1 "$PQ_PORT" >srv.log 2>&1 &
           pid=$!
           "$PQPROBE" tls -addr "127.0.0.1:$PQ_PORT" -wait 15s; kill $pid 2>/dev/null; wait $pid 2>/dev/null
         }
