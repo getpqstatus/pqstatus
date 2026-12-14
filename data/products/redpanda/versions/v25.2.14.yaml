@@ -1,0 +1,14 @@
+product: redpanda
+version: v25.2.14
+capabilities:
+  tls-hybrid-kex:
+    status: unknown
+    checked_at: '2026-12-14T04:42:32+00:00'
+    attempts: 1
+    last_error: 'default config: server not reachable: dial tcp 127.0.0.1:39199: connect:
+      connection refused er ''tls'' improperly configured with ADDR_ANY (0.0.0.0)
+
+      INFO  2026-12-14 04:40:32,725 [shard 0:main] main - application.cc:521 - Shutdown
+      complete.
+
+      ERROR 2026-12-14 04:40:32,725 [shard 0:main] main - applicati'

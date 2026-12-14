@@ -1,0 +1,14 @@
+product: redpanda
+version: v25.3.18
+capabilities:
+  tls-hybrid-kex:
+    status: unknown
+    checked_at: '2026-12-14T04:40:26+00:00'
+    attempts: 1
+    last_error: 'default config: server not reachable: dial tcp 127.0.0.1:38139: connect:
+      connection refused migrator> started at src/v/redpanda/application.cc:340
+
+      INFO  2026-12-14 04:38:26,293 [shard 0:main] main - application.cc:565 - Shutdown
+      complete.
+
+      ERROR 2026-12-14 04:38:26,293 [shard 0:main] main - applicati'
