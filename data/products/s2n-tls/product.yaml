@@ -1,0 +1,111 @@
+id: s2n-tls
+name: s2n-tls
+category: library
+homepage: https://github.com/aws/s2n-tls
+description: >-
+  AWS's C implementation of TLS, used by AWS services and the AWS SDKs (through the AWS CRT).
+  s2n-tls does the TLS protocol itself and takes its primitives (including ML-KEM) from a
+  libcrypto; AWS-LC is the one it is developed and shipped with. Groups are chosen through
+  named security policies ("cipher preferences"): s2n_config_set_cipher_preferences(config,
+  "<policy>"). "default_pq" is the documented policy with post-quantum hybrid key exchange.
+versions:
+  source: {type: github-tags, repo: aws/s2n-tls, strip_prefix: "v"}
+  include: '^1\.\d+\.\d+$'
+  min: "1.4.0"    # January 2024: hybrid PQ only as Kyber drafts, no "default_pq" policy yet
+  # Releases come every few weeks within each minor line; bisection finds the boundaries.
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are s2n-tls releases (tag v<version>). The setup builds AWS-LC 1.66.2
+  (pinned, recorded with each result) as a static libcrypto: the last AWS-LC release with
+  both the Kyber R3 NIDs that s2n-tls 1.6.x and older probe for before enabling any PQ, and
+  the ML-KEM NIDs that 1.7.x probes for (with a newer AWS-LC, every release before 1.7.0
+  silently builds without PQ; the setup refuses a build whose PQ feature probes failed), then the s2n-tls release
+  tarball against it with CMake (only the s2nd test server target; warnings are not errors,
+  since today's compilers warn where older releases' did not; CMAKE_POLICY_VERSION_MINIMUM=3.5
+  lets CMake 4 configure releases whose CMakeLists.txt still declares an older minimum), and
+  refuses a build that linked another libcrypto. The check starts s2nd with the test
+  certificate on 127.0.0.1 (--negotiate, --self-service-blinding, --parallelize: without it
+  s2nd serves one connection in-process and exits when a handshake fails, e.g. on the probe's
+  plain TCP readiness check) and connects the probe, which offers only
+  X25519MLKEM768: first with no -c, i.e. s2n's "default" security policy (is it on by
+  default?), then with -c default_pq. Before 1.6.0 the "default" policy is TLS 1.2-only, so
+  s2nd refuses the probe's TLS 1.3 offer ("Cipher is not supported"): recorded as "no TLS 1.3
+  cipher suite", i.e. not on by default, and the check goes on to default_pq. A release without that policy name fails to set it at
+  startup, and a policy without the X25519MLKEM768 group fails the handshake: both are the
+  "unsupported" verdict.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: script
+      cache_key: s2n-tls
+      setup_timeout: 2400
+      setup: |
+        AWSLC=1.66.2
+        echo "$AWSLC" > awslc-version
+        curl -fsSL --retry 3 -o awslc.tar.gz "https://github.com/aws/aws-lc/archive/refs/tags/v$AWSLC.tar.gz"
+        tar xzf awslc.tar.gz
+        gen=(); command -v ninja >/dev/null && gen=(-G Ninja)
+        cmake "${gen[@]}" -S "aws-lc-$AWSLC" -B awslc-build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF \
+          -DDISABLE_GO=ON -DBUILD_TOOL=OFF -DCMAKE_INSTALL_PREFIX="$PWD/awslc" >awslc-cmake.log 2>&1 \
+          || { tail -20 awslc-cmake.log; exit 1; }
+        cmake --build awslc-build -j"$JOBS" >awslc-build.log 2>&1 || { tail -30 awslc-build.log; exit 1; }
+        cmake --install awslc-build >/dev/null
+        curl -fsSL --retry 3 -o s2n.tar.gz "https://github.com/aws/s2n-tls/archive/refs/tags/v$VERSION.tar.gz"
+        tar xzf s2n.tar.gz && mv "s2n-tls-$VERSION" src
+        cmake "${gen[@]}" -S src -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$PWD/awslc" \
+          -DUNSAFE_TREAT_WARNINGS_AS_ERRORS=OFF -DBUILD_SHARED_LIBS=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5 >s2n-cmake.log 2>&1 \
+          || { tail -30 s2n-cmake.log; exit 1; }
+        grep -iE "libcrypto|crypto_" s2n-cmake.log | head -5 || true
+        # s2n-tls enables PQ only when its libcrypto feature probes pass. A FALSE probe here
+        # means this AWS-LC does not fit this release (1.6.x and older probe the Kyber R3 NIDs
+        # that AWS-LC 1.67+ removed), not that the release lacks PQ: refuse the build.
+        grep -E "feature S2N_LIBCRYPTO_SUPPORTS_(EVP_KEM|MLKEM|KYBER)[A-Z_]*:" s2n-cmake.log || true
+        if grep -qE "feature S2N_LIBCRYPTO_SUPPORTS_(EVP_KEM|MLKEM)[A-Z_]*: FALSE" s2n-cmake.log; then
+          echo "AWS-LC $AWSLC failed an s2n-tls PQ feature probe; pick an AWS-LC this release supports"; exit 1
+        fi
+        cmake --build build --target s2nd -j"$JOBS" >s2n-build.log 2>&1 || { tail -30 s2n-build.log; exit 1; }
+        ln -sf "$PWD/build/bin/s2nd" s2nd
+        test -x s2nd
+        # The static AWS-LC must be the libcrypto inside s2nd, not a system one.
+        if ldd ./s2nd 2>/dev/null | grep -q libcrypto; then echo "s2nd linked a shared libcrypto:"; ldd ./s2nd; exit 1; fi
+        if ! grep -q "$PWD/awslc" build/CMakeCache.txt; then echo "s2n-tls did not pick up the AWS-LC build"; exit 1; fi
+      timeout: 180
+      code: |
+        echo "PQSTATUS:DETAIL build=s2n-tls $VERSION (github tag v$VERSION), AWS-LC $(cat awslc-version)"
+        serve() {  # $@: extra s2nd options; prints the probe's JSON line
+          ./s2nd --cert "$PQ_CERTS/cert.pem" --key "$PQ_CERTS/key.pem" --negotiate --self-service-blinding \
+            --parallelize "$@" 127.0.0.1 "$PQ_PORT" >srv.log 2>&1 &
+          pid=$!
+          "$PQPROBE" tls -addr "127.0.0.1:$PQ_PORT" -wait 15s; kill $pid 2>/dev/null; wait $pid 2>/dev/null
+        }
+        group() { echo "$1" | sed -n 's/.*"group":"\([^"]*\)".*/\1/p'; }
+        # s2nd refusing the probe's TLS 1.3-only ClientHello for lack of a shared cipher suite
+        # (the probe's error is the closed connection, not "connect:", so s2nd was up).
+        no_tls13() { ! echo "$1" | grep -q '"error":"connect:' && grep -q "Cipher is not supported" srv.log; }
+        r=$(serve)
+        if echo "$r" | grep -q '"result":"supported"'; then
+          echo "PQSTATUS:DETAIL negotiated=$(group "$r")"
+          echo "PQSTATUS:DEFAULT=true"; echo "PQSTATUS:SUPPORTED"; exit 0
+        fi
+        if echo "$r" | grep -q '"result":"unsupported"'; then
+          echo "PQSTATUS:DETAIL default_policy=negotiated $(group "$r")"
+        elif no_tls13 "$r"; then
+          # Older "default" policies are TLS 1.2-only: no TLS 1.3, so no X25519MLKEM768 by default.
+          echo "PQSTATUS:DETAIL default_policy=no TLS 1.3 cipher suite (s2nd: Cipher is not supported)"
+        else
+          echo "unexpected (default policy): $r"; cat srv.log; exit 1
+        fi
+        r=$(serve -c default_pq)
+        if echo "$r" | grep -q '"result":"supported"'; then
+          echo "PQSTATUS:DETAIL negotiated=$(group "$r")"
+          echo "PQSTATUS:DEFAULT=false"
+          echo "PQSTATUS:CONFIG=s2n_config_set_cipher_preferences(config, \"default_pq\")"
+          echo "PQSTATUS:SUPPORTED"; exit 0
+        fi
+        if echo "$r" | grep -q '"result":"unsupported"'; then
+          echo "PQSTATUS:UNSUPPORTED the default_pq security policy does not negotiate X25519MLKEM768"; exit 0
+        fi
+        if grep -qiE "invalid.*(cipher|security policy)|S2N_ERR_INVALID_SECURITY_POLICY|Error setting cipher prefs" srv.log; then
+          echo "PQSTATUS:UNSUPPORTED no default_pq security policy in this release: $(grep -iE 'invalid|error' srv.log | head -1 | cut -c1-120)"; exit 0
+        fi
+        echo "unexpected (default_pq): $r"; cat srv.log; exit 1
