@@ -26,6 +26,21 @@ docker info >/dev/null 2>&1 && echo "docker: yes" || echo "docker: no"
 go version 2>/dev/null && go build -C probe -o ../bin/pqprobe .
 ```
 
+**"docker: no" is the normal case, not a reason to stop.** The cloud session has no Docker;
+GitHub's runner certifies every product after you push (that is how most products on `main`
+got in). Without Docker, set up each product from upstream facts (docs, Dockerfiles, release
+notes, an existing similar product here) and push it; the workflow's report tells the next run
+what to fix. A run that pushes nothing while eligible candidates remain is a failed run: if the
+first candidates are hard, move down the list. Reading tags works without Docker:
+
+- Docker Hub: `curl -s "https://hub.docker.com/v2/repositories/<ns>/<repo>/tags?page_size=100"`
+  (`library/<name>` for official images). A `401` from `registry-1.docker.io/v2/` is the normal
+  login challenge, not a block.
+- ghcr.io / quay.io and other OCI registries: get an anonymous token first, e.g.
+  `t=$(curl -s "https://ghcr.io/token?scope=repository:<owner>/<repo>:pull" | python -c 'import json,sys;print(json.load(sys.stdin)["token"])')`
+  then `curl -s -H "Authorization: Bearer $t" https://ghcr.io/v2/<owner>/<repo>/tags/list`.
+  If a host really refuses (proxy 403), note it in the backlog hint and pick another candidate.
+
 ### 2. Fix what failed last time (at most 2)
 
 List open automated PRs (public API, no token needed):
@@ -88,7 +103,7 @@ For each one:
    Set `min` to a release **before** support began (or leave it out), never to the first
    supported one: the gate refuses "supported since X (earlier releases not tested)" when
    nothing older can ever be tested.
-5. **Try it if you can:** with Docker, `pqstatus update --product <id> --max-checks 2 --no-bisect`
+5. **Try it only if Docker is there** (usually it is not; then skip to step 6): `pqstatus update --product <id> --max-checks 2 --no-bisect`
    and fix anything inconclusive. Then **delete** `data/products/<id>/versions/` and
    `releases.yaml`: GitHub Actions certifies everything itself.
 6. `pqstatus validate && pytest -q` must pass.
