@@ -321,7 +321,7 @@ candidates:
   - {id: teleport-ssh, kind: ssh, skip: "duplicate of teleport (2026-12-11)", hint: "duplicate -> skip"}
 
   # --- Crypto libraries and bindings ---------------------------------------------------------
-  - {id: s2n-tls, kind: library, hint: "github aws/s2n-tls tags; build against aws-lc; s2nd server (docker-tls-server style script)"}
+  - {id: s2n-tls, kind: library, skip: "second fix failed (PRs #333, #336, #341; 2026-12-14): AWS-LC 1.66.2 does not compile on the runner (-Werror=discarded-qualifiers on glibc memchr, crypto/internal.h:939)", hint: "Use branch claude/auto-product-s2n-tls-3 (#341). s2n-tls <=1.6.x enables PQ only if the S2N_LIBCRYPTO_SUPPORTS_EVP_KEM probe (Kyber R3 NIDs) passes, and AWS-LC 1.67+ dropped those NIDs, so with AWS-LC 1.73 every release before 1.7.0 builds with PQ off (#336 certified 1.6.4 unsupported for that reason). AWS-LC 1.66.2 has both Kyber R3 and ML-KEM NIDs; checked locally (GCC 13, glibc 2.39): 1.4.18 unsupported, 1.5.27 supported via default_pq, 1.6.4 and 1.7.16 supported by default. Remaining fix: add -DCMAKE_C_FLAGS=-Wno-error=discarded-qualifiers to the AWS-LC cmake line when the compiler is GCC (checked: the specific -Wno-error= wins over AWS-LC's -Werror)."}
   - {id: aws-lc-rs, kind: library, hint: "crates aws-lc-rs; kem ML_KEM_768"}
   - {id: ring, kind: library, hint: "crates ring; no ML-KEM -> unsupported via missing API"}
   - {id: rustcrypto-ml-kem, kind: library, hint: "crates ml-kem; KAT with seed"}
