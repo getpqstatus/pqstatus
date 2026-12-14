@@ -1,0 +1,17 @@
+product: dovecot
+version: 2.4.3
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-14T04:39:59+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: dovecot/dovecot:2.4.3
+      digest: sha256:73c42d0071c54d3c05b9e5c659a1cb5bdd07093d565de87ff06d481d79ebbd94
+      linked: '2.4.3 (c1b22ef978)
+
+        OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)'
+      negotiated: X25519MLKEM768
