@@ -1,0 +1,19 @@
+product: grafana-alloy
+version: v1.5.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-14T20:36:49+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: grafana/alloy:v1.5.1
+      digest: sha256:01a63f4e032ce54ee94b22049bc27f597e74f85566478c377f4b5c7f020c1eb3
+      linked: "alloy, version v1.5.1 (branch: HEAD, revision: dc8a365f8)\n  build\
+        \ user:       root@buildkitsandbox\n  build date:       2024-12-03T16:16:03Z"
+      note: server refused to start with the PQ group configured
+      log: "\n4 |     key_file  = \"/pq/key.pem\"\n5 |     curve_preferences = [\"\
+        X25519MLKEM768\", \"X25519\"]\n  |                          ^^^^^^^^^^^^^^^^\n\
+        6 |   }\nError: could not perform the initial load successfully"

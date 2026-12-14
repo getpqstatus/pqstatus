@@ -1,0 +1,16 @@
+product: grafana-alloy
+version: v1.8.3
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-14T20:33:28+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: grafana/alloy:v1.8.3
+      digest: sha256:ab04df3936e4d71d31b6f55e0c58a7e749091f59635dd8c2bc731ba1b6c93701
+      linked: "alloy, version v1.8.3 (branch: HEAD, revision: a3cd3344d)\n  build\
+        \ user:       root@buildkitsandbox\n  build date:       2025-05-05T08:59:41Z"
+      negotiated: X25519MLKEM768

@@ -1,0 +1,26 @@
+product: grafana-alloy
+version: v1.6.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-14T20:35:42+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: grafana/alloy:v1.6.1
+      digest: sha256:25db7cff68ec18a4991bed5205589229f3a5b60168ce4db7313ad8e4a997adec
+      linked: "alloy, version v1.6.1 (branch: HEAD, revision: 9a30f8ab7)\n  build\
+        \ user:       root@buildkitsandbox\n  build date:       2025-01-23T15:43:38Z"
+      note: server refused to start with the PQ group configured
+      log: '  ^^^^^^^^^^^^^^^^
+
+        6 |   }
+
+        ts=2026-12-14T20:34:42.461106076Z level=error msg="failed to start reporter"
+        err="context canceled"
+
+        interrupt received
+
+        Error: could not perform the initial load successfully'
