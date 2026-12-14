@@ -1,0 +1,18 @@
+product: node-red
+version: 4.0.9
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-14T08:35:11+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: nodered/node-red:4.0.9
+      digest: sha256:0b295b3a14c512548567ca99db631bc37b23bfc79fd009ee8248a610fafdb4b5
+      linked: v20.19.0 openssl 3.0.15+quic
+      note: server refused to start with the PQ group configured
+      log: "_tls_wrap:1488:27)\n    at Server (node:_tls_wrap:1352:8)\n    at new\
+        \ Server (node:https:80:3)\n    at Object.createServer (node:https:135:10)\n\
+        \    at /usr/src/node-red/node_modules/node-red/red.js:247:24"
