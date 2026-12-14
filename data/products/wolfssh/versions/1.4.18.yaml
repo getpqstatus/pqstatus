@@ -1,0 +1,14 @@
+product: wolfssh
+version: 1.4.18
+capabilities:
+  ssh-hybrid-kex:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-14T22:51:56+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      build: wolfSSH 1.4.18 (github tag v1.4.18-stable), wolfSSL 5.9.1 (--enable-ssh
+        --enable-keygen --enable-curve25519)
+      server_kex: curve25519-sha256,ecdh-sha2-nistp256,diffie-hellman-group-exchange-sha256
+      reason: 'wolfSSH does not offer mlkem768x25519-sha256 (it offers: curve25519-sha256,ecdh-sha2-nistp256,diffie-hellman-group-exchange-sha256)'
