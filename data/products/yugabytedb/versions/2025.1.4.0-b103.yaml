@@ -1,0 +1,14 @@
+product: yugabytedb
+version: 2025.1.4.0-b103
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-14T14:30:37+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: yugabytedb/yugabyte:2025.1.4.0-b103
+      digest: sha256:be935be963ead918d3ba6497505f0b7adb203313ccad710c111f64f697452ede
+      linked: '"version_number": "2025.1.4.0" "build_number": "103"'
