@@ -1,0 +1,15 @@
+product: node-red
+version: 5.0.1
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-14T08:40:33+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: nodered/node-red:5.0.1
+      digest: sha256:6cb1b27fa5a83deec6a662db62eec8bb32e55ac5412d6b7a653e874ce62055d5
+      linked: v24.18.0 openssl 3.5.7
+      negotiated: X25519MLKEM768
