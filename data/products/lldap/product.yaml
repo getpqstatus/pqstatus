@@ -1,0 +1,50 @@
+id: lldap
+name: LLDAP (official Docker image)
+category: server
+homepage: https://github.com/lldap/lldap
+description: >-
+  Light LDAP server for authentication (lldap/lldap), written in Rust. With
+  ldaps_options.enabled it serves LDAP over TLS (LDAPS, port 6360 by default) through
+  tokio-rustls. Its rustls ServerConfig is built with the default (v0.5 to v0.6.2: rustls 0.20)
+  or explicitly the ring crypto provider (v0.6.3+: rustls 0.23,
+  builder_with_provider(ring::default_provider())), and LLDAP has no setting for TLS
+  key-exchange groups, so PQ key exchange is whatever that provider offers by default.
+match:
+  docker: [lldap/lldap]
+versions:
+  source:
+    type: dockerhub
+    repository: lldap/lldap
+    # Release tags are v<version> (the Alpine image); the -alpine/-debian/-rootless variants,
+    # the dated nightly tags, stable, latest and the moving v0/v0.N tags are dropped by the
+    # rewrite.
+    rewrite: [['^v(\d+\.\d+\.\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  min: "0.5.0"   # September 2023, rustls 0.20 (no ML-KEM in rustls before 0.23)
+notes: >-
+  Version strings are LLDAP releases; the image tested is lldap/lldap:v<version> with its own
+  entrypoint and command (docker-entrypoint.sh copies the config template to /data, then runs
+  "lldap run --config-file /data/lldap_config.toml" as the lldap user). Everything else is set
+  through LLDAP's documented LLDAP_* environment overrides (figment, "__" for nested keys, the
+  same in v0.5 and v0.6): a test-only JWT secret, key seed and admin password, and
+  LDAPS_OPTIONS__ENABLED with CERT_FILE / KEY_FILE pointing at the test certificate and
+  (PKCS#8 P-256) key; the database is the template's SQLite file under /data. No LDAP request
+  is made: the probe only completes the TLS handshake on 6360. LLDAP has no group setting, so
+  only the default configuration is tested. "lldap --version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "lldap/lldap:v{version}"
+      port: 6360
+      env:
+        LLDAP_JWT_SECRET: pqstatus-test-only-jwt-secret-0123456789
+        LLDAP_KEY_SEED: pqstatus-test-only-key-seed-0123456789
+        LLDAP_LDAP_USER_PASS: pqstatus-test-only
+        LLDAP_LDAPS_OPTIONS__ENABLED: "true"
+        LLDAP_LDAPS_OPTIONS__PORT: "6360"
+        LLDAP_LDAPS_OPTIONS__CERT_FILE: /pq/cert.pem
+        LLDAP_LDAPS_OPTIONS__KEY_FILE: /pq/key.pem
+      wait: 60s
+      fingerprint: ["/app/lldap", "--version"]
