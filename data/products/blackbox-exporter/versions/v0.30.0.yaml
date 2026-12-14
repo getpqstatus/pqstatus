@@ -1,0 +1,16 @@
+product: blackbox-exporter
+version: v0.30.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-14T20:31:28+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: prom/blackbox-exporter:v0.30.0
+      digest: sha256:a4b19cef2800d1ab47dd77f7feb9cd9295d45419b0354339f45c912358b5286e
+      linked: "blackbox_exporter, version 0.30.0 (branch: HEAD, revision: 7e14eb2dbd65c994e7246622061ff61a33f942d2)\n\
+        \  build user:       root@648c18f3c9ac\n  build date:       20261205-19:31:08"
+      negotiated: X25519MLKEM768

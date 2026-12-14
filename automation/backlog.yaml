@@ -186,7 +186,7 @@ candidates:
   - {id: dex, kind: tls-server, hint: "ghcr.io/dexidp/dex (Go)"}
   - {id: ory-hydra, kind: tls-server, hint: "oryd/hydra (Go)"}
   - {id: ory-kratos, kind: tls-server, hint: "oryd/kratos (Go)"}
-  - {id: casdoor, kind: tls-server, hint: "casbin/casdoor (Go)"}
+  - {id: casdoor, kind: tls-server, hint: "casbin/casdoor (Go). Checked 2026-12-14: the main web port (httpport 8000) has no TLS; TLS exists only on the LDAPS server (ldapsServerPort 636, ldapsCertId = a cert object in the database) and the enterprise-edition certificate-login port (ee/tlsserver, 2026). Needs a database (driverName mysql by default; verify whether sqlite works in the image) and a cert object seeded via init_data.json before LDAPS can be tested."}
   - {id: step-ca, kind: tls-server, hint: "smallstep/step-ca (Go)"}
   - {id: openldap, kind: tls-server, hint: "bitnami/openldap or osixia/openldap; ldaps 636"}
   - {id: 389ds, kind: tls-server, hint: "389ds/dirsrv; ldaps (NSS)"}
@@ -420,6 +420,38 @@ candidates:
   - {id: ceph, kind: tls-server, hint: "quay.io/ceph/ceph rgw beast ssl_certificate; heavy, probably skip"}
   - {id: cilium-agent, kind: tls-server, hint: "quay.io/cilium/cilium hubble TLS (Go); needs a running agent: probably skip"}
   - {id: linkerd-proxy, kind: tls-server, hint: "ghcr.io/linkerd/proxy (Rust rustls): needs a control plane: verify before use"}
-  - {id: zookeeper, kind: tls-server, hint: "library/zookeeper (Java); secureClientPort with ssl.keyStore.* in zoo.cfg; JDK jdk.tls.namedGroups (added 2026-12-13, unverified)"}
-  - {id: trino, kind: tls-server, hint: "trinodb/trino (Java); http-server.https.enabled with a PEM/keystore; JDK jdk.tls.namedGroups (added 2026-12-13, unverified)"}
   - {id: vsftpd, kind: tls-server, hint: "fauria/vsftpd or a maintained image; FTPS ssl_enable=YES needs an explicit-TLS (AUTH TLS) probe mode, check whether it needs code (added 2026-12-13, unverified)"}
+  # --- Added 2026-12-14 (unverified; ranked by Docker Hub pulls / downloads) ----------------
+  - {id: kanidm, kind: tls-server, hint: "kanidm/server (Rust, OpenSSL via the openssl crate; TLS is mandatory: tls_chain / tls_key in server.toml, port 8443). Needs domain/origin/db_path set; verify the image's OpenSSL (openSUSE base) (added 2026-12-14, unverified)"}
+  - {id: prometheus-pushgateway, kind: tls-server, hint: "prom/pushgateway (Go); --web.config.file with tls_server_config cert_file/key_file (exporter-toolkit); curve_preferences may be settable there: verify per release (added 2026-12-14, unverified)"}
+  - {id: blackbox-exporter, kind: tls-server, hint: "prom/blackbox-exporter (Go); --web.config.file tls_server_config, same exporter-toolkit as node-exporter (copy that product) (added 2026-12-14, unverified)"}
+  - {id: grafana-alloy, kind: tls-server, hint: "grafana/alloy (Go); http block tls { cert_file key_file } in config.alloy; check whether curve_preferences exists (added 2026-12-14, unverified)"}
+  - {id: pyroscope, kind: tls-server, hint: "grafana/pyroscope (Go); server.http_tls_config cert_file/key_file (dskit server) (added 2026-12-14, unverified)"}
+  - {id: gogs, kind: tls-server, hint: "gogs/gogs (Go); [server] PROTOCOL = https, CERT_FILE / KEY_FILE in app.ini; needs an install lock and SQLite config to start without the web installer (added 2026-12-14, unverified)"}
+  - {id: netbird-management, kind: tls-server, hint: "netbirdio/management (Go); HttpConfig CertFile/CertKey in management.json serves gRPC+HTTP over TLS; needs a minimal management.json (added 2026-12-14, unverified)"}
+  - {id: ejbca, kind: tls-server, hint: "keyfactor/ejbca-ce (WildFly/JDK); TLS on 8443 with a generated ManagementCA by default (TLS_SETUP_ENABLED=simple); JDK jdk.tls.namedGroups via JAVA_OPTS (added 2026-12-14, unverified)"}
+  - {id: fluentd, kind: tls-server, hint: "fluent/fluentd (Ruby OpenSSL); in_forward <transport tls> cert_path/private_key_path, port 24224; check for an ecdh/groups option (added 2026-12-14, unverified)"}
+  - {id: rsyslog, kind: tls-server, hint: "rsyslog/syslog_appliance_alpine or rsyslog/rsyslog (verify tags); imtcp with StreamDriver.Name=ossl or gtls, port 6514; gtls priority string / ossl tls.tlscfgcmd Groups (added 2026-12-14, unverified)"}
+  - {id: apache-nifi, kind: tls-server, hint: "apache/nifi (JDK); HTTPS on 8443 by default since 1.14 with a generated keystore; JDK jdk.tls.namedGroups via bootstrap.conf java.arg (added 2026-12-14, unverified)"}
+  - {id: symcrypt, kind: library, hint: "github microsoft/SymCrypt tags (C, CMake); ML-KEM and ML-DSA APIs (SymCryptMlKem*, SymCryptMlDsa*) with seeded key generation for the known-answer tests (added 2026-12-14, unverified)"}
+  - {id: twisted-conch, kind: ssh, hint: "pypi twisted; conch's SSH server implements its own kex negotiation (twisted.conch.ssh.transport supportedKeyExchanges): run a minimal conch server and probe ssh mlkem768x25519-sha256 (added 2026-12-14, unverified)"}
+  # --- Added 2026-12-14 (evening run; ranked by Docker Hub pulls, unverified) ---------------
+  # Prometheus-style exporters with exporter-toolkit's --web.config.file: copy node-exporter or
+  # blackbox-exporter (tls_server_config, curve_preferences, config_rejected "unknown curve").
+  # Check each release's flag name (--web.config before exporter-toolkit 0.8) to set min.
+  - {id: promtail, kind: tls-server, hint: "grafana/promtail (3.0B pulls; Go, dskit/weaveworks server): server.http_tls_config cert_file/key_file, -config.file needs a minimal positions/clients config; EOL announced, still the most pulled. Copy loki (added 2026-12-14, unverified)"}
+  - {id: grafana-agent, kind: tls-server, hint: "grafana/agent (475M pulls; Go, static mode): server.http_tls_config in agent.yaml (needs -server.http.enable-tls / --server.http.enable-tls on some releases); deprecated in favour of Alloy, last release 2025 (added 2026-12-14, unverified)"}
+  - {id: redis-exporter, kind: tls-server, hint: "oliver006/redis_exporter (166M pulls; Go): --tls-server-cert-file / --tls-server-key-file; starts without a reachable Redis (scrapes fail, the server is up); no curve setting known: verify (added 2026-12-14, unverified)"}
+  - {id: statsd-exporter, kind: tls-server, hint: "prom/statsd-exporter (125M pulls): --web.config.file on the 9102 metrics port (added 2026-12-14, unverified)"}
+  - {id: graphite-exporter, kind: tls-server, hint: "prom/graphite-exporter (114M pulls): --web.config.file on 9108 (added 2026-12-14, unverified)"}
+  - {id: nginx-prometheus-exporter, kind: tls-server, hint: "nginx/nginx-prometheus-exporter (94M pulls): --web.config.file on 9113 (kingpin flags since 1.0); starts without a reachable nginx? verify (added 2026-12-14, unverified)"}
+  - {id: mysqld-exporter, kind: tls-server, hint: "prom/mysqld-exporter (80M pulls): --web.config.file on 9104; since 0.15 starts without a DSN (multi-target), older releases need MYSQLD_EXPORTER_PASSWORD / DATA_SOURCE_NAME set (added 2026-12-14, unverified)"}
+  - {id: memcached-exporter, kind: tls-server, hint: "prom/memcached-exporter (36M pulls): --web.config.file on 9150 (added 2026-12-14, unverified)"}
+  - {id: consul-exporter, kind: tls-server, hint: "prom/consul-exporter (29M pulls): --web.config.file on 9107; check it starts with no Consul agent (added 2026-12-14, unverified)"}
+  - {id: snmp-exporter, kind: tls-server, hint: "prom/snmp-exporter (24M pulls): --web.config.file on 9116, stock snmp.yml in the image (added 2026-12-14, unverified)"}
+  - {id: postgres-exporter, kind: tls-server, hint: "prometheuscommunity/postgres-exporter (11M pulls; older tags on quay.io/prometheuscommunity): --web.config.file on 9187; starts without a reachable database (added 2026-12-14, unverified)"}
+  - {id: mongodb-exporter, kind: tls-server, hint: "percona/mongodb_exporter (7M pulls): --web.config on 9216 (exporter-toolkit); check whether it starts without MongoDB (added 2026-12-14, unverified)"}
+  - {id: kube-state-metrics, kind: tls-server, hint: "registry.k8s.io/kube-state-metrics/kube-state-metrics (oci): --tls-config (exporter-toolkit web config) but it needs a kube-apiserver to start: likely needs-code for a sidecar; verify (added 2026-12-14, unverified)"}
+  - {id: elasticsearch-exporter, kind: tls-server, hint: "prometheuscommunity/elasticsearch-exporter (1.6M pulls; also quay.io): --web.config.file on 9114 (added 2026-12-14, unverified)"}
+  - {id: json-exporter, kind: tls-server, hint: "prometheuscommunity/json-exporter (0.9M pulls): --web.config.file on 7979 and a --config.file with at least one module (added 2026-12-14, unverified)"}
+  - {id: leancrypto, kind: library, hint: "github smuellerDD/leancrypto tags (C, meson): ML-KEM, ML-DSA and SLH-DSA with seeded key generation (lc_kyber_keypair_from_seed, lc_dilithium_keypair_from_seed) for the known-answer tests; build from source like botan/nss (added 2026-12-14, unverified)"}
