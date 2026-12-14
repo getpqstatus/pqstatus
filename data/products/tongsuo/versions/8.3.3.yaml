@@ -1,0 +1,39 @@
+product: tongsuo
+version: 8.3.3
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-14T14:29:37+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: no ML-DSA-65 in 'openssl list -signature-algorithms'
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-14T14:29:37+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: no ML-KEM-768 in 'openssl list -kem-algorithms'
+  slh-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-14T14:29:37+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: no SLH-DSA in 'openssl list -signature-algorithms'
+  tls-hybrid-kex:
+    status: unknown
+    checked_at: '2026-12-14T14:29:37+00:00'
+    attempts: 1
+    last_error: 'no verdict (exit 1): PQSTATUS:DETAIL build=BabaSSL 8.3.3
+
+      OpenSSL 1.1.1h  22 Sep 2020
+
+      unexpected: {"probe":"tls","addr":"127.0.0.1:34935","mode":"pq-only","result":"error","error":"connect:
+      dial tcp 127.0.0.1:34935: connect: connection refused","prober":"pqprobe/1"}
+
+      Error with command: "-groups X2551'
