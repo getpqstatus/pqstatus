@@ -1,0 +1,55 @@
+id: inspircd
+name: InspIRCd (official Docker image)
+category: server
+homepage: https://www.inspircd.org
+description: >-
+  Modular IRC server written in C++. The official image (inspircd/inspircd-docker) builds each
+  release on Alpine and loads the ssl_gnutls module, so TLS (port 6697) goes through the
+  Alpine GnuTLS of the image's build date. An <sslprofile> takes a GnuTLS priority string
+  ("NORMAL" in the image's stock profile), which is the documented way to choose groups:
+  GnuTLS only knows GROUP-X25519-MLKEM768 from 3.8.9 on and only when built with leancrypto.
+match:
+  docker: [inspircd/inspircd-docker]
+versions:
+  source: {type: dockerhub, repository: inspircd/inspircd-docker}
+  # Release tags; the moving 4 / 4.N / 3 / latest tags are left out. The 4.x images start at
+  # 4.6.0 (earlier 4.x releases were never published on Docker Hub); 3.x images predate
+  # the image's conf.d include used here.
+  include: '^4\.\d+\.\d+$'
+  min: "4.6.0"   # March 2025, Alpine 3.21 GnuTLS: before ML-KEM in Alpine's GnuTLS
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are InspIRCd releases (image tags). The image's entrypoint writes its stock
+  configuration and includes every *.conf under /inspircd/conf.d (conf/config.sh); the check
+  adds /inspircd/conf.d/pq.conf with an <sslprofile name="pq" provider="gnutls"> using the
+  test certificate and key, and a client <bind> on port 6699 with that profile. The default
+  run uses priority="NORMAL", the same priority as the image's stock "main" profile on 6697,
+  so it shows the build's default; the configured run uses
+  priority="NORMAL:+GROUP-X25519-MLKEM768". Both runs set strictpriority="yes", so a GnuTLS
+  that does not know the group makes InspIRCd refuse the profile at startup instead of
+  silently dropping the unknown token (the "unsupported" verdict). The InspIRCd version and
+  the image's gnutls package are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "inspircd/inspircd-docker:{version}"
+      port: 6699
+      files:
+        /inspircd/conf.d/pq.conf: |
+          <sslprofile name="pq"
+                      provider="gnutls"
+                      certfile="/pq/cert.pem"
+                      keyfile="/pq/key.pem"
+                      requestclientcert="no"
+                      priority="{{priority}}"
+                      strictpriority="yes">
+          <bind address="" port="6699" type="clients" sslprofile="pq">
+      default:
+        priority: "NORMAL"
+      configured:
+        priority: "NORMAL:+GROUP-X25519-MLKEM768"
+      config_hint: '<sslprofile provider="gnutls" priority="NORMAL:+GROUP-X25519-MLKEM768" ...>'
+      config_rejected: "(?i)priority"
+      wait: 60s
+      fingerprint: ["sh", "-c", "/inspircd/bin/inspircd --version 2>&1 | head -1; awk '/^P:gnutls$/{p=1} p&&/^V:/{print \"gnutls \" substr($0,3); exit}' /lib/apk/db/installed"]
