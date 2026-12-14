@@ -1,0 +1,16 @@
+product: memgraph
+version: 3.11.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-14T14:34:20+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: memgraph/memgraph:3.11.0
+      digest: sha256:aeaf28d94f291ecb60a7bf0c39d189120623f99ab5248e6bac562a81b9613685
+      linked: '[2026-12-14 14:34:19.984] [warning] The instance_down_timeout_sec flag
+        is deprecated and its value is ignored. Please set this setting by running
+        "SET COORDINATOR SETTING ''instance_down_timeout_sec'' T'

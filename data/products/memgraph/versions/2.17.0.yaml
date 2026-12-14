@@ -1,0 +1,17 @@
+product: memgraph
+version: 2.17.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-14T14:37:16+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: memgraph/memgraph:2.17.0
+      digest: sha256:ad1d89c18f47aad4d4b1ea70c38ab010f2a053b2222c2104751f8ac6cb935bb9
+      linked: '[2026-12-14 14:37:16.379] [warning] storage_parallel_index_recovery
+        flag is deprecated. Check storage_mode_parallel_schema_recovery for more details.
+
+        [2026-12-14 14:37:16.379] [warning] auth_module_cr'

@@ -1,0 +1,16 @@
+product: memgraph
+version: 2.21.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-14T14:36:37+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: memgraph/memgraph:2.21.0
+      digest: sha256:96882739564f2ef09bb2c47858204ebcdcaae13e558c65cf286226c9df626d7b
+      linked: '[2026-12-14 14:36:37.351] [warning] The auth-module-executable flag
+        is deprecated and superseded by auth-module-mappings. To switch to the up-to-date
+        flag, start Memgraph with auth-module-mappings=bas'

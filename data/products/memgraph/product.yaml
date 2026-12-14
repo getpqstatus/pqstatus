@@ -1,0 +1,37 @@
+id: memgraph
+name: Memgraph (official Docker image)
+category: server
+homepage: https://memgraph.com
+description: >-
+  In-memory graph database (C++), queried with Cypher over the Bolt protocol on port 7687. With
+  --bolt-cert-file / --bolt-key-file the Bolt listener speaks TLS from the first byte (as
+  Neo4j's bolt+s), through the OpenSSL the image links, and Memgraph has no setting for TLS
+  key-exchange groups, so PQ key exchange is on exactly when that OpenSSL enables it by
+  default.
+match:
+  docker: [memgraph/memgraph]
+versions:
+  source: {type: dockerhub, repository: memgraph/memgraph}
+  # Release tags X.Y.Z only: the -relwithdebinfo, -malloc and -fips builds of each release,
+  # the date-stamped builds (20260903...), the old -community tags and latest are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "2.14.0"   # Jan 2024, Ubuntu / OpenSSL 3.0 era: before ML-KEM
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are Memgraph releases (image tags). The image's entrypoint
+  (/usr/lib/memgraph/memgraph, running as the memgraph user) is started with --bolt-cert-file
+  and --bolt-key-file pointing at the test certificate and key, and telemetry off. Bolt over
+  TLS needs no plaintext preamble, so the probe completes the TLS handshake directly on 7687;
+  no Bolt or Cypher message is sent. Memgraph has no group setting, so there is no configured
+  run: the default handshake is the whole answer. "memgraph --version" and the image's libssl
+  package are recorded. Releases before 2.14 are not in the matrix to keep it near 25 versions;
+  they predate ML-KEM in any OpenSSL release.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "memgraph/memgraph:{version}"
+      port: 7687
+      cmd: ["--bolt-cert-file=/pq/cert.pem", "--bolt-key-file=/pq/key.pem", "--telemetry-enabled=false"]
+      wait: 60s
+      fingerprint: ["sh", "-c", "/usr/lib/memgraph/memgraph --version; dpkg-query -W -f='${db:Status-Abbrev} ${Package} ${Version}\\n' 'libssl*' 2>/dev/null | awk '/^ii/{print $2, $3}'"]
