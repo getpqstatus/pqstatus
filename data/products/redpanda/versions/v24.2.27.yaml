@@ -1,0 +1,14 @@
+product: redpanda
+version: v24.2.27
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-14T06:35:01+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: redpandadata/redpanda:v24.2.27
+      digest: sha256:0dfbbae80ddb2e6d8fa4780a2adb9f8322ee38e0cc81bac1e6feac4345d56a13
+      linked: v24.2.27 - 754dc2c89858fb858accc3e3d854ccbae88f1dd6
