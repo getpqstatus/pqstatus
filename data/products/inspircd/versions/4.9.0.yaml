@@ -1,0 +1,20 @@
+product: inspircd
+version: 4.9.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-14T18:46:50+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: inspircd/inspircd-docker:4.9.0
+      digest: sha256:eaa30b29ea5f18085617eb305d11e3e9f5df0199a0f1a3f0129f7dbcbffbd340
+      linked: 'InspIRCd-4.9.0
+
+        gnutls 3.8.12-r0'
+      note: server refused to start with the PQ group configured
+      log: '.so: Error while initializing TLS profile "pq" at /inspircd/conf.d/pq.conf:1:1
+        - Unable to initialize priorities to "NORMAL:+GROUP-X25519-MLKEM768": The
+        request is invalid. Syntax error at position 7.'
