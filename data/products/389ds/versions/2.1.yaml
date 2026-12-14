@@ -1,0 +1,14 @@
+product: 389ds
+version: '2.1'
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-14T06:34:47+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: 389ds/dirsrv:2.1
+      digest: sha256:aa7a4f5c3156cd16cb92c7478bff1986bf9afce6f219beea759f2bbc7696d91b
+      linked: 389-ds-2.1.1~git22.faef73366-145.1.x86_64 mozilla-nss-3.77-1.3.x86_64
