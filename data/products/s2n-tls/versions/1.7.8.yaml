@@ -1,0 +1,13 @@
+product: s2n-tls
+version: 1.7.8
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-14T20:38:03+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      build: s2n-tls 1.7.8 (github tag v1.7.8), AWS-LC 1.73.0
+      negotiated: X25519MLKEM768

@@ -1,0 +1,12 @@
+product: s2n-tls
+version: 1.6.4
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-14T20:34:15+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      build: s2n-tls 1.6.4 (github tag v1.6.4), AWS-LC 1.73.0
+      reason: the default_pq security policy does not negotiate X25519MLKEM768
