@@ -1,0 +1,50 @@
+id: knot-resolver
+name: Knot Resolver (official Docker image)
+category: server
+homepage: https://www.knot-resolver.cz
+description: >-
+  Recursive DNS resolver from CZ.NIC. Its daemon, kresd, serves DNS over TLS (net.listen with
+  kind 'tls', port 853) with GnuTLS. daemon/tls.c uses GnuTLS's default priority (and so the
+  system policy) with only old protocol versions, RC4 and compression removed
+  (gnutls_set_default_priority_append), and has no setting for the groups: X25519MLKEM768 is
+  offered exactly when the GnuTLS the image ships offers it by default, so the default
+  handshake is the whole answer.
+match:
+  docker: [cznic/knot-resolver]
+versions:
+  source:
+    type: dockerhub
+    repository: cznic/knot-resolver
+    # Release tags are v<major>.<minor>.<patch>; the dated rebuild tags (-YYYYMMDD), latest,
+    # latest5 and latest6 are dropped by the rewrite.
+    rewrite: [['^v(\d+\.\d+\.\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  min: "5.0.0"      # Jan 2020, Debian GnuTLS 3.6: before ML-KEM
+  select: latest-patch-per-minor
+  since_per: minor  # 5.7 keeps getting patch releases next to 6.x
+notes: >-
+  Version strings are Knot Resolver releases; the image tested is cznic/knot-resolver:v<version>
+  (5.x: Debian 11, kresd built from source; 6.x: Debian 13 with CZ.NIC's packages, normally
+  started through the knot-resolver manager, which itself generates a Lua configuration for
+  kresd). To test both lines the same way, the check runs kresd directly, the way 5.x images
+  do: "kresd -n -c <lua config> /tmp/kr" with DNS over TLS on 0.0.0.0@853 (net.tls with the
+  test certificate and key), the cache in the rundir and DNSSEC trust anchors removed (no
+  network bootstrap is needed to start). The probe only completes the TLS handshake. "kresd
+  --version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "cznic/knot-resolver:v{version}"
+      port: 853
+      wait: 60s
+      entrypoint: /bin/sh
+      cmd: ["-c", "mkdir -p /tmp/kr && exec kresd -n -c /etc/pqstatus/kresd.conf /tmp/kr"]
+      files:
+        /etc/pqstatus/kresd.conf: |
+          trust_anchors.remove('.')
+          cache.open(10 * MB, 'lmdb:///tmp/kr/cache')
+          net.listen('0.0.0.0', 853, { kind = 'tls' })
+          net.tls('/pq/cert.pem', '/pq/key.pem')
+      fingerprint: ["kresd", "--version"]
