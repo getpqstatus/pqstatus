@@ -1,0 +1,15 @@
+product: xray
+version: 24.11.30
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-14T10:32:59+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: ghcr.io/xtls/xray-core:24.11.30
+      digest: sha256:fbd81519a0a61ad042fe4d3799f787860b29a7713bdf529e173910ec681f3fe2
+      linked: 'OCI runtime exec failed: exec failed: unable to start container process:
+        exec: "/usr/local/bin/xray": stat /usr/local/bin/xray: no such file or directory'
