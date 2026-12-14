@@ -1,0 +1,57 @@
+id: milvus
+name: Milvus (official Docker image)
+category: server
+homepage: https://milvus.io
+description: >-
+  Open-source vector database (milvusdb/milvus), written in Go with a C++ core. Its proxy serves
+  the client gRPC API on port 19530; with common.security.tlsMode=1 (one-way TLS) it uses
+  grpc-go's credentials.NewServerTLSFromFile with tls.serverPemPath / tls.serverKeyPath, which
+  sets no curve preferences. So PQ key exchange follows the Go release each image was built
+  with (Go 1.24+ offers X25519MLKEM768 by default), and Milvus has no setting to change the
+  groups.
+match:
+  docker: [milvusdb/milvus]
+versions:
+  source: {type: dockerhub, repository: milvusdb/milvus}
+  # Release tags (vX.Y.Z); nightly master-/2.6-/3.0- build tags, -gpu and per-arch tags,
+  # release candidates and latest are left out.
+  include: '^v\d+\.\d+\.\d+$'
+  min: "v2.3.0"   # Aug 2023, built with Go 1.20: before ML-KEM
+  select: latest-patch-per-minor
+  # Several minor lines get patch releases in parallel.
+  since_per: minor
+notes: >-
+  Version strings are Milvus releases (image tags). The check runs "milvus run standalone" the
+  way the project's scripts/standalone_embed.sh does (embedded etcd with its config file,
+  local storage under /var/lib/milvus, which the image owns for its milvus user) and sets,
+  through Milvus' environment overrides, COMMON_SECURITY_TLSMODE=1 with TLS_SERVERPEMPATH /
+  TLS_SERVERKEYPATH pointing at the test certificate and key. In TLS mode the proxy serves gRPC
+  directly on 19530 (the plain-text cmux that shares the port with HTTP is used only in mode
+  0). No gRPC request is made: the probe only completes the TLS handshake (grpc-go checks ALPN
+  only after the handshake). Milvus has no TLS group setting, so only the default is tested and
+  a build without X25519MLKEM768 refuses the PQ-only handshake, which is the "unsupported"
+  verdict.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "milvusdb/milvus:{version}"
+      port: 19530
+      cmd: ["milvus", "run", "standalone"]
+      env:
+        ETCD_USE_EMBED: "true"
+        ETCD_DATA_DIR: /var/lib/milvus/etcd
+        ETCD_CONFIG_PATH: /tmp/pq/embedEtcd.yaml
+        COMMON_STORAGETYPE: local
+        DEPLOY_MODE: STANDALONE
+        COMMON_SECURITY_TLSMODE: "1"
+        TLS_SERVERPEMPATH: /pq/cert.pem
+        TLS_SERVERKEYPATH: /pq/key.pem
+      files:
+        /tmp/pq/embedEtcd.yaml: |
+          listen-client-urls: http://0.0.0.0:2379
+          advertise-client-urls: http://0.0.0.0:2379
+          quota-backend-bytes: 4294967296
+          auto-compaction-mode: revision
+          auto-compaction-retention: '1000'
+      wait: 150s
