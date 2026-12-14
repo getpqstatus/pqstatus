@@ -1,0 +1,38 @@
+id: garnet
+name: Garnet (Microsoft's Docker image)
+category: server
+homepage: https://microsoft.github.io/garnet/
+description: >-
+  Redis-protocol (RESP) cache-store from Microsoft Research, written in C# on .NET. With --tls
+  it terminates TLS with .NET's SslStream, which on Linux uses the OpenSSL of the image's .NET
+  runtime base (mcr.microsoft.com/dotnet/runtime, Debian or Ubuntu by .NET release). Garnet
+  has no option for TLS key-exchange groups, so PQ key exchange is whatever .NET and that
+  OpenSSL offer by default.
+match:
+  docker: [ghcr.io/microsoft/garnet]
+versions:
+  source: {type: oci, registry: ghcr.io, repository: microsoft/garnet}
+  # Release tags only: the moving <major>, <major>.<minor> and latest tags, sha- build tags and
+  # -beta pre-releases are left out. Garnet 1.0.x was patched ~100 times (2024-2025); bisection
+  # finds the exact release if support starts inside a minor line.
+  include: '^\d+\.\d+\.\d+$'
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags (Garnet releases). The check keeps the image's own entrypoint
+  (GarnetServer, port 6379) and adds the options from Garnet's security docs: --tls with the
+  test certificate that every release image ships next to the binary (/app/testcert.pfx,
+  password "placeholder"). PFX is used because releases before PEM support only accept
+  PKCS#12; the certificate only has to complete a handshake. No RESP command is sent: the
+  probe only completes the TLS handshake. Garnet has no TLS group setting, so only the default
+  is tested and a build whose .NET/OpenSSL does not offer X25519MLKEM768 refuses the PQ-only
+  handshake, which is the "unsupported" verdict. The .NET runtime and libssl package of the
+  image are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "ghcr.io/microsoft/garnet:{version}"
+      port: 6379
+      cmd: ["--tls", "--cert-file-name", "/app/testcert.pfx", "--cert-password", "placeholder"]
+      wait: 90s
+      fingerprint: ["sh", "-c", "ls /usr/share/dotnet/shared/Microsoft.NETCore.App 2>/dev/null | tr '\\n' ' '; dpkg-query -W 'libssl3*' 2>/dev/null | tr '\\n' ' '"]
