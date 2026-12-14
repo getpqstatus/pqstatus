@@ -1,0 +1,18 @@
+product: v2ray
+version: v5.36.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-14T12:29:00+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: v2fly/v2fly-core:v5.36.0
+      digest: sha256:726d5652571b02032ff579e046e6b92ba912a0acf1e04a6b937a81351e2f7b7f
+      linked: 'V2Ray 5.36.0 (V2Fly, a community-driven edition of V2Ray.) Custom (go1.24.4
+        linux/amd64)
+
+        A unified platform for anti-censorship.'
+      negotiated: X25519MLKEM768
