@@ -1,0 +1,20 @@
+product: prometheus-pushgateway
+version: v1.7.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-14T20:34:01+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: prom/pushgateway:v1.7.0
+      digest: sha256:a742e7b3c9d7ddf0cc6a3117e35d28d4eafbaa51b7587f18a3e6585c45a89129
+      linked: "pushgateway, version 1.7.0 (branch: HEAD, revision: 109280c17d29059623c6f5dbf1d6babab34166cf)\n\
+        \  build user:       root@c05cb3457dcb\n  build date:       20240119-13:28:37"
+      note: server refused to start with the PQ group configured
+      log: '1.038Z caller=tls_config.go:313 level=info msg="Listening on" address=[::]:9091
+
+        ts=2026-12-14T20:33:21.038Z caller=main.go:200 level=error msg="HTTP server
+        stopped" err="unknown curve: X25519MLKEM768"'

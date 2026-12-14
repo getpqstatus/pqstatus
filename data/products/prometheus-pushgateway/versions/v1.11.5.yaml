@@ -1,0 +1,16 @@
+product: prometheus-pushgateway
+version: v1.11.5
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-14T20:31:14+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: prom/pushgateway:v1.11.5
+      digest: sha256:bf6442633f6129d3e3f9861fa14c77bc012d74b33a1dd213d7b458b89ce3cc5d
+      linked: "pushgateway, version 1.11.5 (branch: HEAD, revision: 5fc0596b9b0848707e677bf0d00c7cf30e1eb4b9)\n\
+        \  build user:       root@dd3f01f36a80\n  build date:       20261021-14:23:09"
+      negotiated: X25519MLKEM768
