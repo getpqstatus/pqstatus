@@ -1,0 +1,14 @@
+product: knot-resolver
+version: 6.2.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-14T12:31:12+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: cznic/knot-resolver:v6.2.0
+      digest: sha256:2646fd1034872dc566c9b0662b87202de452df975ab07c6580903ade04ee799b
+      linked: Knot Resolver, version 6.2.0.dev1+41f75c
