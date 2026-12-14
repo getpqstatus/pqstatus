@@ -1,0 +1,10 @@
+product: milvus
+version: v2.4.24
+capabilities:
+  tls-hybrid-kex:
+    status: unknown
+    checked_at: '2026-12-14T04:45:38+00:00'
+    attempts: 1
+    last_error: "default config: server not reachable: dial tcp 127.0.0.1:34825: connect:\
+      \ connection refused d11ce8\nruntime.goexit()\n\t/usr/local/go/src/runtime/asm_amd64.s:1650\
+      \ +0x1 fp=0xc001c3efe8 sp=0xc001c3efe0 pc=0x210f521\ncreated by github.com/milvus-io/milvus/internal/distributed/rootcoord.(*Server).startGrpcL"

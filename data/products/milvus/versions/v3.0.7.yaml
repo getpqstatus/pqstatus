@@ -1,0 +1,13 @@
+product: milvus
+version: v3.0.7
+capabilities:
+  tls-hybrid-kex:
+    status: unknown
+    checked_at: '2026-12-14T04:37:14+00:00'
+    attempts: 1
+    last_error: 'default config: server not reachable: dial tcp 127.0.0.1:45775: connect:
+      connection refused go1.26.9.linux-amd64/src/runtime/asm_amd64.s:1771 +0x1 fp=0x248c3db45fe8
+      sp=0x248c3db45fe0 pc=0x30d2a61
+
+      created by github.com/milvus-io/milvus/internal/proxy/connection.(*connectionManager).init.func1
+      in goro'
