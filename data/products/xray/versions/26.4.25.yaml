@@ -1,0 +1,17 @@
+product: xray
+version: 26.4.25
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-14T10:31:51+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: ghcr.io/xtls/xray-core:26.4.25
+      digest: sha256:d62a5fc34fe75fd21db464092e5358c8c33f7add7f7ce2cbdffe1074e35f1438
+      linked: 'Xray 26.4.25 (Xray, Penetrates Everything.) Custom (go1.26.2 linux/amd64)
+
+        A unified platform for anti-censorship.'
+      negotiated: X25519MLKEM768

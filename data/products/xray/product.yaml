@@ -1,0 +1,71 @@
+id: xray
+name: Xray (official Docker image)
+category: server
+homepage: https://xtls.github.io
+description: >-
+  Proxy platform written in Go (XTLS/Xray-core). An inbound with streamSettings security "tls"
+  terminates TLS with Go's crypto/tls; tlsSettings.curvePreferences is passed to
+  tls.Config.CurvePreferences and is unset by default, so PQ key exchange follows the Go
+  release each image was built with (X25519MLKEM768 is on by default from Go 1.24). Current
+  releases resolve curvePreferences names through Go's own CurveID names, so
+  "X25519MLKEM768" names the hybrid group; names a release does not know are logged and
+  dropped.
+match:
+  docker: [ghcr.io/xtls/xray-core]
+versions:
+  source:
+    type: oci
+    registry: ghcr.io
+    repository: xtls/xray-core
+  # Release tags are YY.M.D; the sha-<commit> builds, latest and pre-release are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "24.10.0"   # first release image on ghcr.io (24.10.31, built with Go 1.23: before ML-KEM)
+  # One release per month at most keeps the matrix near two dozen versions.
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are Xray releases (the image tags). The image entrypoint is the xray binary;
+  the check runs "xray run -c" with a config that has one VLESS inbound on 8443 with security
+  "tls" and the test certificate and key, and a freedom outbound. The probe only completes the
+  TLS handshake, nothing is proxied. First the stock tlsSettings (Go's default groups), then
+  with "curvePreferences": ["X25519MLKEM768", "X25519"]. A release whose Go does not offer
+  X25519MLKEM768 cannot be made to by the setting (an unknown name is dropped with a warning),
+  so that run is the "unsupported" verdict for enabling it. "xray version", which names the Go
+  version, is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "ghcr.io/xtls/xray-core:{version}"
+      port: 8443
+      cmd: ["run", "-c", "/etc/pqstatus/config.json"]
+      files:
+        /etc/pqstatus/config.json: |
+          {
+            "log": {"loglevel": "info"},
+            "inbounds": [
+              {
+                "listen": "0.0.0.0",
+                "port": 8443,
+                "protocol": "vless",
+                "settings": {
+                  "clients": [{"id": "6a2f0c4e-6f1d-4b6e-9c55-2d8f3b1a7e90"}],
+                  "decryption": "none"
+                },
+                "streamSettings": {
+                  "network": "tcp",
+                  "security": "tls",
+                  "tlsSettings": {
+                    {{curves}}
+                    "certificates": [
+                      {"certificateFile": "/pq/cert.pem", "keyFile": "/pq/key.pem"}
+                    ]
+                  }
+                }
+              }
+            ],
+            "outbounds": [{"protocol": "freedom"}]
+          }
+      configured:
+        curves: '"curvePreferences": ["X25519MLKEM768", "X25519"],'
+      config_hint: 'inbound tlsSettings: "curvePreferences": ["X25519MLKEM768", "X25519"]'
+      fingerprint: ["/usr/local/bin/xray", "version"]
