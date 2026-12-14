@@ -1,0 +1,39 @@
+id: pihole
+name: Pi-hole (official Docker image)
+category: server
+homepage: https://pi-hole.net
+description: >-
+  Network-wide DNS ad blocker. From v6 (image 2025.02.0) its web interface and API are served by
+  pihole-FTL's embedded civetweb web server, which terminates TLS with the mbed TLS that FTL is
+  built with. The default webserver.port is "80o,443os,[::]:80o,[::]:443os", so HTTPS on 443 is
+  on out of the box with a certificate FTL generates itself (webserver.tls.cert, default
+  /etc/pihole/tls.pem). FTL's configuration has no setting for TLS key-exchange groups
+  (webserver.tls only has cert and validity), so PQ key exchange is whatever the bundled mbed
+  TLS offers by default.
+match:
+  docker: [pihole/pihole]
+versions:
+  source: {type: dockerhub, repository: pihole/pihole}
+  # Release tags are YYYY.MM.N; latest, nightly, experimental, the v6-pre-alpha and other
+  # test tags are left out.
+  include: '^\d{4}\.\d{2}\.\d+$'
+  # v6 (2025.02.0) moved the web interface from lighttpd (HTTP only by default) into FTL with
+  # HTTPS on 443; v5 images have no TLS listener to test.
+  min: "2025.02.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are the image tags. The check runs the image's own entrypoint with no
+  configuration at all: FTL generates its self-signed certificate on first start and listens on
+  443 with TLS by default, which is exactly what a fresh Pi-hole serves. The probe only
+  completes the TLS handshake. Pi-hole has no group setting, so there is no configured run.
+  The FTL and mbed TLS versions ("pihole-FTL -vv") are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "pihole/pihole:{version}"
+      port: 443
+      wait: 150s
+      env:
+        TZ: UTC
+      fingerprint: ["sh", "-c", "pihole-FTL -vv 2>&1 | grep -iE 'version' | head -n 4 | tr -s ' \\n' ' '"]

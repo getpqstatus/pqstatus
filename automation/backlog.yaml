@@ -118,7 +118,7 @@ candidates:
   - {id: cassandra, kind: tls-server, hint: "library/cassandra; client_encryption_options (JDK)"}
   - {id: scylladb, kind: tls-server, hint: "scylladb/scylla; client encryption (GnuTLS)", skip: "four attempts (PR #208, #212, #221, #228); #228 certified 33 of 34 versions but 2025.1.17's configured run hit a connection reset on GitHub's runner. Past the playbook's fix limit: a human can re-run or accept #228 (2026-12-09)"}
   - {id: cockroachdb, kind: needs-code, hint: "cockroachdb/cockroach; postgres wire -> starttls postgres works"}
-  - {id: yugabytedb, kind: tls-server, hint: "yugabytedb/yugabyte; YSQL starttls postgres. PR #307: 2.18-2.23 and 2024.1 certified; 2024.2+/2.25+ hit the probe subprocess timeout (180s) because wait was 300s, so no server log was captured; retried with wait 170s (2026-12-14). Second failure -> skip."}
+  - {id: yugabytedb, kind: tls-server, hint: "yugabytedb/yugabyte; YSQL starttls postgres. PR #307: 2.18-2.23 and 2024.1 certified; 2024.2+/2.25+ hit the probe subprocess timeout (180s) because wait was 300s, so no server log was captured; retried with wait 170s (2026-12-14).", skip: "two failed attempts (PR #307, #313). #313 showed the real cause: on 2024.2+/2.25+ 'yugabyted start --secure' dies with FileNotFoundError in shutil.copy2 while copying the node certificate it just generated (bin/yugabyted, certs for args.advertise_address), so YSQL never listens. A fix needs certificates generated beforehand (yugabyted cert generate_server_certs / --certs_dir with an IP SAN), which the shared test certificate does not have: left for a human (2026-12-14)"}
   - {id: timescaledb, kind: tls-server, hint: "timescale/timescaledb; starttls postgres (inherits postgres image openssl)"}
   - {id: postgis, kind: needs-code, hint: "postgis/postgis has only moving tags (<pg major>-<postgis minor>[-alpine], e.g. 18-3.6, rebuilt on every postgres/postgis patch; the only patch-level tags are prereleases, checked 2026-12-09), so a certified result could not name a release: needs a version source that reads the postgres/postgis versions from the image or another pinned source. The check itself would be the postgres one (starttls: postgres)."}
   - {id: clickhouse, kind: tls-server, hint: "clickhouse/clickhouse-server; https_port 8443"}
@@ -248,7 +248,7 @@ candidates:
   - {id: dovecot, kind: tls-server, hint: "dovecot/dovecot; imaps 993"}
   - {id: exim, kind: tls-server, hint: "build or debian exim4; tls_on_connect_ports 465 (GnuTLS on Debian)"}
   - {id: opensmtpd, kind: tls-server, hint: "alpine opensmtpd; smtps (LibreSSL/OpenSSL)"}
-  - {id: stalwart-mail, kind: tls-server, hint: "stalwartlabs/stalwart; imaps (rustls)"}
+  - {id: stalwart-mail, kind: tls-server, hint: "stalwartlabs/stalwart (v0.12+; v0.11 and older on stalwartlabs/mail-server); imaps (rustls). 1.x reads /etc/stalwart/config.json and starts a fresh install in bootstrap/recovery mode (setup listener, STALWART_RECOVERY_MODE_BIND), 0.x used config.toml under /opt/stalwart(-mail): read what a fresh 1.x container serves on 443/993 before writing a check (2026-12-14)."}
   - {id: maddy, kind: tls-server, hint: "foxcpp/maddy (Go)"}
   - {id: mailpit, kind: tls-server, hint: "axllent/mailpit --ui-tls-cert (Go)"}
   - {id: asterisk, kind: tls-server, hint: "SIP TLS 5061 (OpenSSL); andrius/asterisk"}
@@ -262,7 +262,7 @@ candidates:
   - {id: metabase, kind: tls-server, hint: "metabase/metabase MB_JETTY_SSL (JDK)"}
   - {id: superset, kind: tls-server, skip: "no native TLS listener of its own (gunicorn/Python ssl); would only inherit python results (2026-12-11)", hint: "no native TLS -> skip"}
   - {id: airflow, kind: tls-server, hint: "apache/airflow webserver --ssl-cert (Python)"}
-  - {id: jupyter, kind: tls-server, hint: "quay.io/jupyter/base-notebook --certfile (Python/tornado)"}
+  - {id: jupyter, kind: tls-server, hint: "quay.io/jupyter/base-notebook --certfile (Python/tornado). Tags notebook-<ver> (and x86_64-/aarch64- variants) are rebuilt by docker-stacks with new conda packages (OpenSSL, Python) while the notebook version stays, and date tags name builds, not releases: likely needs a version source that reads the bundled OpenSSL/Python from the image (2026-12-14)."}
   - {id: code-server, kind: tls-server, hint: "codercom/code-server --cert (Node)"}
   - {id: vaultwarden, kind: tls-server, hint: "vaultwarden/server ROCKET_TLS (rustls)"}
   - {id: pihole, kind: tls-server, hint: "pihole/pihole lighttpd/ftl TLS"}
