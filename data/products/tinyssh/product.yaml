@@ -1,0 +1,92 @@
+id: tinyssh
+name: TinySSH
+category: server
+homepage: https://tinyssh.org/
+description: >-
+  Minimalistic SSH server by Jan Mojžíš that implements only a small set of modern
+  algorithms (Ed25519 host keys, chacha20-poly1305, curve25519 and the sntrup761x25519
+  hybrid key exchange), packaged by Debian, Alpine, Arch and others and used on small and
+  embedded systems. It is an inetd-style server: one tinysshd process per connection.
+  Each release is built from source and its server is tested with a client that offers
+  only mlkem768x25519-sha256. tinysshd has no key-exchange setting other than -S/-P
+  (turn off curve25519 / sntrup761x25519).
+match:
+  docker: []
+versions:
+  source: {type: github-tags, repo: janmojzis/tinyssh}
+  include: '^\d{8}$'
+  min: "20230101"   # a year-dated release from before any ML-KEM key exchange in SSH
+  # Releases are named by date (YYYYMMDD) and come a few times a year: every one since
+  # min is tested (about 15).
+  select: all
+notes: >-
+  Version strings are TinySSH releases (git tag = version, a date). The setup clones the
+  release tag from GitHub, builds it with its own Makefile (make), and creates host keys
+  with tinysshd-makekey. tinysshd talks SSH on stdin/stdout (tcpserver/inetd style), so the
+  check runs a small Python accept loop on 127.0.0.1 that starts one tinysshd per
+  connection, and connects the pqprobe client (Go x/crypto/ssh) offering only
+  mlkem768x25519-sha256: if the key exchange completes and only authentication fails, the
+  server supports it; "no common algorithm for key exchange" is the unsupported verdict.
+  The key exchanges tinysshd advertises are recorded from its KEXINIT (read by the same
+  check), so a release that offers only sntrup761x25519-sha512 (TinySSH's own post-quantum
+  hybrid, not ML-KEM) says so in the details.
+capabilities:
+  ssh-hybrid-kex:
+    check:
+      type: script
+      cache_key: tinyssh
+      setup_timeout: 1200
+      setup: |
+        git clone -q --depth 1 --branch "$VERSION" https://github.com/janmojzis/tinyssh src
+        cd src
+        make -j"$JOBS" >../make.log 2>&1 || { tail -30 ../make.log; exit 1; }
+        d=$(dirname "$(find . -type f -name tinysshd -perm -u+x | head -1)")
+        test -n "$d" && test -x "$d/tinysshd" || { echo "no tinysshd binary after make"; tail -20 ../make.log; exit 1; }
+        ln -sf "$PWD/$d/tinysshd" ../tinysshd
+        # tinysshd-makekey is the same binary under another name (a symlink in the build).
+        ln -sf "$PWD/$d/tinysshd" ../tinysshd-makekey
+        cd ..
+        ./tinysshd-makekey keydir
+        test -s keydir/ed25519.pk
+      files:
+        serve.py: |
+          # tcpserver-style accept loop: one tinysshd per connection on its stdin/stdout.
+          import os, socket, subprocess, sys
+          port, cmd = int(sys.argv[1]), sys.argv[2:]
+          s = socket.socket(); s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+          s.bind(("127.0.0.1", port)); s.listen(8)
+          while True:
+              c, _ = s.accept()
+              subprocess.Popen(cmd, stdin=c.fileno(), stdout=c.fileno(), stderr=open("tinysshd.log", "a"))
+              c.close()
+        kexinit.py: |
+          # Print the key exchanges in the server's KEXINIT (the server sends it unprompted).
+          import socket, struct, sys
+          c = socket.create_connection(("127.0.0.1", int(sys.argv[1])), timeout=10)
+          c.sendall(b"SSH-2.0-pqstatus\r\n")
+          buf = b""
+          while b"\n" not in buf:
+              buf += c.recv(4096)
+          buf = buf.split(b"\n", 1)[1]
+          while len(buf) < 5 + 17 + 4:
+              buf += c.recv(4096)
+          n = struct.unpack(">I", buf[5 + 17:5 + 17 + 4])[0]
+          while len(buf) < 5 + 17 + 4 + n:
+              buf += c.recv(4096)
+          print(buf[5 + 17 + 4:5 + 17 + 4 + n].decode())
+      timeout: 120
+      code: |
+        echo "PQSTATUS:DETAIL build=TinySSH $VERSION (github tag $VERSION), make"
+        python3 serve.py "$PQ_PORT" "$PWD/tinysshd" -v "$PWD/keydir" > serve.log 2>&1 & sp=$!
+        r=$("$PQPROBE" ssh -addr "127.0.0.1:$PQ_PORT" -wait 15s)
+        kex=$(python3 kexinit.py "$PQ_PORT" 2>/dev/null || true)
+        kill $sp 2>/dev/null; wait $sp 2>/dev/null
+        [ -n "$kex" ] && echo "PQSTATUS:DETAIL server_kex=$kex"
+        if echo "$r" | grep -q '"result":"supported"'; then
+          echo "PQSTATUS:DETAIL negotiated=mlkem768x25519-sha256"; echo "PQSTATUS:DEFAULT=true"; echo "PQSTATUS:SUPPORTED"; exit 0
+        fi
+        if echo "$r" | grep -q '"result":"unsupported"'; then
+          echo "PQSTATUS:UNSUPPORTED tinysshd does not offer mlkem768x25519-sha256 (its key exchanges: ${kex:-not read})"
+          exit 0
+        fi
+        echo "unexpected: $r"; cat serve.log tinysshd.log 2>/dev/null; exit 1
