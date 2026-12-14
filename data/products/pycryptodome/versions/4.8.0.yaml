@@ -1,0 +1,32 @@
+product: pycryptodome
+version: 4.8.0
+released: '2026-12-13'
+capabilities:
+  ml-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-13T18:03:29+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: FIPS 204 known-answer test
+      python: 3.12.16
+  ml-kem:
+    status: supported
+    method: certified
+    checked_at: '2026-12-13T18:03:29+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: FIPS 203 known-answer test
+      api: ML-KEM keys (Crypto.PublicKey.MLKEM), used through HPKE
+      python: 3.12.16
+  slh-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-13T18:03:31+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: sign/verify round trip (FIPS 205 sizes)
+      python: 3.12.16
