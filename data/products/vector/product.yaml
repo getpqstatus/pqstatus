@@ -1,0 +1,57 @@
+id: vector
+name: Vector (official Docker image)
+category: server
+homepage: https://vector.dev
+description: >-
+  Observability data pipeline (Datadog, written in Rust). Its server-side sources, such as
+  http_server, terminate TLS with tls.enabled / crt_file / key_file through rust-openssl and the
+  OpenSSL Vector vendors into its binary (openssl-src), on an SslAcceptor::mozilla_intermediate
+  context that leaves the key-exchange groups at OpenSSL's defaults. Vector has no group
+  setting, so PQ key exchange is on exactly when the vendored OpenSSL enables X25519MLKEM768 by
+  default (OpenSSL 3.5+).
+match:
+  docker: [timberio/vector]
+versions:
+  source:
+    type: dockerhub
+    repository: timberio/vector
+    name_filter: debian
+    # Each release is published as <version>-debian, -alpine, -distroless-libc and
+    # -distroless-static, all with the same vendored OpenSSL; the Debian build is the one tested.
+    rewrite: [['^(\d+\.\d+\.\d+)-debian$', '\1']]
+    rewrite_only: true
+  # Releases only (nightly-*, latest-*, 0.X-* and 0.63.X-* are moving tags).
+  include: '^\d+\.\d+\.\d+$'
+  min: "0.39.0"   # Jun 2024, vendored OpenSSL 3.x before 3.5: before ML-KEM
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are Vector releases; the image tested is timberio/vector:<version>-debian.
+  The check runs the image's entrypoint (/usr/bin/vector) with a config file that has one
+  http_server source on 0.0.0.0:8443 with tls.enabled and the test certificate and key, feeding
+  a blackhole sink. Only the TLS handshake is made; no event is sent. Vector has no TLS group
+  setting, so there is no configured run: the default handshake is the whole answer.
+  "vector --version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "timberio/vector:{version}-debian"
+      port: 8443
+      cmd: ["--config", "/tmp/pq/vector.yaml"]
+      files:
+        /tmp/pq/vector.yaml: |
+          data_dir: /tmp
+          sources:
+            pq_in:
+              type: http_server
+              address: 0.0.0.0:8443
+              tls:
+                enabled: true
+                crt_file: /pq/cert.pem
+                key_file: /pq/key.pem
+          sinks:
+            pq_out:
+              type: blackhole
+              inputs: [pq_in]
+      wait: 60s
+      fingerprint: ["vector", "--version"]
