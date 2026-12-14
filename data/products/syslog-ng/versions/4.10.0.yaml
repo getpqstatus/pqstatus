@@ -1,0 +1,17 @@
+product: syslog-ng
+version: 4.10.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-14T08:46:21+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: balabit/syslog-ng:4.10.0
+      digest: sha256:ed55d86ba62fbf79e99dc3ca2aed9cfd95c8c81a1f64a344b7a88d3c4fcd7f02
+      linked: 'syslog-ng 4 (4.10.0)
+
+        libssl3 libssl3t64 3.5.1-1'
+      negotiated: X25519MLKEM768
