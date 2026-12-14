@@ -1,0 +1,14 @@
+product: yugabytedb
+version: 2.21.1.0-b271
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-14T08:48:11+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: yugabytedb/yugabyte:2.21.1.0-b271
+      digest: sha256:7cc84284d6a2e875e774b19e938e18f69345cc6f0157f3c7c9f8330021500fc2
+      linked: '"version_number": "2.21.1.0" "build_number": "271"'

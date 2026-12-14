@@ -1,0 +1,14 @@
+product: yugabytedb
+version: 2.23.1.0-b220
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-14T08:47:37+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: yugabytedb/yugabyte:2.23.1.0-b220
+      digest: sha256:d08604ee4b6eba6bea4e9461512c83b33cc7338729618406c8dbfd7f7f30910c
+      linked: '"version_number": "2.23.1.0" "build_number": "220"'
