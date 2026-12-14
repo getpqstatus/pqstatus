@@ -1,0 +1,15 @@
+product: kopia
+version: 0.22.3
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-14T14:31:55+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: kopia/kopia:0.22.3
+      digest: sha256:4dcc208c1b191770bf4d0854f8deec06b4a16b35be4b63abdcfa9755cee7960e
+      linked: '0.22.3 build: 154bf56899228e5c95fb3176b9c6901bbe4ca97b from: kopia/kopia'
+      negotiated: X25519MLKEM768
