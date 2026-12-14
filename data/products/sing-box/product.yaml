@@ -1,0 +1,64 @@
+id: sing-box
+name: sing-box (official Docker image)
+category: server
+homepage: https://sing-box.sagernet.org
+description: >-
+  Universal proxy platform written in Go (SagerNet/sing-box). Inbound TLS uses Go's crypto/tls
+  (common/tls/std_server.go); without options it sets no curve preferences, so PQ key exchange
+  follows the Go release each image was built with (X25519MLKEM768 is on by default from Go
+  1.24). From 1.13 the inbound tls object has a documented curve_preferences list that accepts
+  "X25519MLKEM768".
+match:
+  docker: [ghcr.io/sagernet/sing-box]
+versions:
+  source:
+    type: oci
+    registry: ghcr.io
+    repository: sagernet/sing-box
+    # Release tags are v<version>; alpha/beta/rc, latest and the per-commit tags are dropped
+    # by the rewrite.
+    rewrite: [['^v(\d+\.\d+\.\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  min: "1.8.0"   # Jan 2024, built with Go 1.21: before ML-KEM
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are sing-box releases (image tags without the "v"). The image entrypoint is
+  the sing-box binary; the check runs "sing-box run -c" with a config that has one http inbound
+  on 8443 with tls enabled and the test certificate and key (the default direct outbound is
+  added by sing-box itself). The probe only completes the TLS handshake, nothing is proxied.
+  First the stock tls options (Go's default groups), then with
+  curve_preferences ["X25519MLKEM768", "X25519"]. Releases before 1.13 have no such option and
+  refuse the config (unknown field), which is the "unsupported" verdict for enabling it; they are
+  only asked when the default handshake already refused X25519MLKEM768. The fingerprint records
+  "sing-box version", which names the Go version.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "ghcr.io/sagernet/sing-box:v{version}"
+      port: 8443
+      cmd: ["run", "-c", "/etc/pqstatus/config.json"]
+      files:
+        /etc/pqstatus/config.json: |
+          {
+            "log": {"level": "info"},
+            "inbounds": [
+              {
+                "type": "http",
+                "tag": "https-in",
+                "listen": "0.0.0.0",
+                "listen_port": 8443,
+                "tls": {
+                  "enabled": true,
+                  {{curves}}
+                  "certificate_path": "/pq/cert.pem",
+                  "key_path": "/pq/key.pem"
+                }
+              }
+            ]
+          }
+      configured:
+        curves: '"curve_preferences": ["X25519MLKEM768", "X25519"],'
+      config_hint: 'inbound tls: "curve_preferences": ["X25519MLKEM768", "X25519"]'
+      fingerprint: ["sing-box", "version"]
