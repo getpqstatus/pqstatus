@@ -1,0 +1,16 @@
+product: knot-resolver
+version: 5.0.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-14T12:32:50+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: cznic/knot-resolver:v5.0.1
+      digest: sha256:5d3483360edd2e3a980f7c363a2416f9ac82ca4c2d6d86196cd72fcfa8998754
+      linked: Knot Resolver, version 5.0.1
+      note: closes the connection when offered only post-quantum key exchange, while
+        a classical handshake (X25519) succeeds
