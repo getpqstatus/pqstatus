@@ -1,0 +1,79 @@
+id: authelia
+name: Authelia (official Docker image)
+category: server
+homepage: https://www.authelia.com
+description: >-
+  Single sign-on and two-factor authentication portal (authelia/authelia), written in Go. With
+  server.tls.certificate and server.tls.key it serves its portal and API over HTTPS itself:
+  fasthttp's AppendCert builds the tls.Config, which sets no curve preferences, and Authelia
+  has no setting for TLS groups. So PQ key exchange follows the Go toolchain and go.mod
+  language version of each release (Go 1.24+ offers X25519MLKEM768 by default; go.mod is at
+  go 1.23 in 4.38.19 and go 1.24.0 from 4.39.0).
+match:
+  docker: [authelia/authelia, ghcr.io/authelia/authelia]
+versions:
+  source: {type: dockerhub, repository: authelia/authelia}
+  # Release tags only; the moving 4 / 4.N / latest tags, branch and feature builds
+  # (master, feat-*, PR*...) and the v4.38.0-beta* tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "4.38.0"  # March 2024 (go 1.22): before ML-KEM; 4.38 introduced the config schema used here
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are Authelia releases (image tags). The check runs the image's entrypoint
+  with "--config /pqcfg/configuration.yml" (as root it chowns /config and drops to PUID:PGID,
+  as usual) on a minimal configuration in the 4.38+ schema: HTTPS on tcp://:9091/ with the
+  test certificate and key, a file authentication backend with one test user (an argon2id
+  hash of a test-only password), default_policy one_factor, one session cookie domain
+  (example.com), SQLite storage and the filesystem notifier under /config, test-only secrets,
+  and the NTP startup check disabled so the result does not depend on reaching an NTP
+  server. No login is made: the probe only completes the TLS handshake. Authelia has no group
+  setting, so only the default configuration is tested. "authelia build-info" (which names the
+  Go version) is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "authelia/authelia:{version}"
+      port: 9091
+      cmd: ["--config", "/pqcfg/configuration.yml"]
+      files:
+        /pqcfg/configuration.yml: |
+          server:
+            address: 'tcp://:9091/'
+            tls:
+              certificate: '/pq/cert.pem'
+              key: '/pq/key.pem'
+          log:
+            level: 'info'
+          ntp:
+            disable_startup_check: true
+          identity_validation:
+            reset_password:
+              jwt_secret: 'pqstatus-test-only-jwt-secret-0123456789abcdef'
+          authentication_backend:
+            file:
+              path: '/pqcfg/users_database.yml'
+          access_control:
+            default_policy: 'one_factor'
+          session:
+            secret: 'pqstatus-test-only-session-secret-0123456789'
+            cookies:
+              - domain: 'example.com'
+                authelia_url: 'https://auth.example.com'
+          storage:
+            encryption_key: 'pqstatus-test-only-storage-encryption-key-0123456789'
+            local:
+              path: '/config/db.sqlite3'
+          notifier:
+            filesystem:
+              filename: '/config/notification.txt'
+        /pqcfg/users_database.yml: |
+          users:
+            pqstatus:
+              disabled: false
+              displayname: 'pqstatus test user'
+              password: '$argon2id$v=19$m=65536,t=3,p=4$manujFO1sr2qE9xY6WC/SA$vjXUzCa8deKQZfwrQ6vPFO62Jx67dnnCH4/E6Kcss/Y'
+              email: 'pqstatus@example.com'
+              groups: []
+      wait: 90s
+      fingerprint: ["authelia", "build-info"]

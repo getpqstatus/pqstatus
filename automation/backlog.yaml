@@ -423,3 +423,21 @@ candidates:
   - {id: zookeeper, kind: tls-server, hint: "library/zookeeper (Java); secureClientPort with ssl.keyStore.* in zoo.cfg; JDK jdk.tls.namedGroups (added 2026-12-13, unverified)"}
   - {id: trino, kind: tls-server, hint: "trinodb/trino (Java); http-server.https.enabled with a PEM/keystore; JDK jdk.tls.namedGroups (added 2026-12-13, unverified)"}
   - {id: vsftpd, kind: tls-server, hint: "fauria/vsftpd or a maintained image; FTPS ssl_enable=YES needs an explicit-TLS (AUTH TLS) probe mode, check whether it needs code (added 2026-12-13, unverified)"}
+
+  # --- Added 2026-12-14 (backlog top-up; hints are unverified leads) -----------------------
+  - {id: kanidm, kind: tls-server, hint: "kanidm/server (Rust, OpenSSL); TLS is mandatory: tls_chain / tls_key in server.toml, bindaddress 8443; needs a writable db_path"}
+  - {id: kvrocks, kind: tls-server, hint: "apache/kvrocks; tls-port / tls-cert-file / tls-key-file in kvrocks.conf, only if the image is built with ENABLE_OPENSSL: verify first"}
+  - {id: cratedb, kind: tls-server, hint: "library/crate (JDK); ssl.http.enabled with ssl.keystore_filepath (needs a JKS/PKCS12 keystore from the test cert, see other JVM products)"}
+  - {id: nghttpx, kind: tls-server, hint: "nghttp2's reverse proxy (OpenSSL/BoringSSL/wolfSSL builds); --groups sets the TLS groups; no official image: verify a maintained one or build from github nghttp2/nghttp2 tags"}
+  - {id: ocis, kind: tls-server, hint: "owncloud/ocis (Go); 'ocis init' then server with PROXY_TLS=true, PROXY_TRANSPORT_TLS_CERT/KEY on 9200"}
+  - {id: derper, kind: tls-server, hint: "Tailscale DERP server (Go, tailscale.com/cmd/derper); --certmode manual --certdir with <hostname>.crt/.key; no official image: build with go install at a tailscale release tag"}
+  - {id: kuma, kind: tls-server, hint: "kumahq/kuma-cp (Go); 'kuma-cp run' in universal mode with in-memory store, API server HTTPS on 5682 (KUMA_API_SERVER_HTTPS_TLS_CERT_FILE/KEY_FILE)"}
+  - {id: infinispan, kind: tls-server, hint: "quay.io/infinispan/server (JDK, oci); endpoint security-realm with a server identity keystore; needs a PKCS12 from the test cert"}
+  - {id: ignite, kind: tls-server, hint: "apache/ignite (JDK); SSL via sslContextFactory in the Spring XML config for the thin-client connector 10800: verify"}
+  - {id: bunkerweb, kind: tls-server, hint: "bunkerity/bunkerweb (its own nginx build); custom certificate via USE_CUSTOM_SSL / CUSTOM_SSL_CERT; SSL_ECDH_CURVE-style setting: verify; heavy (scheduler)"}
+  - {id: ferretdb, kind: tls-server, hint: "ghcr.io/ferretdb/ferretdb (Go); --listen-tls with cert/key; v2 needs a DocumentDB/PostgreSQL backend in another container: likely needs-code for a sidecar, verify v1 SQLite backend"}
+  - {id: netbird, kind: tls-server, hint: "netbirdio/management (Go); HttpConfig CertFile/CertKey in management.json; needs a minimal config: verify"}
+  - {id: pgcat, kind: tls-server, hint: "ghcr.io/postgresml/pgcat (Rust, tokio-rustls?); tls_certificate / tls_private_key in pgcat.toml; starttls postgres; check whether it answers SSLRequest with no reachable backend"}
+  - {id: pgdog, kind: tls-server, hint: "ghcr.io/pgdogdev/pgdog (Rust, rustls); tls_certificate / tls_private_key in pgdog.toml; starttls postgres; same backend question as pgcat"}
+  - {id: odyssey, kind: tls-server, hint: "yandex/odyssey (C, OpenSSL) PostgreSQL pooler; tls/tls_cert_file/tls_key_file in odyssey.conf; starttls postgres; verify an image with release tags exists, else build from github tags"}
+  - {id: adguard-dnsproxy, kind: tls-server, hint: "adguard/dnsproxy (Go); --tls-port 853 --tls-crt/--tls-key serves DNS-over-TLS with crypto/tls; check whether it sets CurvePreferences"}
