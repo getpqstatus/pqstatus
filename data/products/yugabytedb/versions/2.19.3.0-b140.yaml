@@ -1,0 +1,14 @@
+product: yugabytedb
+version: 2.19.3.0-b140
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-14T06:50:11+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: yugabytedb/yugabyte:2.19.3.0-b140
+      digest: sha256:d787eb41ef1584ae3fb9e82b3ff983d10ee2e1dbcf4bddee265876025fd1820c
+      linked: '"version_number": "2.19.3.0" "build_number": "140"'
