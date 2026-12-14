@@ -1,0 +1,14 @@
+product: garnet
+version: 2.1.8
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-14T06:32:36+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: ghcr.io/microsoft/garnet:2.1.8
+      digest: sha256:20d9f41b02bcdf8aae1ad734fb7e31ef98b06efffdfa487eeea49687bdd3ff55
+      linked: "10.0.12 libssl3\t libssl3t64:amd64\t3.0.13-0ubuntu3.15"
