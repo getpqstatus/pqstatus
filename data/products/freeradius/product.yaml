@@ -1,0 +1,79 @@
+id: freeradius
+name: FreeRADIUS (official Docker image)
+category: server
+homepage: https://freeradius.org
+description: >-
+  The most widely deployed RADIUS server. Version 3.2 serves RADIUS over TLS (RadSec,
+  RFC 6614, TCP port 2083) with OpenSSL. The official image (freeradius/freeradius-server)
+  installs FreeRADIUS' own Debian packages on Ubuntu, so the OpenSSL is the Ubuntu one of each
+  image. A tls { } section takes ecdh_curve, a colon-separated list passed to
+  SSL_CTX_set1_curves_list (src/main/tls.c); the shipped configurations set it to "", which
+  keeps OpenSSL's default groups.
+match:
+  docker: [freeradius/freeradius-server]
+versions:
+  source: {type: dockerhub, repository: freeradius/freeradius-server}
+  # Release tags on Ubuntu (the default variant); the -alpine and per-arch (amd64-,
+  # arm64v8-, armv7-, armv6-) variants and the latest* tags are left out.
+  include: '^3\.2\.\d+$'
+  min: "3.2.0"    # April 2022, Ubuntu 20.04 / OpenSSL 1.1.1: before ML-KEM
+  # One release branch (3.2.x); every release is its own image build.
+  select: all
+notes: >-
+  Version strings are FreeRADIUS releases (image tags). The check starts the stock image
+  with "freeradius -f -l stdout" and adds /etc/freeradius/sites-enabled/pqstatus-radsec,
+  modelled on the shipped sites-available/tls: a RadSec listener (proto tcp, port 2083,
+  virtual_server default) whose tls section uses the test certificate and key,
+  require_client_cert = no, TLS 1.2-1.3, and a "clients radsec" list that accepts any
+  address (the probe connects through Docker's port mapping, and FreeRADIUS drops TCP
+  connections from unknown clients before TLS). No RADIUS packet is sent: the probe only
+  completes the TLS handshake. The default run sets ecdh_curve = "" as the shipped
+  configuration does (OpenSSL's default groups); the configured run sets
+  ecdh_curve = "X25519MLKEM768:X25519". An OpenSSL without the group makes FreeRADIUS refuse
+  to start ('Unknown ecdh_curve'), the "unsupported" verdict. "freeradius -v" and the
+  image's libssl package are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "freeradius/freeradius-server:{version}"
+      port: 2083
+      cmd: ["freeradius", "-l", "stdout"]
+      files:
+        /etc/freeradius/sites-enabled/pqstatus-radsec: |
+          listen {
+          	ipaddr = *
+          	port = 2083
+          	type = auth+acct
+          	proto = tcp
+          	virtual_server = default
+          	clients = radsec
+          	tls {
+          		private_key_file = /pq/key.pem
+          		certificate_file = /pq/cert.pem
+          		ca_file = /pq/cert.pem
+          		cipher_list = "DEFAULT"
+          		tls_min_version = "1.2"
+          		tls_max_version = "1.3"
+          		ecdh_curve = "{{curves}}"
+          		require_client_cert = no
+          		cache {
+          			enable = no
+          		}
+          	}
+          }
+          clients radsec {
+          	client any {
+          		ipaddr = 0.0.0.0/0
+          		proto = tls
+          		secret = radsec
+          	}
+          }
+      default:
+        curves: ""
+      configured:
+        curves: "X25519MLKEM768:X25519"
+      config_hint: 'tls { ecdh_curve = "X25519MLKEM768:X25519" }'
+      config_rejected: "Unknown ecdh_curve"
+      wait: 60s
+      fingerprint: ["sh", "-c", "freeradius -v 2>&1 | head -1; dpkg-query -W -f '${Package} ${Version}\\n' 'libssl*' 2>/dev/null | grep -v dev"]
