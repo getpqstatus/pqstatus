@@ -1,0 +1,17 @@
+product: promtail
+version: 3.6.5
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-15T08:36:29+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: grafana/promtail:3.6.5
+      digest: sha256:6140a3158fddd7ef2276908bd321ad5265ee6ad2abd9fb3c937394827df3ea4d
+      linked: "promtail, version 3.6.5 (branch: release-3.6.x, revision: 1967a6a3)\n\
+        \  build user:       root@buildkitsandbox\n  build date:       2026-02-06T11:17:47Z\n\
+        \  go version:       go1.24.13\n  platform:         "
+      negotiated: X25519MLKEM768

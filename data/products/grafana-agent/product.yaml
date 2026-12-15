@@ -1,0 +1,53 @@
+id: grafana-agent
+name: Grafana Agent (static mode, official container image)
+category: server
+homepage: https://grafana.com/docs/agent/latest/
+description: >-
+  Grafana's telemetry collector (deprecated in favour of Grafana Alloy, last releases 2025),
+  written in Go. In static mode, the image's default, its HTTP server (metrics, API and
+  integrations on --server.http.address) serves TLS with Go's crypto/tls when
+  --server.http.enable-tls is set and server.http_tls_config names a certificate and key. With
+  no curve_preferences the Go defaults apply, so PQ key exchange follows the Go toolchain and
+  go.mod language version of each release (go.mod moved from go 1.22 to 1.25 in the v0.44.x
+  patch line). The curve_preferences table of http_tls_config knows only CurveP256/P384/P521
+  and X25519 (static/server/tls.go, through v0.44.8), so the PQ group cannot be named there.
+match:
+  docker: [grafana/agent]
+versions:
+  source: {type: dockerhub, repository: grafana/agent}
+  # Release tags; release candidates, -windows/-boringcrypto variants, latest and main builds
+  # are left out.
+  include: '^v\d+\.\d+\.\d+$'
+  min: "v0.35.0"    # mid 2023 (go 1.20): long before Go's default ML-KEM
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The check runs the image entrypoint (/bin/grafana-agent, static
+  mode) with a configuration that has only a server block whose http_tls_config points at the
+  test certificate and key, plus --server.http.enable-tls, --server.http.address=0.0.0.0:12345
+  (the default listens on 127.0.0.1) and a WAL directory under /tmp. The default run sets no
+  curve_preferences, so it shows the Go defaults of that build. The configured run sets
+  curve_preferences [X25519MLKEM768, X25519]; releases whose curve table lacks the name fail the
+  config load with 'unknown curve: X25519MLKEM768' and exit (the "unsupported" verdict for
+  enabling it). "grafana-agent -version" (which names the Go version) is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "grafana/agent:{version}"
+      port: 12345
+      wait: 60s
+      files:
+        /etc/pq/agent.yaml: |
+          server:
+            log_level: info
+            http_tls_config:
+              cert_file: /pq/cert.pem
+              key_file: /pq/key.pem
+              {{curves}}
+      cmd: ["--config.file=/etc/pq/agent.yaml", "--metrics.wal-directory=/tmp/agent-wal",
+            "--server.http.enable-tls", "--server.http.address=0.0.0.0:12345"]
+      configured:
+        curves: 'curve_preferences: ["X25519MLKEM768", "X25519"]'
+      config_hint: 'agent.yaml: server: http_tls_config: curve_preferences: [X25519MLKEM768, X25519]'
+      config_rejected: "unknown curve"
+      fingerprint: ["sh", "-c", "/bin/grafana-agent -version 2>&1 | head -3"]

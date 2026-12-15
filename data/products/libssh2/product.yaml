@@ -1,0 +1,215 @@
+id: libssh2
+name: libssh2
+category: library
+homepage: https://libssh2.org
+description: >-
+  The C SSH client library behind cURL's scp:// and sftp:// support, libgit2, PHP's ssh2
+  extension, Qt Creator and many embedded tools. Each release tarball is built from source
+  against OpenSSL 3.5 (its default crypto backend) and a small libssh2 client connects to a local
+  SSH server that offers only mlkem768x25519-sha256.
+versions:
+  source:
+    type: github-tags
+    repo: libssh2/libssh2
+    strip_prefix: "libssh2-"
+  include: '^\d+\.\d+\.\d+$'
+  # 1.10.0 (2021) and 1.11.x long predate libssh2's ML-KEM key exchange (on master, 2026).
+  min: "1.10.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are libssh2 releases (tag libssh2-<version>, release tarball
+  libssh2-<version>.tar.gz). libssh2 compiles its ML-KEM key exchanges only when its crypto
+  backend provides ML-KEM (the OpenSSL backend needs OpenSSL 3.5 or newer, LIBSSH2_MLKEM in
+  src/openssl.h), so every release is built with CMake against the same OpenSSL 3.5.10 built
+  from source (shared, no docs or tests), with libssh2's default options otherwise. The server
+  is a Go program built with golang.org/x/crypto v0.61.0 (Ed25519 host key, every password
+  rejected) whose ServerConfig.KeyExchanges is mlkem768x25519-sha256 alone, so a key exchange
+  can only complete with the ML-KEM hybrid. The client first connects with libssh2's default
+  method preferences (on by default?). If that fails, the client reads libssh2's own list of
+  implemented key exchanges (libssh2_session_supported_algs(LIBSSH2_METHOD_KEX), the table the
+  default proposal is built from): a release without mlkem768x25519-sha256 there is
+  unsupported (its method_pref would silently drop the name, as 1.11.1 does). A release that
+  lists it is asked for it alone with libssh2_session_method_pref and connects again; a
+  completed key exchange then means supported, but not by default.
+capabilities:
+  ssh-hybrid-kex:
+    check:
+      type: script
+      cache_key: libssh2
+      setup_timeout: 2400
+      files:
+        srv/go.mod: |
+          module pqsrv
+
+          go 1.24
+
+          require golang.org/x/crypto v0.61.0
+        srv/main.go: |
+          // SSH server that offers only mlkem768x25519-sha256 (golang.org/x/crypto v0.61.0).
+          // Every password is rejected, so a completed key exchange ends in "no auth passed yet".
+          package main
+
+          import (
+          	"crypto/ed25519"
+          	"crypto/rand"
+          	"errors"
+          	"fmt"
+          	"net"
+          	"os"
+
+          	"golang.org/x/crypto/ssh"
+          )
+
+          func main() {
+          	_, priv, err := ed25519.GenerateKey(rand.Reader)
+          	if err != nil {
+          		panic(err)
+          	}
+          	signer, err := ssh.NewSignerFromKey(priv)
+          	if err != nil {
+          		panic(err)
+          	}
+          	cfg := &ssh.ServerConfig{
+          		PasswordCallback: func(ssh.ConnMetadata, []byte) (*ssh.Permissions, error) {
+          			return nil, errors.New("rejected")
+          		},
+          	}
+          	cfg.KeyExchanges = []string{"mlkem768x25519-sha256"}
+          	cfg.AddHostKey(signer)
+          	ln, err := net.Listen("tcp", "127.0.0.1:"+os.Args[1])
+          	if err != nil {
+          		panic(err)
+          	}
+          	fmt.Println("listening")
+          	for {
+          		c, err := ln.Accept()
+          		if err != nil {
+          			panic(err)
+          		}
+          		go func(c net.Conn) {
+          			defer c.Close()
+          			_, _, _, err := ssh.NewServerConn(c, cfg)
+          			fmt.Printf("handshake: %v\n", err)
+          		}(c)
+          	}
+          }
+        cli.c: |
+          // libssh2 client: ./cli <port>. Prints PQSTATUS markers.
+          #include <arpa/inet.h>
+          #include <netinet/in.h>
+          #include <stdio.h>
+          #include <stdlib.h>
+          #include <string.h>
+          #include <sys/socket.h>
+          #include <unistd.h>
+          #include <libssh2.h>
+
+          #define PQ "mlkem768x25519-sha256"
+
+          static int dial(int port) {
+            for (int i = 0; i < 100; i++) {  // wait up to 20 s for the server
+              int s = socket(AF_INET, SOCK_STREAM, 0);
+              struct sockaddr_in a = {0};
+              a.sin_family = AF_INET;
+              a.sin_port = htons((unsigned short)port);
+              a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+              if (connect(s, (struct sockaddr *)&a, sizeof a) == 0) return s;
+              close(s);
+              usleep(200000);
+            }
+            return -1;
+          }
+
+          // One connection. kex == NULL: libssh2's defaults. Returns the handshake result, or
+          // LIBSSH2_ERROR_METHOD_NOT_SUPPORTED when libssh2 itself rejects the preference.
+          static int attempt(int port, const char *kex, char *msg, size_t n) {
+            LIBSSH2_SESSION *s = libssh2_session_init();
+            int rc;
+            msg[0] = 0;
+            if (!s) { snprintf(msg, n, "session_init failed"); return -9999; }
+            if (kex && (rc = libssh2_session_method_pref(s, LIBSSH2_METHOD_KEX, kex)) != 0) {
+              char *e = NULL; libssh2_session_last_error(s, &e, NULL, 0);
+              snprintf(msg, n, "method_pref rc=%d: %s", rc, e ? e : "");
+              libssh2_session_free(s);
+              return rc;
+            }
+            int fd = dial(port);
+            if (fd < 0) { libssh2_session_free(s); snprintf(msg, n, "server not reachable"); return -9999; }
+            rc = libssh2_session_handshake(s, fd);
+            if (rc == 0) {
+              const char *k = libssh2_session_methods(s, LIBSSH2_METHOD_KEX);
+              snprintf(msg, n, "%s", k ? k : "");
+              libssh2_session_disconnect(s, "done");
+            } else {
+              char *e = NULL; libssh2_session_last_error(s, &e, NULL, 0);
+              snprintf(msg, n, "handshake rc=%d: %s", rc, e ? e : "");
+            }
+            libssh2_session_free(s);
+            close(fd);
+            return rc;
+          }
+
+          int main(int argc, char **argv) {
+            int port = atoi(argv[1]);
+            char msg[512];
+            if (libssh2_init(0)) { fprintf(stderr, "libssh2_init failed\n"); return 1; }
+            printf("PQSTATUS:DETAIL libssh2=%s\n", libssh2_version(0));
+            int rc = attempt(port, NULL, msg, sizeof msg);
+            printf("default: rc=%d %s\n", rc, msg);
+            if (rc == 0 && !strcmp(msg, PQ)) {
+              printf("PQSTATUS:DETAIL negotiated=%s\nPQSTATUS:DEFAULT=true\nPQSTATUS:SUPPORTED\n", PQ);
+              return 0;
+            }
+            // libssh2's own list of the key exchanges it implements (the default proposal is
+            // built from the same table). A release without the method is unsupported.
+            LIBSSH2_SESSION *s = libssh2_session_init();
+            const char **algs = NULL;
+            int n = s ? libssh2_session_supported_algs(s, LIBSSH2_METHOD_KEX, &algs) : -1;
+            if (n <= 0) { fprintf(stderr, "libssh2_session_supported_algs failed: %d\n", n); return 1; }
+            int has = 0;
+            char list[400] = "";
+            for (int i = 0; i < n; i++) {
+              if (!strcmp(algs[i], PQ)) has = 1;
+              if (strlen(list) + strlen(algs[i]) + 2 < sizeof list) { strcat(list, algs[i]); strcat(list, " "); }
+            }
+            libssh2_free(s, algs);
+            libssh2_session_free(s);
+            printf("supported kex: %s\n", list);
+            if (!has) {
+              printf("PQSTATUS:UNSUPPORTED %s is not among the key exchanges libssh2 implements (libssh2_session_supported_algs: %s)\n", PQ, list);
+              return 0;
+            }
+            // Implemented but not negotiated by default: ask for it alone (method_pref drops
+            // names it does not implement, so a list would hide the answer).
+            rc = attempt(port, PQ, msg, sizeof msg);
+            printf("configured: rc=%d %s\n", rc, msg);
+            if (rc == 0 && !strcmp(msg, PQ)) {
+              printf("PQSTATUS:DETAIL negotiated=%s\nPQSTATUS:DEFAULT=false\n", PQ);
+              printf("PQSTATUS:CONFIG=libssh2_session_method_pref(session, LIBSSH2_METHOD_KEX, \"%s,...\")\nPQSTATUS:SUPPORTED\n", PQ);
+              return 0;
+            }
+            fprintf(stderr, "unexpected result\n");
+            return 1;
+          }
+      setup: |
+        curl -fsSL --retry 3 -o ossl.tar.gz https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz
+        mkdir ossl-src && tar xzf ossl.tar.gz -C ossl-src --strip-components=1
+        (cd ossl-src && ./Configure --prefix="$PWD/../ossl" --libdir=lib shared no-docs no-tests >../ossl.log 2>&1 \
+          && make -j"$JOBS" >>../ossl.log 2>&1 && make install_sw >>../ossl.log 2>&1) || { tail -30 ossl.log; exit 1; }
+        curl -fsSL --retry 3 -o src.tar.gz "https://github.com/libssh2/libssh2/releases/download/libssh2-$VERSION/libssh2-$VERSION.tar.gz"
+        mkdir src && tar xzf src.tar.gz -C src --strip-components=1
+        cmake -S src -B build -DCMAKE_BUILD_TYPE=Release -DCRYPTO_BACKEND=OpenSSL -DOPENSSL_ROOT_DIR="$PWD/ossl" \
+          -DBUILD_SHARED_LIBS=OFF -DBUILD_EXAMPLES=OFF -DBUILD_TESTING=OFF -DCMAKE_INSTALL_PREFIX="$PWD/out" \
+          -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_POLICY_VERSION_MINIMUM=3.5 >cmake.log 2>&1 || { tail -30 cmake.log; exit 1; }
+        (cmake --build build -j"$JOBS" && cmake --install build) >make.log 2>&1 || { tail -30 make.log; exit 1; }
+        gcc -O1 -o cli cli.c -Iout/include out/lib/libssh2.a -L"$PWD/ossl/lib" -lssl -lcrypto -Wl,-rpath,"$PWD/ossl/lib"
+        export GOTOOLCHAIN=go1.26.0+auto GOFLAGS=-mod=mod
+        (cd srv && go mod tidy >/dev/null && go build -o ../pqsrv .)
+        test -x cli && test -x pqsrv
+      timeout: 120
+      code: |
+        echo "PQSTATUS:DETAIL build=libssh2 $VERSION release tarball, CMake defaults, OpenSSL 3.5.10 backend"
+        ./pqsrv "$PQ_PORT" > server.log 2>&1 & sp=$!
+        ./cli "$PQ_PORT"; rc=$?
+        kill $sp 2>/dev/null; wait $sp 2>/dev/null
+        [ $rc -eq 0 ] || { cat server.log; exit 1; }

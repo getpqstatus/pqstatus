@@ -1,0 +1,63 @@
+id: synapse
+name: Synapse (Matrix homeserver, official container image)
+category: server
+homepage: https://element-hq.github.io/synapse/
+description: >-
+  The reference Matrix homeserver, written in Python on Twisted. A listener with tls: true
+  serves HTTPS (client and federation APIs) through pyOpenSSL, so the TLS library is the
+  OpenSSL bundled in the cryptography wheel the image installs. Synapse's ServerContextFactory
+  (synapse/crypto/context_factory.py) only sets protocol options, the certificate and a cipher
+  list; it sets no groups and has no group setting, so PQ key exchange follows the bundled
+  OpenSSL's default groups (X25519MLKEM768 is a default from OpenSSL 3.5, which cryptography
+  wheels bundle from 45.0). The image installs the versions pinned in Synapse's poetry.lock.
+match:
+  docker: [matrixdotorg/synapse]
+versions:
+  source: {type: dockerhub, repository: matrixdotorg/synapse}
+  # Release tags; release candidates (v1.166.0rc1), develop, latest and sha-* builds are left out.
+  include: '^v\d+\.\d+\.\d+$'
+  # Sep 2025: poetry.lock (which the image installs) still pins cryptography 43.0.3 (OpenSSL
+  # 3.3, no ML-KEM); v1.145.0 has 46.0.3. A minor every two weeks: ~28 versions.
+  min: "v1.140.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The check runs python -m synapse.app.homeserver (instead of
+  the image's /start.py, which generates its own configuration) on a minimal homeserver.yaml:
+  server_name pqstatus.test, report_stats false, a SQLite database, media store and signing key
+  under /tmp (Synapse generates the missing signing key at startup, its default
+  --generate-missing-and-run mode) and one listener on port 8448 with tls: true and the client
+  and federation resources, using the test certificate and key. Only the default
+  configuration is tested: Synapse has no TLS group setting. Synapse, cryptography and the
+  bundled OpenSSL versions are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "matrixdotorg/synapse:{version}"
+      port: 8448
+      wait: 120s
+      entrypoint: /usr/local/bin/python
+      files:
+        /etc/pq/homeserver.yaml: |
+          server_name: pqstatus.test
+          report_stats: false
+          pid_file: /tmp/homeserver.pid
+          signing_key_path: /tmp/pqstatus.test.signing.key
+          media_store_path: /tmp/media_store
+          database:
+            name: sqlite3
+            args:
+              database: /tmp/homeserver.db
+          tls_certificate_path: /pq/cert.pem
+          tls_private_key_path: /pq/key.pem
+          listeners:
+            - port: 8448
+              bind_addresses: ["0.0.0.0"]
+              type: http
+              tls: true
+              x_forwarded: false
+              resources:
+                - names: [client, federation]
+                  compress: false
+      cmd: ["-m", "synapse.app.homeserver", "-c", "/etc/pq/homeserver.yaml"]
+      fingerprint: ["/usr/local/bin/python", "-c", "import synapse, cryptography; from cryptography.hazmat.backends.openssl.backend import backend; print('synapse', synapse.__version__, 'cryptography', cryptography.__version__, backend.openssl_version_text())"]

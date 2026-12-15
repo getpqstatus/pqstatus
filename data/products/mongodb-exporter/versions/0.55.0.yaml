@@ -1,0 +1,21 @@
+product: mongodb-exporter
+version: 0.55.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-15T18:34:09+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: percona/mongodb_exporter:0.55.0
+      digest: sha256:97036738a551ced8134e4fb5e742df9dcac1a94a654b3a4cd9027c20ce59bb2a
+      linked: 'mongodb_exporter - MongoDB Prometheus exporter
+
+        Version: v0.55.0
+
+        Commit: b9cc892
+
+        Build date: 2026-11-26T18:25:35Z'
+      negotiated: X25519MLKEM768

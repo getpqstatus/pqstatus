@@ -1,0 +1,38 @@
+id: dendrite
+name: Dendrite (Matrix homeserver, official container image)
+category: server
+homepage: https://element-hq.github.io/dendrite/
+description: >-
+  Second-generation Matrix homeserver written in Go (matrix-org, now element-hq). With
+  --https-bind-address, --tls-cert and --tls-key it serves the client and federation APIs over
+  HTTPS with net/http's ListenAndServeTLS (setup/base/base.go). Dendrite sets no TLS config and
+  has no group setting, so PQ key exchange follows the Go toolchain and the go.mod language
+  version of each release (X25519MLKEM768 is on by default from Go 1.24 for modules that
+  declare go 1.24 or later; v0.15.2 still declares go 1.23).
+match:
+  docker: [matrixdotorg/dendrite-monolith, ghcr.io/element-hq/dendrite-monolith]
+versions:
+  source: {type: dockerhub, repository: matrixdotorg/dendrite-monolith}
+  # Release tags; latest and main are left out.
+  include: '^v\d+\.\d+\.\d+$'
+  min: "v0.13.0"    # Jul 2023 (go 1.18 in go.mod): first image whose binary is /usr/bin/dendrite
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The image (alpine) ships dendrite, generate-keys and
+  generate-config. The check runs a shell instead of the entrypoint: it generates the Matrix
+  signing key (generate-keys --private-key matrix_key.pem) and a SQLite configuration
+  (generate-config -dir /tmp/d, server name localhost) in /tmp/d, then execs
+  /usr/bin/dendrite --config dendrite.yaml --https-bind-address :8448 with --tls-cert/--tls-key
+  pointing at the test certificate and key, and probes port 8448. Only the default
+  configuration is tested: Dendrite has no TLS group setting. Images before v0.13.0 named the
+  binary dendrite-monolith-server. "dendrite --version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "matrixdotorg/dendrite-monolith:{version}"
+      port: 8448
+      wait: 90s
+      entrypoint: sh
+      cmd: ["-c", "mkdir -p /tmp/d && cd /tmp/d && /usr/bin/generate-keys --private-key matrix_key.pem && /usr/bin/generate-config -dir /tmp/d > dendrite.yaml && exec /usr/bin/dendrite --config dendrite.yaml --https-bind-address :8448 --tls-cert /pq/cert.pem --tls-key /pq/key.pem"]
+      fingerprint: ["/usr/bin/dendrite", "--version"]

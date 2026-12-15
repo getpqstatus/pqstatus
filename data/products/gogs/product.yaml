@@ -1,0 +1,70 @@
+id: gogs
+name: Gogs (official Docker image)
+category: server
+homepage: https://gogs.io
+description: >-
+  Self-hosted Git service written in Go. With [server] PROTOCOL = https it serves the web UI,
+  API and Git over HTTPS with crypto/tls (internal/cmd/web.go). Every release from 0.12 to
+  0.14 builds that tls.Config with a fixed CurvePreferences list (X25519, P-256, P-384, P-521)
+  and a fixed TLS 1.2 cipher list, and app.ini has no curve setting (only TLS_MIN_VERSION), so
+  PQ key exchange cannot be enabled whatever the Go toolchain: a fixed CurvePreferences list
+  overrides Go's default ML-KEM group.
+match:
+  docker: [gogs/gogs]
+versions:
+  source: {type: dockerhub, repository: gogs/gogs}
+  # Release tags; -rc.N, the next-* variant images, floating tags (0.14, latest, edge) and
+  # per-arch tags (0.13-amd64) are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "0.12.0"     # 2020 (go 1.14): long before Go's ML-KEM
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The check keeps the image entrypoint (docker/start.sh, which
+  sets up the git user and the /data volume layout) and replaces the s6 supervisor with a shell
+  that does what the image's s6 gogs/setup step does (link /app/gogs/data and log into /data),
+  installs a minimal app.ini as /data/gogs/conf/app.ini ($GOGS_CUSTOM) and runs "gogs web" as
+  the git user. The app.ini sets PROTOCOL = https with the test certificate and key on port
+  3000, INSTALL_LOCK with a SECRET_KEY and a SQLite database (so Gogs starts normally instead
+  of the web installer), and DISABLE_SSH. Only the default configuration is tested: Gogs has
+  no TLS group setting. "gogs --version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "gogs/gogs:{version}"
+      port: 3000
+      wait: 90s
+      files:
+        /etc/pq/app.ini: |
+          BRAND_NAME = pqstatus
+          RUN_USER = git
+          RUN_MODE = prod
+
+          [server]
+          PROTOCOL = https
+          DOMAIN = localhost
+          HTTP_ADDR = 0.0.0.0
+          HTTP_PORT = 3000
+          EXTERNAL_URL = https://localhost:3000/
+          CERT_FILE = /pq/cert.pem
+          KEY_FILE = /pq/key.pem
+          DISABLE_SSH = true
+          START_SSH_SERVER = false
+
+          [repository]
+          ROOT = /data/git/gogs-repositories
+
+          [database]
+          TYPE = sqlite3
+          PATH = /data/gogs/data/gogs.db
+
+          [security]
+          INSTALL_LOCK = true
+          SECRET_KEY = pqstatus-test-secret-key
+
+          [log]
+          MODE = console
+          LEVEL = Info
+          ROOT_PATH = /data/gogs/log
+      cmd: ["sh", "-c", "cd /app/gogs && ln -sfn /data/gogs/log ./log && ln -sfn /data/gogs/data ./data && cp /etc/pq/app.ini /data/gogs/conf/app.ini && chown -R git:git /data && exec gosu git /app/gogs/gogs web"]
+      fingerprint: ["/app/gogs/gogs", "--version"]

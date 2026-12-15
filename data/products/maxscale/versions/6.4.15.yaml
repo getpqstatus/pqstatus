@@ -1,0 +1,20 @@
+product: maxscale
+version: 6.4.15
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-15T20:47:58+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: mariadb/maxscale:6.4.15
+      digest: sha256:50e5d55ad83bc8fd1ba88e045af1a5dae59f7c856e05b0ff3bfbb7cd1600a723
+      linked: 'MaxScale 6.4.15
+
+        openssl-libs-1.1.1k-12.el8_9.x86_64
+
+        gnutls-3.6.16-8.el8_9.1.x86_64'
+      note: closes the connection when offered only post-quantum key exchange, while
+        a classical handshake (X25519) succeeds

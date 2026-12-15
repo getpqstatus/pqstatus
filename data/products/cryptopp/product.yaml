@@ -1,0 +1,52 @@
+id: cryptopp
+name: Crypto++
+category: library
+homepage: https://cryptopp.com
+description: >-
+  Wei Dai's free C++ class library of cryptographic schemes (libcrypto++ / libcryptopp in Linux
+  distributions), used by many C++ applications and games. Each release's source is downloaded
+  and its headers, sources and documentation are searched for ML-KEM, ML-DSA and SLH-DSA;
+  Crypto++ has only classical public-key algorithms so far, so the check stops for a human
+  (instead of guessing) as soon as a release exposes one.
+versions:
+  source:
+    type: github-tags
+    repo: weidai11/cryptopp
+    rewrite: [['^CRYPTOPP_(\d+)_(\d+)_(\d+)$', '\1.\2.\3']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  min: "8.0.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are Crypto++ releases (8.9.0 is tag CRYPTOPP_8_9_0). The check downloads the
+  tag's source archive from GitHub and greps every header (*.h), source file (*.cpp) and the
+  release documentation (Readme.txt, History.txt) for the algorithm and its former name
+  (ML-KEM/mlkem/Kyber, ML-DSA/mldsa/Dilithium, SLH-DSA/SPHINCS+). Crypto++'s algorithms are
+  plain classes in the top-level headers (rsa.h, eccrypto.h, xed25519.h...), so a release that
+  gains a post-quantum algorithm shows up as a hit and needs a real known-answer test in this
+  file; that case fails the run as inconclusive instead of being recorded as supported. Checked
+  on 2026-12-15: no hit in 8.9.0 or on the master branch.
+_find: &find
+  type: script
+  cache_key: cryptopp
+  setup_timeout: 600
+  setup: |
+    tag="CRYPTOPP_$(echo "$VERSION" | tr . _)"
+    curl -fsSL --retry 3 -o src.tar.gz "https://github.com/weidai11/cryptopp/archive/refs/tags/$tag.tar.gz"
+    mkdir src && tar xzf src.tar.gz -C src --strip-components=1
+    test -f src/cryptlib.h
+  files:
+    api.sh: |
+      # $1: grep -E pattern, $2: display name. No hit in the sources -> unsupported; any -> stop.
+      hits=$(grep -rilE "$1" --include='*.h' --include='*.cpp' --include='Readme.txt' --include='History.txt' src 2>/dev/null | head -5 | tr '\n' ' ')
+      if [ -z "$hits" ]; then
+        echo "PQSTATUS:UNSUPPORTED no $2 in the Crypto++ $VERSION headers, sources or docs"; exit 0
+      fi
+      echo "found $2 references in: $hits- this release needs a real $2 test in product.yaml"; exit 1
+capabilities:
+  ml-kem:
+    check: {<<: *find, code: "bash api.sh 'ml-?kem|kyber' ML-KEM"}
+  ml-dsa:
+    check: {<<: *find, code: "bash api.sh 'ml-?dsa|dilithium' ML-DSA"}
+  slh-dsa:
+    check: {<<: *find, code: "bash api.sh 'slh-?dsa|sphincs' SLH-DSA"}

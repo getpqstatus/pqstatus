@@ -1,0 +1,20 @@
+product: consul-exporter
+version: v0.13.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-15T02:35:55+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: prom/consul-exporter:v0.13.0
+      digest: sha256:4e4cfd809e96ec233a3c3dc2576eae88660a356086e616c1c3f6842e973bf600
+      linked: "consul_exporter, version 0.13.0 (branch: HEAD, revision: 11bf27e69dc302f4004bd67cb1ee3c0bf3832929)\n\
+        \  build user:       root@4d7cb9862034\n  build date:       20241106-13:37:50"
+      note: server refused to start with the PQ group configured
+      log: 'urce=tls_config.go:347 msg="Listening on" address=[::]:9107
+
+        time=2026-12-15T02:35:15.295Z level=ERROR source=consul_exporter.go:136 msg="Error
+        starting HTTP server" err="unknown curve: X25519MLKEM768"'

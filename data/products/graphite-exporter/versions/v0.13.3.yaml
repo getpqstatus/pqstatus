@@ -1,0 +1,23 @@
+product: graphite-exporter
+version: v0.13.3
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-15T00:30:35+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: prom/graphite-exporter:v0.13.3
+      digest: sha256:3688e3c730f7bfc74eb3467d94d37a0f0d8c63e56c5b4acd2e3d368454a191f0
+      linked: "graphite_exporter, version 0.13.3 (branch: HEAD, revision: 49136df9889c5bc3fc1e7a5e9770c33625592949)\n\
+        \  build user:       root@86dda5002165\n  build date:       20230308-18:55:31"
+      note: server refused to start with the PQ group configured
+      log: 'go)"
+
+        ts=2026-12-15T00:29:55.805Z caller=tls_config.go:232 level=info msg="Listening
+        on" address=[::]:9108
+
+        ts=2026-12-15T00:29:55.805Z caller=main.go:180 level=error err="unknown curve:
+        X25519MLKEM768"'

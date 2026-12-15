@@ -1,0 +1,16 @@
+product: grafana-agent
+version: v0.44.3
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-15T14:49:16+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: grafana/agent:v0.44.3
+      digest: sha256:43db85c874dff5497f1f7d092b624978bfc2656baf840d9e88fe079f2bd42042
+      linked: "agent, version v0.44.3 (branch: HEAD, revision: 3657b1d0a)\n  build\
+        \ user:       root@buildkitsandbox\n  build date:       2025-06-18T21:11:09Z"
+      negotiated: X25519MLKEM768

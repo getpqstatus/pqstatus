@@ -1,0 +1,16 @@
+product: memcached-exporter
+version: v0.17.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-15T00:28:30+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: prom/memcached-exporter:v0.17.0
+      digest: sha256:995c80e3ffbe6bc1a8e6a917c3a9f2075ad04dd16b86fac63c7eeb04e7c38f9b
+      linked: "memcached_exporter, version 0.17.0 (branch: HEAD, revision: ac43529145e22b715876c6e2c45dc5bba97db352)\n\
+        \  build user:       root@9193dc557d89\n  build date:       20260814-16:04:36"
+      negotiated: X25519MLKEM768

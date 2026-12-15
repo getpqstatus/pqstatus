@@ -1,0 +1,22 @@
+product: pyroscope
+version: 1.14.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-15T08:31:15+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: grafana/pyroscope:1.14.1
+      digest: sha256:886b4d60f27d0cb00c360f7d7f865a135ce9959ef12a83f847e6267d6b0f4624
+      linked: "pyroscope, version 1.14.1 (branch: HEAD, revision: 99610e61e)\n  build\
+        \ user:       \n  build date:       2025-08-26T10:48:05Z\n  go version:  \
+        \     go1.23.12\n  platform:         linux/amd64\n  tags:       "
+      note: server refused to start with the PQ group configured
+      log: '2026/12/15 08:29:45 maxprocs: Leaving GOMAXPROCS=4: CPU quota undefined
+
+        flag provided but not defined: -server.tls-curve-preferences
+
+        Run with -help to get a list of available parameters'

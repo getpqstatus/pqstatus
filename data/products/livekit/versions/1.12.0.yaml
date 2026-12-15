@@ -1,0 +1,15 @@
+product: livekit
+version: 1.12.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-15T20:36:53+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: livekit/livekit-server:v1.12.0
+      digest: sha256:b1281e66e35e8f9749ffbcf0fe6ab4d40d1438aa00f36c2ea7e6975e5e261e2e
+      linked: livekit-server version 1.12.0
+      negotiated: X25519MLKEM768
