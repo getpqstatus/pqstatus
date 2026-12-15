@@ -1,0 +1,85 @@
+id: cortex
+name: Cortex (official container image)
+category: server
+homepage: https://cortexmetrics.io
+description: >-
+  Horizontally scalable, multi-tenant long-term storage for Prometheus metrics (a CNCF
+  project), written in Go. Its HTTP server comes from Cortex's fork of weaveworks/common and
+  serves TLS (-server.http-tls-cert-path/-key-path) with Go's crypto/tls. Cortex has a TLS
+  cipher-suite setting but no key exchange group setting (checked against
+  docs/configuration/config-file-reference.md of v1.22.0), so PQ key exchange follows the Go
+  toolchain and go.mod language version of each release (go 1.24 from v1.20.0).
+match:
+  docker: [cortexproject/cortex, quay.io/cortexproject/cortex]
+versions:
+  source: {type: dockerhub, repository: cortexproject/cortex}
+  # Release tags; master-<sha> builds, release candidates and -rerun-ci tags are left out.
+  include: '^v\d+\.\d+\.\d+$'
+  min: "v1.14.0"    # Nov 2022, go 1.18 in go.mod: long before Go's default ML-KEM
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The check starts Cortex (the image entrypoint, /bin/cortex)
+  as a single process (-target=all, the default) with the single-process blocks configuration
+  from Cortex's docs (docs/configuration/single-process-config-blocks-local.yaml, the same in
+  v1.14.0 and v1.22.0: in-memory rings, replication factor 1, filesystem storage, here all under
+  /tmp/cortex; plus the alertmanager blocks that file gained in v1.19.0, when -target=all started
+  to include the Alertmanager (CHANGELOG #6204), which refuses to start without external_url
+  and a storage backend) and -server.http-tls-cert-path / -server.http-tls-key-path pointing at the test
+  certificate and key on the HTTP port 9009. Only the default configuration is tested: Cortex
+  has no TLS group setting. "cortex -version" (which names the Go version) is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "cortexproject/cortex:{version}"
+      port: 9009
+      wait: 90s
+      files:
+        /etc/pq/cortex.yaml: |
+          auth_enabled: false
+          server:
+            http_listen_port: 9009
+          distributor:
+            shard_by_all_labels: true
+            pool:
+              health_check_ingesters: true
+          ingester:
+            lifecycler:
+              min_ready_duration: 0s
+              final_sleep: 0s
+              num_tokens: 512
+              ring:
+                kvstore:
+                  store: inmemory
+                replication_factor: 1
+          blocks_storage:
+            tsdb:
+              dir: /tmp/cortex/tsdb
+            bucket_store:
+              sync_dir: /tmp/cortex/tsdb-sync
+            backend: filesystem
+            filesystem:
+              dir: /tmp/cortex/data/tsdb
+          compactor:
+            data_dir: /tmp/cortex/compactor
+            sharding_ring:
+              kvstore:
+                store: inmemory
+          frontend_worker:
+            match_max_concurrent: true
+          ruler:
+            enable_api: true
+          ruler_storage:
+            backend: local
+            local:
+              directory: /tmp/cortex/rules
+          alertmanager:
+            external_url: http://localhost/alertmanager
+            data_dir: /tmp/cortex/alertmanager
+          alertmanager_storage:
+            backend: local
+            local:
+              path: /tmp/cortex/alerts
+      cmd: ["-config.file=/etc/pq/cortex.yaml", "-server.http-tls-cert-path=/pq/cert.pem",
+            "-server.http-tls-key-path=/pq/key.pem"]
+      fingerprint: ["/bin/cortex", "-version"]
