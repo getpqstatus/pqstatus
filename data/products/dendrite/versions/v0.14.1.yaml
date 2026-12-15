@@ -1,0 +1,14 @@
+product: dendrite
+version: v0.14.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-15T16:31:11+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: matrixdotorg/dendrite-monolith:v0.14.1
+      digest: sha256:a0212bbbfdee8f38a1b6680eedffa3ad4d9f3cfb86c9d1f0250c8ea122d54ea2
+      linked: 0.14.1+40bef6a
