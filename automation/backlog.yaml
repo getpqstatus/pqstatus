@@ -343,7 +343,7 @@ candidates:
   - {id: tongsuo, kind: library, hint: "github Tongsuo-Project/Tongsuo tags (OpenSSL fork)"}
   - {id: quictls, kind: library, hint: "github quictls/openssl (archived?) verify"}
   - {id: picotls, kind: library, hint: "github h2o/picotls (no tags?) verify"}
-  - {id: nettle, kind: library, hint: "ftp.gnu.org nettle tarballs; ML-KEM in 4.0?"}
+  - {id: nettle, kind: library, hint: "ftp.gnu.org nettle tarballs; ML-KEM in 4.0? ftp.gnu.org and git.lysator.liu.se are not reachable from the agent session (proxy 403, 2026-12-15): verify from another source (e.g. a GitHub mirror) before use."}
   - {id: cryptopp, kind: library, hint: "github weidai11/cryptopp tags"}
   - {id: libtomcrypt, kind: library, hint: "github libtom/libtomcrypt"}
   - {id: monocypher, kind: library, skip: "no PQ algorithms: nothing to test (2026-12-11)", hint: "no PQ -> low value"}
@@ -362,7 +362,7 @@ candidates:
   - {id: gopenpgp, kind: library, hint: "go module github.com/ProtonMail/gopenpgp/v3", skip: "wrapper over ProtonMail go-crypto, whose OpenPGP PQC (RFC 9980 composites) it inherits; tracked as go-crypto-protonmail (2026-12-10)"}
   - {id: go-crypto-protonmail, kind: library, hint: "go module github.com/ProtonMail/go-crypto"}
   - {id: gnupg, kind: library, hint: "gnupg.org tarballs; gpg --quick-gen-key ky768_cv25519 (2.5+)"}
-  - {id: sequoia-pgp, kind: library, hint: "crates sequoia-openpgp / sq"}
+  - {id: sequoia-pgp, kind: library, hint: "crates sequoia-openpgp (2.2M downloads). Checked 2026-12-15: 2.6.0 has cert::CipherSuite::MLDSA65_Ed25519 (composite ML-DSA-65+Ed25519 / ML-KEM-768+X25519, draft-ietf-openpgp-pqc; a 2.2.0-pqc.1 pre-release exists). Default backend is crypto-nettle (needs libnettle-dev); check which backends implement PQC (crypto-openssl with OpenSSL 3.5?) and test like openpgpjs (generate, encrypt/decrypt, sign/verify, FIPS sizes)."}
   - {id: rnp, kind: library, hint: "github rnpgp/rnp; PQC build flag"}
   - {id: bouncycastle-dotnet, kind: needs-code, hint: "nuget BouncyCastle.Cryptography -> needs a nuget version source"}
   - {id: swift-crypto, kind: library, hint: "github apple/swift-crypto tags; MLKEM768 / MLDSA65 via swift image"}
