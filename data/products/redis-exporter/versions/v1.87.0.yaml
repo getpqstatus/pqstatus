@@ -1,0 +1,17 @@
+product: redis-exporter
+version: v1.87.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-15T00:29:59+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: oliver006/redis_exporter:v1.87.0
+      digest: sha256:9ca6f929a8abc518d78158757922444f1cf807661a2238f44b28c3cd08a1b652
+      linked: 'time="2026-12-15T00:29:59Z" level=info msg="Redis Metrics Exporter
+        v1.87.0    build date:     sha1: 5119c25b081ffc9d195c07424dc4ab9e18b1974d    Go:
+        go1.26.5    GOOS: linux    GOARCH: amd64"'
+      negotiated: X25519MLKEM768

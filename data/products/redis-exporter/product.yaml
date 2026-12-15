@@ -1,0 +1,39 @@
+id: redis-exporter
+name: Redis Exporter for Prometheus (oliver006/redis_exporter image)
+category: server
+homepage: https://github.com/oliver006/redis_exporter
+description: >-
+  The most used Prometheus exporter for Redis and Valkey metrics, written in Go. With
+  --tls-server-cert-file and --tls-server-key-file it serves its web endpoint over HTTPS with
+  Go's crypto/tls. Its server tls.Config sets only MinVersion and GetCertificate (and client
+  verification when a CA is given) and there is no setting for key-exchange groups, so PQ key
+  exchange follows the Go toolchain and go.mod language version of each release
+  (X25519MLKEM768 is on by default from Go 1.24 for modules that declare go 1.24 or later).
+match:
+  docker: [oliver006/redis_exporter, quay.io/oliver006/redis_exporter, ghcr.io/oliver006/redis_exporter]
+versions:
+  source: {type: dockerhub, repository: oliver006/redis_exporter}
+  # Release tags of the default (scratch) image; the -alpine and per-arch variants and
+  # latest/alpine are left out.
+  include: '^v\d+\.\d+\.\d+$'
+  # A new minor ships almost every month; v1.78.0 (Sep 2025) still declares go 1.23.0 in
+  # go.mod, so it predates PQ by default and keeps the matrix near 25 releases.
+  min: "v1.78.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The check starts /redis_exporter (the image entrypoint) with
+  --tls-server-cert-file and --tls-server-key-file set to the test certificate and key and the
+  web listener on 9121. No Redis is running: the exporter connects to --redis.addr only when it
+  is scraped, so the HTTPS listener comes up on its own. Only the default configuration is
+  tested: exporter/tls.go CreateServerTLSConfig sets no CurvePreferences and no flag or
+  environment variable changes the groups (checked at v1.66.0 and v1.100.0).
+  "redis_exporter -version" (which names the Go version) is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "oliver006/redis_exporter:{version}"
+      port: 9121
+      cmd: ["--web.listen-address=:9121", "--tls-server-cert-file=/pq/cert.pem",
+            "--tls-server-key-file=/pq/key.pem"]
+      fingerprint: ["/redis_exporter", "-version"]
