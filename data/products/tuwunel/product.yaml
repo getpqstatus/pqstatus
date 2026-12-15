@@ -24,8 +24,10 @@ notes: >-
   pqstatus.test, the RocksDB database in /var/lib/tuwunel (created by the mount of an empty
   marker file), registration off, listening on 0.0.0.0:8448, and [global.tls] with the test
   certificate and key, so 8448 is HTTPS-only. The listener moved from [global] address/port
-  (v1.x) to [global.http.listen] (v2.0); the file sets both, and each release only warns
-  about the keys it doesn't know (error_on_unknown_opts is false by default). No Matrix
+  (v1.x) to [global.http.listen] (v2.0), which keeps address and port as legacy spellings of
+  http.listen.address/port (src/core/config/http.rs, "legacy: address") and rejects a file
+  that sets both ("Conflicting configuration paths"), so the file only sets the legacy
+  [global] keys, which every release reads. No Matrix
   request is made: the probe only completes the TLS handshake. Tuwunel has no group setting,
   so there is no configured run: the default handshake is the whole answer. "tuwunel
   --version" is recorded.
@@ -44,10 +46,6 @@ capabilities:
           server_name = "pqstatus.test"
           database_path = "/var/lib/tuwunel"
           allow_registration = false
-          address = ["0.0.0.0"]
-          port = 8448
-
-          [global.http.listen]
           address = ["0.0.0.0"]
           port = 8448
 
