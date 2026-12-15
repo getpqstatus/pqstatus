@@ -1,0 +1,16 @@
+product: elasticsearch-exporter
+version: v1.11.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-15T06:28:03+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: prometheuscommunity/elasticsearch-exporter:v1.11.0
+      digest: sha256:a056739b095df4baaa076f0b31321394233da9a240eeada2623d1b028b7ee7a6
+      linked: "elasticsearch_exporter, version 1.11.0 (branch: HEAD, revision: 57a0ca7c43f9fb07e52272d4acd3f4315a8b9a67)\n\
+        \  build user:       root@e6e1aa26b80d\n  build date:       20260713-01:49:25"
+      negotiated: X25519MLKEM768
