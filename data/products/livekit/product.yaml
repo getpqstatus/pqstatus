@@ -1,0 +1,59 @@
+id: livekit
+name: LiveKit server (official Docker image)
+category: server
+homepage: https://livekit.io
+description: >-
+  Open-source WebRTC SFU written in Go (livekit/livekit). Its embedded TURN server (pion/turn)
+  terminates TURN over TLS itself when turn.tls_port is set and turn.external_tls is false:
+  it loads turn.cert_file / turn.key_file into a crypto/tls Config that sets only a TLS 1.2
+  minimum and the certificate (pkg/service/turn.go), and there is no curve or group setting.
+  PQ key exchange therefore follows the Go toolchain and go.mod language version of each
+  release (go 1.20 in v1.4, go 1.23 in v1.8, go 1.24 from v1.9).
+match:
+  docker: [livekit/livekit-server]
+versions:
+  source:
+    type: dockerhub
+    repository: livekit/livekit-server
+    # Release tags are v<version>; floating v1 / v1.<minor> tags, -SNAPSHOT builds, master
+    # and latest are dropped by the rewrite.
+    rewrite: [['^v(\d+\.\d+\.\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  min: "1.4.0"      # 2023 (go 1.20): long before Go's default ML-KEM
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are LiveKit releases; the image tested is livekit/livekit-server:v<version>,
+  whose entrypoint is /livekit-server. The check passes --config with a mounted YAML file:
+  an API key and a 40-character secret (no --dev, which binds to loopback only), rtc
+  tcp_port 7881 with a small UDP range and use_external_ip false (no STUN lookup), and turn
+  enabled with domain pqstatus.test, tls_port 5349 and cert_file / key_file pointing at the
+  test certificate and key. The probe completes a TLS handshake on 5349; no TURN request is
+  made. LiveKit has no group setting, so there is no configured run: the default handshake is
+  the whole answer. "livekit-server --version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "livekit/livekit-server:v{version}"
+      port: 5349
+      cmd: ["--config", "/etc/livekit-pq/livekit.yaml"]
+      files:
+        /etc/livekit-pq/livekit.yaml: |
+          port: 7880
+          rtc:
+            tcp_port: 7881
+            port_range_start: 50000
+            port_range_end: 50100
+            use_external_ip: false
+          keys:
+            pqstatus: pqstatus-test-secret-0123456789abcdefghij
+          turn:
+            enabled: true
+            domain: pqstatus.test
+            tls_port: 5349
+            udp_port: 3478
+            cert_file: /pq/cert.pem
+            key_file: /pq/key.pem
+      wait: 60s
+      fingerprint: ["/livekit-server", "--version"]
