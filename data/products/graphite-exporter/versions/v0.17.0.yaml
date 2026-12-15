@@ -1,0 +1,16 @@
+product: graphite-exporter
+version: v0.17.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-15T00:27:43+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: prom/graphite-exporter:v0.17.0
+      digest: sha256:c1a266f63a84fd11048ab6ad1552a4c497b14522d02823925247698e41eeac2b
+      linked: "graphite_exporter, version 0.17.0 (branch: HEAD, revision: 5d5b6f68be04987d97f16d33d32ca051afb0c7e5)\n\
+        \  build user:       root@e75628b6ce67\n  build date:       20260710-16:10:50"
+      negotiated: X25519MLKEM768
