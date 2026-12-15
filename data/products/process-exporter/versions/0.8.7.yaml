@@ -1,0 +1,23 @@
+product: process-exporter
+version: 0.8.7
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-15T12:27:16+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: ncabatoff/process-exporter:0.8.7
+      digest: sha256:bc2363ff7e05ada1b2a694f06c43dc824dc26cd6e487b5d36b66b1a40df4e842
+      linked: "process-exporter, version v0.8.7 (branch: HEAD, revision: e52ab0a1c03d6baf8ed60154c254ecc0008549f3)\n\
+        \  build user:       root@buildkitsandbox\n  build date:       2025-04-21T13:31:11+00:00\n\
+        \  go version:"
+      note: server refused to start with the PQ group configured
+      log: 's: [process-exporter]
+
+        level=info ts=2026-12-15T12:26:36.643Z caller=tls_config.go:313 msg="Listening
+        on" address=[::]:9256
+
+        2026/12/15 12:26:36 Failed to start the server: unknown curve: X25519MLKEM768'
