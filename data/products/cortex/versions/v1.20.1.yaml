@@ -1,0 +1,9 @@
+product: cortex
+version: v1.20.1
+capabilities:
+  tls-hybrid-kex:
+    status: unknown
+    checked_at: '2026-12-15T12:34:41+00:00'
+    attempts: 1
+    last_error: 'default config: server not reachable: dial tcp 127.0.0.1:53697: connect:
+      connection refused modules/modules.go:79\ngithub.com/cortexproject/cortex/pkg/cortex.(*Cortex).Run\n\t/__w/cortex/cortex/pkg/cortex/cortex.go:437\nmain.main\n\t/__w/cortex/cortex/cmd/cortex/main.go:218\nruntime.main\n\t/usr/loc'
