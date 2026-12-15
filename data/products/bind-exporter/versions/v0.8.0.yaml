@@ -1,0 +1,18 @@
+product: bind-exporter
+version: v0.8.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-15T10:30:48+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: prometheuscommunity/bind-exporter:v0.8.0
+      digest: sha256:f3d3d3c85e95e752a2af50c46cebeaeee22d94493d7d7c898e2ab9d232b366d7
+      note: server refused to start with the PQ group configured
+      log: 'source=tls_config.go:347 msg="Listening on" address=[::]:9119
+
+        time=2026-12-15T10:30:08.348Z level=ERROR source=bind_exporter.go:603 msg="Error
+        starting HTTP server" err="unknown curve: X25519MLKEM768"'
