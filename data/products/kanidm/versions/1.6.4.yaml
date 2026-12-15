@@ -1,0 +1,14 @@
+product: kanidm
+version: 1.6.4
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-15T20:30:48+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: kanidm/server:1.6.4
+      digest: sha256:e23a20e68cbda5ee8be2eca06a0097e20c820be015ac730ed10112ed7a7debe6
+      negotiated: X25519MLKEM768
