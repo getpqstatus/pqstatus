@@ -1,0 +1,17 @@
+product: cortex
+version: v1.21.1
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-15T16:29:03+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: cortexproject/cortex:v1.21.1
+      digest: sha256:8577eb292a011806a37ad2a6eb01584ff68563a4a428cb67a5b5d4febd1f5d8a
+      linked: "Cortex, version 1.21.1 (branch: HEAD, revision: a149007)\n  build user:\
+        \       \n  build date:       \n  go version:       go1.25.8\n  platform:\
+        \         linux/amd64\n  tags:             netgo,slicelabels"
+      negotiated: X25519MLKEM768
