@@ -1,0 +1,40 @@
+id: mediamtx
+name: MediaMTX (official Docker image)
+category: server
+homepage: https://github.com/bluenviron/mediamtx
+description: >-
+  Real-time media server and proxy (RTSP, RTMP, HLS, WebRTC, SRT), written in Go. Its HTTP
+  servers (Control API, metrics, playback, HLS, WebRTC) serve HTTPS with crypto/tls when
+  <server>Encryption is enabled; the tls.Config they build (internal/protocols/httpp) has only
+  the certificate and the ALPN list, and there is no curve or group setting. PQ key exchange
+  therefore follows the Go toolchain and go.mod language version of each release (go 1.23 up
+  to 1.12, go 1.24 and later from 1.13).
+match:
+  docker: [bluenviron/mediamtx]
+versions:
+  source: {type: dockerhub, repository: bluenviron/mediamtx}
+  # Plain release tags; latest, 1 and the -ffmpeg / -rpi variants are left out.
+  include: '^\d+\.\d+\.\d+$'
+  # apiEncryption (HTTPS on the Control API) exists since 1.8.0 (2024, go 1.21).
+  min: "1.8.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The check runs the stock image and configuration
+  (/mediamtx.yml) with environment overrides that enable the Control API over HTTPS:
+  MTX_API=yes, MTX_APIENCRYPTION=yes and MTX_APISERVERKEY / MTX_APISERVERCERT pointing at the
+  test key and certificate, and probes the API port 9997. MediaMTX has no curve or group
+  setting, so there is no configured run: the default handshake is the whole answer. The image
+  is built FROM scratch; "mediamtx --version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "bluenviron/mediamtx:{version}"
+      port: 9997
+      env:
+        MTX_API: "yes"
+        MTX_APIENCRYPTION: "yes"
+        MTX_APISERVERKEY: "/pq/key.pem"
+        MTX_APISERVERCERT: "/pq/cert.pem"
+      wait: 60s
+      fingerprint: ["/mediamtx", "--version"]
