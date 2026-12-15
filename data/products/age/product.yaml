@@ -1,0 +1,191 @@
+id: age
+name: age (file encryption, Go)
+category: library
+homepage: https://age-encryption.org
+description: >-
+  Simple file encryption tool, format and Go library by Filippo Valsorda (filippo.io/age).
+  v1.3.0 added hybrid post-quantum recipients: mlkem768x25519 stanzas (HPKE MLKEM768-X25519,
+  ML-KEM-768 + X25519), with age1pq1... recipients and AGE-SECRET-KEY-PQ-1... identities
+  (age-keygen -pq). The check exercises the Go library API, which the age and age-keygen
+  commands use.
+match:
+  go: [filippo.io/age]
+versions:
+  source: {type: github-tags, repo: FiloSottile/age, strip_prefix: "v"}
+  # Final releases only (no betas / release candidates). Five releases so far: all are tested.
+  include: '^\d+\.\d+\.\d+$'
+  select: latest-patch-per-minor
+notes: >-
+  Each release is fetched as a Go module and a small program built against it. Releases before
+  1.3.0 have no hybrid identity type, so the build fails on undefined
+  age.ParseHybridIdentity / age.GenerateHybridIdentity (the "unsupported" verdict, from the
+  compiler). The program then (1) builds an identity from the fixed seed 00..1f and compares
+  the SHA-256 of its 1216-byte recipient key with a value computed independently with Go's
+  crypto/mlkem (FIPS 203) and crypto/ecdh (SHAKE256 seed expansion, ML-KEM-768 encapsulation
+  key || X25519 public key), so a pre-final Kyber would not pass, and (2) encrypts and decrypts
+  a message to a fresh random identity, requiring an mlkem768x25519 stanza whose encapsulation
+  is 1120 bytes (ML-KEM-768 ciphertext 1088 + X25519 share 32).
+capabilities:
+  ml-kem:
+    check:
+      type: script
+      cache_key: age
+      setup_timeout: 900
+      files:
+        go.mod: |
+          module pqcheck
+
+          go 1.21
+
+          require filippo.io/age v{{version}}
+        main.go: |
+          // pqstatus check for age: the hybrid ML-KEM-768 + X25519 recipient type (mlkem768x25519,
+          // HPKE MLKEM768-X25519). Releases without it fail to build on age.ParseHybridIdentity.
+          package main
+
+          import (
+          	"bytes"
+          	"crypto/sha256"
+          	"encoding/base64"
+          	"fmt"
+          	"io"
+          	"strings"
+
+          	"filippo.io/age"
+          )
+
+          const charset = "qpzry9x8gf2tvdw0s3jn54khce6mua7l"
+
+          func polymod(values []byte) uint32 {
+          	gen := []uint32{0x3b6a57b2, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3}
+          	chk := uint32(1)
+          	for _, v := range values {
+          		b := chk >> 25
+          		chk = (chk&0x1ffffff)<<5 ^ uint32(v)
+          		for i := 0; i < 5; i++ {
+          			if (b>>uint(i))&1 == 1 {
+          				chk ^= gen[i]
+          			}
+          		}
+          	}
+          	return chk
+          }
+
+          func hrpExpand(hrp string) []byte {
+          	var r []byte
+          	for _, c := range hrp {
+          		r = append(r, byte(c>>5))
+          	}
+          	r = append(r, 0)
+          	for _, c := range hrp {
+          		r = append(r, byte(c&31))
+          	}
+          	return r
+          }
+
+          func regroup(data []byte, from, to uint, pad bool) []byte {
+          	var acc, bits uint
+          	var out []byte
+          	maxv := uint(1)<<to - 1
+          	for _, v := range data {
+          		acc = acc<<from | uint(v)
+          		bits += from
+          		for bits >= to {
+          			bits -= to
+          			out = append(out, byte(acc>>bits&maxv))
+          		}
+          	}
+          	if pad && bits > 0 {
+          		out = append(out, byte(acc<<(to-bits)&maxv))
+          	}
+          	return out
+          }
+
+          // bech32Encode (BIP 173, no length limit, as age uses it).
+          func bech32Encode(hrp string, data []byte) string {
+          	d := regroup(data, 8, 5, true)
+          	pm := polymod(append(append(hrpExpand(hrp), d...), 0, 0, 0, 0, 0, 0)) ^ 1
+          	var sb strings.Builder
+          	sb.WriteString(hrp + "1")
+          	for _, v := range d {
+          		sb.WriteByte(charset[v])
+          	}
+          	for i := 0; i < 6; i++ {
+          		sb.WriteByte(charset[pm>>uint(5*(5-i))&31])
+          	}
+          	return sb.String()
+          }
+
+          func bech32Data(s string) []byte {
+          	s = strings.ToLower(s)
+          	p := s[strings.LastIndex(s, "1")+1 : len(s)-6]
+          	var d []byte
+          	for _, c := range p {
+          		d = append(d, byte(strings.IndexRune(charset, c)))
+          	}
+          	return regroup(d, 5, 8, false)
+          }
+
+          func main() {
+          	// Known answer: the identity seed 00..1f. MLKEM768-X25519 expands it with SHAKE256 to 96
+          	// bytes (ML-KEM-768 d||z, then the X25519 key); the expected hash is SHA-256 of
+          	// ek(ML-KEM-768, FIPS 203) || X25519 public key, computed independently with Go's
+          	// crypto/mlkem. A pre-final Kyber would give a different key.
+          	seed := make([]byte, 32)
+          	for i := range seed {
+          		seed[i] = byte(i)
+          	}
+          	id, err := age.ParseHybridIdentity(strings.ToUpper(bech32Encode("age-secret-key-pq-", seed)))
+          	if err != nil {
+          		panic(err)
+          	}
+          	rcpt := id.Recipient()
+          	pk := bech32Data(rcpt.String())
+          	if !strings.HasPrefix(rcpt.String(), "age1pq1") || len(pk) != 1184+32 {
+          		panic(fmt.Sprintf("unexpected recipient %.20s... (%d bytes)", rcpt.String(), len(pk)))
+          	}
+          	if fmt.Sprintf("%x", sha256.Sum256(pk)) != "c9a3565ffde4f72b51661be391ee13e46378d7f06dd5c8bf5af9d2cfb5b8336b" {
+          		fmt.Println("PQSTATUS:UNSUPPORTED age1pq recipient does not match the ML-KEM-768 (FIPS 203) + X25519 known-answer test")
+          		return
+          	}
+
+          	// Round trip through a fresh random identity: encrypt, check the stanza, decrypt.
+          	fresh, err := age.GenerateHybridIdentity()
+          	if err != nil {
+          		panic(err)
+          	}
+          	var buf bytes.Buffer
+          	w, err := age.Encrypt(&buf, fresh.Recipient())
+          	if err != nil {
+          		panic(err)
+          	}
+          	io.WriteString(w, "pqstatus")
+          	w.Close()
+          	var enc []byte
+          	for _, line := range strings.Split(buf.String(), "\n") {
+          		if strings.HasPrefix(line, "-> mlkem768x25519 ") {
+          			enc, _ = base64.RawStdEncoding.DecodeString(strings.Fields(line)[2])
+          		}
+          	}
+          	if len(enc) != 1088+32 { // ML-KEM-768 ciphertext + X25519 share
+          		panic(fmt.Sprintf("no mlkem768x25519 stanza with a 1120-byte encapsulation (got %d)", len(enc)))
+          	}
+          	r, err := age.Decrypt(&buf, fresh)
+          	if err != nil {
+          		panic(err)
+          	}
+          	out, _ := io.ReadAll(r)
+          	if string(out) != "pqstatus" {
+          		panic("round trip failed")
+          	}
+          	fmt.Println("PQSTATUS:DETAIL scheme=mlkem768x25519 (HPKE MLKEM768-X25519)")
+          	fmt.Println("PQSTATUS:DETAIL conformance=FIPS 203 known-answer test (via the hybrid key)")
+          	fmt.Println("PQSTATUS:SUPPORTED")
+          }
+      setup: |
+        export GOFLAGS=-mod=mod  # GOTOOLCHAIN stays auto: newer releases need a newer Go
+        go mod tidy >/dev/null
+        go build -o pqcheck .
+        test -x pqcheck
+      setup_unsupported: "undefined: age\\.(ParseHybridIdentity|GenerateHybridIdentity)"
+      code: ./pqcheck

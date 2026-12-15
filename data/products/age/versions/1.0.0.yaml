@@ -1,0 +1,11 @@
+product: age
+version: 1.0.0
+capabilities:
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-15T22:32:40+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: './main.go:97:17: undefined: age.ParseHybridIdentity'
