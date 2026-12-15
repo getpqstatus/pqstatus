@@ -1,0 +1,14 @@
+product: gatus
+version: 5.24.3
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-15T22:27:54+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: twinproduction/gatus:v5.24.3
+      digest: sha256:19b064c8be229df4848475f5e07f7dcd19cabbe8c27ea7ed6ff0e5af8e2050b6
+      negotiated: X25519MLKEM768
