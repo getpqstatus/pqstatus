@@ -1,0 +1,58 @@
+id: tuwunel
+name: Tuwunel (Matrix homeserver, official container image)
+category: server
+homepage: https://tuwunel.chat
+description: >-
+  Matrix homeserver written in Rust, the successor of conduwuit (matrix-construct/tuwunel).
+  With a [global.tls] table (the default direct_tls feature) it serves every TCP listener over
+  HTTPS itself through axum-server's tls-rustls (RustlsConfig::from_pem_file, src/router/serve/tls.rs),
+  which builds a rustls ServerConfig from the process-default crypto provider (aws-lc-rs) with no
+  group setting. So PQ key exchange follows the rustls release and provider in each build's
+  Cargo.lock (rustls 0.23.27 in v1.3.0, 0.23.46 in v2.1.1). Tuwunel has no TLS group option.
+match:
+  docker: [jevolk/tuwunel, ghcr.io/matrix-construct/tuwunel]
+versions:
+  source: {type: dockerhub, repository: jevolk/tuwunel}
+  # Release tags; latest, preview, main and the per-build variants
+  # (-release-default-x86_64-v1-linux-gnu, ...) are left out. v1.3.0 is the oldest release tag
+  # on Docker Hub, so every published release line is in scope (no min).
+  include: '^v\d+\.\d+\.\d+$'
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The image's entrypoint is the tuwunel binary (running as
+  root); the check keeps it and sets TUWUNEL_CONFIG to a mounted TOML file: server_name
+  pqstatus.test, the RocksDB database in /var/lib/tuwunel (created by the mount of an empty
+  marker file), registration off, listening on 0.0.0.0:8448, and [global.tls] with the test
+  certificate and key, so 8448 is HTTPS-only. The listener moved from [global] address/port
+  (v1.x) to [global.http.listen] (v2.0); the file sets both, and each release only warns
+  about the keys it doesn't know (error_on_unknown_opts is false by default). No Matrix
+  request is made: the probe only completes the TLS handshake. Tuwunel has no group setting,
+  so there is no configured run: the default handshake is the whole answer. "tuwunel
+  --version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "jevolk/tuwunel:{version}"
+      port: 8448
+      env:
+        TUWUNEL_CONFIG: /etc/tuwunel-pq/tuwunel.toml
+      files:
+        /var/lib/tuwunel/.pqstatus: ""
+        /etc/tuwunel-pq/tuwunel.toml: |
+          [global]
+          server_name = "pqstatus.test"
+          database_path = "/var/lib/tuwunel"
+          allow_registration = false
+          address = ["0.0.0.0"]
+          port = 8448
+
+          [global.http.listen]
+          address = ["0.0.0.0"]
+          port = 8448
+
+          [global.tls]
+          certs = "/pq/cert.pem"
+          key = "/pq/key.pem"
+      wait: 90s
+      fingerprint: ["tuwunel", "--version"]
