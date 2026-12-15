@@ -1,0 +1,15 @@
+product: libssh2
+version: 1.11.1
+capabilities:
+  ssh-hybrid-kex:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-15T04:43:48+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      build: libssh2 1.11.1 release tarball, CMake defaults, OpenSSL 3.5.10 backend
+      libssh2: 1.11.1
+      reason: 'mlkem768x25519-sha256 is not among the key exchanges libssh2 implements
+        (libssh2_session_supported_algs: curve25519-sha256 curve25519-sha256@libssh.org
+        ecdh-sha2-nistp256 ecdh-sha2-nistp384 ecdh-sha2-'
