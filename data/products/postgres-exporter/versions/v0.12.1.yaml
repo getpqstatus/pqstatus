@@ -1,0 +1,20 @@
+product: postgres-exporter
+version: v0.12.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-15T06:32:39+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: prometheuscommunity/postgres-exporter:v0.12.1
+      digest: sha256:bb6cd782abb516363217b52bf2dd683dbee12b4cc2a56c7593e4d6406565e9e5
+      linked: "postgres_exporter, version 0.12.1 (branch: HEAD, revision: 1c063b1b1913db029d449818e9cd1750c2282198)\n\
+        \  build user:       root@a5fc99238ef0\n  build date:       20230613-16:18:22"
+      note: server refused to start with the PQ group configured
+      log: ' caller=tls_config.go:232 level=info msg="Listening on" address=[::]:9187
+
+        ts=2026-12-15T06:31:59.562Z caller=main.go:161 level=error msg="Error running
+        HTTP server" err="unknown curve: X25519MLKEM768"'
