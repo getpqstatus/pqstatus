@@ -1,0 +1,20 @@
+product: snmp-exporter
+version: v0.26.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-15T02:38:53+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: prom/snmp-exporter:v0.26.0
+      digest: sha256:7ae8ae635e5ff445d3cae1bc1dd646262e25145fdbf9e2d3ae69e455ae1b9ee0
+      linked: "snmp_exporter, version 0.26.0 (branch: HEAD, revision: 44f8732988e726bad3f13d5779f1da7705178642)\n\
+        \  build user:       root@90ba0aabb239\n  build date:       20240511-11:16:35"
+      note: server refused to start with the PQ group configured
+      log: 'caller=tls_config.go:313 level=info msg="Listening on" address=[::]:9116
+
+        ts=2026-12-15T02:38:13.661Z caller=main.go:367 level=error msg="Error starting
+        HTTP server" err="unknown curve: X25519MLKEM768"'

@@ -1,0 +1,16 @@
+product: snmp-exporter
+version: v0.30.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-15T02:42:26+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: prom/snmp-exporter:v0.30.0
+      digest: sha256:a6efdb865978a30518606c6121b21df3f5a552ef462359557079aad1bb914468
+      linked: "snmp_exporter, version 0.30.0 (branch: HEAD, revision: 6a8e26642d5add0f4ed3eef5da99debe069a82a1)\n\
+        \  build user:       root@97ecbed9c728\n  build date:       20260105-10:23:49"
+      negotiated: X25519MLKEM768
