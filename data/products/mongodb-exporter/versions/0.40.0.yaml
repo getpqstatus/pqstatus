@@ -1,0 +1,26 @@
+product: mongodb-exporter
+version: 0.40.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-15T16:34:19+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: percona/mongodb_exporter:0.40.0
+      digest: sha256:d66daa6aff0513860d1577cee3b55ab82fde43394f8319d7b4674411b9153cce
+      linked: 'mongodb_exporter - MongoDB Prometheus exporter
+
+        Version: v0.40.0
+
+        Commit: cb3db89
+
+        Build date: 2023-11-08T07:32:28Z'
+      note: server refused to start with the PQ group configured
+      log: 'level=info ts=2026-12-15T16:33:39.885Z caller=tls_config.go:274 msg="Listening
+        on" address=[::]:9216
+
+        time="2026-12-15T16:33:39Z" level=error msg="error starting server: unknown
+        curve: X25519MLKEM768"'
