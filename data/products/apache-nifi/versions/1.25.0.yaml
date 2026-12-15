@@ -1,0 +1,16 @@
+product: apache-nifi
+version: 1.25.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-15T18:50:34+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: apache/nifi:1.25.0
+      digest: sha256:194be0c8b6768769908618d4888c1ce78c5176660f508037a88d5741f6226ab7
+      linked: 'openjdk version "11.0.22" 2024-01-16
+
+        OpenJDK Runtime Environment Temurin-11.0.22+7 (build 11.0.22+7)'
