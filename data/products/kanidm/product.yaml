@@ -1,0 +1,45 @@
+id: kanidm
+name: Kanidm (identity management server, official container image)
+category: server
+homepage: https://kanidm.com
+description: >-
+  Identity management server written in Rust (kanidm/kanidm). TLS is mandatory: kanidmd
+  serves its HTTPS API and web UI on 8443 with tls_chain / tls_key from server.toml. The
+  TLS stack changed over time: in 1.3.3 setup_tls builds an OpenSSL SslAcceptor
+  (mozilla_intermediate_v5, no group setting) on the openSUSE Tumbleweed openssl-3 package of
+  the image; 1.8.6 and 1.12.4 build a rustls ServerConfig from aws-lc-rs' default_provider()
+  (server/core/src/crypto.rs; rustls 0.23.36 and 0.23.49), again with no group setting. Kanidm has no TLS group or curve option, so the default handshake is the answer.
+match:
+  docker: [kanidm/server]
+versions:
+  source: {type: dockerhub, repository: kanidm/server}
+  # Release tags; -dev/-pre/rc/devel/latest, the 1.1.0 alpha/beta/rc tags and the
+  # issue/gh-number test builds are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "1.2.0"      # first release after the 1.1.0 alpha/beta/rc tags (OpenSSL-based TLS)
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The check keeps the image's own command (kanidmd server,
+  which reads /data/server.toml in the container build) and mounts /data/server.toml in the
+  legacy (unversioned) format that every release in range accepts: domain pqstatus.test,
+  origin https://pqstatus.test:8443, bindaddress [::]:8443, db_path /data/kanidm.db (in the
+  image's /data volume) and tls_chain / tls_key pointing at the test certificate and its
+  P-256 key (kanidm refuses weaker keys). LDAP is not enabled. No request is made: the probe
+  only completes the TLS handshake on 8443. There is no configured run because kanidm has no
+  group setting. "kanidmd --version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "kanidm/server:{version}"
+      port: 8443
+      files:
+        /data/server.toml: |
+          bindaddress = "[::]:8443"
+          db_path = "/data/kanidm.db"
+          tls_chain = "/pq/cert.pem"
+          tls_key = "/pq/key.pem"
+          domain = "pqstatus.test"
+          origin = "https://pqstatus.test:8443"
+      wait: 90s
+      fingerprint: ["/sbin/kanidmd", "--version"]
