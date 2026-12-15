@@ -1,0 +1,45 @@
+id: apache-nifi
+name: Apache NiFi (official Docker image)
+category: server
+homepage: https://nifi.apache.org
+description: >-
+  Dataflow automation server (apache/nifi). Since 1.14 it serves its web UI and REST API over
+  HTTPS on 8443 by default, with a generated self-signed keystore and single-user login. The
+  HTTPS connector is Jetty on the JDK's JSSE provider, so PQ key exchange follows the JDK in
+  the image (Eclipse Temurin 11 for 1.25, Liberica 21 for 2.x). NiFi has no TLS group
+  setting of its own; the group list is the JDK's jdk.tls.namedGroups system property, passed
+  as a java.arg.* line in conf/bootstrap.conf.
+match:
+  docker: [apache/nifi]
+versions:
+  source: {type: dockerhub, repository: apache/nifi}
+  # Release tags; latest and the 2.0.0-M* milestones are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "1.25.0"     # Jan 2024, Java 11 image: long before JSSE's hybrid ML-KEM groups
+  select: latest-patch-per-minor
+  since_per: major  # 1.28.x was patched after 2.0.0
+notes: >-
+  Version strings are image tags. The check runs the image's own start script
+  (../scripts/start.sh from $NIFI_HOME, as the image's nifi user) through sh, with the stock
+  configuration: HTTPS on 8443 with the keystore and single-user credentials NiFi generates on
+  first start. No request is made: the probe only completes the TLS handshake. The default
+  run changes nothing (the JDK's default named groups); the configured run first appends
+  java.arg.pqstatus=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1 to
+  conf/bootstrap.conf (the bootstrap passes every java.arg.* property to the NiFi JVM). A JDK
+  that does not know X25519MLKEM768 skips that name and refuses the PQ-only handshake, which
+  is the "unsupported" verdict. The image's Java version is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "apache/nifi:{version}"
+      port: 8443
+      entrypoint: sh
+      cmd: ["-c", "{{jvm}}exec ../scripts/start.sh"]
+      wait: 170s
+      default:
+        jvm: ""
+      configured:
+        jvm: "echo 'java.arg.pqstatus=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1' >> conf/bootstrap.conf && "
+      config_hint: "conf/bootstrap.conf: java.arg.pqstatus=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      fingerprint: ["sh", "-c", "java -version 2>&1 | head -2"]
