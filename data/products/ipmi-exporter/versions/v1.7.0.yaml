@@ -1,0 +1,21 @@
+product: ipmi-exporter
+version: v1.7.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-15T12:31:21+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: prometheuscommunity/ipmi-exporter:v1.7.0
+      digest: sha256:37a5469400c42dcbc379a99f503f2f85f420a25341d07f40d40a5bf6ce58564a
+      linked: "ipmi_exporter, version 1.7.0 (branch: HEAD, revision: d4c93727273331772cc6aa6ee843c5c5a7e9f7e9)\n\
+        \  build user:       root@75d9e1deb2f0\n  build date:       20231018-10:26:29\n\
+        \  go version:       go1.21.3"
+      note: server refused to start with the PQ group configured
+      log: '6Z caller=tls_config.go:274 level=info msg="Listening on" address=[::]:9290
+
+        ts=2026-12-15T12:30:41.416Z caller=main.go:170 level=error msg="HTTP listener
+        stopped" error="unknown curve: X25519MLKEM768"'
