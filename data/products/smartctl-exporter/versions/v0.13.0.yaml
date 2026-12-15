@@ -1,0 +1,20 @@
+product: smartctl-exporter
+version: v0.13.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-15T10:29:18+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: prometheuscommunity/smartctl-exporter:v0.13.0
+      digest: sha256:0eb6b1613e23ea59c4bd6e95720dabcdcdfc0387f89a61925587b62ebc2b71f1
+      linked: "smartctl_exporter, version 0.13.0 (branch: HEAD, revision: 2424bcba0dc3e2a326d3937304f4ff63efc36a2c)\n\
+        \  build user:       root@57b5cad14fb8\n  build date:       20241220-06:37:30"
+      note: server refused to start with the PQ group configured
+      log: 'evel=INFO source=tls_config.go:347 msg="Listening on" address=[::]:9633
+
+        time=2026-12-15T10:28:38.925Z level=ERROR source=main.go:250 msg="error running
+        HTTP server" err="unknown curve: X25519MLKEM768"'
