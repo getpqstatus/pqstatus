@@ -1,0 +1,18 @@
+product: json-exporter
+version: v0.6.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-15T08:29:08+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: prometheuscommunity/json-exporter:v0.6.0
+      digest: sha256:334af437e3459a28da3081e7a7686123b9d1372292b2ebf41815007e0419cd60
+      note: server refused to start with the PQ group configured
+      log: 'caller=tls_config.go:274 level=info msg="Listening on" address=[::]:7979
+
+        ts=2026-12-15T08:28:27.941Z caller=main.go:102 level=error msg="Failed to
+        start the server" err="unknown curve: X25519MLKEM768"'
