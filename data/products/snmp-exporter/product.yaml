@@ -1,0 +1,50 @@
+id: snmp-exporter
+name: Prometheus SNMP Exporter (official container image)
+category: server
+homepage: https://github.com/prometheus/snmp_exporter
+description: >-
+  Exporter of the Prometheus project that polls network devices over SNMP, written in Go. Its
+  HTTPS endpoint (--web.config.file, tls_server_config from prometheus/exporter-toolkit) uses
+  crypto/tls. With no curve_preferences the Go defaults apply, so PQ key exchange follows the
+  Go toolchain and go.mod language version of each release (X25519MLKEM768 is on by default
+  from Go 1.24 for modules that declare go 1.24 or later); exporter-toolkit versions that know
+  the name accept X25519MLKEM768 in curve_preferences.
+match:
+  docker: [prom/snmp-exporter, quay.io/prometheus/snmp-exporter]
+versions:
+  source: {type: dockerhub, repository: prom/snmp-exporter}
+  # Release tags; release candidates, the -busybox/-distroless variants and the
+  # main/master/latest/v0 tags are left out.
+  include: '^v\d+\.\d+\.\d+$'
+  min: "v0.21.0"    # Nov 2022 (go 1.17 in go.mod), exporter-toolkit 0.8 and --web.config.file
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The check starts snmp_exporter with the image's stock module
+  configuration (--config.file=/etc/snmp_exporter/snmp.yml, the image's default command) and
+  --web.config.file pointing at a tls_server_config with the test certificate and key. No SNMP
+  device is needed: targets are only polled when /snmp is scraped. TLS arrived in 0.20.0 with
+  the older --web.config flag; 0.21.0 moved to exporter-toolkit 0.8 and --web.config.file,
+  hence the minimum. The default run sets no curve_preferences, so it shows the Go defaults of
+  that build. The configured run sets curve_preferences: [X25519MLKEM768, X25519];
+  exporter-toolkit versions that don't know the name fail with "unknown curve" and the
+  exporter refuses to start (the "unsupported" verdict). "snmp_exporter --version" (which
+  names the Go version) is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "prom/snmp-exporter:{version}"
+      port: 9116
+      files:
+        /etc/pq/web.yml: |
+          tls_server_config:
+            cert_file: /pq/cert.pem
+            key_file: /pq/key.pem
+            {{curves}}
+      cmd: ["--config.file=/etc/snmp_exporter/snmp.yml", "--web.listen-address=:9116",
+            "--web.config.file=/etc/pq/web.yml"]
+      configured:
+        curves: "curve_preferences: [X25519MLKEM768, X25519]"
+      config_hint: "web.yml: tls_server_config: curve_preferences: [X25519MLKEM768, X25519]"
+      config_rejected: "unknown curve"
+      fingerprint: ["sh", "-c", "/bin/snmp_exporter --version 2>&1 | head -3"]
