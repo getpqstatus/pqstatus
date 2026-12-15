@@ -1,0 +1,20 @@
+product: promtail
+version: 3.3.4
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-15T08:31:59+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: grafana/promtail:3.3.4
+      digest: sha256:5056a1f3ef231b8b7bc72456a5e87604bf3f5fde62b13eda50636d6bd712a7ab
+      linked: "promtail, version 3.3.4 (branch: release-3.3.x, revision: 241f5aa6)\n\
+        \  build user:       root@buildkitsandbox\n  build date:       2025-04-03T13:16:12Z\n\
+        \  go version:       go1.23.8\n  platform:         l"
+      note: server refused to start with the PQ group configured
+      log: 'flag provided but not defined: -server.tls-curve-preferences
+
+        Run with -help to get list of available parameters'
