@@ -1,0 +1,49 @@
+id: libtomcrypt
+name: LibTomCrypt
+category: library
+homepage: https://www.libtom.net/LibTomCrypt/
+description: >-
+  The public-domain, portable C crypto toolkit of the libtom project (libtomcrypt in Linux
+  distributions), embedded in Dropbear, Heimdal, the TCL and Erlang ports of many tools, and
+  countless firmware images. Each release's source is downloaded and its sources and
+  documentation are searched for ML-KEM, ML-DSA and SLH-DSA; LibTomCrypt has only classical
+  public-key algorithms so far, so the check stops for a human (instead of guessing) as soon as
+  a release exposes one.
+versions:
+  source: {type: github-tags, repo: libtom/libtomcrypt, strip_prefix: "v"}
+  # 1.18.x (2017-2018) are the only releases with the current tag scheme (older tags are
+  # "1.17" and below); development continues on the develop branch.
+  include: '^\d+\.\d+\.\d+$'
+  select: all
+notes: >-
+  Version strings are LibTomCrypt releases (tag v<version>). The check downloads the tag's source
+  archive from GitHub and greps the C sources and headers (src/), the manual (doc/) and the
+  changelog (changes) for the algorithm and its former name (ML-KEM/mlkem/Kyber,
+  ML-DSA/mldsa/Dilithium, SLH-DSA/SPHINCS+). LibTomCrypt's public-key algorithms each live in
+  their own src/pk/ directory with a matching section in the manual, so a release that gains a
+  post-quantum algorithm shows up as a hit and needs a real known-answer test in this file;
+  that case fails the run as inconclusive instead of being recorded as supported. Checked on
+  2026-12-15: no hit in 1.18.2 or on the develop branch.
+_find: &find
+  type: script
+  cache_key: libtomcrypt
+  setup_timeout: 600
+  setup: |
+    curl -fsSL --retry 3 -o src.tar.gz "https://github.com/libtom/libtomcrypt/archive/refs/tags/v$VERSION.tar.gz"
+    mkdir src && tar xzf src.tar.gz -C src --strip-components=1
+    test -f src/src/headers/tomcrypt.h
+  files:
+    api.sh: |
+      # $1: grep -E pattern, $2: display name. No hit in the sources -> unsupported; any -> stop.
+      hits=$(grep -rilE "$1" src/src src/doc src/changes 2>/dev/null | head -5 | tr '\n' ' ')
+      if [ -z "$hits" ]; then
+        echo "PQSTATUS:UNSUPPORTED no $2 in the LibTomCrypt $VERSION sources or docs"; exit 0
+      fi
+      echo "found $2 references in: $hits- this release needs a real $2 test in product.yaml"; exit 1
+capabilities:
+  ml-kem:
+    check: {<<: *find, code: "bash api.sh 'ml-?kem|kyber' ML-KEM"}
+  ml-dsa:
+    check: {<<: *find, code: "bash api.sh 'ml-?dsa|dilithium' ML-DSA"}
+  slh-dsa:
+    check: {<<: *find, code: "bash api.sh 'slh-?dsa|sphincs' SLH-DSA"}
