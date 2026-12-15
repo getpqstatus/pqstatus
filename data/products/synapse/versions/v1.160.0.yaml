@@ -1,0 +1,14 @@
+product: synapse
+version: v1.160.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-15T14:35:13+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: matrixdotorg/synapse:v1.160.0
+      digest: sha256:78de1d10bef02e375f861d1cc99f8bedd9381d4f9083ea8b2c22a053477b205f
+      linked: synapse 1.160.0 cryptography 46.0.7 OpenSSL 3.5.6 7 Apr 2026
