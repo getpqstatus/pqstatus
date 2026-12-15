@@ -1,0 +1,16 @@
+product: smartctl-exporter
+version: v0.15.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-15T10:27:54+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: prometheuscommunity/smartctl-exporter:v0.15.0
+      digest: sha256:a76e08dbf5db4781fefd1ed81c65ad46ae8d2849dae6b6d3acebcde2fc4e59d6
+      linked: "smartctl_exporter, version 0.15.0 (branch: HEAD, revision: 110b8cd0a97524bcc9f5f3ac8f4ebbfeba02fdd8)\n\
+        \  build user:       root@ed0463ff6c24\n  build date:       20261006-07:38:24"
+      negotiated: X25519MLKEM768
