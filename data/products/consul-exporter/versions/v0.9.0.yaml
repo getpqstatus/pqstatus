@@ -1,0 +1,19 @@
+product: consul-exporter
+version: v0.9.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-15T02:38:43+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: prom/consul-exporter:v0.9.0
+      digest: sha256:c33c1614328541d38da3992e6827f1f9c8ef0098d29a41f64b36393ef0741b15
+      linked: 'consul_exporter: error: unknown long flag ''--version'', try --help'
+      note: server refused to start with the PQ group configured
+      log: 'config.go:232 level=info msg="Listening on" address=[::]:9107
+
+        ts=2026-12-15T02:38:03.334Z caller=consul_exporter.go:133 level=error msg="Error
+        starting HTTP server" err="unknown curve: X25519MLKEM768"'

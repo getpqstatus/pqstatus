@@ -1,0 +1,16 @@
+product: mysqld-exporter
+version: v0.18.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-15T02:35:30+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: prom/mysqld-exporter:v0.18.0
+      digest: sha256:2598c0571f383708e19016d119bb45c06128a9ebc962c9f49483278ac5a94c41
+      linked: "mysqld_exporter, version 0.18.0 (branch: HEAD, revision: 4df239645fa28c4ed811fd697e42f7178d81e999)\n\
+        \  build user:       root@5f7e05caa051\n  build date:       20250929-08:51:44"
+      negotiated: X25519MLKEM768
