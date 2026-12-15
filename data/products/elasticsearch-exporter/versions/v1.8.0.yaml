@@ -1,0 +1,20 @@
+product: elasticsearch-exporter
+version: v1.8.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-15T06:30:00+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: prometheuscommunity/elasticsearch-exporter:v1.8.0
+      digest: sha256:073dd360de2c9d2a13b00e22793b2d2b06f5245e029bdce76d8f80da731a2faa
+      linked: "elasticsearch_exporter, version 1.8.0 (branch: HEAD, revision: fd25030ff57e9eedc397616e6b8b620d396e4736)\n\
+        \  build user:       root@fc91ac71724c\n  build date:       20240920-14:55:17"
+      note: server refused to start with the PQ group configured
+      log: ':30.129711763Z caller=tls_config.go:313 msg="Listening on" address=[::]:9114
+
+        level=error ts=2026-12-15T06:29:30.129853697Z caller=main.go:287 msg="http
+        server quit" err="unknown curve: X25519MLKEM768"'
