@@ -17,6 +17,13 @@ versions:
   # issue/gh-number test builds are left out.
   include: '^\d+\.\d+\.\d+$'
   min: "1.2.0"      # first release after the 1.1.0 alpha/beta/rc tags (OpenSSL-based TLS)
+  # 1.6.2 and 1.6.3 cannot read an unversioned (legacy) server.toml: their VersionDetection is
+  # an untagged enum whose Legacy unit variant never matches a TOML table, so kanidmd exits with
+  # "data did not match any variant of untagged enum VersionDetection" (server/core/src/config.rs;
+  # 1.6.4 made it a struct with a default version). Every other release in range needs the
+  # legacy format (deny_unknown_fields rejects version = "2"), and the image is FROM scratch,
+  # so no wrapper can pick the format per release. 1.6.0, 1.6.1 and 1.6.4 around them are tested.
+  exclude: '^1\.6\.[23]$'
   select: latest-patch-per-minor
 notes: >-
   Version strings are image tags. The check keeps the image's own command (kanidmd server,
