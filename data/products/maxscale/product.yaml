@@ -1,0 +1,51 @@
+id: maxscale
+name: MariaDB MaxScale (official Docker image)
+category: server
+homepage: https://mariadb.com/products/enterprise/maxscale/
+description: >-
+  Database proxy for MariaDB (load balancing, read/write split, failover). Its REST API and
+  GUI on port 8989 are served over HTTPS when admin_ssl_key and admin_ssl_cert are set in
+  the [maxscale] section. MaxScale has no TLS group or curve option, so PQ key exchange
+  follows the TLS library the packaged release is linked against in each image. The images
+  install the maxscale package from the MariaDB repository on an Enterprise Linux base (dnf,
+  EPEL), so the answer is that of the shipped image, not of a MaxScale build option.
+match:
+  docker: [mariadb/maxscale]
+versions:
+  source: {type: dockerhub, repository: mariadb/maxscale}
+  # Release tags only: the -N / -ubi / -ubi-N rebuilds, the floating <major>.<minor> tags,
+  # latest and the -trial tags (25.10+, enterprise trial builds) are left out. Every
+  # community release line on Docker Hub is in range (21.06 to 24.02), so no min.
+  include: '^\d+\.\d+\.\d+$'
+  select: latest-patch-per-minor
+  since_per: minor  # 21.06, 22.08, 23.02, 23.08 and 24.02 get patch releases in parallel
+notes: >-
+  Version strings are image tags (MaxScale releases). The image's /etc/maxscale.cnf has only a
+  [maxscale] section (no servers or services), which MaxScale accepts; the check replaces it
+  with the same file plus admin_ssl_key / admin_ssl_cert pointing at the test certificate and
+  its P-256 key, so the REST API on 8989 is HTTPS-only. The stock CMD (maxscale-start, which
+  backgrounds MaxScale with its log in a file, then monit -I) is replaced by
+  "maxscale -d -U maxscale -l stdout" under the image's own entrypoint (tini,
+  docker-entrypoint.sh), so MaxScale runs in the foreground as the maxscale user with its log
+  in the container log. No request is made: the probe only completes the TLS handshake.
+  MaxScale has no group setting, so there is no configured run: the default handshake is the
+  whole answer. "maxscale --version" and the image's openssl-libs / gnutls packages are
+  recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "mariadb/maxscale:{version}"
+      port: 8989
+      cmd: ["maxscale", "-d", "-U", "maxscale", "-l", "stdout"]
+      files:
+        /etc/maxscale.cnf: |
+          [maxscale]
+          threads=1
+          admin_host=0.0.0.0
+          admin_port=8989
+          admin_secure_gui=false
+          admin_ssl_key=/pq/key.pem
+          admin_ssl_cert=/pq/cert.pem
+      wait: 90s
+      fingerprint: ["sh", "-c", "maxscale --version; rpm -q openssl-libs gnutls 2>/dev/null"]
