@@ -1,0 +1,16 @@
+product: postgres-exporter
+version: v0.19.1
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-15T06:27:48+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: prometheuscommunity/postgres-exporter:v0.19.1
+      digest: sha256:e96064f876226d94bb6ce48a4c4b3dd76edba91168ec1ab024e5c4b959310b0f
+      linked: "postgres_exporter, version 0.19.1 (branch: HEAD, revision: 333363aeb548b66340a61a7fb2b3f0e8a8d39f90)\n\
+        \  build user:       root@e53b17b6d0ac\n  build date:       20260225-13:11:34"
+      negotiated: X25519MLKEM768
