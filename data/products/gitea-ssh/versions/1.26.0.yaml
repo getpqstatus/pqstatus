@@ -1,0 +1,16 @@
+product: gitea-ssh
+version: 1.26.0
+capabilities:
+  ssh-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-15T20:39:01+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: gitea/gitea:1.26.0-rootless
+      digest: sha256:9bfff178f12373bd7d64fc90b7a59bb0308cfcd599edd373d5714e3617f0c54d
+      linked: 'gitea version 1.26.0 built with go1.26.2-X:jsonv2 : bindata, timetzdata,
+        sqlite, sqlite_unlock_notify'
+      negotiated: mlkem768x25519-sha256
