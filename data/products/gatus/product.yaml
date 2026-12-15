@@ -1,0 +1,53 @@
+id: gatus
+name: Gatus (official Docker image)
+category: server
+homepage: https://gatus.io
+description: >-
+  Health dashboard and uptime monitor, written in Go. With web.tls (certificate-file,
+  private-key-file) set it serves its dashboard and API over HTTPS with crypto/tls; the
+  tls.Config it builds (config/web) has only the certificate and no curve or group setting, so
+  PQ key exchange follows the Go toolchain and the go.mod language version of each release
+  (go 1.23 up to 5.15, go 1.24 and later from about 5.17).
+match:
+  docker: [twinproduction/gatus, ghcr.io/twin/gatus]
+versions:
+  source:
+    type: dockerhub
+    repository: twinproduction/gatus
+    # Release tags are v<version>; latest, stable and experimental are dropped by the rewrite.
+    rewrite: [['^v(\d+\.\d+\.\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  # web.tls exists since 5.4.0 (2023). The minimum keeps the matrix near 25 versions while
+  # still testing releases built for go 1.23 (before Go's default ML-KEM).
+  min: "5.14.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are Gatus releases; the image tested is twinproduction/gatus:v<version>.
+  The check mounts a configuration (GATUS_CONFIG_PATH) with web.tls pointing at the test
+  certificate and key and one TCP endpoint (Gatus refuses to start without an endpoint), and
+  probes the default port 8080. Gatus has no curve or group setting, so there is no configured
+  run: the default handshake is the whole answer. The image is built FROM scratch (no shell)
+  and the binary has no version flag, so no fingerprint is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "twinproduction/gatus:v{version}"
+      port: 8080
+      env:
+        GATUS_CONFIG_PATH: "/etc/pq/config.yaml"
+      files:
+        /etc/pq/config.yaml: |
+          web:
+            port: 8080
+            tls:
+              certificate-file: /pq/cert.pem
+              private-key-file: /pq/key.pem
+          endpoints:
+            - name: self
+              url: "tcp://127.0.0.1:8080"
+              interval: 5m
+              conditions:
+                - "[CONNECTED] == true"
+      wait: 60s
