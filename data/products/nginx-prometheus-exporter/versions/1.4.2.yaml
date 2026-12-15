@@ -1,0 +1,14 @@
+product: nginx-prometheus-exporter
+version: 1.4.2
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-15T06:27:55+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: nginx/nginx-prometheus-exporter:1.4.2
+      digest: sha256:6edfb73afd11f2d83ea4e8007f5068c3ffaa38078a6b0ad1339e5bd2f637aacd
+      negotiated: X25519MLKEM768

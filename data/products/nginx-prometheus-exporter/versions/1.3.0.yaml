@@ -1,0 +1,21 @@
+product: nginx-prometheus-exporter
+version: 1.3.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-15T06:28:37+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: nginx/nginx-prometheus-exporter:1.3.0
+      digest: sha256:6477cf3bddc4e042d3496856fb2e8e382301bac47fb18cb83924389717261cb1
+      note: server refused to start with the PQ group configured
+      log: '
+
+        ts=2026-12-15T06:27:57.193Z caller=tls_config.go:313 level=info msg="Listening
+        on" address=[::]:9113
+
+        ts=2026-12-15T06:27:57.193Z caller=exporter.go:212 level=error err="unknown
+        curve: X25519MLKEM768"'
