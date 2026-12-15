@@ -1,0 +1,18 @@
+product: grafana-agent
+version: v0.42.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-15T14:40:18+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: grafana/agent:v0.42.0
+      digest: sha256:c2b4532368ca2fe636be4df8bdeb0ecd597f3f2be9834f2639c3c6458a5dcc93
+      linked: "agent, version v0.42.0 (branch: HEAD, revision: 9a84234f3)\n  build\
+        \ user:       root@buildkitsandbox\n  build date:       2024-07-24T09:55:30Z"
+      note: server refused to start with the PQ group configured
+      log: '2026/12/15 14:39:18 error loading config file /etc/pq/agent.yaml: unknown
+        curve: X25519MLKEM768'
