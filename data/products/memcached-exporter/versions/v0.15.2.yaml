@@ -1,0 +1,20 @@
+product: memcached-exporter
+version: v0.15.2
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-15T00:32:04+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: prom/memcached-exporter:v0.15.2
+      digest: sha256:67de1893a1e1dbb218b5399ccff76994bbb5ae78d2c2dbf0059234ee776781b2
+      linked: "memcached_exporter, version 0.15.2 (branch: HEAD, revision: 5a60568e1a4f26b077d661578f4d34181bdc03c6)\n\
+        \  build user:       root@9cac38c298c7\n  build date:       20250325-16:34:38"
+      note: server refused to start with the PQ group configured
+      log: 'evel=INFO source=tls_config.go:347 msg="Listening on" address=[::]:9150
+
+        time=2026-12-15T00:31:24.084Z level=ERROR source=main.go:135 msg="Error running
+        HTTP server" err="unknown curve: X25519MLKEM768"'
