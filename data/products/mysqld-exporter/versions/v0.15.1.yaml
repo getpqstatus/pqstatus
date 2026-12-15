@@ -1,0 +1,20 @@
+product: mysqld-exporter
+version: v0.15.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-15T02:37:40+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: prom/mysqld-exporter:v0.15.1
+      digest: sha256:7211a617ec657701ca819aa0ba28e1d5750f5bf2c1391b755cc4a48cc360b0fa
+      linked: "mysqld_exporter, version 0.15.1 (branch: HEAD, revision: cc349684494b5038ec5a52233bdca9eb9291e6f2)\n\
+        \  build user:       root@d89c15b9f5ad\n  build date:       20231212-07:55:09"
+      note: server refused to start with the PQ group configured
+      log: 'config.go:274 level=info msg="Listening on" address=[::]:9104
+
+        ts=2026-12-15T02:36:59.989Z caller=mysqld_exporter.go:268 level=error msg="Error
+        starting HTTP server" err="unknown curve: X25519MLKEM768"'
