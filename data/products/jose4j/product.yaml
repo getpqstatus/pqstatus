@@ -1,0 +1,114 @@
+id: jose4j
+name: jose4j (Java JOSE)
+category: library
+homepage: https://bitbucket.org/b_c/jose4j
+description: >-
+  JWT, JWS, JWE and JWK for Java (Maven org.bitbucket.b_c:jose4j), a widely used JOSE library
+  on top of the JCA. ML-DSA here means JOSE-level support: JWS signatures with the fully
+  specified ML-DSA-44/65/87 algorithms (RFC 9964). jose4j keeps its own JWS algorithm factory
+  (AlgorithmFactoryFactory) and calls the JCA for the arithmetic, so the check runs on JDK 25,
+  whose JCA has ML-DSA: an algorithm missing from jose4j's factory is jose4j's own verdict.
+match:
+  maven: ["org.bitbucket.b_c:jose4j"]
+versions:
+  source: {type: maven, group: org.bitbucket.b_c, artifact: jose4j}
+  # 0.6.0 (2017) is long before ML-DSA was specified for JOSE; about 5 versions.
+  min: "0.6.0"
+  select: latest-patch-per-minor
+notes: >-
+  The setup downloads jose4j-<version>.jar and the slf4j-api version its POM declares from Maven
+  Central (SHA-1 checked); the check runs PqCheck.java with the source launcher in the
+  eclipse-temurin:25-jdk image without network. A release whose JWS algorithm factory has no
+  ML-DSA-65 among its supported algorithms is "unsupported" (RS256 must be there, otherwise the
+  run is inconclusive). When ML-DSA-65 exists, the JDK generates the ML-DSA-65 key from the
+  known-answer seed 00..1f (its public key must hash to the FIPS 204 final known answer, else
+  inconclusive: that would be the JDK, not jose4j), jose4j signs a compact JWS with alg
+  ML-DSA-65, the signature must be 3309 bytes, the JDK must verify it independently over the
+  JWS signing input, and jose4j must verify it with the public key.
+_check: &check
+  type: script
+  cache_key: jose4j
+  setup_timeout: 600
+  timeout: 300
+  files:
+    PqCheck.java: |
+      import java.nio.charset.StandardCharsets;
+      import java.security.*;
+      import java.util.Arrays;
+      import java.util.Base64;
+      import java.util.Set;
+      import org.jose4j.jwa.AlgorithmFactoryFactory;
+      import org.jose4j.jws.JsonWebSignature;
+
+      // java -cp jose4j.jar:slf4j-api.jar PqCheck.java   (prints PQSTATUS markers)
+      public class PqCheck {
+          /** "Random" bytes 00 01 02 ...: key generation from the fixed known-answer seed. */
+          static class Counting extends SecureRandom {
+              private int next;
+              @Override public void nextBytes(byte[] b) { for (int i = 0; i < b.length; i++) b[i] = (byte) next++; }
+          }
+
+          static String sha256(byte[] b) throws Exception {
+              StringBuilder s = new StringBuilder();
+              for (byte x : MessageDigest.getInstance("SHA-256").digest(b)) s.append(String.format("%02x", x));
+              return s.toString();
+          }
+
+          public static void main(String[] a) throws Exception {
+              System.out.println("PQSTATUS:DETAIL java=" + System.getProperty("java.version"));
+              Set<String> algs = AlgorithmFactoryFactory.getInstance().getJwsAlgorithmFactory().getSupportedAlgorithms();
+              if (!algs.contains("RS256")) throw new IllegalStateException("jose4j's JWS algorithm factory has no RS256: " + algs);
+              if (!algs.contains("ML-DSA-65")) {
+                  System.out.println("PQSTATUS:UNSUPPORTED no ML-DSA-65 in jose4j's JWS algorithm factory");
+                  return;
+              }
+              KeyPairGenerator g = KeyPairGenerator.getInstance("ML-DSA-65");
+              g.initialize(new java.security.spec.NamedParameterSpec("ML-DSA-65"), new Counting());
+              KeyPair kp = g.generateKeyPair();
+              byte[] spki = kp.getPublic().getEncoded();
+              byte[] pub = Arrays.copyOfRange(spki, spki.length - 1952, spki.length);
+              // Known answer (FIPS 204 final): seed 00..1f -> SHA-256 of the 1952-byte public key.
+              // A mismatch is the JDK's key generation, not jose4j: stay inconclusive.
+              if (!sha256(pub).equals("d666806e11cee19a7c989f7445f90dd419cf4d2d51db8c0fdb4c0f0a542238c9"))
+                  throw new IllegalStateException("the JDK's ML-DSA-65 key does not match the known answer");
+              JsonWebSignature jws = new JsonWebSignature();
+              jws.setPayload("pqstatus");
+              jws.setAlgorithmHeaderValue("ML-DSA-65");
+              jws.setKey(kp.getPrivate());
+              String compact = jws.getCompactSerialization();
+              String[] parts = compact.split("\\.");
+              byte[] sig = Base64.getUrlDecoder().decode(parts[2]);
+              if (sig.length != 3309) throw new IllegalStateException("ML-DSA-65 signature is " + sig.length + " bytes");
+              // Independent verification by the JDK over the JWS signing input.
+              Signature v = Signature.getInstance("ML-DSA-65");
+              v.initVerify(kp.getPublic());
+              v.update((parts[0] + "." + parts[1]).getBytes(StandardCharsets.US_ASCII));
+              if (!v.verify(sig)) throw new IllegalStateException("the JDK does not verify jose4j's signature");
+              JsonWebSignature check = new JsonWebSignature();
+              check.setCompactSerialization(compact);
+              check.setKey(kp.getPublic());
+              if (!check.verifySignature() || !"pqstatus".equals(check.getPayload()))
+                  throw new IllegalStateException("jose4j does not verify its own ML-DSA-65 JWS");
+              System.out.println("PQSTATUS:DETAIL conformance=FIPS 204 known-answer test (JWS ML-DSA-65)");
+              System.out.println("PQSTATUS:SUPPORTED");
+          }
+      }
+  setup: |
+    base="https://repo1.maven.org/maven2/org/bitbucket/b_c/jose4j/$VERSION"
+    curl -fsSL --retry 3 -o jose4j.jar "$base/jose4j-$VERSION.jar"
+    echo "$(curl -fsSL --retry 3 "$base/jose4j-$VERSION.jar.sha1" | cut -c1-40)  jose4j.jar" | sha1sum -c -
+    # The slf4j-api version this release's POM declares (jose4j logs through slf4j).
+    curl -fsSL --retry 3 -o jose4j.pom "$base/jose4j-$VERSION.pom"
+    slf=$(grep -A2 '<artifactId>slf4j-api</artifactId>' jose4j.pom | sed -n 's:.*<version>\(.*\)</version>.*:\1:p' | head -n1)
+    test -n "$slf"
+    sbase="https://repo1.maven.org/maven2/org/slf4j/slf4j-api/$slf"
+    curl -fsSL --retry 3 -o slf4j-api.jar "$sbase/slf4j-api-$slf.jar"
+    echo "$(curl -fsSL --retry 3 "$sbase/slf4j-api-$slf.jar.sha1" | cut -c1-40)  slf4j-api.jar" | sha1sum -c -
+    echo "slf4j-api $slf"
+  code: >-
+    docker run --rm --network none --user "$(id -u):$(id -g)" -v "$PWD:/w:ro" -w /w
+    eclipse-temurin:25-jdk java -cp jose4j.jar:slf4j-api.jar PqCheck.java
+capabilities:
+  ml-dsa:
+    check:
+      <<: *check
