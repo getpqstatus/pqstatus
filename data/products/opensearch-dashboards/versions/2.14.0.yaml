@@ -1,0 +1,14 @@
+product: opensearch-dashboards
+version: 2.14.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-16T04:46:22+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: opensearchproject/opensearch-dashboards:2.14.0
+      digest: sha256:94a42c94e179d8acbef4afc516d88686bb7424086279238c72cae2d03b64b081
+      linked: v18.19.0 openssl 3.0.12+quic
