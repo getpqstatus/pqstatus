@@ -1,0 +1,19 @@
+product: apm-server
+version: 8.15.5
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-16T10:33:32+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: elastic/apm-server:8.15.5
+      digest: sha256:32d4078c4f8ed6215cd440cb0a6581ee56bdd630fa5cbaa266576db6494e7529
+      linked: apm-server version 8.15.5 (linux/amd64) [6b53f876ec11e12f84f7a791d77952fb48f2140f
+        2024-11-15 15:25:59 +0000 UTC (modified)]
+      note: server refused to start with the PQ group configured
+      log: "--strict.perms         Strict permission checking on config files (default\
+        \ true)\n  -v, --v                    Log at INFO level\n\nUse \"apm-server\
+        \ [command] --help\" for more information about a command."

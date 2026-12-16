@@ -1,0 +1,18 @@
+product: filebeat
+version: 8.17.5
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-16T10:37:41+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: elastic/filebeat:8.17.5
+      digest: sha256:4e032dee7ae8ce014b47c782c1be9bb73770666f3f8973dac3b292a677d0797d
+      linked: filebeat version 8.17.5 (amd64), libbeat 8.17.5 [1247ce9b70a6497c3c30278e79b08f374c00dfe9
+        built 2025-04-09 17:11:07 +0000 UTC]
+      note: server refused to start with the PQ group configured
+      log: 'alizing input: invalid tls curve type ''X25519MLKEM768'' accessing ''filebeat.inputs.0.ssl.curve_types.0''
+        (source:''/etc/pq/filebeat.yml'') accessing ''filebeat.inputs.0.ssl'' (source:''/etc/pq/filebeat.yml'')'
