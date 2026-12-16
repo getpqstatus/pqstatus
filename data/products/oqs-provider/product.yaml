@@ -1,0 +1,224 @@
+id: oqs-provider
+name: oqs-provider (Open Quantum Safe provider for OpenSSL 3)
+category: library
+homepage: https://github.com/open-quantum-safe/oqs-provider
+description: >-
+  The Open Quantum Safe project's OpenSSL 3 provider: it plugs liboqs's post-quantum KEMs and
+  signatures into OpenSSL's EVP API, TLS and X.509 for OpenSSL 3.0 to 3.4 (OpenSSL 3.5 brought
+  its own ML-KEM and ML-DSA, and oqs-provider then disables its versions). Each release is
+  built from source against the liboqs release it is synchronised with and tested through
+  OpenSSL's EVP API, with every algorithm fetched from oqsprovider.
+versions:
+  source: {type: github-tags, repo: open-quantum-safe/oqs-provider}
+  # Releases only (release candidates and the ietf116 / openssl-3.0.0-alpha tags are left out).
+  include: '^\d+\.\d+\.\d+$'
+  min: "0.5.0"   # 0.5.x offers only the pre-standard kyber768 / dilithium3 names
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are oqs-provider release tags. Each release's RELEASE.md names the liboqs
+  release it is guaranteed to be in sync with (0.5.x: 0.9.0, 0.6.x: 0.10.1, then liboqs minor =
+  provider minor + 4: 0.7.0 with 0.11.0 ... 0.12.0 with 0.16.0), so the setup builds that liboqs
+  release as a shared library, OpenSSL 3.4.8 (pinned: from 3.5.0 on, oqs-provider switches off
+  its own ML-KEM and ML-DSA in favour of OpenSSL's), and oqs-provider itself with its default
+  options. A small C program loads OpenSSL's default provider and oqsprovider into a fresh
+  library context and fetches every algorithm with the property query "provider=oqsprovider".
+  A release that has no mlkem768 KEM (mldsa65 signature) while it does serve the pre-standard
+  kyber768 (dilithium3) is unsupported. Otherwise it checks a round trip (encapsulate /
+  decapsulate with the 1088-byte ciphertext; sign / verify with the 3309-byte signature) and a
+  known answer: the EVP API takes no seed, so the program installs a counting RNG in liboqs
+  (OQS_randombytes_custom_algorithm, the RNG oqs-provider's key generation draws from, since
+  the provider and the program share the same liboqs.so) and generates a key through
+  oqsprovider. That key must be identical to the one liboqs itself derives from the same RNG
+  (otherwise the test can't work and stays inconclusive), and its SHA-256 must be the FIPS 203
+  (seed 00..3f) or FIPS 204 (seed 00..1f) final known answer, so a release built on a pre-final
+  draft is reported unsupported rather than passing on a round trip.
+_build: &build
+  type: script
+  cache_key: oqs-provider
+  setup_timeout: 3000
+  timeout: 300
+  setup: |
+    case "$VERSION" in
+      0.5.*) LIBOQS=0.9.0 ;;
+      0.6.*) LIBOQS=0.10.1 ;;
+      *) minor=$(echo "$VERSION" | cut -d. -f2); LIBOQS="0.$((minor + 4)).0" ;;
+    esac
+    echo "liboqs $LIBOQS" | tee liboqs.version
+    gen=(); command -v ninja >/dev/null && gen=(-G Ninja)
+    # OpenSSL 3.4 (3.5+ makes oqs-provider disable its ML-KEM / ML-DSA).
+    curl -fsSL --retry 3 -o ossl.tar.gz https://github.com/openssl/openssl/releases/download/openssl-3.4.8/openssl-3.4.8.tar.gz
+    mkdir ossl-src && tar xzf ossl.tar.gz -C ossl-src --strip-components=1
+    (cd ossl-src && ./Configure --prefix="$PWD/../ossl" --libdir=lib shared no-docs no-tests >../ossl.log 2>&1 \
+      && make -j"$JOBS" >>../ossl.log 2>&1 && make install_sw >>../ossl.log 2>&1) || { tail -30 ossl.log; exit 1; }
+    # liboqs as a shared library, so the provider and the test program use the same RNG hook.
+    # CMAKE_POLICY_VERSION_MINIMUM: CMake 4 refuses cmake_minimum_required() below 3.5, which
+    # older liboqs and oqs-provider releases (0.5.x, 0.6.x) still declare; it changes no build option.
+    curl -fsSL --retry 3 -o oqs.tar.gz "https://github.com/open-quantum-safe/liboqs/archive/refs/tags/$LIBOQS.tar.gz"
+    mkdir oqs-src && tar xzf oqs.tar.gz -C oqs-src --strip-components=1
+    (cmake "${gen[@]}" -S oqs-src -B oqs-build -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DBUILD_SHARED_LIBS=ON -DOQS_BUILD_ONLY_LIB=ON \
+        -DOQS_USE_OPENSSL=OFF -DCMAKE_INSTALL_PREFIX="$PWD/oqs" -DCMAKE_INSTALL_LIBDIR=lib >oqs.log 2>&1 \
+      && cmake --build oqs-build -j"$JOBS" >>oqs.log 2>&1 && cmake --install oqs-build >>oqs.log 2>&1) || { tail -30 oqs.log; exit 1; }
+    curl -fsSL --retry 3 -o prov.tar.gz "https://github.com/open-quantum-safe/oqs-provider/archive/refs/tags/$VERSION.tar.gz"
+    mkdir prov-src && tar xzf prov.tar.gz -C prov-src --strip-components=1
+    (cmake "${gen[@]}" -S prov-src -B prov-build -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DOPENSSL_ROOT_DIR="$PWD/ossl" \
+        -Dliboqs_DIR="$PWD/oqs/lib/cmake/liboqs" -DCMAKE_PREFIX_PATH="$PWD/oqs" >prov.log 2>&1 \
+      && cmake --build prov-build -j"$JOBS" >>prov.log 2>&1) || { tail -30 prov.log; exit 1; }
+    mod=$(find prov-build -name 'oqsprovider.so' | head -1)
+    test -n "$mod"
+    mkdir -p modules && cp "$mod" modules/
+    ldd modules/oqsprovider.so | grep -q 'liboqs\.so' || { echo "oqsprovider.so is not linked to the shared liboqs"; ldd modules/oqsprovider.so; exit 1; }
+    gcc -O1 -o pq pq.c -Iossl/include -Ioqs/include -Lossl/lib -Loqs/lib -lcrypto -loqs \
+      -Wl,-rpath,"$PWD/ossl/lib:$PWD/oqs/lib"
+  files:
+    pq.c: |
+      // pqstatus check for oqs-provider: ./pq <module dir> mlkem|mldsa
+      // Writes the public key generated through oqsprovider under a counting RNG to kat.bin.
+      #include <stdio.h>
+      #include <stdlib.h>
+      #include <string.h>
+      #include <openssl/core_names.h>
+      #include <openssl/crypto.h>
+      #include <openssl/err.h>
+      #include <openssl/evp.h>
+      #include <openssl/provider.h>
+      #include <oqs/oqs.h>
+
+      static const char *PROPQ = "provider=oqsprovider";
+      static OSSL_LIB_CTX *lib;
+      static uint8_t ctr;
+      static void counting(uint8_t *out, size_t n) { for (size_t i = 0; i < n; i++) out[i] = ctr++; }
+      static int fail(const char *what) { fprintf(stderr, "error: %s\n", what); ERR_print_errors_fp(stderr); return 1; }
+
+      static EVP_PKEY *gen(const char *alg) {
+        EVP_PKEY_CTX *c = EVP_PKEY_CTX_new_from_name(lib, alg, PROPQ);
+        EVP_PKEY *k = NULL;
+        if (!c || EVP_PKEY_keygen_init(c) <= 0 || EVP_PKEY_generate(c, &k) <= 0) k = NULL;
+        EVP_PKEY_CTX_free(c);
+        return k;
+      }
+
+      static int pubkey(EVP_PKEY *k, unsigned char *buf, size_t cap, size_t *len) {
+        return EVP_PKEY_get_octet_string_param(k, OSSL_PKEY_PARAM_PUB_KEY, buf, cap, len) == 1;
+      }
+
+      // Generates a key through oqsprovider under the counting RNG and compares it with the key
+      // liboqs derives itself from the same RNG (pk/pklen). Writes it to kat.bin.
+      static int kat(const char *alg, const uint8_t *pk, size_t pklen) {
+        unsigned char buf[4096];
+        size_t len = 0;
+        OQS_randombytes_custom_algorithm(counting);
+        ctr = 0;
+        EVP_PKEY *k = gen(alg);
+        if (!k || !pubkey(k, buf, sizeof buf, &len)) return fail("seeded key generation through oqsprovider");
+        if (len != pklen || memcmp(buf, pk, len))
+          return fail("oqsprovider's key differs from liboqs's under the same RNG: known-answer test not possible");
+        FILE *f = fopen("kat.bin", "wb");
+        fwrite(buf, 1, len, f);
+        fclose(f);
+        EVP_PKEY_free(k);
+        return 0;
+      }
+
+      static int mlkem(void) {
+        EVP_KEM *kem = EVP_KEM_fetch(lib, "mlkem768", PROPQ);
+        if (!kem) {
+          EVP_KEM *old = EVP_KEM_fetch(lib, "kyber768", PROPQ);
+          if (!old) return fail("oqsprovider serves neither mlkem768 nor kyber768");
+          puts("PQSTATUS:UNSUPPORTED oqsprovider has no mlkem768 KEM (only the pre-standard kyber768)");
+          return 0;
+        }
+        EVP_PKEY *k = gen("mlkem768");
+        if (!k) return fail("mlkem768 key generation");
+        EVP_PKEY_CTX *c = EVP_PKEY_CTX_new_from_pkey(lib, k, PROPQ);
+        size_t ctlen = 0, sslen = 0, ss2len = 0;
+        if (!c || EVP_PKEY_encapsulate_init(c, NULL) <= 0 || EVP_PKEY_encapsulate(c, NULL, &ctlen, NULL, &sslen) <= 0)
+          return fail("encapsulate (sizes)");
+        unsigned char *ct = malloc(ctlen), *ss = malloc(sslen), *ss2 = malloc(sslen);
+        if (EVP_PKEY_encapsulate(c, ct, &ctlen, ss, &sslen) <= 0) return fail("encapsulate");
+        ss2len = sslen;
+        if (EVP_PKEY_decapsulate_init(c, NULL) <= 0 || EVP_PKEY_decapsulate(c, ss2, &ss2len, ct, ctlen) <= 0)
+          return fail("decapsulate");
+        if (ss2len != sslen || memcmp(ss, ss2, sslen)) return fail("ML-KEM-768 shared secrets differ");
+        printf("ciphertext=%zu\n", ctlen);
+      #ifndef OQS_KEM_alg_ml_kem_768
+        return fail("liboqs has no OQS_KEM_alg_ml_kem_768 to compare with");
+      #else
+        OQS_KEM *q = OQS_KEM_new(OQS_KEM_alg_ml_kem_768);
+        if (!q) return fail("liboqs ML-KEM-768");
+        uint8_t *pk = malloc(q->length_public_key), *sk = malloc(q->length_secret_key);
+        OQS_randombytes_custom_algorithm(counting);
+        ctr = 0;
+        if (OQS_KEM_keypair(q, pk, sk) != OQS_SUCCESS) return fail("liboqs seeded keygen");
+        return kat("mlkem768", pk, q->length_public_key);
+      #endif
+      }
+
+      static int mldsa(void) {
+        EVP_SIGNATURE *s = EVP_SIGNATURE_fetch(lib, "mldsa65", PROPQ);
+        if (!s) {
+          EVP_SIGNATURE *old = EVP_SIGNATURE_fetch(lib, "dilithium3", PROPQ);
+          if (!old) return fail("oqsprovider serves neither mldsa65 nor dilithium3");
+          puts("PQSTATUS:UNSUPPORTED oqsprovider has no mldsa65 signature (only the pre-standard dilithium3)");
+          return 0;
+        }
+        EVP_PKEY *k = gen("mldsa65");
+        if (!k) return fail("mldsa65 key generation");
+        const unsigned char msg[] = "pqstatus";
+        size_t siglen = 0;
+        EVP_MD_CTX *md = EVP_MD_CTX_new();
+        if (EVP_DigestSignInit_ex(md, NULL, NULL, lib, PROPQ, k, NULL) <= 0 ||
+            EVP_DigestSign(md, NULL, &siglen, msg, sizeof msg) <= 0)
+          return fail("sign (size)");
+        unsigned char *sig = malloc(siglen);
+        if (EVP_DigestSign(md, sig, &siglen, msg, sizeof msg) <= 0) return fail("sign");
+        EVP_MD_CTX_free(md);
+        md = EVP_MD_CTX_new();
+        if (EVP_DigestVerifyInit_ex(md, NULL, NULL, lib, PROPQ, k, NULL) <= 0 ||
+            EVP_DigestVerify(md, sig, siglen, msg, sizeof msg) != 1)
+          return fail("ML-DSA-65 signature does not verify");
+        printf("signature=%zu\n", siglen);
+      #ifndef OQS_SIG_alg_ml_dsa_65
+        return fail("liboqs has no OQS_SIG_alg_ml_dsa_65 to compare with");
+      #else
+        OQS_SIG *q = OQS_SIG_new(OQS_SIG_alg_ml_dsa_65);
+        if (!q) return fail("liboqs ML-DSA-65");
+        uint8_t *pk = malloc(q->length_public_key), *sk = malloc(q->length_secret_key);
+        OQS_randombytes_custom_algorithm(counting);
+        ctr = 0;
+        if (OQS_SIG_keypair(q, pk, sk) != OQS_SUCCESS) return fail("liboqs seeded keygen");
+        return kat("mldsa65", pk, q->length_public_key);
+      #endif
+      }
+
+      int main(int argc, char **argv) {
+        if (argc != 3) return fail("usage: pq <module dir> mlkem|mldsa");
+        lib = OSSL_LIB_CTX_new();
+        if (!lib || !OSSL_PROVIDER_set_default_search_path(lib, argv[1])) return fail("library context");
+        if (!OSSL_PROVIDER_load(lib, "default")) return fail("default provider");
+        if (!OSSL_PROVIDER_load(lib, "oqsprovider")) return fail("oqsprovider did not load");
+        printf("PQSTATUS:DETAIL openssl=%s\nPQSTATUS:DETAIL liboqs=%s\n", OpenSSL_version(OPENSSL_VERSION_STRING), OQS_version());
+        return strcmp(argv[2], "mlkem") == 0 ? mlkem() : mldsa();
+      }
+    verdict.sh: |
+      # $1 = mlkem|mldsa, $2 = size key, $3 = FIPS size, $4 = known SHA-256, $5 = FIPS number
+      rm -f kat.bin
+      out=$(./pq "$PWD/modules" "$1"); rc=$?
+      echo "$out"
+      [ "$rc" -eq 0 ] || exit 1
+      echo "$out" | grep -q '^PQSTATUS:UNSUPPORTED' && exit 0
+      size=$(echo "$out" | sed -n "s/^$2=//p")
+      [ -n "$size" ] && [ -f kat.bin ] || exit 1
+      if [ "$size" != "$3" ]; then echo "PQSTATUS:UNSUPPORTED $2 is $size bytes, not the FIPS $5 $3"; exit 0; fi
+      got=$(sha256sum kat.bin | cut -d' ' -f1)
+      if [ "$got" != "$4" ]; then echo "PQSTATUS:UNSUPPORTED does not match the FIPS $5 final known-answer test"; exit 0; fi
+      echo "PQSTATUS:DETAIL conformance=FIPS $5 known-answer test"
+      echo "PQSTATUS:SUPPORTED"
+capabilities:
+  ml-kem:
+    check:
+      <<: *build
+      code: bash verdict.sh mlkem ciphertext 1088 0b7934c83125c788995e2ba6bd761e33046b3e40571be53e023309a29f398cc9 203
+  ml-dsa:
+    check:
+      <<: *build
+      code: bash verdict.sh mldsa signature 3309 d666806e11cee19a7c989f7445f90dd419cf4d2d51db8c0fdb4c0f0a542238c9 204
