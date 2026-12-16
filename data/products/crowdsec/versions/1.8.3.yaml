@@ -1,0 +1,17 @@
+product: crowdsec
+version: 1.8.3
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-16T02:39:15+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: crowdsecurity/crowdsec:v1.8.3
+      digest: sha256:37c8e8120838a18e1e27e1cd175764018143121972f3934ae801129fcc3c3c42
+      linked: 'version: v1.8.3-8a7a1774
+
+        GoVersion: 1.27.4'
+      negotiated: X25519MLKEM768
