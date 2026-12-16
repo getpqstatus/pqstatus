@@ -1,0 +1,47 @@
+id: opensearch-dashboards
+name: OpenSearch Dashboards (official Docker image)
+category: server
+homepage: https://opensearch.org/docs/latest/dashboards/
+description: >-
+  Data visualization UI for OpenSearch (opensearchproject/opensearch-dashboards), forked from
+  Kibana 7.10. With server.ssl.enabled its HTTP server (hapi on node:https) terminates TLS in
+  the Node.js runtime the distribution bundles (/usr/share/opensearch-dashboards/node), using
+  that Node's OpenSSL. server.ssl takes certificates, protocols and cipher suites but no curve
+  or group setting, so PQ key exchange follows the default groups of the Node.js and OpenSSL
+  each release ships.
+match:
+  docker: [opensearchproject/opensearch-dashboards]
+versions:
+  source: {type: dockerhub, repository: opensearchproject/opensearch-dashboards}
+  # Release tags (<major>.<minor>.<patch>); the moving 1/2/3/latest tags, -alpha/-beta/-rc
+  # pre-releases and the 1.x line are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "2.11.0"   # October 2023, bundled Node 18 with OpenSSL 3.0: long before ML-KEM in OpenSSL
+  select: latest-patch-per-minor
+  # 2.19 and the 3.x lines get patch releases (and Node updates) in parallel.
+  since_per: minor
+notes: >-
+  Version strings are OpenSearch Dashboards releases (image tags). The check runs the image's
+  own entrypoint (opensearch-dashboards-docker-entrypoint.sh) and default command with
+  SERVER_SSL_ENABLED, SERVER_SSL_CERTIFICATE and SERVER_SSL_KEY, which the entrypoint maps to
+  server.ssl.enabled, .certificate and .key, so port 5601 is HTTPS-only.
+  DISABLE_SECURITY_DASHBOARDS_PLUGIN=true makes the entrypoint remove the security plugin
+  (documented in the image README), because no OpenSearch cluster is started: the server still
+  opens its HTTP listener (answering "not ready" to requests), and the probe only completes the
+  TLS handshake. There is no group or curve setting, so there is no configured run: the
+  default handshake is the whole answer, and a bundled OpenSSL without X25519MLKEM768 answers
+  the PQ-only handshake with a handshake_failure alert. The bundled Node.js and OpenSSL
+  versions are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "opensearchproject/opensearch-dashboards:{version}"
+      port: 5601
+      env:
+        SERVER_SSL_ENABLED: "true"
+        SERVER_SSL_CERTIFICATE: /pq/cert.pem
+        SERVER_SSL_KEY: /pq/key.pem
+        DISABLE_SECURITY_DASHBOARDS_PLUGIN: "true"
+      wait: 180s
+      fingerprint: ["sh", "-c", "for n in /usr/share/opensearch-dashboards/node/bin/node /usr/share/opensearch-dashboards/node/*/bin/node; do [ -x \"$n\" ] && exec \"$n\" -p 'process.version + \" openssl \" + process.versions.openssl'; done"]
