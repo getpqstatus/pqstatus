@@ -1,0 +1,16 @@
+product: aioquic
+version: 1.9.1
+released: '2026-11-22'
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-16T06:45:01+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      aioquic: 1.9.1
+      cryptography: 51.0.1
+      negotiated: X25519MLKEM768
+      python: 3.12.16
