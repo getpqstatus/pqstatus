@@ -1,0 +1,19 @@
+product: pypy
+version: 3.11-7.3.18-slim
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-16T16:35:42+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: pypy:3.11-7.3.18-slim
+      digest: sha256:e8b5223e9403a4401f08cc1efddf90fd6157bde9ffcb30733a9c54128d13a5a0
+      linked: '[PyPy 7.3.18 with GCC 10.2.1 20210130 (Red Hat 10.2.1-11)] OpenSSL
+        3.0.15 3 Sep 2024'
+      note: server refused to start with the PQ group configured
+      log: "Traceback (most recent call last):\n  File \"/srv/server.py\", line 8,\
+        \ in <module>\n    ctx.set_groups(\"X25519MLKEM768:X25519:secp256r1\")\nAttributeError:\
+        \ 'SSLContext' object has no attribute 'set_groups'"

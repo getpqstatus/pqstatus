@@ -1,0 +1,16 @@
+product: pypy
+version: 3.12-8.0.0-slim
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-16T16:33:05+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: pypy:3.12-8.0.0-slim
+      digest: sha256:f3bc4ce2c11473d7676660ad84766444b76293cda4407b5d8e213edf0e51d4da
+      linked: '[PyPy 8.0.0 with GCC 14.2.1 20250110 (Red Hat 14.2.1-11)] OpenSSL 3.5.7
+        9 Jun 2026'
+      negotiated: X25519MLKEM768
