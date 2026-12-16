@@ -1,0 +1,76 @@
+id: curl
+name: curl (curlimages/curl image)
+category: library
+homepage: https://curl.se
+description: >-
+  The curl command-line tool and libcurl, in the curl project's own image (curlimages/curl,
+  built on Alpine and linked against the Alpine release's OpenSSL). curl offers whatever TLS
+  key-exchange groups its TLS library enables by default, and --curves (CURLOPT_SSL_EC_CURVES)
+  is the documented way to choose them, so whether the image's curl negotiates X25519MLKEM768
+  depends on the OpenSSL it was built with (ML-KEM from OpenSSL 3.5 on).
+match:
+  docker: [curlimages/curl]
+versions:
+  source: {type: dockerhub, repository: curlimages/curl}
+  # Release tags; latest and the signature tags (sha256-....sig) are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "8.10.0"   # September 2024, Alpine 3.20 OpenSSL 3.3: before ML-KEM in Alpine's OpenSSL
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are curl releases (image tags). curl is a TLS client, so the check brings
+  its own server: a small Go program (server/main.go, built once with golang:1.25-alpine and
+  mounted at /build) that runs inside the curl image, serves TLS 1.3 on 127.0.0.1:8443 and
+  accepts ONLY X25519MLKEM768, answering with the negotiated group. The image's own curl
+  binary then connects twice: first with no options (does curl offer the group by default?),
+  then, only if that handshake fails, with --curves X25519MLKEM768:X25519. A curl whose
+  OpenSSL doesn't know the group refuses the --curves list itself ("failed setting curves
+  list", exit 59): that refusal is the "unsupported" verdict. Any other failure (server not
+  up, unexpected error) prints no verdict and stays inconclusive. The output of curl
+  --version (curl and OpenSSL versions) is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-run
+      image: "curlimages/curl:{version}"
+      prebuild:
+        key: curl-pqserver-1
+        source: server
+        image: golang:1.25-alpine
+        cmd: cd /src && CGO_ENABLED=0 GOTOOLCHAIN=local GOFLAGS=-buildvcs=false go build -o /out/pqserver main.go
+      files:
+        /srv/check.sh: |
+          v=$(curl --version | head -1)
+          echo "$v"
+          echo "PQSTATUS:DETAIL curl=$v"
+          /build/pqserver >/tmp/server.log 2>&1 &
+          # Wait for the listener (127.0.0.1:8443 = 0100007F:20FB, state 0A = LISTEN).
+          i=0
+          until grep -q ':20FB 00000000:0000 0A' /proc/net/tcp 2>/dev/null; do
+            i=$((i + 1))
+            if [ "$i" -gt 40 ]; then cat /tmp/server.log; echo "pqstatus: test server did not start"; exit 0; fi
+            sleep 0.5
+          done
+          url=https://127.0.0.1:8443/
+          out=$(curl -sS -k --noproxy '*' --max-time 20 "$url" 2>&1); rc=$?
+          echo "default: exit $rc: $out"
+          if [ "$rc" -eq 0 ]; then
+            if echo "$out" | grep -q '^group=X25519MLKEM768$'; then
+              echo "PQSTATUS:DEFAULT=true"
+              echo "PQSTATUS:SUPPORTED"
+            fi
+            exit 0
+          fi
+          # 35 = TLS handshake failed: the server refused the groups curl offered by default.
+          [ "$rc" -eq 35 ] || exit 0
+          out=$(curl -sS -k --noproxy '*' --max-time 20 --curves X25519MLKEM768:X25519 "$url" 2>&1); rc=$?
+          echo "configured: exit $rc: $out"
+          if [ "$rc" -eq 0 ] && echo "$out" | grep -q '^group=X25519MLKEM768$'; then
+            echo "PQSTATUS:DEFAULT=false"
+            echo "PQSTATUS:CONFIG=curl --curves X25519MLKEM768:X25519 (CURLOPT_SSL_EC_CURVES)"
+            echo "PQSTATUS:SUPPORTED"
+          elif [ "$rc" -eq 59 ] && echo "$out" | grep -q 'failed setting curves list'; then
+            echo "PQSTATUS:UNSUPPORTED curl's TLS library rejects the X25519MLKEM768 group (--curves)"
+          fi
+      entrypoint: sh
+      cmd: ["/srv/check.sh"]
+      timeout: 180
