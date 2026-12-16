@@ -1,0 +1,16 @@
+product: fluentd
+version: v1.18.0-debian-1.3
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-16T18:36:17+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: fluent/fluentd:v1.18.0-debian-1.3
+      digest: sha256:f8d26db76ba06ce96e8d402119675071624dab724af49be40fd34641c347c440
+      linked: 'fluentd 1.18.0
+
+        OpenSSL 3.0.15 3 Sep 2024'

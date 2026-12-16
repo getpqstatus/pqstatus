@@ -1,0 +1,19 @@
+product: fluentd
+version: v1.20.1-debian-1.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: <transport tls> version TLSv1_3 (fluentd has no groups setting; the image's
+      OpenSSL defaults apply)
+    checked_at: '2026-12-16T18:37:18+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: fluent/fluentd:v1.20.1-debian-1.0
+      digest: sha256:188ca130e9998adb2587cfa09416336b6d3bc309153b4564c48f9023fda12124
+      linked: 'fluentd 1.20.1
+
+        OpenSSL 3.5.7 9 Jun 2026'
+      negotiated: X25519MLKEM768
