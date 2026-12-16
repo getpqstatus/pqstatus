@@ -213,7 +213,7 @@ candidates:
   - {id: portainer, kind: tls-server, hint: "portainer/portainer-ce --sslcert (Go)"}
   - {id: rancher, kind: tls-server, hint: "rancher/rancher (Go) - heavy"}
   - {id: kube-apiserver, kind: tls-server, hint: "registry.k8s.io/kube-apiserver (oci); needs etcd -> maybe k3s instead"}
-  - {id: k3s, kind: tls-server, hint: "rancher/k3s server, port 6443 (Go)"}
+  - {id: k3s, kind: needs-code, hint: "rancher/k3s server, port 6443 (Go). k3s in Docker needs --privileged (cgroups, mounts), and docker-tls-server has no option for it (checked the check spec keys 2026-12-16): needs a privileged/security-options check option."}
   - {id: coredns, kind: tls-server, hint: "coredns/coredns tls:// DoT plugin (Go)"}
   - {id: minio, kind: tls-server, skip: "no public image to test: minio/minio on Docker Hub answers UNAUTHORIZED for tag listing and quay.io/minio/minio lists no tags (2026-12-11)", hint: "minio/minio; certs dir (Go)"}
   - {id: seaweedfs, kind: tls-server, hint: "chrislusf/seaweedfs (Go)"}
@@ -222,8 +222,8 @@ candidates:
   - {id: drone, kind: tls-server, hint: "drone/drone DRONE_TLS_CERT (Go)"}
   - {id: woodpecker, kind: tls-server, hint: "woodpeckerci/woodpecker-server (Go)", skip: "two failed fixes (PR #266 is the second): the server never opens the HTTPS listener on the runner (sqlite/forge startup), no Docker in the agent session to debug (2026-12-11)"}
   - {id: concourse, kind: tls-server, hint: "concourse/concourse --tls-cert (Go)"}
-  - {id: buildkit, kind: tls-server, hint: "moby/buildkit --tlscert (Go)"}
-  - {id: docker-engine, kind: tls-server, hint: "library/docker:dind with --tlsverify (Go)"}
+  - {id: buildkit, kind: needs-code, hint: "moby/buildkit --tlscert (Go). buildkitd needs --privileged (or seccomp/apparmor unconfined for the rootless image), which docker-tls-server cannot pass (2026-12-16): needs a security-options check option, like milvus."}
+  - {id: docker-engine, kind: needs-code, hint: "library/docker:dind with --tlsverify (Go). dind only runs with --privileged, which docker-tls-server cannot pass (2026-12-16): needs a privileged check option."}
   - {id: podman, kind: tls-server, skip: "no TLS listener in the image (2026-12-11)", hint: "quay.io/podman/stable; no TLS listener -> skip"}
   - {id: syncthing, kind: tls-server, hint: "syncthing/syncthing GUI https (Go)"}
   - {id: filebrowser, kind: tls-server, hint: "filebrowser/filebrowser --cert (Go)"}
@@ -306,7 +306,7 @@ candidates:
   - {id: ntfy, kind: tls-server, hint: "binwiederhier/ntfy (Go); serve --listen-https/--key-file/--cert-file"}
   - {id: rclone, kind: tls-server, hint: "rclone/rclone (Go); `rclone serve http --cert --key` on a local dir"}
   - {id: rest-server, kind: tls-server, hint: "restic/rest-server (Go); --tls --tls-cert --tls-key"}
-  - {id: zipkin, kind: tls-server, hint: "openzipkin/zipkin (Java, Armeria); ARMERIA_SSL_ENABLED, ARMERIA_SSL_KEY_STORE needs JKS/PKCS12 (see other JVM products)"}
+  - {id: zipkin, kind: tls-server, hint: "openzipkin/zipkin (Java, Armeria; tags 3.x). Checked 2026-12-16: zipkin-server-shared.yml has no server TLS keys (only client SSL for storage/collectors), so HTTPS would rely on Armeria Spring properties (armeria.ssl.*, armeria.ports protocols https) being bound from the environment; Armeria prefers netty-tcnative BoringSSL when present, so JVM -Djdk.tls.namedGroups may not apply: verify which TLS engine serves and how to set groups before use."}
   - {id: syslog-ng, kind: tls-server, hint: "balabit/syslog-ng; network() source with transport(tls) key-file/cert-file, OpenSSL"}
   - {id: xray, kind: tls-server, hint: "ghcr.io/xtls/xray-core (Go); inbound with streamSettings security tls; curvePreferences setting; verify image tags"}
   - {id: sing-box, kind: tls-server, hint: "ghcr.io/sagernet/sing-box (Go); inbound tls with certificate_path/key_path, curve_preferences option (1.12+); verify"}
@@ -353,7 +353,7 @@ candidates:
   - {id: crystals-kyber-js, kind: library, skip: "same code and version numbers as npm mlkem (published under both names), tracked as mlkem-npm with crystals-kyber-js in match (2026-12-06)", hint: "npm crystals-kyber-js"}
   - {id: pqc-npm, kind: library, hint: "npm @dashlane/pqc-kem-kyber768-browser etc -> verify popularity"}
   - {id: node-forge, kind: library, hint: "npm node-forge; no PQ -> unsupported (missing API)"}
-  - {id: jose-npm, kind: library, hint: "npm jose; ML-DSA JWS? verify"}
+  - {id: jose-npm, kind: needs-code, hint: "npm jose. Checked 2026-12-16: jose 6.3.x lists ML-DSA JWS (RFC 9964) and delegates it to WebCrypto, which has ML-DSA only in Node 24.7+; auto-product.yml sets up Node 22, so every version would test as unsupported because of the runtime, not jose. Needs the npm check to run on a Node with ML-DSA (a node-version option or a workflow change), then a check like noble-post-quantum."}
   - {id: nimbus-jose-jwt, kind: library, hint: "maven com.nimbusds:nimbus-jose-jwt"}
   - {id: tink-java, kind: library, hint: "maven com.google.crypto.tink:tink; ML-KEM HPKE / ML-DSA", skip: "Tink Java has no PQ code of its own: ML-DSA, SLH-DSA and X-Wing HPKE (1.24.0) are only MlDsaSignConscrypt / SlhDsaSignConscrypt / XWingHpkeConscrypt* wrappers over the optional Conscrypt provider, which is tracked as conscrypt (2026-12-10)"}
   - {id: tink-go, kind: library, hint: "go module github.com/tink-crypto/tink-go/v2"}
@@ -361,7 +361,7 @@ candidates:
   - {id: filippo-mlkem768, kind: library, hint: "go module filippo.io/mlkem768", skip: "no tagged releases: proxy.golang.org lists no versions, only pseudo-versions; superseded by crypto/mlkem in Go 1.24 (2026-12-07)"}
   - {id: gopenpgp, kind: library, hint: "go module github.com/ProtonMail/gopenpgp/v3", skip: "wrapper over ProtonMail go-crypto, whose OpenPGP PQC (RFC 9980 composites) it inherits; tracked as go-crypto-protonmail (2026-12-10)"}
   - {id: go-crypto-protonmail, kind: library, hint: "go module github.com/ProtonMail/go-crypto"}
-  - {id: gnupg, kind: library, hint: "gnupg.org tarballs; gpg --quick-gen-key ky768_cv25519 (2.5+)"}
+  - {id: gnupg, kind: library, hint: "gnupg.org tarballs; gpg --quick-gen-key ky768_cv25519 (2.5+). gnupg.org is not reachable from the agent session (proxy 403, 2026-12-16), so tarball names and the libgcrypt/libgpg-error/libassuan/libksba/npth versions each release needs could not be checked there."}
   - {id: sequoia-pgp, kind: library, hint: "crates sequoia-openpgp (2.2M downloads). Checked 2026-12-15: 2.6.0 has cert::CipherSuite::MLDSA65_Ed25519 (composite ML-DSA-65+Ed25519 / ML-KEM-768+X25519, draft-ietf-openpgp-pqc; a 2.2.0-pqc.1 pre-release exists). Default backend is crypto-nettle (needs libnettle-dev); check which backends implement PQC (crypto-openssl with OpenSSL 3.5?) and test like openpgpjs (generate, encrypt/decrypt, sign/verify, FIPS sizes)."}
   - {id: rnp, kind: library, hint: "github rnpgp/rnp; PQC build flag"}
   - {id: bouncycastle-dotnet, kind: needs-code, hint: "nuget BouncyCastle.Cryptography -> needs a nuget version source"}
@@ -481,3 +481,12 @@ candidates:
   - {id: apm-server, kind: tls-server, hint: "docker.elastic.co/apm/apm-server (oci; 2.3M pulls on Docker Hub elastic/apm-server; Go): apm-server.ssl.enabled/certificate/key on 8200; check it listens while output.elasticsearch is unreachable; ssl.curve_types setting (libbeat tlscommon) (added 2026-12-15, unverified)"}
   - {id: bc-csharp, kind: library, hint: "BouncyCastle .NET (nuget BouncyCastle.Cryptography, ~100M downloads): versions from github-tags bcgit/bc-csharp (release-2.x); ML-KEM/ML-DSA/SLH-DSA classes in Org.BouncyCastle.Crypto.{Generators,Signers} since 2.5 or 2.6 (verify); seeded key generation for the known-answer tests; build like dotnet (docker-run with prebuild) (added 2026-12-15, unverified)"}
   - {id: age, kind: library, hint: "FiloSottile/age (Go; github-tags): v1.3.0 added hybrid ML-KEM-768+X25519 recipients (age-keygen -pq, age1pq1...); a check can round-trip a file with a PQ recipient and report unsupported when -pq is unknown; verify which capability fits (ml-kem) (added 2026-12-15, unverified)"}
+  # --- Added 2026-12-16 (run 00:23 UTC): ranked by downloads / pulls, all unverified ---------
+  - {id: crowdsec, kind: tls-server, hint: "crowdsecurity/crowdsec (100M+ pulls; Go, crypto/tls): the local API (LAPI, 8080) serves TLS with api.server.tls.cert_file/key_file in config.yaml; check it starts with its default SQLite database and no bouncers (added 2026-12-16, unverified)"}
+  - {id: pgadmin, kind: tls-server, hint: "dpage/pgadmin4 (100M+ pulls; Python gunicorn, the image's OpenSSL via Python ssl): PGADMIN_ENABLE_TLS=True with /certs/server.cert and /certs/server.key, HTTPS on 443; needs PGADMIN_DEFAULT_EMAIL/PASSWORD to start; no group setting in gunicorn, so only the default is testable (added 2026-12-16, unverified)"}
+  - {id: rpgp, kind: library, hint: "crates pgp (rPGP, Rust OpenPGP; ~1M downloads/month): check which release added draft-ietf-openpgp-pqc ML-KEM-768+X25519 / ML-DSA-65+Ed25519 (a draft-pqc feature flag?); test like sequoia-pgp (generate, encrypt/decrypt, sign/verify, FIPS sizes) (added 2026-12-16, unverified)"}
+  - {id: hpke-rs, kind: library, hint: "crates hpke-rs (Cryspen; HPKE RFC 9180): check for ML-KEM-768 / X-Wing KEM ids in hpke-rs-crypto backends; seeded DeriveKeyPair could give a known answer only for the HPKE derivation, so check FIPS sizes (added 2026-12-16, unverified)"}
+  - {id: bunkerweb, kind: tls-server, hint: "bunkerity/bunkerweb (10M+ pulls; nginx-based WAF, OpenSSL): single-container all-in-one image with USE_CUSTOM_SSL / CUSTOM_SSL_CERT; check whether ssl_ecdh_curve is configurable and which ports serve HTTPS (8443) (added 2026-12-16, unverified)"}
+  - {id: vouch-proxy, kind: tls-server, hint: "quay.io/vouch/vouch-proxy (oci; Go, crypto/tls): vouch.tls.cert / vouch.tls.key in config.yml; needs a minimal oauth provider config to start (added 2026-12-16, unverified)"}
+  - {id: openziti-controller, kind: tls-server, hint: "openziti/ziti-controller (Go): the controller's edge API and control plane are TLS on 1280/6262 with a generated PKI (ZITI_* env in the quickstart image); verify it starts standalone (added 2026-12-16, unverified)"}
+  - {id: x-wing-crate, kind: library, hint: "crates x-wing (X-Wing hybrid KEM, ML-KEM-768+X25519): not FIPS ML-KEM itself; check whether a seeded API allows the ML-KEM-768 known answer or only X-Wing test vectors, and which capability fits (added 2026-12-16, unverified)"}
