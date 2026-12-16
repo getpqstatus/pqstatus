@@ -1,0 +1,15 @@
+product: pebble
+version: 2.9.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-16T12:34:00+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: ghcr.io/letsencrypt/pebble:2.9.0
+      digest: sha256:8df2a35c8ca5aba9777f3b47ce0afc4181ad43c3031838aed463eb8fda83c8bb
+      linked: 'Pebble version: v2.9.0 (39065bb084771bb1c31046e0fd0c3c200a9e8b45)'
+      negotiated: X25519MLKEM768

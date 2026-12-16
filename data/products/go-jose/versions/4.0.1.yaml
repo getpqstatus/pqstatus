@@ -1,0 +1,13 @@
+product: go-jose
+version: 4.0.1
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-16T12:27:31+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      build: go-jose v4.0.1, go1.27.0
+      reason: 'go-jose rejects an ML-DSA-65 signing key: go-jose/go-jose: unsupported
+        key type/format'
