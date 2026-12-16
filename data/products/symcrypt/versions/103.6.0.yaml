@@ -1,0 +1,19 @@
+product: symcrypt
+version: 103.6.0
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-16T00:48:13+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: no SymCryptMlDsakeySetValue in symcrypt.h
+  ml-kem:
+    status: supported
+    method: certified
+    checked_at: '2026-12-16T00:48:13+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: FIPS 203 known-answer test
