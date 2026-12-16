@@ -1,0 +1,23 @@
+product: oqs-provider
+version: 0.5.3
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-16T09:12:58+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      openssl: 3.4.8
+      liboqs: 0.9.0
+      reason: oqsprovider has no mldsa65 signature (only the pre-standard dilithium3)
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-16T09:12:58+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      openssl: 3.4.8
+      liboqs: 0.9.0
+      reason: oqsprovider has no mlkem768 KEM (only the pre-standard kyber768)

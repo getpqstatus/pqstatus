@@ -1,0 +1,23 @@
+product: oqs-provider
+version: 0.6.1
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-16T09:09:01+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      openssl: 3.4.8
+      liboqs: 0.10.1
+      reason: does not match the FIPS 204 final known-answer test
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-16T09:09:01+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      openssl: 3.4.8
+      liboqs: 0.10.1
+      reason: does not match the FIPS 203 final known-answer test
