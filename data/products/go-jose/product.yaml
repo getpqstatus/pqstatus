@@ -20,8 +20,9 @@ versions:
   select: all
 notes: >-
   Version strings are go-jose v4 releases. Setup fetches github.com/go-jose/go-jose/v4 at that
-  version as a Go module and builds the check with a go 1.27 go.mod (GOTOOLCHAIN auto fetches
-  Go 1.27, which go-jose's ML-DSA code requires). The check derives an ML-DSA-65 key from seed
+  version as a Go module and builds the check with a go 1.27 go.mod and GOTOOLCHAIN=go1.27.0+auto
+  (the runner pins GOTOOLCHAIN=local; go-jose's ML-DSA code requires Go 1.27). The Go version used
+  is recorded. The check derives an ML-DSA-65 key from seed
   00..1f with crypto/mldsa and then goes through go-jose only: NewSigner with the "ML-DSA-65"
   algorithm (named by string, so releases without the constant still build and report the
   rejection themselves), a compact JWS that must parse with a 3309-byte signature and verify
@@ -118,8 +119,13 @@ capabilities:
           	fmt.Println("PQSTATUS:SUPPORTED")
           }
       setup: |
-        export GOFLAGS=-mod=mod  # GOTOOLCHAIN stays auto: the go 1.27.0 line fetches Go 1.27
+        # The runner's setup-go exports GOTOOLCHAIN=local (Go 1.26); go-jose's ML-DSA code is built
+        # only with Go 1.27 (//go:build go1.27), so ask for at least Go 1.27.0 explicitly.
+        export GOTOOLCHAIN=go1.27.0+auto GOFLAGS=-mod=mod
         go mod tidy >/dev/null
         go build -o pqcheck .
+        go version > go-version.txt
         test -x pqcheck
-      code: ./pqcheck
+      code: |
+        echo "PQSTATUS:DETAIL build=go-jose v$VERSION, $(cut -d' ' -f3 go-version.txt)"
+        ./pqcheck
