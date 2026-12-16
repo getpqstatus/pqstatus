@@ -1,0 +1,146 @@
+id: leancrypto
+name: leancrypto (C library)
+category: library
+homepage: https://leancrypto.org
+description: >-
+  Lean cryptographic library in C by Stephan Mueller, usable in user space, the Linux kernel
+  and bare-metal environments, with ML-KEM (FIPS 203), ML-DSA (FIPS 204) and SLH-DSA (FIPS 205)
+  plus hybrids. GnuTLS uses it as its ML-KEM/ML-DSA backend (--with-leancrypto). Each release
+  tag is built from source with meson and tested through its own API.
+match:
+  docker: []
+versions:
+  source:
+    type: github-tags
+    repo: smuellerDD/leancrypto
+    # Release tags are v<version>.
+    rewrite: [['^v(\d+\.\d+\.\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  # 1.0.0 is the first release with seeded key generation (keypair_from_seed), which the
+  # known-answer tests need; the 0.x releases (Kyber/Dilithium drafts) only have randomized
+  # key generation. 1.0.0 still derives keys from the seed without the FIPS 203/204 domain
+  # separator (fixed in 1.0.1), so it is the release before final support. Every release is
+  # kept (select: all): latest-patch-per-minor would drop 1.0.0.
+  min: "1.0.0"
+  select: all
+notes: >-
+  Version strings are release tags without the "v". The setup clones the tag, builds it with
+  meson/ninja with the apps (and, where the option exists, the tests) disabled, and installs it to a local prefix; meson and ninja are installed with apt when
+  missing. Each check compiles a small program against the installed headers
+  (lc_kyber_768.h, lc_dilithium_65.h) and the shared library. ML-KEM: lc_kyber_768_keypair_from_seed
+  from the 64-byte seed 00..3f (d = 00..1f, z = 20..3f), enc/dec round trip, and the SHA-256 of
+  the encapsulation key compared with the FIPS 203 final known answer. ML-DSA:
+  lc_dilithium_65_keypair_from_seed from the 32-byte seed 00..1f, a sign/verify round trip
+  with the library's seeded RNG, and the SHA-256 of the public key compared with the FIPS 204
+  final known answer. A pre-final key derivation (as in 1.0.0) is reported unsupported instead
+  of passing on a round trip alone. Key, ciphertext and signature sizes are checked too.
+_build: &build
+  cache_key: leancrypto
+  setup_timeout: 1800
+  setup: |
+    need=""
+    command -v meson >/dev/null || need="$need meson"
+    command -v ninja >/dev/null || need="$need ninja-build"
+    if [ -n "$need" ]; then
+      SUDO=$(command -v sudo || true)
+      $SUDO apt-get update -qq >/dev/null && $SUDO apt-get install -y -qq $need >/dev/null
+    fi
+    git clone -q --depth 1 --branch "v$VERSION" https://github.com/smuellerDD/leancrypto "leancrypto-$VERSION"
+    opts="-Dapps=disabled"
+    # 1.0.x has no "tests" option (meson rejects unknown options).
+    grep -q "option('tests'" "leancrypto-$VERSION/meson_options.txt" && opts="$opts -Dtests=disabled"
+    meson setup build "leancrypto-$VERSION" $opts --buildtype=release --prefix="$PWD/lc" --libdir=lib >build.log 2>&1 \
+      && ninja -C build install >>build.log 2>&1 || { tail -n 30 build.log; exit 1; }
+    for t in mlkem mldsa; do
+      gcc -O2 -Werror=implicit-function-declaration -I"$PWD/lc/include/leancrypto" "$t.c" \
+        -L"$PWD/lc/lib" -Wl,-rpath,"$PWD/lc/lib" -lleancrypto -o "$t"
+    done
+  files:
+    mlkem.c: |
+      /* pqstatus: ML-KEM-768 through leancrypto's seeded key generation (seed 00..3f). */
+      #include <stdio.h>
+      #include <string.h>
+      #include <stdint.h>
+      #include "lc_kyber_768.h"
+
+      int main(void) {
+        static struct lc_kyber_768_pk pk;
+        static struct lc_kyber_768_sk sk;
+        static struct lc_kyber_768_ct ct;
+        static struct lc_kyber_768_ss ss1, ss2;
+        uint8_t seed[64];
+        FILE *f;
+        int i;
+        for (i = 0; i < 64; i++) seed[i] = (uint8_t)i; /* d = 00..1f, z = 20..3f */
+        if (lc_kyber_768_keypair_from_seed(&pk, &sk, seed, sizeof seed) != 0) { printf("keypair_from_seed failed\n"); return 1; }
+        if (lc_kyber_768_enc(&ct, &ss1, &pk) != 0) { printf("enc failed\n"); return 1; }
+        if (lc_kyber_768_dec(&ss2, &ct, &sk) != 0 || memcmp(ss1.ss, ss2.ss, sizeof ss1.ss) != 0) {
+          printf("ML-KEM-768 round trip failed\n"); return 1;
+        }
+        f = fopen("ek.bin", "wb");
+        if (!f || fwrite(pk.pk, 1, sizeof pk.pk, f) != sizeof pk.pk || fclose(f) != 0) { printf("write failed\n"); return 1; }
+        printf("ek=%u ct=%u\n", (unsigned)sizeof pk.pk, (unsigned)sizeof ct.ct);
+        return 0;
+      }
+    mldsa.c: |
+      /* pqstatus: ML-DSA-65 through leancrypto's seeded key generation (seed 00..1f). */
+      #include <stdio.h>
+      #include <string.h>
+      #include <stdint.h>
+      #include "lc_dilithium_65.h"
+
+      int main(void) {
+        static struct lc_dilithium_65_pk pk;
+        static struct lc_dilithium_65_sk sk;
+        static struct lc_dilithium_65_sig sig;
+        static const uint8_t msg[] = "pqstatus";
+        uint8_t seed[32];
+        FILE *f;
+        int i;
+        for (i = 0; i < 32; i++) seed[i] = (uint8_t)i;
+        if (lc_dilithium_65_keypair_from_seed(&pk, &sk, seed, sizeof seed) != 0) { printf("keypair_from_seed failed\n"); return 1; }
+        if (lc_dilithium_65_sign(&sig, msg, sizeof msg - 1, &sk, lc_seeded_rng) != 0) { printf("sign failed\n"); return 1; }
+        if (lc_dilithium_65_verify(&sig, msg, sizeof msg - 1, &pk) != 0) { printf("ML-DSA-65 verify failed\n"); return 1; }
+        f = fopen("pk.bin", "wb");
+        if (!f || fwrite(pk.pk, 1, sizeof pk.pk, f) != sizeof pk.pk || fclose(f) != 0) { printf("write failed\n"); return 1; }
+        printf("pk=%u sig=%u\n", (unsigned)sizeof pk.pk, (unsigned)sizeof sig.sig);
+        return 0;
+      }
+capabilities:
+  ml-kem:
+    check:
+      <<: *build
+      type: script
+      timeout: 60
+      code: |
+        rm -f ek.bin
+        sizes=$(./mlkem) || { echo "$sizes"; exit 1; }
+        h=$(sha256sum ek.bin | cut -c1-64)
+        echo "PQSTATUS:DETAIL ek_sha256=$h"
+        if [ "$sizes" != "ek=1184 ct=1088" ]; then
+          echo "PQSTATUS:UNSUPPORTED ML-KEM-768 sizes are $sizes, not the FIPS 203 ek=1184 ct=1088"; exit 0
+        fi
+        if [ "$h" != "0b7934c83125c788995e2ba6bd761e33046b3e40571be53e023309a29f398cc9" ]; then
+          echo "PQSTATUS:UNSUPPORTED ML-KEM-768 does not match the FIPS 203 final known-answer test (pre-final draft)"; exit 0
+        fi
+        echo "PQSTATUS:DETAIL conformance=FIPS 203 known-answer test"
+        echo "PQSTATUS:SUPPORTED"
+  ml-dsa:
+    check:
+      <<: *build
+      type: script
+      timeout: 60
+      code: |
+        rm -f pk.bin
+        sizes=$(./mldsa) || { echo "$sizes"; exit 1; }
+        h=$(sha256sum pk.bin | cut -c1-64)
+        echo "PQSTATUS:DETAIL pk_sha256=$h"
+        if [ "$sizes" != "pk=1952 sig=3309" ]; then
+          echo "PQSTATUS:UNSUPPORTED ML-DSA-65 sizes are $sizes, not the FIPS 204 pk=1952 sig=3309"; exit 0
+        fi
+        if [ "$h" != "d666806e11cee19a7c989f7445f90dd419cf4d2d51db8c0fdb4c0f0a542238c9" ]; then
+          echo "PQSTATUS:UNSUPPORTED ML-DSA-65 does not match the FIPS 204 final known-answer test (pre-final draft)"; exit 0
+        fi
+        echo "PQSTATUS:DETAIL conformance=FIPS 204 known-answer test"
+        echo "PQSTATUS:SUPPORTED"
