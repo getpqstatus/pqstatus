@@ -1,0 +1,17 @@
+product: sshpiper
+version: 1.5.3
+capabilities:
+  ssh-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-16T16:32:18+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: farmer1992/sshpiperd:v1.5.3
+      digest: sha256:4a473e3842e35d56aa91fa3e9ecfe7deb84dcc1e092f7b2b1350e5a98c218d57
+      linked: '- Grim reaper disabled, pid not 1
+
+        sshpiperd version 1.5.3, 2cf7dca78, 2026-02-10T08:10:56Z, go1.25.7'
+      negotiated: mlkem768x25519-sha256
