@@ -1,0 +1,151 @@
+id: symcrypt
+name: SymCrypt (Microsoft)
+category: library
+homepage: https://github.com/microsoft/SymCrypt
+description: >-
+  Microsoft's core cryptographic library: the FIPS-validated primitives under Windows CNG, used
+  by Azure Linux's OpenSSL provider (SymCrypt-OpenSSL) and the Rust symcrypt crate. It exposes
+  ML-KEM and ML-DSA through its own C API. Each release is built from source (static libraries,
+  generic C code) and tested through that API.
+versions:
+  source:
+    type: git-tags
+    url: "https://github.com/microsoft/SymCrypt"
+    # Tags v<major>.<minor>.<patch>; the 2021 SymCrypt_v100.20_master_... snapshot tag is
+    # dropped by the rewrite, the v101/v102 lines (2022) by min.
+    rewrite: [['^v(\d+\.\d+\.\d+)$', '\1']]
+    rewrite_only: true
+  min: "103.0.0"    # 2022, long before FIPS 203/204
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are release tags without the v. Setup clones the tag (without submodules),
+  configures it with CMake (Release, generic environment) and builds only the static libraries
+  symcrypt_common and symcrypt_generic (plus symcrypt_mlkem, where a release splits ML-KEM into
+  its own library); the module shared library and the unit tests are not built. The test
+  program provides the callbacks SymCrypt requires from an embedding application (allocation,
+  random bytes from getrandom, mutexes). A release whose symcrypt.h has no ML-KEM
+  (SymCryptMlKemkeySetValue) or ML-DSA (SymCryptMlDsakeySetValue) API is unsupported. Otherwise
+  the check runs a round trip (ML-KEM-768 encapsulate/decapsulate with the 1088-byte ciphertext;
+  ML-DSA-65 sign/verify with the 3309-byte signature), then imports the FIPS seed through the
+  library's PRIVATE_SEED key format (ML-KEM d || z = 00..3f, ML-DSA xi = 00..1f), exports the
+  public key and compares its SHA-256 with the FIPS 203 / FIPS 204 final known answer, so a
+  pre-final draft would be reported unsupported.
+_build: &build
+  type: script
+  cache_key: symcrypt
+  setup_timeout: 2400
+  setup: |
+    # No submodules: the static libraries need none (jitterentropy is only linked into the
+    # FIPS module, and older releases list a private unittest/SymCryptDependencies submodule).
+    git clone --quiet --depth 1 --branch "v$VERSION" https://github.com/microsoft/SymCrypt src
+    gen=(); command -v ninja >/dev/null && gen=(-G Ninja)
+    cmake "${gen[@]}" -S src -B build -DCMAKE_BUILD_TYPE=Release >/dev/null
+    targets=(symcrypt_common symcrypt_generic)
+    if grep -q 'add_library(symcrypt_mlkem STATIC' src/lib/CMakeLists.txt; then targets+=(symcrypt_mlkem); fi
+    cmake --build build -j"$JOBS" --target "${targets[@]}" >/dev/null
+    # Some releases name the generic environment library symcrypt_generic.a (no lib prefix).
+    ls build/lib/libsymcrypt_common.a build/lib/*symcrypt_generic.a
+  files:
+    pq.c: |
+      // pqstatus check for SymCrypt, built with -DCAP_MLKEM or -DCAP_MLDSA and linked against the
+      // release's static libraries (symcrypt_common, the generic environment, and symcrypt_mlkem
+      // where the release splits it out). The callbacks below are the ones SymCrypt requires from an
+      // application that embeds the static library. Known answers use the library's own seed key
+      // format (SYMCRYPT_ML*KEY_FORMAT_PRIVATE_SEED); the public key is written to kat.bin.
+      #include <stdio.h>
+      #include <stdlib.h>
+      #include <string.h>
+      #include <pthread.h>
+      #include <sys/random.h>
+      #include "symcrypt.h"
+
+      SYMCRYPT_ENVIRONMENT_GENERIC
+
+      PVOID SYMCRYPT_CALL SymCryptCallbackAlloc(SIZE_T n) { return aligned_alloc(SYMCRYPT_ASYM_ALIGN_VALUE, (n + SYMCRYPT_ASYM_ALIGN_VALUE - 1) / SYMCRYPT_ASYM_ALIGN_VALUE * SYMCRYPT_ASYM_ALIGN_VALUE); }
+      VOID SYMCRYPT_CALL SymCryptCallbackFree(PVOID p) { free(p); }
+      SYMCRYPT_ERROR SYMCRYPT_CALL SymCryptCallbackRandom(PBYTE b, SIZE_T n) {
+        while (n) { ssize_t r = getrandom(b, n, 0); if (r <= 0) return SYMCRYPT_EXTERNAL_FAILURE; b += r; n -= (SIZE_T)r; }
+        return SYMCRYPT_NO_ERROR;
+      }
+      PVOID SYMCRYPT_CALL SymCryptCallbackAllocateMutexFastInproc(void) { pthread_mutex_t *m = malloc(sizeof *m); pthread_mutex_init(m, NULL); return m; }
+      VOID SYMCRYPT_CALL SymCryptCallbackFreeMutexFastInproc(PVOID m) { pthread_mutex_destroy(m); free(m); }
+      VOID SYMCRYPT_CALL SymCryptCallbackAcquireMutexFastInproc(PVOID m) { pthread_mutex_lock(m); }
+      VOID SYMCRYPT_CALL SymCryptCallbackReleaseMutexFastInproc(PVOID m) { pthread_mutex_unlock(m); }
+
+      static void save(const BYTE *b, size_t n) { FILE *f = fopen("kat.bin", "wb"); fwrite(b, 1, n, f); fclose(f); }
+      static int fail(const char *what, int e) { fprintf(stderr, "error: %s (%d)\n", what, e); return 1; }
+
+      #ifdef CAP_MLKEM
+      static int run(void) {
+        BYTE seed[64], ek[1184], ss1[32], ss2[32], ct[1088];
+        SYMCRYPT_ERROR e;
+        PSYMCRYPT_MLKEMKEY k = SymCryptMlKemkeyAllocate(SYMCRYPT_MLKEM_PARAMS_MLKEM768);
+        if (!k) return fail("SymCryptMlKemkeyAllocate", 0);
+        if ((e = SymCryptMlKemkeyGenerate(k, 0))) return fail("SymCryptMlKemkeyGenerate", e);
+        if ((e = SymCryptMlKemEncapsulate(k, ss1, 32, ct, sizeof ct))) return fail("encapsulate", e);
+        if ((e = SymCryptMlKemDecapsulate(k, ct, sizeof ct, ss2, 32))) return fail("decapsulate", e);
+        if (memcmp(ss1, ss2, 32)) return fail("ML-KEM-768 shared secrets differ", 0);
+        // FIPS 203: seed d || z = 00..3f.
+        for (int i = 0; i < 64; i++) seed[i] = (BYTE)i;
+        if ((e = SymCryptMlKemkeySetValue(seed, sizeof seed, SYMCRYPT_MLKEMKEY_FORMAT_PRIVATE_SEED, 0, k))) return fail("SetValue(PRIVATE_SEED)", e);
+        if ((e = SymCryptMlKemkeyGetValue(k, ek, sizeof ek, SYMCRYPT_MLKEMKEY_FORMAT_ENCAPSULATION_KEY, 0))) return fail("GetValue(ENCAPSULATION_KEY)", e);
+        save(ek, sizeof ek);
+        SymCryptMlKemkeyFree(k);
+        return 0;
+      }
+      #endif
+
+      #ifdef CAP_MLDSA
+      static int run(void) {
+        BYTE seed[32], pk[1952], sig[3309];
+        const BYTE msg[] = "pqstatus";
+        SIZE_T cb = 0;
+        SYMCRYPT_ERROR e;
+        if ((e = SymCryptMlDsaSizeofSignatureFromParams(SYMCRYPT_MLDSA_PARAMS_MLDSA65, &cb))) return fail("SizeofSignature", e);
+        if (cb != 3309) { printf("PQSTATUS:UNSUPPORTED ML-DSA-65 signature is %zu bytes, not the FIPS 3309\n", (size_t)cb); return 2; }
+        PSYMCRYPT_MLDSAKEY k = SymCryptMlDsakeyAllocate(SYMCRYPT_MLDSA_PARAMS_MLDSA65);
+        if (!k) return fail("SymCryptMlDsakeyAllocate", 0);
+        if ((e = SymCryptMlDsakeyGenerate(k, 0))) return fail("SymCryptMlDsakeyGenerate", e);
+        if ((e = SymCryptMlDsaSign(k, msg, sizeof msg, NULL, 0, 0, sig, sizeof sig))) return fail("sign", e);
+        if ((e = SymCryptMlDsaVerify(k, msg, sizeof msg, NULL, 0, sig, sizeof sig, 0))) return fail("verify", e);
+        // FIPS 204: seed xi = 00..1f.
+        for (int i = 0; i < 32; i++) seed[i] = (BYTE)i;
+        if ((e = SymCryptMlDsakeySetValue(seed, sizeof seed, SYMCRYPT_MLDSAKEY_FORMAT_PRIVATE_SEED, 0, k))) return fail("SetValue(PRIVATE_SEED)", e);
+        if ((e = SymCryptMlDsakeyGetValue(k, pk, sizeof pk, SYMCRYPT_MLDSAKEY_FORMAT_PUBLIC_KEY, 0))) return fail("GetValue(PUBLIC_KEY)", e);
+        save(pk, sizeof pk);
+        SymCryptMlDsakeyFree(k);
+        return 0;
+      }
+      #endif
+
+      int main(void) {
+        SymCryptInit();
+        return run();
+      }
+    verdict.sh: |
+      # $1 = -DCAP_..., $2 = API function that must be declared, $3 = expected SHA-256, $4 = FIPS number
+      set -o pipefail
+      if ! grep -q "$2" src/inc/symcrypt.h; then
+        echo "PQSTATUS:UNSUPPORTED no $2 in symcrypt.h"; exit 0
+      fi
+      rm -f kat.bin
+      libs=(build/lib/libsymcrypt_common.a build/lib/*symcrypt_generic.a)
+      [ -f build/lib/libsymcrypt_mlkem.a ] && libs+=(build/lib/libsymcrypt_mlkem.a)
+      gcc -O1 "$1" -o pq pq.c -Isrc/inc -Ibuild/inc "${libs[@]}" build/lib/libsymcrypt_common.a -lpthread || exit 1
+      out=$(./pq); rc=$?; echo "$out"
+      [ $rc -eq 2 ] && exit 0                         # unsupported (size) already printed
+      [ $rc -ne 0 ] && exit 1
+      test -f kat.bin || exit 1
+      got=$(sha256sum kat.bin | cut -d' ' -f1)
+      if [ "$got" != "$3" ]; then echo "PQSTATUS:UNSUPPORTED does not match the FIPS $4 final known-answer test"; exit 0; fi
+      echo "PQSTATUS:DETAIL conformance=FIPS $4 known-answer test"
+      echo "PQSTATUS:SUPPORTED"
+capabilities:
+  ml-kem:
+    check:
+      <<: *build
+      code: bash verdict.sh -DCAP_MLKEM SymCryptMlKemkeySetValue 0b7934c83125c788995e2ba6bd761e33046b3e40571be53e023309a29f398cc9 203
+  ml-dsa:
+    check:
+      <<: *build
+      code: bash verdict.sh -DCAP_MLDSA SymCryptMlDsakeySetValue d666806e11cee19a7c989f7445f90dd419cf4d2d51db8c0fdb4c0f0a542238c9 204
