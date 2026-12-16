@@ -1,0 +1,41 @@
+id: dnsproxy
+name: AdGuard dnsproxy (official Docker image)
+category: server
+homepage: https://github.com/AdguardTeam/dnsproxy
+description: >-
+  Simple DNS proxy by AdGuard, written in Go (the DNS proxy library inside AdGuard Home, also
+  shipped as a standalone server). Its DNS-over-TLS listener (and DoH/DoQ) is Go crypto/tls with
+  no group or curve setting, so PQ key exchange follows the Go toolchain each release was built
+  with (X25519MLKEM768 is on by default from Go 1.24).
+match:
+  docker: [adguard/dnsproxy]
+versions:
+  source: {type: dockerhub, repository: adguard/dnsproxy}
+  # Release tags only (dev and latest are left out).
+  include: '^v\d+\.\d+\.\d+$'
+  # v0.68 (April 2024) was built with a Go long before the ML-KEM default (Go 1.24, Feb 2025);
+  # v0.68..v0.87 keeps the matrix near 20 versions.
+  min: "v0.68.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The check runs the image's entrypoint (/opt/dnsproxy/dnsproxy)
+  with command-line flags instead of the bundled config: a plain DNS listener on 5353, the
+  DNS-over-TLS listener on 8853 with the test certificate and key (--tls-crt/--tls-key), and one
+  plain upstream that is never queried. The probe only completes the TLS handshake. dnsproxy has
+  no TLS group or curve setting (only --tls-min-version/--tls-max-version), so only the default
+  handshake is tested: a release that does not offer X25519MLKEM768 by default is
+  "unsupported". "dnsproxy --version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "adguard/dnsproxy:{version}"
+      port: 8853
+      cmd:
+        - "--listen=0.0.0.0"
+        - "--port=5353"
+        - "--tls-port=8853"
+        - "--tls-crt=/pq/cert.pem"
+        - "--tls-key=/pq/key.pem"
+        - "--upstream=127.0.0.1:53"
+      fingerprint: ["/opt/dnsproxy/dnsproxy", "--version"]
