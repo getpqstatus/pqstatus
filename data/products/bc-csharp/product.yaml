@@ -1,0 +1,192 @@
+id: bc-csharp
+name: Bouncy Castle .NET (BouncyCastle.Cryptography)
+category: library
+homepage: https://www.bouncycastle.org/download/bouncy-castle-c/
+description: >-
+  The Bouncy Castle crypto library for .NET (NuGet BouncyCastle.Cryptography, the successor of
+  BouncyCastle/Portable.BouncyCastle), a fully managed implementation used where the platform's
+  System.Security.Cryptography has no algorithm (or no OpenSSL support for it). Each release is
+  restored from NuGet into a small program that uses its lightweight API (Org.BouncyCastle.Crypto)
+  for ML-KEM, ML-DSA and SLH-DSA.
+match:
+  nuget: [BouncyCastle.Cryptography]
+versions:
+  # Release tags are release-<version>; the older v1.x / beta tags (the pre-2.0 package names)
+  # don't match the include. The NuGet package BouncyCastle.Cryptography starts at 2.0.0.
+  source: {type: github-tags, repo: bcgit/bc-csharp, strip_prefix: "release-"}
+  include: '^\d+\.\d+\.\d+$'
+  min: "2.0.0"   # 2023; ML-KEM/ML-DSA/SLH-DSA arrived together in 2.5.0 (none in 2.4.0)
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are bc-csharp release tags, which match the NuGet package versions. The setup
+  restores BouncyCastle.Cryptography <version> (exact) into a console program and builds it with
+  the mcr.microsoft.com/dotnet/sdk:10.0 image as the runner's user (NuGet and CLI homes in the
+  work directory); each capability then runs the program in the same image without network. The
+  program uses fully qualified type names, so a release without the ML-KEM / ML-DSA / SLH-DSA
+  classes fails to compile with CS0234 naming the missing type: that compile error is the
+  "unsupported" verdict (all three families arrived together in 2.5.0, so one program covers
+  them). Known answers: MLKemPrivateKeyParameters.FromSeed with the 64-byte seed 00..3f (d||z)
+  must give the FIPS 203 final encapsulation key, and MLDsaPrivateKeyParameters.FromSeed with
+  00..1f the FIPS 204 final public key; each also checks a round trip (encapsulate/decapsulate
+  with the 1088-byte ciphertext, sign/verify with the 3309-byte signature). SLH-DSA has no
+  seeded API here, so it checks a SHA2-128s sign/verify round trip and the FIPS 205 signature
+  size (7856 bytes).
+_build: &build
+  type: script
+  cache_key: bc-csharp
+  setup_timeout: 1200
+  timeout: 300
+  setup_unsupported: "error CS0234: The type or namespace name '(MLKem|MLDsa|SlhDsa)[A-Za-z]*' does not exist"
+  files:
+    pqcheck.csproj: |
+      <Project Sdk="Microsoft.NET.Sdk">
+        <PropertyGroup>
+          <OutputType>Exe</OutputType>
+          <TargetFramework>net10.0</TargetFramework>
+          <Nullable>disable</Nullable>
+          <ImplicitUsings>disable</ImplicitUsings>
+          <InvariantGlobalization>true</InvariantGlobalization>
+        </PropertyGroup>
+        <ItemGroup>
+          <PackageReference Include="BouncyCastle.Cryptography" Version="[{{version}}]" />
+        </ItemGroup>
+      </Project>
+    Program.cs: |
+      // pqstatus check for BouncyCastle.Cryptography: "pqcheck ml-kem|ml-dsa|slh-dsa".
+      // Fully qualified names on purpose: a release without the types fails to compile with
+      // CS0234 naming the type, which the setup turns into the "unsupported" verdict.
+      using System;
+      using System.Linq;
+      using System.Text;
+
+      static class PqCheck
+      {
+          static string Sha256(byte[] b) =>
+              Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(b)).ToLowerInvariant();
+
+          static byte[] Counting(int n) => Enumerable.Range(0, n).Select(i => (byte)i).ToArray();
+
+          static int Conform(string fips, string got, string want)
+          {
+              if (got != want)
+              {
+                  Console.WriteLine($"PQSTATUS:UNSUPPORTED does not match the {fips} final known-answer test");
+                  return 0;
+              }
+              Console.WriteLine($"PQSTATUS:DETAIL conformance={fips} known-answer test");
+              Console.WriteLine("PQSTATUS:SUPPORTED");
+              return 0;
+          }
+
+          static int MLKem()
+          {
+              var p = Org.BouncyCastle.Crypto.Parameters.MLKemParameters.ml_kem_768;
+              // Known answer (FIPS 203 final): seed d||z = 00..3f -> SHA-256 of the 1184-byte encapsulation key.
+              var priv = Org.BouncyCastle.Crypto.Parameters.MLKemPrivateKeyParameters.FromSeed(p, Counting(64));
+              byte[] ek = priv.GetPublicKeyEncoded();
+              var pub = Org.BouncyCastle.Crypto.Parameters.MLKemPublicKeyParameters.FromEncoding(p, ek);
+              var enc = new Org.BouncyCastle.Crypto.Kems.MLKemEncapsulator(p);
+              enc.Init(pub);
+              byte[] ct = new byte[enc.EncapsulationLength], ss1 = new byte[enc.SecretLength];
+              enc.Encapsulate(ct, 0, ct.Length, ss1, 0, ss1.Length);
+              var dec = new Org.BouncyCastle.Crypto.Kems.MLKemDecapsulator(p);
+              dec.Init(priv);
+              byte[] ss2 = new byte[dec.SecretLength];
+              dec.Decapsulate(ct, 0, ct.Length, ss2, 0, ss2.Length);
+              if (!ss1.SequenceEqual(ss2)) throw new Exception("ML-KEM-768 shared secrets differ");
+              if (ct.Length != 1088) throw new Exception($"ML-KEM-768 ciphertext is {ct.Length} bytes");
+              return Conform("FIPS 203", Sha256(ek), "0b7934c83125c788995e2ba6bd761e33046b3e40571be53e023309a29f398cc9");
+          }
+
+          static int MLDsa()
+          {
+              var p = Org.BouncyCastle.Crypto.Parameters.MLDsaParameters.ml_dsa_65;
+              // Known answer (FIPS 204 final): seed xi = 00..1f -> SHA-256 of the 1952-byte public key.
+              var priv = Org.BouncyCastle.Crypto.Parameters.MLDsaPrivateKeyParameters.FromSeed(p, Counting(32));
+              byte[] pk = priv.GetPublicKeyEncoded();
+              var pub = Org.BouncyCastle.Crypto.Parameters.MLDsaPublicKeyParameters.FromEncoding(p, pk);
+              byte[] msg = Encoding.UTF8.GetBytes("pqstatus");
+              var signer = new Org.BouncyCastle.Crypto.Signers.MLDsaSigner(p, false);
+              signer.Init(true, priv);
+              signer.BlockUpdate(msg, 0, msg.Length);
+              byte[] sig = signer.GenerateSignature();
+              var verifier = new Org.BouncyCastle.Crypto.Signers.MLDsaSigner(p, false);
+              verifier.Init(false, pub);
+              verifier.BlockUpdate(msg, 0, msg.Length);
+              if (!verifier.VerifySignature(sig)) throw new Exception("ML-DSA-65 signature does not verify");
+              if (sig.Length != 3309) throw new Exception($"ML-DSA-65 signature is {sig.Length} bytes");
+              return Conform("FIPS 204", Sha256(pk), "d666806e11cee19a7c989f7445f90dd419cf4d2d51db8c0fdb4c0f0a542238c9");
+          }
+
+          static int SlhDsa()
+          {
+              // No seeded key generation in this API: round trip plus the FIPS 205 signature size.
+              var p = Org.BouncyCastle.Crypto.Parameters.SlhDsaParameters.slh_dsa_sha2_128s;
+              var gen = new Org.BouncyCastle.Crypto.Generators.SlhDsaKeyPairGenerator();
+              gen.Init(new Org.BouncyCastle.Crypto.Parameters.SlhDsaKeyGenerationParameters(
+                  new Org.BouncyCastle.Security.SecureRandom(), p));
+              var kp = gen.GenerateKeyPair();
+              byte[] msg = Encoding.UTF8.GetBytes("pqstatus");
+              var signer = new Org.BouncyCastle.Crypto.Signers.SlhDsaSigner(p, false);
+              signer.Init(true, kp.Private);
+              signer.BlockUpdate(msg, 0, msg.Length);
+              byte[] sig = signer.GenerateSignature();
+              var verifier = new Org.BouncyCastle.Crypto.Signers.SlhDsaSigner(p, false);
+              verifier.Init(false, kp.Public);
+              verifier.BlockUpdate(msg, 0, msg.Length);
+              if (!verifier.VerifySignature(sig)) throw new Exception("SLH-DSA-SHA2-128s signature does not verify");
+              if (sig.Length != 7856)
+              {
+                  Console.WriteLine($"PQSTATUS:UNSUPPORTED SLH-DSA-SHA2-128s signature is {sig.Length} bytes, not the FIPS 205 7856");
+                  return 0;
+              }
+              Console.WriteLine("PQSTATUS:DETAIL conformance=sign/verify round trip (FIPS 205 sizes)");
+              Console.WriteLine("PQSTATUS:SUPPORTED");
+              return 0;
+          }
+
+          static int Main(string[] args)
+          {
+              var asm = typeof(Org.BouncyCastle.Security.SecureRandom).Assembly.GetName();
+              Console.WriteLine($"PQSTATUS:DETAIL assembly={asm.Name} {asm.Version}");
+              Console.WriteLine($"PQSTATUS:DETAIL dotnet={Environment.Version}");
+              return args.Length == 1 && args[0] == "ml-kem" ? MLKem()
+                   : args.Length == 1 && args[0] == "ml-dsa" ? MLDsa()
+                   : args.Length == 1 && args[0] == "slh-dsa" ? SlhDsa()
+                   : throw new ArgumentException("usage: pqcheck ml-kem|ml-dsa|slh-dsa");
+          }
+      }
+  setup: |
+    # Restore and build as the runner's user (CLI and NuGet homes in the work dir) so cleanup can remove it.
+    mkdir -p home
+    if ! docker run --rm --user "$(id -u):$(id -g)" -e HOME=/w/home -e DOTNET_CLI_HOME=/w/home \
+        -e NUGET_PACKAGES=/w/home/nuget -e DOTNET_CLI_TELEMETRY_OPTOUT=1 -e DOTNET_NOLOGO=1 \
+        -v "$PWD:/w" -w /w mcr.microsoft.com/dotnet/sdk:10.0 \
+        dotnet build -c Release -o out >build.log 2>&1; then
+      { grep -E 'error ' build.log || true; } | sort -u | head -n 40
+      tail -n 20 build.log
+      exit 1
+    fi
+    test -f out/pqcheck.dll
+capabilities:
+  ml-kem:
+    check:
+      <<: *build
+      code: >-
+        docker run --rm --network none --user "$(id -u):$(id -g)" -e HOME=/w/home -e DOTNET_CLI_HOME=/w/home
+        -e DOTNET_CLI_TELEMETRY_OPTOUT=1 -v "$PWD:/w" -w /w mcr.microsoft.com/dotnet/sdk:10.0
+        dotnet out/pqcheck.dll ml-kem
+  ml-dsa:
+    check:
+      <<: *build
+      code: >-
+        docker run --rm --network none --user "$(id -u):$(id -g)" -e HOME=/w/home -e DOTNET_CLI_HOME=/w/home
+        -e DOTNET_CLI_TELEMETRY_OPTOUT=1 -v "$PWD:/w" -w /w mcr.microsoft.com/dotnet/sdk:10.0
+        dotnet out/pqcheck.dll ml-dsa
+  slh-dsa:
+    check:
+      <<: *build
+      code: >-
+        docker run --rm --network none --user "$(id -u):$(id -g)" -e HOME=/w/home -e DOTNET_CLI_HOME=/w/home
+        -e DOTNET_CLI_TELEMETRY_OPTOUT=1 -v "$PWD:/w" -w /w mcr.microsoft.com/dotnet/sdk:10.0
+        dotnet out/pqcheck.dll slh-dsa
