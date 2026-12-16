@@ -1,0 +1,16 @@
+product: apm-server
+version: 9.0.8
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-16T10:30:10+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: elastic/apm-server:9.0.8
+      digest: sha256:5073963dc8d45761aab7c17fec49dd0bc7dba7211372f32588b78deac95bc28a
+      linked: apm-server version 9.0.8 (linux/amd64) [dcbf31f01f567362b629ccc8a71a96bd185384c0
+        2025-10-02 16:54:53 +0000 UTC (modified)]
+      negotiated: X25519MLKEM768

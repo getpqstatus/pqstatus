@@ -1,0 +1,53 @@
+id: apm-server
+name: Elastic APM Server (official Docker image)
+category: server
+homepage: https://www.elastic.co/observability/application-performance-monitoring
+description: >-
+  Elastic APM Server receives traces, metrics and logs from APM agents and OpenTelemetry and
+  writes them to Elasticsearch. Written in Go: with apm-server.ssl.enabled its intake endpoint
+  (port 8200) terminates TLS with crypto/tls through elastic-agent-libs tlscommon, whose
+  ssl.curve_types sets the key exchange groups (P-256, P-384, P-521, X25519, and
+  X25519MLKEM768 in newer releases). Without curve_types the list stays empty, so the default
+  groups are those of the Go toolchain each release is built with (Go 1.24 and later offer
+  X25519MLKEM768 by default).
+match:
+  docker: [elastic/apm-server, docker.elastic.co/apm/apm-server]
+versions:
+  # Docker Hub elastic/apm-server mirrors docker.elastic.co/apm/apm-server (the Elastic
+  # registry is not reachable from every environment).
+  source: {type: dockerhub, repository: elastic/apm-server}
+  include: '^\d+\.\d+\.\d+$'
+  min: "8.15.0"   # 2024, built with Go 1.22: before Go's default ML-KEM
+  select: latest-patch-per-minor
+  # 8.19 and the 9.x lines get patch releases (and Go updates) in parallel.
+  since_per: minor
+notes: >-
+  Version strings are APM Server releases (image tags of elastic/apm-server). The image's
+  entrypoint runs apm-server --environment=container; the check adds -E settings for
+  apm-server.host 0.0.0.0:8200 and apm-server.ssl.enabled with the test certificate and key.
+  No Elasticsearch is started: the intake server listens anyway (events would be refused), and
+  the probe only completes the TLS handshake. The default run sets no curve_types; the
+  configured run sets apm-server.ssl.curve_types to [X25519MLKEM768, X25519], which releases
+  whose tlscommon lacks that name refuse at startup ("invalid tls curve type"). The
+  apm-server version output (with its Go build) is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "elastic/apm-server:{version}"
+      port: 8200
+      cmd: ["-e",
+            "-E", "apm-server.host=0.0.0.0:8200",
+            "-E", "apm-server.ssl.enabled=true",
+            "-E", "apm-server.ssl.certificate=/pq/cert.pem",
+            "-E", "apm-server.ssl.key=/pq/key.pem",
+            "-E", "{{curves}}"]
+      # The default run repeats ssl.enabled so the argument list stays the same shape.
+      default:
+        curves: "apm-server.ssl.enabled=true"
+      configured:
+        curves: 'apm-server.ssl.curve_types=["X25519MLKEM768","X25519"]'
+      config_hint: "apm-server.ssl.curve_types: [X25519MLKEM768, X25519]"
+      config_rejected: "invalid tls curve type"
+      wait: 90s
+      fingerprint: ["/usr/share/apm-server/apm-server", "version"]
