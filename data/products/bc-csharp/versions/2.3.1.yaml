@@ -1,0 +1,33 @@
+product: bc-csharp
+version: 2.3.1
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-16T18:35:00+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: '/w/Program.cs(29,17): error CS0234: The type or namespace name ''MLKemParameters''
+        does not exist in the namespace ''Org.BouncyCastle.Crypto.Parameters'' (are
+        you missing an assembly reference?) [/w/pqche'
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-16T18:35:00+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: '/w/Program.cs(29,17): error CS0234: The type or namespace name ''MLKemParameters''
+        does not exist in the namespace ''Org.BouncyCastle.Crypto.Parameters'' (are
+        you missing an assembly reference?) [/w/pqche'
+  slh-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-16T18:35:00+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: '/w/Program.cs(29,17): error CS0234: The type or namespace name ''MLKemParameters''
+        does not exist in the namespace ''Org.BouncyCastle.Crypto.Parameters'' (are
+        you missing an assembly reference?) [/w/pqche'
