@@ -1,0 +1,21 @@
+product: swift-crypto
+version: 3.15.1
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-16T06:38:23+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: "/w/Sources/pqcheck/main.swift:19:23: \e[1;31merror: \e[1;39mcannot\
+        \ find 'MLKEM768' in scope\e[0;0m"
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-16T06:38:23+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: "/w/Sources/pqcheck/main.swift:19:23: \e[1;31merror: \e[1;39mcannot\
+        \ find 'MLKEM768' in scope\e[0;0m"
