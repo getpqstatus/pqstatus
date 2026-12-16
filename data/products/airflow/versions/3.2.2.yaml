@@ -1,0 +1,16 @@
+product: airflow
+version: 3.2.2
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-16T14:40:16+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: apache/airflow:3.2.2
+      digest: sha256:bef4d135ec7b64658cf64089973edd62cab8fd72203f280c7e0952213c17d912
+      linked: python 3.13.13 OpenSSL 3.0.20 7 Apr 2026
+      note: closes the connection when offered only post-quantum key exchange, while
+        a classical handshake (X25519) succeeds

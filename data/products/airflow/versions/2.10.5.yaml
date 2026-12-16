@@ -1,0 +1,14 @@
+product: airflow
+version: 2.10.5
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-16T14:50:16+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: apache/airflow:2.10.5
+      digest: sha256:6499a680a93463846d3a6be980e85d601dc97b0d81e82eed9ef5e5cb9da31b79
+      linked: python 3.12.9 OpenSSL 3.0.15 3 Sep 2024
