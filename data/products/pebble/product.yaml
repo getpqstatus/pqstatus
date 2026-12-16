@@ -1,0 +1,51 @@
+id: pebble
+name: Pebble (Let's Encrypt ACME test server)
+category: server
+homepage: https://github.com/letsencrypt/pebble
+description: >-
+  Small ACME server from Let's Encrypt, used in the CI pipelines of most ACME clients (certbot,
+  lego, cert-manager, Caddy...). It serves the ACME directory (14000) and its management API
+  (15000) over HTTPS with Go's crypto/tls (net/http ListenAndServeTLS with the configured
+  certificate). Pebble has no setting for TLS key-exchange groups, so the default groups are
+  those of the Go toolchain each release is built with (Go 1.24 and later offer X25519MLKEM768
+  by default).
+match:
+  docker: [ghcr.io/letsencrypt/pebble, letsencrypt/pebble]
+versions:
+  # Official images are on ghcr.io (Docker Hub letsencrypt/pebble is no longer updated). Release
+  # tags only: the floating major/minor tags and the sha-* build tags are left out.
+  source: {type: oci, registry: ghcr.io, repository: letsencrypt/pebble}
+  include: '^\d+\.\d+\.\d+$'
+  # 2.5.0 (Jan 2024) is built with a Go release before Go's default ML-KEM.
+  min: "2.5.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are Pebble releases (image tags on ghcr.io/letsencrypt/pebble). The image is
+  FROM scratch with the pebble binary as /app (entrypoint) and the repository's test/ directory.
+  The check mounts a minimal pebble config whose certificate and privateKey are the test
+  certificate and key, with the ACME listener on 0.0.0.0:14000 (the port probed), and runs
+  `/app -config` with it. There is no group setting, so only the default configuration is
+  tested. `/app -version` is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "ghcr.io/letsencrypt/pebble:{version}"
+      port: 14000
+      files:
+        /etc/pq/pebble-config.json: |
+          {
+            "pebble": {
+              "listenAddress": "0.0.0.0:14000",
+              "managementListenAddress": "0.0.0.0:15000",
+              "certificate": "/pq/cert.pem",
+              "privateKey": "/pq/key.pem",
+              "httpPort": 5002,
+              "tlsPort": 5001,
+              "ocspResponderURL": "",
+              "externalAccountBindingRequired": false
+            }
+          }
+      cmd: ["-config", "/etc/pq/pebble-config.json"]
+      wait: 60s
+      fingerprint: ["/app", "-version"]
