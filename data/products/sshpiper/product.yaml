@@ -1,0 +1,63 @@
+id: sshpiper
+name: sshpiper (sshpiperd, official Docker image)
+category: server
+homepage: https://github.com/tg123/sshpiper
+description: >-
+  SSH reverse proxy that routes connections to upstream servers by user name, source address
+  or a plugin's rules. sshpiperd terminates the downstream SSH connection itself, with its own
+  fork of golang.org/x/crypto/ssh (a ./crypto submodule through 1.5.x, upstream x/crypto with
+  the sshpiper hooks from 1.6.0), so the key exchanges it offers come from that copy of
+  x/crypto and the Go toolchain of each release. From 1.5.0 the downstream list can be set with
+  --allowed-downstream-keyexchange-algos (SSHPIPERD_ALLOWED_DOWNSTREAM_KEYEXCHANGE_ALGOS);
+  names x/crypto does not implement are dropped by ssh.Config.SetDefaults.
+match:
+  docker: [farmer1992/sshpiperd]
+versions:
+  source:
+    type: dockerhub
+    repository: farmer1992/sshpiperd
+    # Release tags are v<version>; the full-v*, -amd64/-arm64 and floating tags are dropped
+    # by the rewrite.
+    rewrite: [['^v(\d+\.\d+\.\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  # 1.4.x (late 2024): x/crypto 0.29 fork and Go 1.23, before any x/crypto ML-KEM.
+  min: "1.4.0"
+  # Each patch release bumps the x/crypto fork and the Go toolchain, so every release in the
+  # small matrix (about 18 versions since 1.4.0) is tested to find the first one with ML-KEM.
+  select: all
+notes: >-
+  Version strings are sshpiper releases; the image tested is farmer1992/sshpiperd:v<version>
+  (busybox, non-root). The check starts sshpiperd with the stock workingdir plugin
+  (/sshpiperd/plugins/workingdir, the image's default plugin) and
+  SSHPIPERD_SERVER_KEY_GENERATE_MODE=notexist, so it generates its host keys and listens on
+  2222 without any upstream configured; the plugin's root directory is read only when a user
+  authenticates. pqprobe's SSH client (Go x/crypto/ssh) then offers only
+  mlkem768x25519-sha256: a completed key exchange followed by an authentication failure is a
+  pass, "no common algorithm for key exchange" the unsupported verdict. The default run leaves
+  the key-exchange flag unset (an empty SSHPIPERD_ALLOWED_DOWNSTREAM_KEYEXCHANGE_ALGOS would
+  give urfave/cli a one-item list [""] and break the default, so the wrapper exports it only
+  when set); the configured run sets it to mlkem768x25519-sha256,curve25519-sha256. Releases
+  before 1.5.0 have no such option and ignore the variable, so their configured run shows the
+  same defaults. "sshpiperd --version" (which names the Go version) is recorded.
+capabilities:
+  ssh-hybrid-kex:
+    check:
+      type: docker-ssh-server
+      image: "farmer1992/sshpiperd:v{version}"
+      port: 2222
+      files:
+        /srv/start.sh: |
+          kex="{{kex}}"
+          if [ -n "$kex" ]; then
+            export SSHPIPERD_ALLOWED_DOWNSTREAM_KEYEXCHANGE_ALGOS="$kex"
+          fi
+          export SSHPIPERD_SERVER_KEY_GENERATE_MODE=notexist
+          exec /sshpiperd/sshpiperd /sshpiperd/plugins/workingdir
+      entrypoint: /bin/sh
+      cmd: ["/srv/start.sh"]
+      configured:
+        kex: "mlkem768x25519-sha256,curve25519-sha256"
+      config_hint: "sshpiperd --allowed-downstream-keyexchange-algos mlkem768x25519-sha256,curve25519-sha256 (SSHPIPERD_ALLOWED_DOWNSTREAM_KEYEXCHANGE_ALGOS)"
+      wait: 60s
+      fingerprint: ["/sshpiperd/sshpiperd", "--version"]
