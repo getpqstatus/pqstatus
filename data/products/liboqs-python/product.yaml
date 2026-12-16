@@ -1,0 +1,116 @@
+id: liboqs-python
+name: liboqs-python (Open Quantum Safe, Python)
+category: library
+homepage: https://github.com/open-quantum-safe/liboqs-python
+description: >-
+  The Open Quantum Safe project's Python binding to liboqs (ctypes). Each liboqs-python release
+  pins the liboqs release it builds and loads on first import (liboqs-python 0.16.0.x installs
+  liboqs 0.16.0), so a version here is the binding together with the liboqs it installs.
+match:
+  pypi: [liboqs-python]
+versions:
+  source: {type: pypi, package: liboqs-python}
+  # PyPI has releases since 0.16.0 (older liboqs-python releases were GitHub-only).
+  # 4-part versions (0.16.0.1) are binding maintenance releases on the same liboqs. Only a
+  # handful of releases exist, so all are tested (the oldest one bounds "supported since").
+  select: all
+notes: >-
+  Version strings are PyPI releases. Setup installs liboqs-python==<version> into a fresh venv
+  and imports it once with OQS_INSTALL_PATH pointing at the work dir, so the binding itself
+  clones and builds the liboqs release it pins (its own install path, no system liboqs). The
+  checks then go through the binding's API only: ML-KEM-768 and ML-DSA-65 are known-answer
+  tests (the KEM via KeyEncapsulation.generate_keypair_seed when the binding has it, otherwise,
+  like the ML-DSA key generation, through liboqs' counting random-bytes callback set with the
+  binding's native() handle); SLH-DSA-SHAKE-128s is a sign/verify round trip with the FIPS 205
+  signature size (7856 bytes), as liboqs draws its SLH-DSA seeds in an order that has no
+  published known answer for a counting RNG.
+_build: &build
+  type: script
+  cache_key: liboqs-python
+  setup_timeout: 2400
+  setup: |
+    python3 -m venv venv
+    venv/bin/pip install --quiet --disable-pip-version-check --no-input "liboqs-python==$VERSION"
+    # First import: liboqs-python clones and builds its pinned liboqs release into OQS_INSTALL_PATH.
+    OQS_INSTALL_PATH="$PWD/oqs" venv/bin/python -I -c 'import oqs; print("liboqs", oqs.oqs_version(), "liboqs-python", oqs.oqs_python_version())'
+  files:
+    pq.py: |
+      # pqstatus check for liboqs-python; argv[1] = kem | dsa | slh
+      import ctypes as ct
+      import hashlib
+      import sys
+
+      import oqs
+
+      ctr = [0]
+
+      @ct.CFUNCTYPE(None, ct.POINTER(ct.c_uint8), ct.c_size_t)
+      def counting(buf, n):
+          for i in range(n):
+              buf[i] = ctr[0] & 0xFF
+              ctr[0] += 1
+
+      def counting_rng():
+          oqs.native().OQS_randombytes_custom_algorithm(counting)
+          ctr[0] = 0
+
+      def kat(pk, want, fips):
+          if hashlib.sha256(pk).hexdigest() != want:
+              print(f"PQSTATUS:UNSUPPORTED does not match the FIPS {fips} final known-answer test")
+              return
+          print(f"PQSTATUS:DETAIL conformance=FIPS {fips} known-answer test")
+          print("PQSTATUS:SUPPORTED")
+
+      print(f"PQSTATUS:DETAIL liboqs={oqs.oqs_version()}")
+      what = sys.argv[1]
+      if what == "kem":
+          if "ML-KEM-768" not in oqs.get_enabled_kem_mechanisms():
+              print("PQSTATUS:UNSUPPORTED ML-KEM-768 is not an enabled KEM mechanism"); sys.exit(0)
+          with oqs.KeyEncapsulation("ML-KEM-768") as k:
+              pk = k.generate_keypair()
+              ct_, ss1 = k.encap_secret(pk)
+              assert len(ct_) == 1088 and k.decap_secret(ct_) == ss1
+          with oqs.KeyEncapsulation("ML-KEM-768") as k:
+              if hasattr(k, "generate_keypair_seed"):
+                  pk = k.generate_keypair_seed(bytes(range(64)))
+              else:
+                  counting_rng(); pk = k.generate_keypair()
+          kat(pk, "0b7934c83125c788995e2ba6bd761e33046b3e40571be53e023309a29f398cc9", 203)
+      elif what == "dsa":
+          if "ML-DSA-65" not in oqs.get_enabled_sig_mechanisms():
+              print("PQSTATUS:UNSUPPORTED ML-DSA-65 is not an enabled signature mechanism"); sys.exit(0)
+          with oqs.Signature("ML-DSA-65") as s:
+              pk = s.generate_keypair()
+              sig = s.sign(b"pqstatus")
+              assert s.verify(b"pqstatus", sig, pk)
+              if len(sig) != 3309:
+                  print(f"PQSTATUS:UNSUPPORTED ML-DSA-65 signature is {len(sig)} bytes, not the FIPS 3309"); sys.exit(0)
+          with oqs.Signature("ML-DSA-65") as s:
+              counting_rng(); pk = s.generate_keypair()
+          kat(pk, "d666806e11cee19a7c989f7445f90dd419cf4d2d51db8c0fdb4c0f0a542238c9", 204)
+      elif what == "slh":
+          alg = "SLH_DSA_PURE_SHAKE_128S"
+          if alg not in oqs.get_enabled_sig_mechanisms():
+              print(f"PQSTATUS:UNSUPPORTED {alg} is not an enabled signature mechanism (SPHINCS+ is the pre-standard version)"); sys.exit(0)
+          with oqs.Signature(alg) as s:
+              pk = s.generate_keypair()
+              sig = s.sign(b"pqstatus")
+              assert s.verify(b"pqstatus", sig, pk)
+          if len(sig) != 7856:
+              print(f"PQSTATUS:UNSUPPORTED {alg} signature is {len(sig)} bytes, not the FIPS 7856"); sys.exit(0)
+          # No known answer for SLH-DSA here: sign/verify round trip with the FIPS 205 size.
+          print("PQSTATUS:DETAIL conformance=sign/verify round trip (FIPS 205 sizes)")
+          print("PQSTATUS:SUPPORTED")
+capabilities:
+  ml-kem:
+    check:
+      <<: *build
+      code: OQS_INSTALL_PATH="$PWD/oqs" venv/bin/python -I pq.py kem
+  ml-dsa:
+    check:
+      <<: *build
+      code: OQS_INSTALL_PATH="$PWD/oqs" venv/bin/python -I pq.py dsa
+  slh-dsa:
+    check:
+      <<: *build
+      code: OQS_INSTALL_PATH="$PWD/oqs" venv/bin/python -I pq.py slh

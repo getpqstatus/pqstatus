@@ -1,0 +1,31 @@
+product: liboqs-python
+version: 0.16.0.1
+released: '2026-09-23'
+capabilities:
+  ml-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-16T01:05:01+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      liboqs: 0.16.0
+      conformance: FIPS 204 known-answer test
+  ml-kem:
+    status: supported
+    method: certified
+    checked_at: '2026-12-16T01:05:01+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      liboqs: 0.16.0
+      conformance: FIPS 203 known-answer test
+  slh-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-16T01:05:02+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      liboqs: 0.16.0
+      conformance: sign/verify round trip (FIPS 205 sizes)
