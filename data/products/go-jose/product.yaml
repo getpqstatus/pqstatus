@@ -1,0 +1,125 @@
+id: go-jose
+name: go-jose (Go JOSE)
+category: library
+homepage: https://github.com/go-jose/go-jose
+description: >-
+  JSON Object Signing and Encryption (JWS, JWE, JWK, JWT) for Go, the maintained successor of
+  square/go-jose used by a large part of the Go ecosystem (OIDC and OAuth libraries, Kubernetes,
+  Vault...). Release 4.1.8 added the RFC 9964 ML-DSA JWS algorithms and AKP JSON Web Keys on top
+  of Go 1.27's crypto/mldsa (built only with Go 1.27 or later). There is no ML-KEM JWE algorithm.
+match:
+  go: [github.com/go-jose/go-jose/v4]
+versions:
+  source: {type: github-tags, repo: go-jose/go-jose, strip_prefix: "v"}
+  # Only the v4 module (github.com/go-jose/go-jose/v4) gets new features; v3 and the older
+  # gopkg.in/square/go-jose.v2 are maintenance-only module paths.
+  include: '^4\.\d+\.\d+$'
+  min: "4.0.0"
+  # About 16 releases since 4.0.0 (2024): all are tested, so the release that added ML-DSA is
+  # pinned exactly.
+  select: all
+notes: >-
+  Version strings are go-jose v4 releases. Setup fetches github.com/go-jose/go-jose/v4 at that
+  version as a Go module and builds the check with a go 1.27 go.mod (GOTOOLCHAIN auto fetches
+  Go 1.27, which go-jose's ML-DSA code requires). The check derives an ML-DSA-65 key from seed
+  00..1f with crypto/mldsa and then goes through go-jose only: NewSigner with the "ML-DSA-65"
+  algorithm (named by string, so releases without the constant still build and report the
+  rejection themselves), a compact JWS that must parse with a 3309-byte signature and verify
+  with the public key go-jose wrote as an AKP JWK and read back, and the FIPS 204 known answer
+  on that JWK's "pub" member.
+capabilities:
+  ml-dsa:
+    check:
+      type: script
+      cache_key: go-jose
+      setup_timeout: 900
+      files:
+        go.mod: |
+          module pqcheck
+
+          go 1.27.0
+
+          require github.com/go-jose/go-jose/v4 v{{version}}
+        main.go: |
+          // pqstatus check for go-jose: ML-DSA-65 JWS (RFC 9964) through go-jose's own API.
+          // The algorithm is named by string, not by the MLDSA65 constant, so the same code builds on
+          // releases that predate it; those reject the key or algorithm themselves (unsupported).
+          package main
+
+          import (
+          	"crypto/mldsa"
+          	"crypto/sha256"
+          	"encoding/base64"
+          	"encoding/json"
+          	"fmt"
+
+          	jose "github.com/go-jose/go-jose/v4"
+          )
+
+          const alg = jose.SignatureAlgorithm("ML-DSA-65")
+
+          func main() {
+          	seed := make([]byte, 32)
+          	for i := range seed {
+          		seed[i] = byte(i)
+          	}
+          	key, err := mldsa.NewPrivateKey(mldsa.MLDSA65(), seed)
+          	if err != nil {
+          		panic(err)
+          	}
+          	signer, err := jose.NewSigner(jose.SigningKey{Algorithm: alg, Key: key}, nil)
+          	if err != nil {
+          		fmt.Printf("PQSTATUS:UNSUPPORTED go-jose rejects an ML-DSA-65 signing key: %v\n", err)
+          		return
+          	}
+          	jws, err := signer.Sign([]byte("pqstatus"))
+          	if err != nil {
+          		panic(err)
+          	}
+          	token, err := jws.CompactSerialize()
+          	if err != nil {
+          		panic(err)
+          	}
+          	parsed, err := jose.ParseSigned(token, []jose.SignatureAlgorithm{alg})
+          	if err != nil {
+          		panic(err)
+          	}
+          	if n := len(parsed.Signatures[0].Signature); n != 3309 {
+          		fmt.Printf("PQSTATUS:UNSUPPORTED ML-DSA-65 signature is %d bytes, not the FIPS 204 3309\n", n)
+          		return
+          	}
+          	// The public JWK as go-jose writes it, read back by go-jose, must verify the token.
+          	pubJWK, err := jose.JSONWebKey{Key: key.PublicKey()}.MarshalJSON()
+          	if err != nil {
+          		panic(err)
+          	}
+          	var back jose.JSONWebKey
+          	if err := back.UnmarshalJSON(pubJWK); err != nil {
+          		panic(err)
+          	}
+          	if out, err := parsed.Verify(back.Key); err != nil || string(out) != "pqstatus" {
+          		panic(fmt.Sprintf("ML-DSA-65 JWS verify failed: %v", err))
+          	}
+          	// Known answer (FIPS 204 final): seed 00..1f -> SHA-256 of the 1952-byte public key, taken
+          	// from the AKP JWK's "pub" member.
+          	var raw struct{ Kty, Alg, Pub string }
+          	if err := json.Unmarshal(pubJWK, &raw); err != nil {
+          		panic(err)
+          	}
+          	pub, err := base64.RawURLEncoding.DecodeString(raw.Pub)
+          	if err != nil || raw.Kty != "AKP" || raw.Alg != string(alg) {
+          		panic(fmt.Sprintf("unexpected JWK: %s", pubJWK))
+          	}
+          	if fmt.Sprintf("%x", sha256.Sum256(pub)) != "d666806e11cee19a7c989f7445f90dd419cf4d2d51db8c0fdb4c0f0a542238c9" {
+          		fmt.Println("PQSTATUS:UNSUPPORTED ML-DSA-65 JWK does not match the FIPS 204 final known-answer test")
+          		return
+          	}
+          	fmt.Println("PQSTATUS:DETAIL conformance=FIPS 204 known-answer test")
+          	fmt.Println("PQSTATUS:SUPPORTED")
+          }
+      setup: |
+        export GOFLAGS=-mod=mod  # GOTOOLCHAIN stays auto: the go 1.27.0 line fetches Go 1.27
+        go mod tidy >/dev/null
+        go build -o pqcheck .
+        test -x pqcheck
+      code: ./pqcheck
