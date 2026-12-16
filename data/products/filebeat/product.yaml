@@ -1,0 +1,56 @@
+id: filebeat
+name: Elastic Filebeat (official Docker image)
+category: server
+homepage: https://www.elastic.co/beats/filebeat
+description: >-
+  Elastic's log shipper, written in Go. Its http_endpoint input (webhooks, HTTP JSON intake)
+  serves HTTPS with crypto/tls through the Beats tlscommon package (elastic-agent-libs from
+  9.0, beats pkg/transport/tlscommon in 8.x), whose ssl.curve_types sets the key exchange
+  groups (P-256, P-384, P-521, X25519, and X25519MLKEM768 in newer releases). Without
+  curve_types the list stays empty, so the default groups are those of the Go toolchain each
+  release is built with (Go 1.24 and later offer X25519MLKEM768 by default).
+match:
+  docker: [elastic/filebeat, docker.elastic.co/beats/filebeat]
+versions:
+  # Docker Hub elastic/filebeat mirrors docker.elastic.co/beats/filebeat (the Elastic registry
+  # is not reachable from every environment).
+  source: {type: dockerhub, repository: elastic/filebeat}
+  include: '^\d+\.\d+\.\d+$'
+  min: "8.15.0"   # 2024, built with Go 1.22: before Go's default ML-KEM
+  select: latest-patch-per-minor
+  # 8.19 and the 9.x lines get patch releases (and Go updates) in parallel.
+  since_per: minor
+notes: >-
+  Version strings are Filebeat releases (image tags of elastic/filebeat). The check runs the
+  image's entrypoint with -c pointing at a mounted filebeat.yml (--strict.perms=false, since the
+  mounted file is not owned by the filebeat user) that has one http_endpoint input on port 8443
+  with ssl.enabled and the test certificate and key, and output.console so no Elasticsearch is
+  needed. The default run sets no curve_types; the configured run sets ssl.curve_types to
+  [X25519MLKEM768, X25519], which releases whose tlscommon lacks that name refuse at startup
+  ("invalid tls curve type"). The filebeat version output (with its Go build) is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "elastic/filebeat:{version}"
+      port: 8443
+      files:
+        /etc/pq/filebeat.yml: |
+          filebeat.inputs:
+            - type: http_endpoint
+              enabled: true
+              listen_address: 0.0.0.0
+              listen_port: 8443
+              ssl.enabled: true
+              ssl.certificate: /pq/cert.pem
+              ssl.key: /pq/key.pem
+              {{curves}}
+          output.console:
+            enabled: true
+      cmd: ["--environment", "container", "-e", "--strict.perms=false", "-c", "/etc/pq/filebeat.yml"]
+      configured:
+        curves: "ssl.curve_types: [X25519MLKEM768, X25519]"
+      config_hint: "http_endpoint input: ssl.curve_types: [X25519MLKEM768, X25519]"
+      config_rejected: "invalid tls curve type"
+      wait: 90s
+      fingerprint: ["filebeat", "version"]
