@@ -1,0 +1,13 @@
+product: jwcrypto
+version: 1.5.8
+released: '2026-06-24'
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-16T16:34:05+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: no AKP key type (RFC 9964) in jwcrypto.jwk
+      python: 3.12.16
