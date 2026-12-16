@@ -1,0 +1,58 @@
+id: fluentd
+name: Fluentd (official Docker image)
+category: server
+homepage: https://www.fluentd.org
+description: >-
+  CNCF log collector written in Ruby. Its forward input (in_forward, port 24224) and the other
+  server plugins terminate TLS with <transport tls>, built on Ruby's openssl extension and the
+  OpenSSL of the image's Debian release. Fluentd pins the protocol to TLS 1.2 unless the
+  configuration says otherwise (`version` defaults to TLSv1_2 and sets both min and max), and it
+  has no setting for key-exchange groups: hybrid ML-KEM needs TLS 1.3, so it is off by default and
+  available only when TLS 1.3 is allowed and the image's OpenSSL offers X25519MLKEM768.
+match:
+  docker: [fluent/fluentd]
+versions:
+  source: {type: dockerhub, repository: fluent/fluentd, name_filter: "-debian-"}
+  # Tags are v<fluentd version>-debian-<image revision>; the plain (same image) and
+  # -debian-amd64/-arm64/-armhf, Windows and moving v1.x tags are left out. The image revision
+  # is grouped away, so each minor keeps its newest fluentd patch and newest rebuild.
+  include: '^v\d+\.\d+\.\d+-debian-\d+\.\d+$'
+  variant_strip: '^-debian-\d+\.\d+$'
+  min: "v1.16.0"   # 2023 (ruby 3.2 on bookworm, OpenSSL 3.0): long before ML-KEM in OpenSSL
+  select: latest-patch-per-minor
+  since_per: minor # v1.16 is the LTS line, released next to 1.17-1.20
+notes: >-
+  Version strings are image tags. The check runs `fluentd -c /srv/fluent.conf` with a forward
+  input on 24224 using <transport tls> and the test certificate (cert_path/private_key_path),
+  and a null output. The default run sets nothing else, so fluentd's TLS 1.2 pin applies; the
+  probe offers only TLS 1.3 with post-quantum groups, which a TLS 1.2-only server rejects with
+  a protocol_version alert: not supported by default. The configured run adds `version TLSv1_3`
+  (the documented setting; fluentd has no groups option, so the groups are the defaults of the
+  image's OpenSSL). A build whose OpenSSL doesn't offer X25519MLKEM768 then still fails the
+  PQ-only handshake: "unsupported". The fluentd version and the linked OpenSSL are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "fluent/fluentd:{version}"
+      port: 24224
+      files:
+        /srv/fluent.conf: |
+          <source>
+            @type forward
+            port 24224
+            bind 0.0.0.0
+            <transport tls>
+              cert_path /pq/cert.pem
+              private_key_path /pq/key.pem
+              {{tls}}
+            </transport>
+          </source>
+          <match **>
+            @type null
+          </match>
+      cmd: ["fluentd", "-c", "/srv/fluent.conf"]
+      configured:
+        tls: "version TLSv1_3"
+      config_hint: "<transport tls> version TLSv1_3 (fluentd has no groups setting; the image's OpenSSL defaults apply)"
+      fingerprint: ["sh", "-c", "fluentd --version; ruby -ropenssl -e 'print OpenSSL::OPENSSL_LIBRARY_VERSION'"]
