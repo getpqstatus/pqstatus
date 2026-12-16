@@ -1,0 +1,16 @@
+product: aioquic
+version: 1.6.1
+released: '2026-10-13'
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-16T06:44:50+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      aioquic: 1.6.1
+      cryptography: 51.0.1
+      negotiated: SECP256R1
+      reason: aioquic's TLS stack has no X25519MLKEM768 group (aioquic.tls.Group)
+      python: 3.12.16

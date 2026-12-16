@@ -1,0 +1,123 @@
+id: swift-crypto
+name: Swift Crypto (apple/swift-crypto)
+category: library
+homepage: https://github.com/apple/swift-crypto
+description: >-
+  Apple's open-source implementation of the CryptoKit API for Swift on Linux, Windows and
+  Android (BoringSSL backend), used by SwiftNIO SSH, Vapor, AWS and gRPC Swift. Its Crypto
+  module offers MLKEM768 and MLDSA65 with the same API as CryptoKit. Each release is fetched
+  with Swift Package Manager and tested through its own API.
+versions:
+  source: {type: github-tags, repo: apple/swift-crypto}
+  # Releases only (the 5.0.0 betas and 1.x/2.x release candidates are left out).
+  include: '^\d+\.\d+\.\d+$'
+  min: "3.15.0"   # the last 3.x line, before MLKEM768/MLDSA65 appeared in the Crypto module (4.0.0)
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are swift-crypto release tags. The setup builds a small Swift package that
+  depends on swift-crypto at exactly that version (.exact) with the swift:6.4.4 image (pinned,
+  so every release is compiled by the same toolchain; 5.x needs swift-tools-version 6.2), run
+  as the runner's user with the work directory mounted; the test binary then runs in the same
+  image without network. A release whose Crypto module has no MLKEM768 / MLDSA65 type fails to
+  compile with "cannot find 'MLKEM768' in scope": that compile error is the "unsupported"
+  verdict (both types arrived together in 4.0.0; 3.x has neither, in Crypto or _CryptoExtras).
+  Known answers: MLKEM768.PrivateKey(seedRepresentation:) takes the FIPS 203 seed d||z, so the
+  64-byte seed 00..3f must give an encapsulation key with the FIPS 203 final SHA-256; and
+  MLDSA65.PrivateKey(seedRepresentation:) the 32-byte seed 00..1f must give the FIPS 204 final
+  public key. Each capability also checks a round trip (encapsulate/decapsulate with the
+  1088-byte ciphertext; sign/verify with the 3309-byte signature).
+_build: &build
+  type: script
+  cache_key: swift-crypto
+  setup_timeout: 2400
+  timeout: 300
+  setup_unsupported: "cannot find (type )?'(MLKEM768|MLDSA65)' in scope"
+  files:
+    Package.swift: |
+      // swift-tools-version:5.10
+      import PackageDescription
+
+      let package = Package(
+          name: "pqcheck",
+          dependencies: [
+              .package(url: "https://github.com/apple/swift-crypto.git", exact: "{{version}}"),
+          ],
+          targets: [
+              .executableTarget(name: "pqcheck", dependencies: [.product(name: "Crypto", package: "swift-crypto")]),
+          ]
+      )
+    Sources/pqcheck/main.swift: |
+      // pqstatus check for swift-crypto: "pqcheck mlkem" or "pqcheck mldsa".
+      // Prints the round-trip result and the SHA-256 of the public key derived from the FIPS seed.
+      import Crypto
+      import Foundation
+
+      func sha256hex(_ d: Data) -> String {
+          SHA256.hash(data: d).map { String(format: "%02x", $0) }.joined()
+      }
+
+      func fail(_ msg: String) -> Never {
+          print("error: \(msg)")
+          exit(1)
+      }
+
+      let mode = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : ""
+      do {
+          switch mode {
+          case "mlkem":
+              let key = try MLKEM768.PrivateKey()
+              let enc = try key.publicKey.encapsulate()
+              let ss = try key.decapsulate(enc.encapsulated)
+              guard ss == enc.sharedSecret else { fail("ML-KEM-768 shared secrets differ") }
+              print("ciphertext=\(enc.encapsulated.count)")
+              let seed = Data((0..<64).map { UInt8($0) })   // d = 00..1f, z = 20..3f
+              let kat = try MLKEM768.PrivateKey(seedRepresentation: seed, publicKey: nil)
+              print("pubkey=\(kat.publicKey.rawRepresentation.count) sha256=\(sha256hex(kat.publicKey.rawRepresentation))")
+          case "mldsa":
+              let key = try MLDSA65.PrivateKey()
+              let msg = Data("pqstatus".utf8)
+              let sig = try key.signature(for: msg)
+              guard key.publicKey.isValidSignature(sig, for: msg) else { fail("ML-DSA-65 signature does not verify") }
+              print("signature=\(sig.count)")
+              let seed = Data((0..<32).map { UInt8($0) })   // xi = 00..1f
+              let kat = try MLDSA65.PrivateKey(seedRepresentation: seed, publicKey: nil)
+              print("pubkey=\(kat.publicKey.rawRepresentation.count) sha256=\(sha256hex(kat.publicKey.rawRepresentation))")
+          default:
+              fail("usage: pqcheck mlkem|mldsa")
+          }
+      } catch {
+          fail("\(error)")
+      }
+    verdict.sh: |
+      # $1 = mlkem|mldsa, $2 = size key (ciphertext|signature), $3 = FIPS size, $4 = known SHA-256, $5 = FIPS number
+      out=$(docker run --rm --network none --user "$(id -u):$(id -g)" -v "$PWD:/w" -w /w swift:6.4.4 \
+        .build/release/pqcheck "$1" 2>&1); rc=$?
+      echo "$out"
+      [ "$rc" -eq 0 ] || exit 1
+      size=$(echo "$out" | sed -n "s/^$2=//p")
+      [ -n "$size" ] || exit 1
+      if [ "$size" != "$3" ]; then echo "PQSTATUS:UNSUPPORTED $2 is $size bytes, not the FIPS $5 $3"; exit 0; fi
+      got=$(echo "$out" | sed -n 's/^pubkey=.* sha256=//p')
+      [ -n "$got" ] || exit 1
+      if [ "$got" != "$4" ]; then echo "PQSTATUS:UNSUPPORTED does not match the FIPS $5 final known-answer test"; exit 0; fi
+      echo "PQSTATUS:DETAIL conformance=FIPS $5 known-answer test"
+      echo "PQSTATUS:SUPPORTED"
+  setup: |
+    # Build as the runner's user (HOME in the work dir for the SwiftPM caches) so cleanup can remove it.
+    mkdir -p home
+    if ! docker run --rm --user "$(id -u):$(id -g)" -e HOME=/w/home -v "$PWD:/w" -w /w swift:6.4.4 \
+        swift build -c release >build.log 2>&1; then
+      { grep -E 'error:' build.log || true; } | head -n 40
+      tail -n 40 build.log
+      exit 1
+    fi
+    test -x .build/release/pqcheck
+capabilities:
+  ml-kem:
+    check:
+      <<: *build
+      code: bash verdict.sh mlkem ciphertext 1088 0b7934c83125c788995e2ba6bd761e33046b3e40571be53e023309a29f398cc9 203
+  ml-dsa:
+    check:
+      <<: *build
+      code: bash verdict.sh mldsa signature 3309 d666806e11cee19a7c989f7445f90dd419cf4d2d51db8c0fdb4c0f0a542238c9 204

@@ -1,0 +1,143 @@
+id: aioquic
+name: aioquic (Python QUIC and HTTP/3)
+category: library
+homepage: https://github.com/aiortc/aioquic
+description: >-
+  The QUIC and HTTP/3 library for Python behind Hypercorn's HTTP/3 support, mitmproxy's QUIC
+  interception, httpx-style HTTP/3 clients and many QUIC test tools. It has its own TLS 1.3
+  implementation (aioquic.tls) and takes only the primitives from pyca/cryptography, so which
+  key-exchange groups it offers and selects is decided by aioquic itself. Each release is
+  installed from PyPI and tested through its own API.
+match:
+  pypi: [aioquic]
+versions:
+  source: {type: pypi, package: aioquic}
+  min: "1.0.0"   # February 2024; X25519MLKEM768 arrived in 1.9.0
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are aioquic releases on PyPI, installed with their dependencies (so with the
+  current pyca/cryptography, which provides ML-KEM). aioquic has no setting for the TLS groups,
+  so only the default configuration is tested: an aioquic client and an aioquic server, both
+  with a default QuicConfiguration (the client skips certificate verification; the server has
+  a throwaway ECDSA P-256 certificate), complete a QUIC handshake in memory through the
+  sans-I/O QuicConnection API, with no sockets. The ClientHello and ServerHello are recorded as
+  aioquic's TLS stack parses them (tls.pull_client_hello and tls.pull_server_hello are wrapped,
+  nothing else is changed), and the check reports the client's offered groups and key shares
+  and the group in the ServerHello key share. X25519MLKEM768 (0x11EC) negotiated means
+  supported and on by default. A release whose tls.Group enumeration has no X25519MLKEM768 is
+  unsupported; one that knows the group but does not use it prints no verdict (inconclusive).
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: python
+      package: aioquic
+      code: |
+        # pqstatus check for aioquic: a QUIC handshake between aioquic's own client and server, in
+        # memory through its sans-I/O QuicConnection API (no sockets), both with their default
+        # configuration. The ClientHello and ServerHello are read as aioquic's TLS stack parses them
+        # (tls.pull_client_hello / pull_server_hello are wrapped to record the parsed message, nothing
+        # else changes) to see which groups the client offers and which group the handshake used.
+        import datetime
+        import os
+        import ssl
+        import tempfile
+        import time
+
+        from cryptography import x509
+        from cryptography.hazmat.primitives import hashes, serialization
+        from cryptography.hazmat.primitives.asymmetric import ec
+        from cryptography.x509.oid import NameOID
+
+        import aioquic
+        from aioquic import tls
+        from aioquic.quic import events
+        from aioquic.quic.configuration import QuicConfiguration
+        from aioquic.quic.connection import QuicConnection
+
+        PQ = 0x11EC  # X25519MLKEM768
+        seen = {}
+
+        def _wrap(name):
+            orig = getattr(tls, name)
+            def wrapper(buf):
+                msg = orig(buf)
+                seen.setdefault(name, msg)
+                return msg
+            setattr(tls, name, wrapper)
+
+        _wrap("pull_client_hello")
+        _wrap("pull_server_hello")
+
+        def make_cert(tmp):
+            key = ec.generate_private_key(ec.SECP256R1())
+            name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "localhost")])
+            now = datetime.datetime.now(datetime.timezone.utc)
+            cert = (x509.CertificateBuilder().subject_name(name).issuer_name(name).public_key(key.public_key())
+                    .serial_number(x509.random_serial_number()).not_valid_before(now - datetime.timedelta(days=1))
+                    .not_valid_after(now + datetime.timedelta(days=1))
+                    .add_extension(x509.SubjectAlternativeName([x509.DNSName("localhost")]), critical=False)
+                    .sign(key, hashes.SHA256()))
+            cf, kf = os.path.join(tmp, "cert.pem"), os.path.join(tmp, "key.pem")
+            with open(cf, "wb") as f:
+                f.write(cert.public_bytes(serialization.Encoding.PEM))
+            with open(kf, "wb") as f:
+                f.write(key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+                                          serialization.NoEncryption()))
+            return cf, kf
+
+        def gname(g):
+            try:
+                return tls.Group(g).name
+            except ValueError:
+                return hex(g)
+
+        def handshake(cf, kf):
+            # aioquic's sans-I/O API: the two connections exchange datagrams in memory (no sockets).
+            scfg = QuicConfiguration(is_client=False, alpn_protocols=["pqstatus"])
+            scfg.load_cert_chain(cf, kf)
+            ccfg = QuicConfiguration(is_client=True, alpn_protocols=["pqstatus"], server_name="localhost")
+            ccfg.verify_mode = ssl.CERT_NONE
+            caddr, saddr = ("127.0.0.1", 1234), ("127.0.0.1", 4433)
+            client = QuicConnection(configuration=ccfg)
+            client.connect(saddr, now=time.time())
+            server = QuicConnection(configuration=scfg,
+                                    original_destination_connection_id=client.original_destination_connection_id)
+            done = set()
+            for _ in range(50):
+                now = time.time()
+                for data, _addr in client.datagrams_to_send(now):
+                    server.receive_datagram(data, caddr, now)
+                for data, _addr in server.datagrams_to_send(now):
+                    client.receive_datagram(data, saddr, now)
+                for name, conn in (("client", client), ("server", server)):
+                    ev = conn.next_event()
+                    while ev is not None:
+                        if isinstance(ev, events.HandshakeCompleted):
+                            done.add(name)
+                        elif isinstance(ev, events.ConnectionTerminated):
+                            raise SystemExit(f"{name}: connection terminated: {ev.reason_phrase}")
+                        ev = conn.next_event()
+                if done == {"client", "server"}:
+                    return
+            raise SystemExit("handshake did not complete")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            handshake(*make_cert(tmp))
+
+        import cryptography
+        print(f"PQSTATUS:DETAIL aioquic={aioquic.__version__}")
+        print(f"PQSTATUS:DETAIL cryptography={cryptography.__version__}")
+        ch, sh = seen["pull_client_hello"], seen["pull_server_hello"]
+        offered = [gname(g) for g, _ in (ch.key_share or [])]
+        print("client supported_groups:", [gname(g) for g in (ch.supported_groups or [])])
+        print("client key shares:", offered)
+        group = sh.key_share[0] if sh.key_share else None
+        print("negotiated group:", gname(group) if group is not None else None)
+        print(f"PQSTATUS:DETAIL negotiated={gname(group) if group is not None else 'none'}")
+        if group == PQ:
+            print("PQSTATUS:DEFAULT=true")
+            print("PQSTATUS:SUPPORTED")
+        elif not hasattr(tls.Group, "X25519MLKEM768") and PQ not in set(int(g) for g in tls.Group):
+            print("PQSTATUS:UNSUPPORTED aioquic's TLS stack has no X25519MLKEM768 group (aioquic.tls.Group)")
+        else:
+            print("aioquic knows X25519MLKEM768 but the default handshake did not use it")
