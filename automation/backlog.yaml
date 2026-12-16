@@ -314,7 +314,7 @@ candidates:
   - {id: hysteria, kind: needs-code, hint: "apernet/hysteria is QUIC-only (UDP): the probe has no QUIC mode"}
   - {id: pure-ftpd, kind: needs-code, hint: "stilliard/pure-ftpd supports only explicit FTPS (AUTH TLS): needs a probe STARTTLS ftp mode"}
   - {id: sshj, kind: ssh, hint: "maven com.hierynomus:sshj"}
-  - {id: putty, kind: ssh, hint: "tarballs from the.earth.li; plink kex list"}
+  - {id: putty, kind: ssh, hint: "tarballs from the.earth.li (versions: git-tags https://git.tartarus.org/simon/putty.git; the github/putty mirror stops at 0.74). Both hosts are not reachable from the agent session (proxy 403, 2026-12-16), so the source could not be read. ML-KEM hybrids arrived in 0.83 (sntrup761x25519 in 0.78). plink has no command-line kex option: a non-default kex order needs a saved session (~/.putty/sessions/<name>, KEX=...) loaded with -load; check the exact KEX names in settings.c and whether unknown names are dropped silently before relying on it."}
   - {id: wolfssh, kind: ssh, hint: "github wolfSSL/wolfssh tags"}
   - {id: tinyssh, kind: ssh, hint: "github janmojzis/tinyssh (sntrup761 only)"}
   - {id: gitea-ssh, kind: ssh, hint: "gitea built-in SSH server (Go x/crypto)"}
@@ -354,7 +354,7 @@ candidates:
   - {id: pqc-npm, kind: library, hint: "npm @dashlane/pqc-kem-kyber768-browser etc -> verify popularity"}
   - {id: node-forge, kind: library, hint: "npm node-forge; no PQ -> unsupported (missing API)"}
   - {id: jose-npm, kind: needs-code, hint: "npm jose. Checked 2026-12-16: jose 6.3.x lists ML-DSA JWS (RFC 9964) and delegates it to WebCrypto, which has ML-DSA only in Node 24.7+; auto-product.yml sets up Node 22, so every version would test as unsupported because of the runtime, not jose. Needs the npm check to run on a Node with ML-DSA (a node-version option or a workflow change), then a check like noble-post-quantum."}
-  - {id: nimbus-jose-jwt, kind: library, hint: "maven com.nimbusds:nimbus-jose-jwt"}
+  - {id: nimbus-jose-jwt, kind: library, hint: "maven com.nimbusds:nimbus-jose-jwt. Checked 2026-12-16: no ML-DSA JWS algorithm (JWSAlgorithm has no ML-DSA-*) in 9.48, 10.0 or 10.11.1, so every release would be unsupported; low value until it adds one (test JWSAlgorithm.parse(\"ML-DSA-65\") plus a signer)."}
   - {id: tink-java, kind: library, hint: "maven com.google.crypto.tink:tink; ML-KEM HPKE / ML-DSA", skip: "Tink Java has no PQ code of its own: ML-DSA, SLH-DSA and X-Wing HPKE (1.24.0) are only MlDsaSignConscrypt / SlhDsaSignConscrypt / XWingHpkeConscrypt* wrappers over the optional Conscrypt provider, which is tracked as conscrypt (2026-12-10)"}
   - {id: tink-go, kind: library, hint: "go module github.com/tink-crypto/tink-go/v2"}
   - {id: tink-python, kind: library, hint: "pypi tink"}
