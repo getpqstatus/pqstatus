@@ -1,0 +1,52 @@
+id: crowdsec
+name: CrowdSec Security Engine (official Docker image)
+category: server
+homepage: https://www.crowdsec.net
+description: >-
+  Open-source, collaborative intrusion detection and IP blocking engine, written in Go. Its
+  local API (LAPI), which agents and remediation components (bouncers) talk to, serves HTTPS
+  itself with crypto/tls when api.server.tls.cert_file and key_file are set (USE_TLS,
+  LAPI_CERT_FILE and LAPI_KEY_FILE in the Docker image). The tls.Config it builds
+  (pkg/csconfig/tls.go) sets only the client-auth mode, the client CA pool and MinVersion TLS
+  1.2, with no curve preferences, and CrowdSec has no group setting: PQ key exchange follows
+  the Go toolchain and go.mod language version of each release.
+match:
+  docker: [crowdsecurity/crowdsec]
+versions:
+  source:
+    type: dockerhub
+    repository: crowdsecurity/crowdsec
+    # Release tags are v<version>; latest, slim/debian variants and the moving tags are dropped.
+    rewrite: [['^v(\d+\.\d+\.\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  # 1.5 (2023, Go 1.20) is well before ML-KEM in Go's defaults; its entrypoint already has
+  # USE_TLS and LAPI_CERT_FILE/LAPI_KEY_FILE.
+  min: "1.5.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are CrowdSec releases; the image tested is crowdsecurity/crowdsec:v<version>.
+  The check runs the image's own entrypoint with environment settings only: USE_TLS=true with
+  LAPI_CERT_FILE/LAPI_KEY_FILE pointing at the test certificate and key, DISABLE_AGENT=true (only
+  the local API runs, so the in-container agent does not need to trust the test certificate),
+  DISABLE_ONLINE_API=true (no registration with the central API), and
+  CROWDSEC_BYPASS_DB_VOLUME_CHECK=true (newer entrypoints exit unless /var/lib/crowdsec/data is
+  a volume; the throwaway SQLite database is fine here). The probe completes the TLS handshake
+  with the LAPI on port 8080 without a client certificate (client verification defaults to
+  VerifyClientCertIfGiven). CrowdSec has no group setting, so only the default configuration is
+  tested. "crowdsec -version" (which names the Go version) is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "crowdsecurity/crowdsec:v{version}"
+      port: 8080
+      env:
+        USE_TLS: "true"
+        LAPI_CERT_FILE: "/pq/cert.pem"
+        LAPI_KEY_FILE: "/pq/key.pem"
+        DISABLE_AGENT: "true"
+        DISABLE_ONLINE_API: "true"
+        CROWDSEC_BYPASS_DB_VOLUME_CHECK: "true"
+      wait: 120s
+      fingerprint: ["sh", "-c", "crowdsec -version 2>&1 | grep -iE 'version|go' | head -3"]
