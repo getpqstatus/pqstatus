@@ -1,0 +1,83 @@
+id: python-jose
+name: python-jose (Python JOSE)
+category: library
+homepage: https://github.com/mpdavis/python-jose
+description: >-
+  JWS, JWE, JWK and JWT for Python (PyPI python-jose), used by FastAPI's security tutorials
+  and many OAuth/OIDC clients. ML-DSA here means JOSE-level support: JWS signatures with the
+  fully specified ML-DSA-44/65/87 algorithms (RFC 9964). python-jose keeps its own algorithm
+  table (jose.constants.ALGORITHMS.SUPPORTED) and key classes per backend; the check installs
+  the "cryptography" extra so the backend is pyca/cryptography.
+match:
+  pypi: [python-jose]
+versions:
+  source: {type: pypi, package: python-jose}
+  include: '^\d+\.\d+\.\d+$'
+  # 3.3.0 (2021) is long before ML-DSA was specified for JOSE. 3.0-3.2 depend on "future",
+  # which has no wheel (the python check installs wheels only), so they cannot be installed.
+  min: "3.3.0"
+  select: latest-patch-per-minor
+notes: >-
+  The check installs python-jose[cryptography]==<version> (RS256 and ES256 must be in the
+  algorithm table and the RSA key class must be the cryptography backend's, otherwise the run
+  is inconclusive). A release whose ALGORITHMS.SUPPORTED has no ML-DSA-65 is "unsupported" from
+  the library's own table. When ML-DSA-65 exists, python-jose signs a JWS with the ML-DSA-65
+  private key built by pyca/cryptography from the known-answer seed 00..1f (passed as PKCS#8
+  PEM); the public key must hash to the FIPS 204 final known answer, the signature must be
+  3309 bytes, cryptography must verify it independently over the JWS signing input and
+  python-jose must verify it with the public key (SPKI PEM). Any other failure stays
+  inconclusive.
+capabilities:
+  ml-dsa:
+    check:
+      type: python
+      # The cryptography extra selects the pyca/cryptography backend; without it python-jose
+      # falls back to the pure-Python rsa/ecdsa backends, which could never offer ML-DSA.
+      package: python-jose[cryptography]
+      code: |
+        import base64
+        import hashlib
+
+        from jose import jws
+        from jose.constants import ALGORITHMS
+
+        def b64d(s):
+            return base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
+
+        supported = set(ALGORITHMS.SUPPORTED)
+        if not {"RS256", "ES256"} <= supported:
+            print(f"python-jose's algorithm table looks broken: {sorted(supported)}"); raise SystemExit(1)
+        import jose.backends
+        if "cryptography" not in jose.backends.RSAKey.__module__:
+            # The cryptography extra did not load: a broken environment, not a verdict.
+            print(f"python-jose is not on the cryptography backend: {jose.backends.RSAKey}"); raise SystemExit(1)
+        if "ML-DSA-65" not in supported:
+            print("PQSTATUS:UNSUPPORTED no ML-DSA-65 in python-jose's ALGORITHMS.SUPPORTED")
+            raise SystemExit(0)
+        from cryptography.hazmat.primitives import serialization
+        from cryptography.hazmat.primitives.asymmetric import mldsa
+
+        seed = bytes(range(32))
+        private = mldsa.MLDSA65PrivateKey.from_seed_bytes(seed)
+        public = private.public_key()
+        pub = public.public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+        # Known answer (FIPS 204 final): seed 00..1f -> SHA-256 of the public key.
+        if hashlib.sha256(pub).hexdigest() != "d666806e11cee19a7c989f7445f90dd419cf4d2d51db8c0fdb4c0f0a542238c9":
+            print("cryptography's ML-DSA-65 does not match the known answer"); raise SystemExit(1)
+        priv_pem = private.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+                                         serialization.NoEncryption()).decode()
+        pub_pem = public.public_bytes(serialization.Encoding.PEM,
+                                      serialization.PublicFormat.SubjectPublicKeyInfo).decode()
+        token = jws.sign(b"pqstatus", priv_pem, algorithm="ML-DSA-65")
+        if isinstance(token, bytes):
+            token = token.decode()
+        head, body, sig = token.split(".")
+        sig = b64d(sig)
+        assert len(sig) == 3309, len(sig)
+        # Independent verification: a FIPS 204 ML-DSA-65 signature over the JWS signing input.
+        public.verify(sig, f"{head}.{body}".encode())
+        assert jws.verify(token, pub_pem, algorithms=["ML-DSA-65"]) == b"pqstatus"
+        import cryptography
+        print(f"PQSTATUS:DETAIL cryptography={cryptography.__version__}")
+        print("PQSTATUS:DETAIL conformance=FIPS 204 known-answer test (JWS ML-DSA-65)")
+        print("PQSTATUS:SUPPORTED")
