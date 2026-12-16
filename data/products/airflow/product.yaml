@@ -1,0 +1,56 @@
+id: airflow
+name: Apache Airflow (apache/airflow Docker image)
+category: server
+homepage: https://airflow.apache.org
+description: >-
+  Workflow scheduler and orchestrator. The official container image (apache/airflow) serves the
+  Airflow UI and REST API over HTTPS when given a certificate and key: Airflow 2.x through the
+  gunicorn-based `airflow webserver`, Airflow 3.x through the uvicorn-based `airflow api-server`.
+  Both hand TLS to Python's ssl module over the image's OpenSSL (Debian). Airflow, gunicorn and
+  uvicorn have no setting for TLS key-exchange groups (Airflow 3 has --ssl-ciphers only), so PQ
+  key exchange follows the OpenSSL default group list of each image (X25519MLKEM768 is a
+  default from OpenSSL 3.5).
+match:
+  docker: [apache/airflow]
+versions:
+  source: {type: dockerhub, repository: apache/airflow}
+  # Plain release tags only (the -pythonX.Y, slim-, rc and latest tags are left out); every
+  # release tag runs the image's default Python.
+  include: '^\d+\.\d+\.\d+$'
+  # 2.7 (Aug 2023, the first release with `airflow db migrate`) is long before any PQ default
+  # in the base images; 2.7..2.11 and 3.0..3.x keep the matrix near 10 versions.
+  min: "2.7.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are Airflow releases (image tags). The check keeps the image's entrypoint and
+  runs bash: `airflow db migrate` on the default SQLite database, then `airflow api-server`
+  (Airflow 3, detected by `airflow api-server --help` succeeding) or `airflow webserver`
+  (Airflow 2) on port 8443 with --ssl-cert/--ssl-key set to the test certificate and key. No
+  login is made: the probe only completes the TLS handshake. There is no group setting, so
+  only the default configuration is tested. The Python and OpenSSL versions the server runs on
+  are recorded. The server runs with one worker (AIRFLOW__API__WORKERS /
+  AIRFLOW__WEBSERVER__WORKERS=1) so that it listens within the probe's time limit.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "apache/airflow:{version}"
+      port: 8443
+      cmd:
+        - bash
+        - "-c"
+        - >-
+          airflow db migrate &&
+          if airflow api-server --help >/dev/null 2>&1;
+          then exec airflow api-server --port 8443 --ssl-cert /pq/cert.pem --ssl-key /pq/key.pem;
+          else exec airflow webserver --port 8443 --ssl-cert /pq/cert.pem --ssl-key /pq/key.pem;
+          fi
+      # The harness gives the probe 180s in all (wait included), so the server must listen
+      # well within that: one worker instead of the default 4, and no example DAGs. Neither
+      # touches TLS. Airflow 3.0-3.3 with 4 workers did not listen within 180s on the runner.
+      env:
+        AIRFLOW__API__WORKERS: "1"
+        AIRFLOW__WEBSERVER__WORKERS: "1"
+        AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      wait: 170s
+      fingerprint: ["sh", "-c", "python -c 'import ssl, sys; print(\"python\", sys.version.split()[0], ssl.OPENSSL_VERSION)'"]
