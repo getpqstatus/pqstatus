@@ -1,0 +1,16 @@
+product: logstash
+version: 9.3.8
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-16T14:32:38+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: logstash:9.3.8
+      digest: sha256:e4dbfdccaf8eea13c8768c6de2ecdab1bed7a853541ad8d01625e226b22661d0
+      linked: 'openjdk version "21.0.11" 2026-04-21 LTS
+
+        OpenJDK Runtime Environment Temurin-21.0.11+10 (build 21.0.11+10-LTS)'
