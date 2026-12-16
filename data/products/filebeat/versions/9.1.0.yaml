@@ -1,0 +1,16 @@
+product: filebeat
+version: 9.1.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-16T10:44:18+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: elastic/filebeat:9.1.0
+      digest: sha256:fc02282fc36aee60d580bca1cfeea838a8f08a921324d4b0eb77be82b6c97680
+      linked: 'filebeat version 9.1.0 (amd64), libbeat 9.1.0 [c53b4a051bee29d3e5b3cda16753ea18d47e339e
+        built 2025-07-23 20:19:19 +0000 UTC] (FIPS-distribution: false)'
+      negotiated: X25519MLKEM768
