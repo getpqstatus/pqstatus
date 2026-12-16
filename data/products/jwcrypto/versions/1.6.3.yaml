@@ -1,0 +1,14 @@
+product: jwcrypto
+version: 1.6.3
+released: '2026-12-02'
+capabilities:
+  ml-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-16T16:33:56+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      cryptography: 51.0.1
+      conformance: FIPS 204 known-answer test (AKP JWK, JWS ML-DSA-65)
+      python: 3.12.16
