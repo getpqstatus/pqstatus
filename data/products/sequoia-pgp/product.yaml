@@ -1,0 +1,170 @@
+id: sequoia-pgp
+name: Sequoia PGP (sequoia-openpgp, Rust)
+category: library
+homepage: https://sequoia-pgp.org
+description: >-
+  OpenPGP implementation in Rust (crate sequoia-openpgp), used by the sq tool, rpm-sequoia
+  (RPM signature checks on Fedora and RHEL) and Debian's sqv. Post-quantum OpenPGP
+  (draft-ietf-openpgp-pqc) defines composite key types: ML-KEM-768+X25519 (public-key
+  algorithm 35) for encryption and ML-DSA-65+Ed25519 (algorithm 30) for signatures, on v6
+  (RFC 9580) keys. Sequoia picks one of several crypto backends at build time.
+match:
+  crates: [sequoia-openpgp]
+versions:
+  source: {type: crates, package: sequoia-openpgp}
+  # Stable releases only (2.2.0-pqc.1 and the 2.0 alphas are left out). 1.x has the same
+  # composite-free algorithm set as 2.0-2.3 and a different API.
+  include: '^\d+\.\d+\.\d+$'
+  min: "2.0.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are crate versions. OpenPGP has no raw ML-KEM or ML-DSA API: the checks test
+  the composite algorithms that carry them, built with the pure-Rust backend (crypto-rust, with
+  its documented opt-ins allow-experimental-crypto and allow-variable-time-crypto). The default
+  backend, crypto-nettle, does not implement the PQC algorithms (checked in 2.6.0: its
+  supports() returns false for them; crypto-openssl does with OpenSSL 3.5+), so a build with the
+  default features cannot use them. Each check generates a v6 certificate with
+  CipherSuite::MLDSA65_Ed25519 (primary and signing keys ML-DSA-65+Ed25519, encryption subkey
+  ML-KEM-768+X25519), then for ml-kem encrypts a message to the encryption subkey and decrypts
+  it, for ml-dsa signs a message and verifies it, through the streaming API. The API takes no
+  seed, so there is no known-answer test: the checks verify FIPS sizes instead (the PKESK
+  packet must hold the 1088-byte ML-KEM-768 ciphertext, the signature packet the 3309-byte
+  ML-DSA-65 signature). A release whose PublicKeyAlgorithm / CipherSuite has no such variant
+  fails to compile with an error naming it, which is the "unsupported" verdict.
+_build: &build
+  type: script
+  cache_key: sequoia-pgp
+  setup_timeout: 2400
+  setup_unsupported: 'no variant[^`\n]*named `ML(KEM768_X25519|DSA65_Ed25519)`'
+  files:
+    Cargo.toml: |
+      [package]
+      name = "pqcheck"
+      version = "0.0.0"
+      edition = "2021"
+      publish = false
+      [dependencies]
+      anyhow = "1"
+      sequoia-openpgp = { version = "={{version}}", default-features = false, features = ["crypto-rust", "allow-experimental-crypto", "allow-variable-time-crypto"] }
+      [workspace]
+    src/main.rs: |
+      // pqstatus check for sequoia-openpgp: argv[1] = kem | dsa.
+      // OpenPGP PQC (draft-ietf-openpgp-pqc) composites: ML-KEM-768+X25519 and ML-DSA-65+Ed25519.
+      // No seeded key-generation API: round trip plus FIPS sizes (ML-KEM-768 ciphertext 1088 bytes
+      // inside the PKESK, ML-DSA-65 signature 3309 bytes inside the signature packet).
+      use std::io::Write;
+      use openpgp::cert::prelude::*;
+      use openpgp::crypto::SessionKey;
+      use openpgp::packet::{PKESK, Packet};
+      use openpgp::parse::stream::*;
+      use openpgp::parse::{PacketParser, PacketParserResult, Parse};
+      use openpgp::policy::{Policy, StandardPolicy};
+      use openpgp::serialize::stream::*;
+      use openpgp::serialize::MarshalInto;
+      use openpgp::types::{PublicKeyAlgorithm, SymmetricAlgorithm};
+      use sequoia_openpgp as openpgp;
+
+      struct H<'a> { cert: &'a openpgp::Cert, p: &'a dyn Policy }
+      impl VerificationHelper for H<'_> {
+          fn get_certs(&mut self, _: &[openpgp::KeyHandle]) -> openpgp::Result<Vec<openpgp::Cert>> { Ok(vec![self.cert.clone()]) }
+          fn check(&mut self, s: MessageStructure) -> openpgp::Result<()> {
+              for layer in s { if let MessageLayer::SignatureGroup { results } = layer {
+                  if results.iter().any(|r| r.is_ok()) { return Ok(()); }
+                  return Err(anyhow::anyhow!("no good signature"));
+              } }
+              Ok(())
+          }
+      }
+      impl DecryptionHelper for H<'_> {
+          fn decrypt(&mut self, pkesks: &[PKESK], _: &[openpgp::packet::SKESK], sym: Option<SymmetricAlgorithm>,
+                     decrypt: &mut dyn FnMut(Option<SymmetricAlgorithm>, &SessionKey) -> bool)
+                     -> openpgp::Result<Option<openpgp::Cert>> {
+              for ka in self.cert.keys().with_policy(self.p, None).secret().for_transport_encryption() {
+                  let mut kp = ka.key().clone().into_keypair()?;
+                  for pkesk in pkesks {
+                      if pkesk.decrypt(&mut kp, sym).map(|(a, sk)| decrypt(a, &sk)).unwrap_or(false) {
+                          return Ok(Some(self.cert.clone()));
+                      }
+                  }
+              }
+              Err(anyhow::anyhow!("no PKESK decrypted"))
+          }
+      }
+
+      fn main() -> openpgp::Result<()> {
+          let what = std::env::args().nth(1).unwrap_or_default();
+          let (alg, name) = if what == "kem" { (PublicKeyAlgorithm::MLKEM768_X25519, "ML-KEM-768+X25519") }
+                            else { (PublicKeyAlgorithm::MLDSA65_Ed25519, "ML-DSA-65+Ed25519") };
+          if !alg.is_supported() {
+              println!("PQSTATUS:UNSUPPORTED {name} is not supported by the crypto-rust backend");
+              return Ok(());
+          }
+          let p = &StandardPolicy::new();
+          let (cert, _) = CertBuilder::new()
+              .set_profile(openpgp::Profile::RFC9580)?
+              .set_cipher_suite(CipherSuite::MLDSA65_Ed25519)
+              .add_userid("pqstatus")
+              .add_signing_subkey()
+              .add_transport_encryption_subkey()
+              .generate()?;
+          let algs: Vec<_> = cert.keys().map(|k| k.key().pk_algo()).collect();
+          if !algs.contains(&alg) { return Err(anyhow::anyhow!("generated keys are {algs:?}, no {name}")); }
+          let text = b"pqstatus";
+          let mut msg = Vec::new();
+          {
+              let m = Message::new(&mut msg);
+              let m = if what == "kem" {
+                  let rcpts = cert.keys().with_policy(p, None).supported().for_transport_encryption();
+                  Encryptor::for_recipients(m, rcpts).build()?
+              } else {
+                  let kp = cert.keys().with_policy(p, None).secret().for_signing().next().unwrap().key().clone().into_keypair()?;
+                  Signer::new(m, kp)?.build()?
+              };
+              let mut w = LiteralWriter::new(m).build()?;
+              w.write_all(text)?;
+              w.finalize()?;
+          }
+          // Packet sizes (FIPS 203 / 204).
+          let mut ppr = PacketParser::from_bytes(&msg)?;
+          let mut sizes = Vec::new();
+          while let PacketParserResult::Some(pp) = ppr {
+              let (pkt, next) = pp.recurse()?;
+              match &pkt {
+                  Packet::PKESK(k) if what == "kem" && k.pk_algo() == alg => sizes.push(pkt.to_vec()?.len()),
+                  Packet::Signature(s) if what == "dsa" && s.pk_algo() == alg => sizes.push(pkt.to_vec()?.len()),
+                  _ => {}
+              }
+              ppr = next;
+          }
+          let min = if what == "kem" { 1088 } else { 3309 };
+          if sizes.len() != 1 { return Err(anyhow::anyhow!("expected one {name} packet, found {sizes:?}")); }
+          if sizes[0] < min { return Err(anyhow::anyhow!("{name} packet is {} bytes, too short", sizes[0])); }
+          let h = H { cert: &cert, p };
+          let mut out = Vec::new();
+          if what == "kem" {
+              let mut d = DecryptorBuilder::from_bytes(&msg)?.with_policy(p, None, h)?;
+              std::io::copy(&mut d, &mut out)?;
+          } else {
+              let mut v = VerifierBuilder::from_bytes(&msg)?.with_policy(p, None, h)?;
+              std::io::copy(&mut v, &mut out)?;
+          }
+          if out != text { return Err(anyhow::anyhow!("round trip failed")); }
+          println!("PQSTATUS:DETAIL algorithm={name} (OpenPGP {})", u8::from(alg));
+          println!("PQSTATUS:DETAIL backend=crypto-rust");
+          println!("PQSTATUS:DETAIL conformance=round trip and FIPS {} size (no seeded keygen API)", if what == "kem" { 203 } else { 204 });
+          println!("PQSTATUS:SUPPORTED");
+          Ok(())
+      }
+  setup: |
+    cargo build --quiet --release
+    test -x target/release/pqcheck
+  timeout: 120
+capabilities:
+  ml-kem:
+    check:
+      <<: *build
+      code: ./target/release/pqcheck kem
+  ml-dsa:
+    check:
+      <<: *build
+      code: ./target/release/pqcheck dsa

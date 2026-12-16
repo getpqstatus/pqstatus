@@ -1,0 +1,24 @@
+product: sequoia-pgp
+version: 2.5.1
+released: '2026-12-01'
+capabilities:
+  ml-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-16T00:46:07+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      algorithm: ML-DSA-65+Ed25519 (OpenPGP 30)
+      backend: crypto-rust
+      conformance: round trip and FIPS 204 size (no seeded keygen API)
+  ml-kem:
+    status: supported
+    method: certified
+    checked_at: '2026-12-16T00:46:07+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      algorithm: ML-KEM-768+X25519 (OpenPGP 35)
+      backend: crypto-rust
+      conformance: round trip and FIPS 203 size (no seeded keygen API)
