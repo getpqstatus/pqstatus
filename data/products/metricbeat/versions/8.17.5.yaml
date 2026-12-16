@@ -1,0 +1,19 @@
+product: metricbeat
+version: 8.17.5
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-16T12:37:39+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: elastic/metricbeat:8.17.5
+      digest: sha256:6f8b7930aafc361db128f341d065be4304b64c638c038c27aa19783bdeea33f7
+      linked: metricbeat version 8.17.5 (amd64), libbeat 8.17.5 [1247ce9b70a6497c3c30278e79b08f374c00dfe9
+        built 2025-04-09 17:11:22 +0000 UTC]
+      note: server refused to start with the PQ group configured
+      log: 'ror: invalid tls curve type ''X25519MLKEM768'' accessing ''metricbeat.modules.0.ssl.curve_types.0''
+        (source:''/etc/pq/metricbeat.yml'') accessing ''metricbeat.modules.0.ssl''
+        (source:''/etc/pq/metricbeat.yml'')'

@@ -1,0 +1,16 @@
+product: metricbeat
+version: 9.3.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-16T12:46:37+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: elastic/metricbeat:9.3.0
+      digest: sha256:1bebd5c93690042c1e2a2ac2c942dcbce8915c96f79759ee8f44c61d6b038255
+      linked: 'metricbeat version 9.3.0 (amd64), libbeat 9.3.0 [0f4fc63162db855e0a1c5f0ec5894a8939e31d80
+        built 2026-01-29 07:07:27 +0000 UTC] (FIPS-distribution: false)'
+      negotiated: X25519MLKEM768
