@@ -1,0 +1,23 @@
+product: leancrypto
+version: 1.0.0
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-16T02:59:40+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      pk_sha256: f1ed46a5fa18cf94a449bcae78949e14b5c33ce259b95f84813e884539cf40b5
+      reason: ML-DSA-65 does not match the FIPS 204 final known-answer test (pre-final
+        draft)
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-16T02:59:40+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      ek_sha256: 32992ebf18a03bc8efb6dc12782f0ec788dda3599580f5ffc8a52f761c7fbe5a
+      reason: ML-KEM-768 does not match the FIPS 203 final known-answer test (pre-final
+        draft)
