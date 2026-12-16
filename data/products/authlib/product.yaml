@@ -1,0 +1,92 @@
+id: authlib
+name: Authlib (Python OAuth/OIDC, authlib.jose)
+category: library
+homepage: https://github.com/authlib/authlib
+description: >-
+  OAuth 1/2 and OpenID Connect clients and servers for Python (Flask, Django, Starlette,
+  httpx, requests integrations). Its tokens are signed by authlib.jose, its own JOSE
+  implementation (deprecated in favour of joserfc, which is tracked separately but is a
+  different code base). ML-DSA here means JOSE-level support: AKP JSON Web Keys (RFC 9964)
+  and JWS signatures with the fully specified ML-DSA-44/65/87 algorithms. authlib.jose keeps
+  its own registries (JsonWebSignature.ALGORITHMS_REGISTRY, JsonWebKey.JWK_KEY_CLS) and uses
+  pyca/cryptography for the arithmetic.
+match:
+  pypi: [authlib]
+versions:
+  source: {type: pypi, package: authlib}
+  include: '^\d+\.\d+\.\d+$'
+  # 1.0.0 (March 2022) is the first stable 1.x release, long before ML-DSA was specified for
+  # JOSE. Older lines (1.6, ...) still get security releases next to newer ones; the latest
+  # patch of each minor is tested (about 10 versions).
+  min: "1.0.0"
+  select: latest-patch-per-minor
+notes: >-
+  The check installs Authlib==<version> with its declared dependencies and looks up "ML-DSA-65"
+  in JsonWebSignature.ALGORITHMS_REGISTRY and "AKP" in JsonWebKey.JWK_KEY_CLS (RS256 and EdDSA
+  must be registered, otherwise the run is inconclusive): a release that has neither is
+  "unsupported" from the library's own registries, and so is a release without authlib.jose.
+  When both exist, Authlib imports a private AKP JWK built from the ML-DSA-65 known-answer seed
+  00..1f, signs a compact JWS with alg ML-DSA-65 and verifies it with a public-only AKP JWK
+  whose "pub" hashes to the FIPS 204 final known answer (so Authlib must expand the seed to the
+  FIPS 204 key), and the signature must be 3309 bytes. Any other failure stays inconclusive.
+capabilities:
+  ml-dsa:
+    check:
+      type: python
+      package: authlib
+      code: |
+        import base64
+        import hashlib
+        import importlib.util
+        import warnings
+
+        warnings.simplefilter("ignore")
+        if importlib.util.find_spec("authlib.jose") is None:
+            print("PQSTATUS:UNSUPPORTED authlib.jose is not part of this release")
+            raise SystemExit(0)
+        from authlib.jose import JsonWebKey, JsonWebSignature
+
+        def b64e(b):
+            return base64.urlsafe_b64encode(b).rstrip(b"=").decode()
+
+        def b64d(s):
+            return base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
+
+        registry = JsonWebSignature.ALGORITHMS_REGISTRY
+        if not {"RS256", "EdDSA"} <= set(registry):
+            print("authlib.jose did not register its algorithms"); raise SystemExit(1)
+        has_alg = "ML-DSA-65" in registry
+        has_kty = "AKP" in JsonWebKey.JWK_KEY_CLS
+        if not has_alg and not has_kty:
+            print("PQSTATUS:UNSUPPORTED no ML-DSA-65 JWS algorithm and no AKP key type in authlib.jose")
+            raise SystemExit(0)
+        if not has_alg:
+            print("PQSTATUS:UNSUPPORTED no ML-DSA-65 JWS algorithm in authlib.jose (AKP keys only)")
+            raise SystemExit(0)
+        # The public key for the seed comes from pyca/cryptography; Authlib only gets the seed
+        # to sign with, so a signature that verifies under the known-answer public key proves
+        # Authlib expanded the seed the FIPS 204 way.
+        from cryptography.hazmat.primitives import serialization
+        from cryptography.hazmat.primitives.asymmetric import mldsa
+
+        seed = bytes(range(32))
+        pub = mldsa.MLDSA65PrivateKey.from_seed_bytes(seed).public_key().public_bytes(
+            serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+        # Known answer (FIPS 204 final): seed 00..1f -> SHA-256 of the public key.
+        if hashlib.sha256(pub).hexdigest() != "d666806e11cee19a7c989f7445f90dd419cf4d2d51db8c0fdb4c0f0a542238c9":
+            print("cryptography's ML-DSA-65 does not match the known answer"); raise SystemExit(1)
+        private = JsonWebKey.import_key(
+            {"kty": "AKP", "alg": "ML-DSA-65", "pub": b64e(pub), "priv": b64e(seed)})
+        public = JsonWebKey.import_key({"kty": "AKP", "alg": "ML-DSA-65", "pub": b64e(pub)})
+        jws = JsonWebSignature(algorithms=["ML-DSA-65"])
+        compact = jws.serialize_compact({"alg": "ML-DSA-65"}, b"pqstatus", private)
+        if isinstance(compact, bytes):
+            compact = compact.decode()
+        sig = b64d(compact.split(".")[2])
+        obj = jws.deserialize_compact(compact, public)
+        assert obj["payload"] == b"pqstatus", obj["payload"]
+        assert len(sig) == 3309, len(sig)
+        import cryptography
+        print(f"PQSTATUS:DETAIL cryptography={cryptography.__version__}")
+        print("PQSTATUS:DETAIL conformance=FIPS 204 known-answer test (AKP JWK, JWS ML-DSA-65)")
+        print("PQSTATUS:SUPPORTED")
