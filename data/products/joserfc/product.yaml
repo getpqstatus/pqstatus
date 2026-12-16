@@ -1,0 +1,76 @@
+id: joserfc
+name: joserfc (Python JOSE)
+category: library
+homepage: https://github.com/authlib/joserfc
+description: >-
+  JWS, JWE, JWK and JWT for Python from the Authlib project (the successor of authlib.jose).
+  ML-DSA here means JOSE-level support: AKP JSON Web Keys (RFC 9964, the private key carried
+  as its 32-byte seed in "priv") and JWS signatures with the fully specified ML-DSA-44/65/87
+  algorithms. joserfc keeps its own key-type and JWS algorithm registries
+  (JWKRegistry.key_types, JWSRegistry.algorithms) and uses pyca/cryptography for the arithmetic.
+match:
+  pypi: [joserfc]
+versions:
+  source: {type: pypi, package: joserfc}
+  include: '^\d+\.\d+\.\d+$'
+  # 1.0.0 (July 2024) is the first stable release, long before ML-DSA was specified for JOSE.
+  min: "1.0.0"
+  select: latest-patch-per-minor
+notes: >-
+  The check installs joserfc==<version> with its declared dependencies and looks up "AKP" in
+  JWKRegistry.key_types and "ML-DSA-65" in JWSRegistry.algorithms: a release that has neither
+  is "unsupported" from the library's own registries. When both exist, it imports a private
+  AKP JWK built from the ML-DSA-65 known-answer seed 00..1f, signs a compact JWS with alg
+  ML-DSA-65 through joserfc and verifies it with a public-only AKP JWK whose "pub" hashes to
+  the FIPS 204 final known answer (so joserfc must expand the seed to the FIPS 204 key), and
+  the signature must be 3309 bytes. Any other failure stays inconclusive.
+capabilities:
+  ml-dsa:
+    check:
+      type: python
+      package: joserfc
+      code: |
+        import base64
+        import hashlib
+
+        from joserfc import jws
+        from joserfc.jwk import JWKRegistry
+        from joserfc.jws import JWSRegistry
+
+        def b64e(b):
+            return base64.urlsafe_b64encode(b).rstrip(b"=").decode()
+
+        def b64d(s):
+            return base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
+
+        if "AKP" not in JWKRegistry.key_types:
+            print("PQSTATUS:UNSUPPORTED no AKP key type (RFC 9964) in joserfc JWKRegistry")
+            raise SystemExit(0)
+        if "ML-DSA-65" not in JWSRegistry.algorithms:
+            print("PQSTATUS:UNSUPPORTED no ML-DSA-65 algorithm in joserfc JWSRegistry")
+            raise SystemExit(0)
+        # The public key for the seed comes from pyca/cryptography; joserfc only gets the seed
+        # to sign with, so a signature that verifies under the known-answer public key proves
+        # joserfc expanded the seed the FIPS 204 way.
+        from cryptography.hazmat.primitives import serialization
+        from cryptography.hazmat.primitives.asymmetric import mldsa
+
+        seed = bytes(range(32))
+        pub = mldsa.MLDSA65PrivateKey.from_seed_bytes(seed).public_key().public_bytes(
+            serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+        # Known answer (FIPS 204 final): seed 00..1f -> SHA-256 of the public key.
+        if hashlib.sha256(pub).hexdigest() != "d666806e11cee19a7c989f7445f90dd419cf4d2d51db8c0fdb4c0f0a542238c9":
+            print("cryptography's ML-DSA-65 does not match the known answer"); raise SystemExit(1)
+        private = JWKRegistry.import_key(
+            {"kty": "AKP", "alg": "ML-DSA-65", "pub": b64e(pub), "priv": b64e(seed)})
+        public = JWKRegistry.import_key({"kty": "AKP", "alg": "ML-DSA-65", "pub": b64e(pub)})
+        compact = jws.serialize_compact({"alg": "ML-DSA-65"}, b"pqstatus", private,
+                                        algorithms=["ML-DSA-65"])
+        sig = b64d(compact.split(".")[2])
+        obj = jws.deserialize_compact(compact, public, algorithms=["ML-DSA-65"])
+        assert obj.payload == b"pqstatus"
+        assert len(sig) == 3309, len(sig)
+        import cryptography
+        print(f"PQSTATUS:DETAIL cryptography={cryptography.__version__}")
+        print("PQSTATUS:DETAIL conformance=FIPS 204 known-answer test (AKP JWK, JWS ML-DSA-65)")
+        print("PQSTATUS:SUPPORTED")
