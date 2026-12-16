@@ -1,0 +1,15 @@
+product: pgadmin
+version: '9.11'
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-16T02:46:01+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: dpage/pgadmin4:9.11
+      digest: sha256:50700ac17936d0227f9e3e4bb086a91efb67064debc4b4737c35545bf1564088
+      linked: python 3.14.1 OpenSSL 3.5.4 30 Sep 2025
+      negotiated: X25519MLKEM768

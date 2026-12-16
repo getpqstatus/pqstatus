@@ -1,0 +1,50 @@
+id: pgadmin
+name: pgAdmin 4 (dpage/pgadmin4 Docker image)
+category: server
+homepage: https://www.pgadmin.org
+description: >-
+  Web administration tool for PostgreSQL. The official container image (dpage/pgadmin4) serves
+  its web UI with gunicorn; with PGADMIN_ENABLE_TLS set, the entrypoint starts gunicorn with
+  --certfile/--keyfile, and gunicorn's TLS is Python's ssl module over the image's OpenSSL
+  (Alpine). Neither pgAdmin nor gunicorn has a setting for TLS key-exchange groups, so PQ key
+  exchange follows the OpenSSL default group list of each image (X25519MLKEM768 is a default
+  from OpenSSL 3.5).
+match:
+  docker: [dpage/pgadmin4]
+versions:
+  source: {type: dockerhub, repository: dpage/pgadmin4}
+  # The <major>.<minor> release tags (9.x also has an identical <major>.<minor>.0 tag); the
+  # dated snapshot tags, snapshot, latest and the bare major tags are left out.
+  include: '^\d+\.\d+$'
+  # 8.12 (Sept 2024) is built on an Alpine with OpenSSL 3.3, before PQ key exchange in
+  # OpenSSL defaults; it keeps the matrix near 25 versions.
+  min: "8.12"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are pgAdmin releases (image tags). The image's entrypoint hard-codes the
+  certificate paths /certs/server.cert and /certs/server.key and the container runs as the
+  unprivileged pgadmin user, which cannot create /certs. So the check starts /bin/sh, copies
+  the image's own /entrypoint.sh to /tmp with only those two paths rewritten to the test
+  certificate and key (/pq/cert.pem, /pq/key.pem), and execs it: everything else (database
+  initialisation, gunicorn arguments) is the image's unchanged startup. PGADMIN_ENABLE_TLS=True,
+  a test-only default email and password, and PGADMIN_LISTEN_PORT=8443 (the TLS default is 443,
+  which older images can only bind with file capabilities) are set. No login is made: the probe
+  only completes the TLS handshake. There is no group setting, so only the default
+  configuration is tested. The Python and OpenSSL versions gunicorn runs on are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "dpage/pgadmin4:{version}"
+      port: 8443
+      env:
+        PGADMIN_ENABLE_TLS: "True"
+        PGADMIN_LISTEN_PORT: "8443"
+        PGADMIN_DEFAULT_EMAIL: "pqstatus@domain.com"
+        PGADMIN_DEFAULT_PASSWORD: "pqstatus-test-only-password"
+      entrypoint: /bin/sh
+      cmd:
+        - "-c"
+        - "sed -e 's#/certs/server.cert#/pq/cert.pem#g' -e 's#/certs/server.key#/pq/key.pem#g' /entrypoint.sh > /tmp/pq-entrypoint.sh && chmod 755 /tmp/pq-entrypoint.sh && exec /tmp/pq-entrypoint.sh"
+      wait: 150s
+      fingerprint: ["sh", "-c", "python3 -c 'import ssl, sys; print(\"python\", sys.version.split()[0], ssl.OPENSSL_VERSION)'"]
