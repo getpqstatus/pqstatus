@@ -1,0 +1,74 @@
+id: jwcrypto
+name: jwcrypto (Python JOSE)
+category: library
+homepage: https://github.com/latchset/jwcrypto
+description: >-
+  JWK, JWS, JWE and JWT for Python (latchset; used by FreeIPA, Keycloak tooling and Red Hat
+  identity projects). ML-DSA here means JOSE-level support: AKP JSON Web Keys (RFC 9964, the
+  private key carried as its 32-byte seed in "priv") and JWS signatures with the fully
+  specified ML-DSA-44/65/87 algorithms. jwcrypto implements the key format, serialization and
+  JWS algorithm table itself and calls pyca/cryptography (49.0+) for the ML-DSA arithmetic.
+match:
+  pypi: [jwcrypto]
+versions:
+  source: {type: pypi, package: jwcrypto}
+  # 1.5.5 (March 2024) is the first release with a wheel (the check installs binaries only),
+  # long before AKP keys. The 1.5 line kept getting releases next to 1.6, so every release
+  # since then is tested (about 10).
+  min: "1.5.5"
+  select: all
+notes: >-
+  The check installs jwcrypto==<version> with its declared dependencies (pip picks the newest
+  cryptography it allows). It builds the AKP key from the ML-DSA-65 known-answer seed 00..1f,
+  exports it as a private JWK, re-imports that JSON (so signing goes through jwcrypto's
+  seed-based "priv" decoding), signs a compact JWS with alg ML-DSA-65 and verifies it with a
+  public-only JWK. The "pub" member must hash to the FIPS 204 final known answer and the
+  signature must be 3309 bytes. A release without AKP keys rejects the key type, which is the
+  "unsupported" verdict; any other failure stays inconclusive.
+capabilities:
+  ml-dsa:
+    check:
+      type: python
+      package: jwcrypto
+      code: |
+        import base64
+        import hashlib
+        import json
+
+        from jwcrypto import jwk, jws
+
+        def b64d(s):
+            return base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
+
+        if "AKP" not in jwk.JWKTypesRegistry:
+            print("PQSTATUS:UNSUPPORTED no AKP key type (RFC 9964) in jwcrypto.jwk")
+            raise SystemExit(0)
+        if "ML-DSA-65" not in getattr(jwk, "ImplementedAKPAlgorithms", []):
+            # The key type exists but the ML-DSA backend did not load: a broken environment,
+            # not a verdict (jwcrypto with AKP keys requires cryptography >= 49).
+            print("ML-DSA-65 not available in this environment"); raise SystemExit(1)
+        from cryptography.hazmat.primitives.asymmetric import mldsa
+
+        seed = bytes(range(32))
+        key = jwk.JWK.from_pyca(mldsa.MLDSA65PrivateKey.from_seed_bytes(seed))
+        priv = json.loads(key.export_private())
+        assert priv["kty"] == "AKP" and priv["alg"] == "ML-DSA-65", priv.keys()
+        assert b64d(priv["priv"]) == seed, "priv is not the 32-byte seed"
+        signer = jwk.JWK.from_json(json.dumps(priv))
+        public = jwk.JWK.from_json(signer.export_public())
+        token = jws.JWS(b"pqstatus")
+        token.add_signature(signer, alg="ML-DSA-65", protected=json.dumps({"alg": "ML-DSA-65"}))
+        compact = token.serialize(compact=True)
+        sig = b64d(compact.split(".")[2])
+        check = jws.JWS()
+        check.deserialize(compact)
+        check.verify(public, alg="ML-DSA-65")
+        assert check.payload == b"pqstatus"
+        assert len(sig) == 3309, len(sig)
+        # Known answer (FIPS 204 final): seed 00..1f -> SHA-256 of the public key.
+        if hashlib.sha256(b64d(priv["pub"])).hexdigest() != "d666806e11cee19a7c989f7445f90dd419cf4d2d51db8c0fdb4c0f0a542238c9":
+            print("PQSTATUS:UNSUPPORTED does not match the FIPS 204 final known-answer test"); raise SystemExit(0)
+        import cryptography
+        print(f"PQSTATUS:DETAIL cryptography={cryptography.__version__}")
+        print("PQSTATUS:DETAIL conformance=FIPS 204 known-answer test (AKP JWK, JWS ML-DSA-65)")
+        print("PQSTATUS:SUPPORTED")

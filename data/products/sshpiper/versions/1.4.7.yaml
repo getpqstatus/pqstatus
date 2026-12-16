@@ -1,0 +1,14 @@
+product: sshpiper
+version: 1.4.7
+capabilities:
+  ssh-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-16T16:32:28+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: farmer1992/sshpiperd:v1.4.7
+      digest: sha256:e88a2a3fcc6dcbf917303e08172d088f29d13403ed51800b548ba2767ae8be05
+      linked: sshpiperd version 1.4.7, 9ff355078, 2025-03-15T11:23:09Z, go1.24.1
