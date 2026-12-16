@@ -1,0 +1,18 @@
+product: guacd
+version: 1.6.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-16T04:31:58+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: guacamole/guacd:1.6.0
+      digest: sha256:8974eaa9ba32f713daf311e7cc8cd7e4cdfba1edea39eed75524e78ef4b08f4f
+      linked: 'Guacamole proxy daemon (guacd) version 1.6.0
+
+        libssl1.1 1.1.1u-r1
+
+        libssl3 3.1.8-r0'
