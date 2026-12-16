@@ -1,0 +1,39 @@
+id: smtp4dev
+name: smtp4dev (official Docker image)
+category: server
+homepage: https://github.com/rnwood/smtp4dev
+description: >-
+  Fake SMTP (and IMAP/POP3) server with a web UI for testing e-mail in development, written in
+  C# on ASP.NET Core. With --tlsmode=ImplicitTls the SMTP port is direct TLS, terminated by
+  .NET's SslStream, which on Linux uses the OpenSSL of the image's ASP.NET runtime base
+  (mcr.microsoft.com/dotnet/aspnet: Debian for .NET 8, Ubuntu 24.04 for .NET 10). smtp4dev has
+  no option for TLS key-exchange groups, so PQ key exchange is whatever .NET and that OpenSSL
+  offer by default.
+match:
+  docker: [rnwood/smtp4dev]
+versions:
+  source: {type: dockerhub, repository: rnwood/smtp4dev}
+  # Release tags only: v<major>[.<minor>] moving tags, per-platform (linux-*, windows-*),
+  # -ci pre-release builds and prerelease/latest are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "3.5.0"   # April 2024, .NET 8.0.4 on Debian bookworm (OpenSSL 3.0): before ML-KEM
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags (smtp4dev releases). The check keeps the image's entrypoint
+  (dotnet /app/Rnwood.Smtp4dev.dll) and adds --tlsmode=ImplicitTls (CommandLineParser.cs:
+  "ImplicitTls=TLS as soon as connection is established"), so the SMTP port 25 (the default,
+  bound on all interfaces because AllowRemoteConnections defaults to true) starts with a TLS
+  handshake, using the self-signed certificate smtp4dev generates when --tlscertificate is
+  not given. No SMTP command is sent: the probe only completes the TLS handshake while
+  offering only X25519MLKEM768. smtp4dev has no TLS group setting, so only the default is
+  tested and a build whose .NET/OpenSSL does not offer the group refuses the handshake, which
+  is the "unsupported" verdict. The .NET runtime and libssl package of the image are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "rnwood/smtp4dev:{version}"
+      port: 25
+      cmd: ["--tlsmode=ImplicitTls"]
+      wait: 120s
+      fingerprint: ["sh", "-c", "ls /usr/share/dotnet/shared/Microsoft.NETCore.App 2>/dev/null | tr '\\n' ' '; dpkg-query -W 'libssl3*' 2>/dev/null | tr '\\n' ' '"]

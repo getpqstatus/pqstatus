@@ -1,0 +1,14 @@
+product: smtp4dev
+version: 3.6.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-16T08:33:39+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: rnwood/smtp4dev:3.6.1
+      digest: sha256:912304153668068188d83b612fe0b7c4ec852dddb45fb2946895c7a72e89c6f2
+      linked: "8.0.4 libssl3:amd64\t3.0.11-1~deb12u2"
