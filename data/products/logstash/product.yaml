@@ -1,0 +1,62 @@
+id: logstash
+name: Logstash (official Docker image)
+category: server
+homepage: https://www.elastic.co/logstash
+description: >-
+  Elastic's data processing pipeline (library/logstash). Its bundled http input
+  (logstash-input-http) serves HTTPS on Netty with an SSLContext from the JDK's JSSE provider,
+  so PQ key exchange follows the OpenJDK that Logstash bundles (/usr/share/logstash/jdk).
+  The http input sets TLS protocols and cipher suites (ssl_supported_protocols,
+  ssl_cipher_suites) but has no TLS group setting of its own; the group list is the JDK's
+  jdk.tls.namedGroups system property, passed with LS_JAVA_OPTS.
+match:
+  docker: [logstash, docker.elastic.co/logstash/logstash, elastic/logstash]
+versions:
+  source: {type: dockerhub, repository: library/logstash}
+  # Release tags (<major>.<minor>.<patch>); 7.17 and older are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "8.15.0"   # 2024, bundled JDK 21: long before JSSE's hybrid ML-KEM groups
+  select: latest-patch-per-minor
+  # 8.19 and the 9.x lines get patch releases (and newer bundled JDKs) in parallel.
+  since_per: minor
+notes: >-
+  Version strings are Logstash releases (image tags). The check runs the image's own
+  entrypoint with -f pointing at a mounted pipeline that has one http input on port 8443 with
+  ssl_enabled and the test certificate and key (PEM, PKCS#8, as the plugin requires), and a
+  stdout output, so no Elasticsearch is needed; X-Pack monitoring is off. No request is made:
+  the probe only completes the TLS handshake. The default run passes no JVM option beyond a
+  512 MB heap (the JDK's default named groups); the configured run adds
+  -Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1 to LS_JAVA_OPTS. A JDK that does not
+  know X25519MLKEM768 skips that name and refuses the PQ-only handshake with an alert, which
+  is the "unsupported" verdict. The bundled JDK version is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "logstash:{version}"
+      port: 8443
+      files:
+        /etc/pq/pipeline.conf: |
+          input {
+            http {
+              host => "0.0.0.0"
+              port => 8443
+              ssl_enabled => true
+              ssl_certificate => "/pq/cert.pem"
+              ssl_key => "/pq/key.pem"
+            }
+          }
+          output {
+            stdout { codec => dots }
+          }
+      env:
+        XPACK_MONITORING_ENABLED: "false"
+        LS_JAVA_OPTS: "-Xms512m -Xmx512m {{jvm}}"
+      cmd: ["-f", "/etc/pq/pipeline.conf"]
+      wait: 150s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1 (LS_JAVA_OPTS, or config/jvm.options)"
+      fingerprint: ["sh", "-c", "/usr/share/logstash/jdk/bin/java -version 2>&1 | head -2"]
