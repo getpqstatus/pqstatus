@@ -1,0 +1,16 @@
+product: pypy
+version: 3.11-7.3.21-slim
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-16T16:33:28+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: pypy:3.11-7.3.21-slim
+      digest: sha256:892205c78caf85dc805d527f7269a7728ba6a42cf195c356bdcace30d0600a20
+      linked: '[PyPy 7.3.21 with GCC 10.2.1 20210130 (Red Hat 10.2.1-11)] OpenSSL
+        3.5.5 27 Jan 2026'
+      negotiated: X25519MLKEM768
