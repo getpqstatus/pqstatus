@@ -1,0 +1,16 @@
+product: collectd-exporter
+version: v0.7.1
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-17T04:30:26+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: prom/collectd-exporter:v0.7.1
+      digest: sha256:407b7b4a432cac61622806c4449b9512a85a663414759c11a05f58e09a048005
+      linked: "collectd_exporter, version 0.7.1 (branch: HEAD, revision: ab4d892ea90ab4d7c556d6d2b790777be8b648ed)\n\
+        \  build user:       root@e19240fca6f8\n  build date:       20260305-12:24:18"
+      negotiated: X25519MLKEM768
