@@ -1,0 +1,16 @@
+product: frigate
+version: 0.15.2
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-17T22:30:11+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: ghcr.io/blakeblackshear/frigate:0.15.2
+      digest: sha256:44745918b0124253890b389e41ed9e24553bd156ab3f9e2b06723c0dfed2af8c
+      linked: 'built with OpenSSL 1.1.1w
+
+        OpenSSL 1.1.1w  11 Sep 2023'
