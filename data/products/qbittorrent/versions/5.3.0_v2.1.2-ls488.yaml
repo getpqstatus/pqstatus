@@ -1,0 +1,19 @@
+product: qbittorrent
+version: 5.3.0_v2.1.2-ls488
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-17T22:33:50+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/qbittorrent:5.3.0_v2.1.2-ls488
+      digest: sha256:afed7399d0f336ee22d6d011b3c8c50a44e3810f0af6e3c4083d79e566f1677a
+      linked: '/app/qbittorrent-nox
+
+        libssl3-3.5.9-r1
+
+        OpenSSL 4.1.0'
+      negotiated: X25519MLKEM768

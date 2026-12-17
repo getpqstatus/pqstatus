@@ -1,0 +1,19 @@
+product: qbittorrent
+version: 5.0.4-r0-ls390
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-17T22:33:10+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/qbittorrent:5.0.4-r0-ls390
+      digest: sha256:46f4e80af074fa2ffc0214fe0b7d59384748cfb34685892a53b7a3c87407a333
+      linked: '/usr/bin/qbittorrent-nox
+
+        libssl3-3.5.0-r0
+
+        qt6-qtbase-6.8.2-r1'
+      negotiated: X25519MLKEM768
