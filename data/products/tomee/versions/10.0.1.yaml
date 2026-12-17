@@ -1,0 +1,18 @@
+product: tomee
+version: 10.0.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-17T04:32:26+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: tomee:10.0.1
+      digest: sha256:a95ec960e0dca6d5478323fd9a7506d70d26476cf61a27b9ec7f9049027ec7ad
+      linked: 'Server version: Apache Tomcat/10.1.39
+
+        Server number:  10.1.39.0
+
+        JVM Version:    21.0.7+6-LTS'
