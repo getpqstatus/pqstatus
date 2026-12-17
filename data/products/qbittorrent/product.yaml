@@ -1,0 +1,46 @@
+id: qbittorrent
+name: qBittorrent (linuxserver.io image)
+category: server
+homepage: https://www.qbittorrent.org
+description: >-
+  linuxserver/qbittorrent (350M+ pulls): qbittorrent-nox, the headless BitTorrent client with
+  a web UI (C++/Qt), on the linuxserver.io Alpine base image. The -r<N> build tags install
+  Alpine's qbittorrent-nox package (Qt's OpenSSL backend on Alpine's system OpenSSL); the
+  _v<libtorrent> build tags ship userdocs' static qbittorrent-nox with its own bundled OpenSSL.
+  With WebUI\HTTPS\Enabled and a certificate and key path in qBittorrent.conf the web UI is
+  served over TLS. qBittorrent sets no TLS key-exchange groups (and has no setting for them),
+  so PQ key exchange is on exactly when the OpenSSL it runs on offers it by default.
+match:
+  docker: [linuxserver/qbittorrent, lscr.io/linuxserver/qbittorrent, ghcr.io/linuxserver/qbittorrent]
+versions:
+  source: {type: dockerhub, repository: linuxserver/qbittorrent}
+  # Immutable build tags <qbt>-r<pkgrel>-ls<build> and <qbt>_v<libtorrent>-ls<build>; the
+  # moving <ver>, -libtorrentv1, latest and the 2018-2020 Ubuntu nightly-style tags are left
+  # out. Images are rebuilt with current packages, so the newest build per minor is tracked.
+  include: '^\d+\.\d+\.\d+(-r\d+|_v\d+\.\d+\.\d+)-ls\d+$'
+  variant_strip: '(-r\d+|_v\d+\.\d+\.\d+)-ls\d+$'
+  # 4.4 (2022, Alpine with OpenSSL 1.1/3.0) is long before ML-KEM.
+  min: "4.4.0"
+  select: latest-patch-per-minor
+  since_per: minor   # each line's last builds carry the base/OpenSSL of their time
+notes: >-
+  Version strings are image build tags (linuxserver/qbittorrent:<version>). The check writes
+  /config/qBittorrent/qBittorrent.conf before the image's own /init runs (the linuxserver init
+  only copies its default config when none exists, then hands /config to the abc user): the
+  image's default WebUI settings (Address=*, ServerDomains=*, legal notice accepted) plus the
+  documented HTTPS settings WebUI\HTTPS\Enabled=true, WebUI\HTTPS\CertificatePath and
+  WebUI\HTTPS\KeyPath pointing at the test certificate and key. The web UI on 8080 is then
+  HTTPS; the probe offers X25519MLKEM768 only and completes the handshake without a request.
+  There is no group setting, so there is no configured run: the HTTPS handshake as shipped is
+  the whole answer. The binary path, Alpine's libssl/Qt packages and, for the static build,
+  the bundled OpenSSL version string are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/qbittorrent:{version}"
+      port: 8080
+      entrypoint: /bin/sh
+      cmd: ["-c", "mkdir -p /config/qBittorrent && printf '%s\\n' '[LegalNotice]' 'Accepted=true' '' '[Preferences]' 'WebUI\\Address=*' 'WebUI\\ServerDomains=*' 'WebUI\\HTTPS\\Enabled=true' 'WebUI\\HTTPS\\CertificatePath=/pq/cert.pem' 'WebUI\\HTTPS\\KeyPath=/pq/key.pem' > /config/qBittorrent/qBittorrent.conf && exec /init"]
+      wait: 90s
+      fingerprint: ["sh", "-c", "ls /app/qbittorrent-nox /usr/bin/qbittorrent-nox 2>/dev/null; apk info -v 2>/dev/null | grep -E '^(libssl|qt[56]-qtbase-[0-9])'; grep -aoE 'OpenSSL [0-9]+\\.[0-9]+\\.[0-9]+[a-z]?' /app/qbittorrent-nox 2>/dev/null | head -1"]
