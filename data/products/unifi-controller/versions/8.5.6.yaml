@@ -1,0 +1,16 @@
+product: unifi-controller
+version: 8.5.6
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-17T16:36:00+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: jacobalberty/unifi:v8.5.6
+      digest: sha256:fb92425531a7dc40194668315082bb79c217417de6074127793a7e84c1d60fe8
+      linked: '8.5.6-27036-1
+
+        OpenJDK Runtime Environment (build 17.0.12+7-Ubuntu-1ubuntu220.04)'
