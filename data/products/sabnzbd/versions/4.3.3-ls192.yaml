@@ -1,0 +1,14 @@
+product: sabnzbd
+version: 4.3.3-ls192
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-17T22:32:37+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/sabnzbd:4.3.3-ls192
+      digest: sha256:ff682bedd109c45dbad25ab8edcc4f3b837b9ac48c39751fbbb33a858eab97d0
+      linked: 3.12.7 OpenSSL 3.3.2 3 Sep 2024

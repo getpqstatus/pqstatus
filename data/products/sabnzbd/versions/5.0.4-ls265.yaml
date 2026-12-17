@@ -1,0 +1,15 @@
+product: sabnzbd
+version: 5.0.4-ls265
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-17T22:32:17+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/sabnzbd:5.0.4-ls265
+      digest: sha256:4307a4ef4a1687c6f7dfa36fc745c1fc10b78db9916b64970b9ff682539dd03b
+      linked: 3.14.5 OpenSSL 3.5.7 9 Jun 2026
+      negotiated: X25519MLKEM768
