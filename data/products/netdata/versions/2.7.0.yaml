@@ -1,0 +1,19 @@
+product: netdata
+version: 2.7.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-17T16:36:25+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: netdata/netdata:v2.7.0
+      digest: sha256:87e9606498e8e410c24b37af9e1713ec05afc8d7f2df194dfb8613cc58b829a9
+      linked: 'netdata v2.7.0
+
+        OpenSSL 3.5.1 1 Jul 2025 (Library: OpenSSL 3.5.1 1 Jul 2025)
+
+        libssl.so.3'
+      negotiated: X25519MLKEM768

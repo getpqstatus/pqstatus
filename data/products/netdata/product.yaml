@@ -1,0 +1,50 @@
+id: netdata
+name: Netdata Agent (official Docker image)
+category: server
+homepage: https://www.netdata.cloud
+description: >-
+  Real-time infrastructure monitoring agent written in C (netdata/netdata). Its built-in web
+  server serves the dashboard and API on port 19999, over TLS when netdata.conf's [web] section
+  names an "ssl key" and "ssl certificate". TLS is OpenSSL, the image's system library (Alpine
+  for 1.x images, Debian since the switch to a Debian base in 2.x). Netdata has settings for the
+  TLS version and TLS 1.3 cipher suites only, none for key-exchange groups, so PQ key exchange
+  is whatever that OpenSSL offers by default.
+match:
+  docker: [netdata/netdata]
+versions:
+  source:
+    type: dockerhub
+    repository: netdata/netdata
+    # Release tags are v<version>; floating v2 / v2.<minor> tags, edge*, stable, latest and
+    # preview are dropped by the rewrite.
+    rewrite: [['^v(\d+\.\d+\.\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  # Late 1.x Alpine images (OpenSSL 3.1, before ML-KEM) start the matrix, so the release where
+  # support begins is bracketed.
+  min: "1.44.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are Netdata releases (image tags without the v). The check keeps the image's
+  entrypoint (run.sh, which execs netdata -u netdata -D -s /host -p 19999) and mounts a
+  netdata.conf whose [web] section sets "ssl key" and "ssl certificate" to the shared test key
+  pair, the documented way to enable HTTPS (src/web/server/README.md). With both set, the web
+  server on 19999 accepts TLS. No HTTP request is made: the probe only completes the TLS
+  handshake while offering only X25519MLKEM768. Netdata has no TLS group setting, so only the
+  default is tested and an image whose OpenSSL does not offer the group refuses the handshake,
+  which is the "unsupported" verdict. The Netdata and OpenSSL versions are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "netdata/netdata:v{version}"
+      port: 19999
+      env:
+        DO_NOT_TRACK: "1"
+      files:
+        /etc/netdata/netdata.conf: |
+          [web]
+              ssl key = /pq/key.pem
+              ssl certificate = /pq/cert.pem
+      wait: 120s
+      fingerprint: ["sh", "-c", "netdata -V 2>&1 | head -1; openssl version 2>/dev/null; ldd /usr/sbin/netdata 2>/dev/null | grep -o 'libssl[^ ]*' | head -1"]
