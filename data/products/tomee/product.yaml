@@ -1,0 +1,71 @@
+id: tomee
+name: Apache TomEE (official Docker image)
+category: server
+homepage: https://tomee.apache.org
+description: >-
+  Jakarta EE application server built on Apache Tomcat (library/tomee, maintained by
+  tomitribe/docker-tomee). Unlike library/tomcat, the image does not install Tomcat Native, so
+  an HTTPS connector uses the JDK's JSSE: PQ key exchange follows the Eclipse Temurin JRE the
+  tag was built on (the plain release tags are the default flavour: Temurin, Ubuntu,
+  microprofile distribution; 10.3.0 is JRE 25). The group list is the JDK's jdk.tls.namedGroups
+  system property.
+match:
+  docker: [tomee]
+versions:
+  source: {type: dockerhub, repository: library/tomee}
+  # Plain release tags of the default flavour (8.0.11 .. 10.3.0); per-JRE, per-vendor, alpine,
+  # per-distribution (plus, plume, webprofile), floating and milestone tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "8.0.0"    # JRE 8/11/17 images: long before JSSE's hybrid ML-KEM groups
+  select: latest-patch-per-minor
+  # 8.0, 9.1 and 10.x were released and rebuilt in parallel.
+  since_per: minor
+notes: >-
+  Version strings are TomEE releases (image tags). The check mounts its own conf/server.xml:
+  TomEE's ServerListener plus the stock Tomcat listeners (without AprLifecycleListener: the
+  image has no tcnative, so it would only log that APR is missing), one NIO connector on 8443
+  with SSLEnabled and an SSLHostConfig whose Certificate is the test certificate and key in PEM
+  (certificateFile / certificateKeyFile, read by Tomcat's JSSE implementation), and an empty
+  localhost Host. No application is deployed and no request is made: the probe only completes
+  the TLS handshake. The image runs catalina.sh run, which passes JAVA_OPTS to the JVM. The
+  default run sets none (the JDK's default named groups); the configured run sets
+  JAVA_OPTS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1. A JDK that does not know
+  X25519MLKEM768 ignores that name (JSSE skips unsupported groups) and refuses the PQ-only
+  handshake with an alert, which is the "unsupported" verdict. TomEE and JVM versions are
+  recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "tomee:{version}"
+      port: 8443
+      env:
+        JAVA_OPTS: "{{jvm}}"
+      files:
+        /usr/local/tomee/conf/server.xml: |
+          <?xml version="1.0" encoding="UTF-8"?>
+          <Server port="-1" shutdown="SHUTDOWN">
+            <Listener className="org.apache.tomee.catalina.ServerListener" />
+            <Listener className="org.apache.catalina.startup.VersionLoggerListener" />
+            <Listener className="org.apache.catalina.core.JreMemoryLeakPreventionListener" />
+            <Listener className="org.apache.catalina.core.ThreadLocalLeakPreventionListener" />
+            <Service name="Catalina">
+              <Connector port="8443" protocol="org.apache.coyote.http11.Http11NioProtocol"
+                         SSLEnabled="true" maxThreads="20">
+                <SSLHostConfig>
+                  <Certificate certificateFile="/pq/cert.pem"
+                               certificateKeyFile="/pq/key.pem" type="EC" />
+                </SSLHostConfig>
+              </Connector>
+              <Engine name="Catalina" defaultHost="localhost">
+                <Host name="localhost" appBase="webapps" unpackWARs="false" autoDeploy="false" />
+              </Engine>
+            </Service>
+          </Server>
+      wait: 120s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "JAVA_OPTS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      fingerprint: ["sh", "-c", "catalina.sh version 2>/dev/null | grep -E 'Server version|Server number|JVM Version'"]
