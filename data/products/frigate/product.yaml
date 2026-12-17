@@ -1,0 +1,41 @@
+id: frigate
+name: Frigate NVR (official container image)
+category: server
+homepage: https://frigate.video
+description: >-
+  Open-source network video recorder with real-time object detection
+  (ghcr.io/blakeblackshear/frigate). Since 0.14 the image's bundled nginx (built from source
+  against the Debian base's system OpenSSL) serves the authenticated UI on port 8971 over TLS
+  by default, with a self-signed certificate generated at first start or a user-supplied one in
+  /etc/letsencrypt/live/frigate. Frigate has no TLS group setting (tls: only has enabled) and
+  its nginx config sets no ssl_ecdh_curve, so the groups are OpenSSL's defaults.
+match:
+  docker: [ghcr.io/blakeblackshear/frigate, blakeblackshear/frigate]
+versions:
+  source: {type: oci, registry: ghcr.io, repository: blakeblackshear/frigate}
+  # Release tags of the default (amd64/arm64 standard) image; -beta/-rc, -tensorrt, -rk,
+  # -rocm, -standard-arm64 and the per-commit tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  # 0.12/0.13 had no TLS listener, and 0.14 exits without a config file (0.15 writes a default
+  # one), so the matrix starts at 0.15.
+  min: "0.15.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are Frigate releases (image tags). The check runs the image as shipped with
+  no config file: Frigate writes its default config (no cameras), and the nginx service
+  generates the self-signed certificate and listens on 8971 with tls.enabled defaulting to
+  true. The probe offers X25519MLKEM768 only; no request is made. Frigate has no setting for
+  the TLS groups (the only route would be replacing the image's nginx configuration), so only
+  the default is tested: unsupported means the stock image cannot negotiate it. The nginx
+  build's OpenSSL version is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "ghcr.io/blakeblackshear/frigate:{version}"
+      port: 8971
+      # s6 starts Frigate (which writes the default config) and go2rtc before nginx, which
+      # first generates a 4096-bit RSA certificate. 0.17.2 had not opened 8971 after 150 s on
+      # the runner while 0.16 and 0.18 had, so wait up to 170 s (the probe's limit is 180 s).
+      wait: 170s
+      fingerprint: ["sh", "-c", "/usr/local/nginx/sbin/nginx -V 2>&1 | grep -io 'built with openssl [0-9.a-z]*'; openssl version"]
