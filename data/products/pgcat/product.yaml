@@ -1,0 +1,71 @@
+id: pgcat
+name: PgCat (official Docker image)
+category: server
+homepage: https://github.com/postgresml/pgcat
+description: >-
+  PostgreSQL connection pooler, load balancer and sharding proxy written in Rust. With
+  tls_certificate and tls_private_key in pgcat.toml it answers the PostgreSQL SSLRequest and
+  terminates client TLS with tokio-rustls (rustls 0.21 with its ring backend, configured with
+  with_safe_defaults()). There is no setting for TLS key-exchange groups, so PQ key exchange is
+  whatever that rustls build offers by default.
+match:
+  docker: [ghcr.io/postgresml/pgcat]
+versions:
+  source:
+    type: oci
+    registry: ghcr.io
+    repository: postgresml/pgcat
+    # Release tags are v<version>; the many commit-SHA, branch and dependabot tags, main and
+    # latest are dropped by the rewrite. Only v1.2.0 (2024) has a release image so far.
+    rewrite: [['^v(\d+\.\d+\.\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are PgCat releases; the image tested is ghcr.io/postgresml/pgcat:v<version>.
+  The check runs the stock pgcat binary with a minimal pgcat.toml: listener on 0.0.0.0:6432,
+  the test certificate and key as tls_certificate/tls_private_key, admin credentials, and one
+  pool whose single server (127.0.0.1:5432) does not exist. validate_config = false makes PgCat
+  build that pool without connecting to it, so it starts without a PostgreSQL backend; the
+  probe sends the SSLRequest and only completes the TLS handshake, which PgCat does before any
+  backend is needed. PgCat has no group setting, so there is no configured run: the default
+  handshake is the whole answer. "pgcat --version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "ghcr.io/postgresml/pgcat:v{version}"
+      port: 6432
+      starttls: postgres
+      wait: 60s
+      cmd: ["pgcat", "/etc/pgcat-pq/pgcat.toml"]
+      files:
+        /etc/pgcat-pq/pgcat.toml: |
+          [general]
+          host = "0.0.0.0"
+          port = 6432
+          enable_prometheus_exporter = false
+          connect_timeout = 1000
+          validate_config = false
+          tls_certificate = "/pq/cert.pem"
+          tls_private_key = "/pq/key.pem"
+          admin_username = "pqstatus"
+          admin_password = "pqstatus"
+
+          [pools.pqstatus]
+          pool_mode = "transaction"
+          default_role = "any"
+          query_parser_enabled = false
+          primary_reads_enabled = true
+          sharding_function = "pg_bigint_hash"
+
+          [pools.pqstatus.users.0]
+          username = "pqstatus"
+          password = "pqstatus"
+          pool_size = 1
+          statement_timeout = 0
+
+          [pools.pqstatus.shards.0]
+          servers = [["127.0.0.1", 5432, "primary"]]
+          database = "pqstatus"
+      fingerprint: ["pgcat", "--version"]
