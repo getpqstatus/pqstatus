@@ -1,0 +1,54 @@
+id: linuxserver-openssh-server
+name: OpenSSH server (linuxserver.io image)
+category: server
+homepage: https://docs.linuxserver.io/images/docker-openssh-server/
+description: >-
+  linuxserver/openssh-server (30M+ pulls): Alpine's openssh-server-pam package on the
+  linuxserver.io Alpine base image, run as a non-root user on port 2222. At first start it
+  generates host keys (ssh-keygen -A) and copies the image's /etc/ssh/sshd_config to
+  /config/sshd/sshd_config, which sets no KexAlgorithms, so OpenSSH's built-in default list
+  decides: mlkem768x25519-sha256 exists from OpenSSH 9.9 and is the preferred default from
+  10.0. Each image follows the Alpine release it was built on, so the OpenSSH version is
+  Alpine's package version.
+match:
+  docker: [linuxserver/openssh-server, lscr.io/linuxserver/openssh-server, ghcr.io/linuxserver/openssh-server]
+versions:
+  source: {type: dockerhub, repository: linuxserver/openssh-server}
+  # Immutable build tags <openssh>_p<n>-r<pkgrel>-ls<build> (Alpine's package version); the
+  # moving latest, version-* and per-architecture tags are left out, and so are the 2021
+  # date-named tags. Images are rebuilt with Alpine's current packages, so the newest build
+  # per OpenSSH minor is tracked.
+  include: '^\d+\.\d+_p\d+-r\d+-ls\d+$'
+  variant_strip: '_p\d+-r\d+-ls\d+$'
+  # 9.0 (2022) is long before mlkem768x25519-sha256 (OpenSSH 9.9).
+  min: "9.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image build tags (linuxserver/openssh-server:<version>). The default run
+  starts the image unchanged (its entrypoint /init, run through sh with nothing before it), and
+  pqprobe's SSH client (Go x/crypto/ssh) offers only mlkem768x25519-sha256 on 2222: a completed
+  key exchange followed by an authentication failure is a pass, "no common algorithm for key
+  exchange" the unsupported verdict. The configured run makes the documented change before
+  /init copies the config into /config: KexAlgorithms mlkem768x25519-sha256,curve25519-sha256
+  as the first line of /etc/ssh/sshd_config (before any Match block). The image logs sshd's
+  output to /config/logs rather than to the container log, so the configured run also runs
+  "sshd -t" on that file first and prints its result: an OpenSSH that does not know the name
+  fails with "Bad SSH2 KexAlgorithms", the unsupported verdict. The OpenSSH and OpenSSL
+  versions are recorded.
+capabilities:
+  ssh-hybrid-kex:
+    check:
+      type: docker-ssh-server
+      image: "linuxserver/openssh-server:{version}"
+      port: 2222
+      entrypoint: /bin/sh
+      cmd: ["-c", "{{setup}} exec /init"]
+      configured:
+        setup: >-
+          sed -i '1i KexAlgorithms mlkem768x25519-sha256,curve25519-sha256' /etc/ssh/sshd_config;
+          ssh-keygen -A >/dev/null;
+          for s in /usr/sbin/sshd.pam /usr/sbin/sshd; do if [ -x $s ]; then $s -t -f /etc/ssh/sshd_config 2>&1 | sed 's/^/[pqstatus] sshd -t: /'; break; fi; done;
+      config_hint: "KexAlgorithms mlkem768x25519-sha256,curve25519-sha256 in /config/sshd/sshd_config"
+      config_rejected: 'Bad SSH2 KexAlgorithms'
+      wait: 60s
+      fingerprint: ["sh", "-c", "ssh -V 2>&1; openssl version"]
