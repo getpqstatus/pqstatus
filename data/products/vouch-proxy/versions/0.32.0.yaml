@@ -1,0 +1,13 @@
+product: vouch-proxy
+version: 0.32.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-17T22:26:43+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: quay.io/vouch/vouch-proxy:0.32.0
+      digest: sha256:622c8de88d353fddaa996ba15c6bb645af353dbe4fd91852ef299ee6c1599ca4
