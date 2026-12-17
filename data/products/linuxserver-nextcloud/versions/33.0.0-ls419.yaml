@@ -1,0 +1,18 @@
+product: linuxserver-nextcloud
+version: 33.0.0-ls419
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in /config/nginx/ssl.conf
+    checked_at: '2026-12-17T15:08:15+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/nextcloud:33.0.0-ls419
+      digest: sha256:7f4fbc2df5251962b366dd966c13f2da2549b9cafb6b3be219985cdd867e931f
+      linked: 'built with OpenSSL 3.5.5
+
+        OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)'
+      negotiated: X25519MLKEM768
