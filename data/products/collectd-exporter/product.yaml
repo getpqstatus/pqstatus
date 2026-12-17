@@ -1,0 +1,49 @@
+id: collectd-exporter
+name: Prometheus collectd Exporter (official container image)
+category: server
+homepage: https://github.com/prometheus/collectd_exporter
+description: >-
+  Exporter of the Prometheus project that accepts collectd metrics and exposes them to
+  Prometheus, written in Go. Its HTTPS endpoint (--web.config.file, tls_server_config from
+  prometheus/exporter-toolkit) uses crypto/tls. With no curve_preferences the Go defaults apply,
+  so PQ key exchange follows the Go toolchain and go.mod language version of each release
+  (X25519MLKEM768 is on by default from Go 1.24 for modules that declare go 1.24 or later);
+  exporter-toolkit versions that know the name accept X25519MLKEM768 in curve_preferences.
+match:
+  docker: [prom/collectd-exporter, quay.io/prometheus/collectd-exporter]
+versions:
+  source: {type: dockerhub, repository: prom/collectd-exporter}
+  # Release tags; the master/latest/v0 tags and the 2016 "0.3.1" tag are left out.
+  include: '^v\d+\.\d+\.\d+$'
+  min: "v0.6.0"     # Dec 2023 (exporter-toolkit 0.10, Go 1.21), the first release with --web.config.file
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The check starts collectd_exporter (the image entrypoint)
+  with its web listener on 9103 and --web.config.file pointing at a tls_server_config with the
+  test certificate and key. No collectd is needed: metrics arrive by HTTP POST to the same
+  listener, and the binary network listener stays off without --collectd.listen-address.
+  Releases up to 0.5.0 served plain HTTP only (http.ListenAndServe, no TLS at all), so 0.6.0
+  (exporter-toolkit web.ListenAndServe with kingpinflag) is the minimum. The default run sets
+  no curve_preferences, so it shows the Go defaults of that build (0.6.0 Go 1.21, 0.7.0 Go 1.23
+  with go 1.22 in go.mod, 0.7.1 Go 1.26 with go 1.25.0). The configured run sets
+  curve_preferences: [X25519MLKEM768, X25519]; exporter-toolkit versions that don't know the
+  name fail with "unknown curve" and the exporter refuses to start (the "unsupported" verdict).
+  "collectd_exporter --version" (which names the Go version) is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "prom/collectd-exporter:{version}"
+      port: 9103
+      files:
+        /etc/pq/web.yml: |
+          tls_server_config:
+            cert_file: /pq/cert.pem
+            key_file: /pq/key.pem
+            {{curves}}
+      cmd: ["--web.listen-address=:9103", "--web.config.file=/etc/pq/web.yml"]
+      configured:
+        curves: "curve_preferences: [X25519MLKEM768, X25519]"
+      config_hint: "web.yml: tls_server_config: curve_preferences: [X25519MLKEM768, X25519]"
+      config_rejected: "unknown curve"
+      fingerprint: ["sh", "-c", "/bin/collectd_exporter --version 2>&1 | head -3"]

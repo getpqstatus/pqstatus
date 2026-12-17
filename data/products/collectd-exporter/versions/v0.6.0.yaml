@@ -1,0 +1,20 @@
+product: collectd-exporter
+version: v0.6.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-17T04:31:09+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: prom/collectd-exporter:v0.6.0
+      digest: sha256:f40a384c6ebce812d00833e2f27a8c33bc8f7754696676c1a20c33882dfdc7ae
+      linked: "collectd_exporter, version 0.6.0 (branch: HEAD, revision: 97668d16288554a7bb5ce2b611cdf475e22f464a)\n\
+        \  build user:       root@5f875b5aed48\n  build date:       20231209-20:57:24"
+      note: server refused to start with the PQ group configured
+      log: 'caller=tls_config.go:274 level=info msg="Listening on" address=[::]:9103
+
+        ts=2026-12-17T04:30:29.316Z caller=main.go:358 level=error msg="Error starting
+        HTTP server" err="unknown curve: X25519MLKEM768"'
