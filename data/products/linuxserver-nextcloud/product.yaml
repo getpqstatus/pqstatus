@@ -1,0 +1,56 @@
+id: linuxserver-nextcloud
+name: Nextcloud (linuxserver.io image)
+category: server
+homepage: https://docs.linuxserver.io/images/docker-nextcloud/
+description: >-
+  linuxserver/nextcloud (320M+ pulls): Nextcloud server (PHP-FPM) behind Alpine's nginx on the
+  linuxserver.io baseimage-alpine-nginx, linked against Alpine's system OpenSSL. At first start
+  it generates a self-signed certificate in /config/keys and serves Nextcloud (the install
+  wizard until set up) on 443 over TLS; the site config includes /config/nginx/ssl.conf, copied
+  from the base image's /defaults/nginx/ssl.conf.sample. That file's ssl_ecdh_curve decides
+  the groups: X25519:prime256v1:secp384r1 from the Mozilla guideline for years, and
+  X25519MLKEM768:X25519:prime256v1:secp384r1 in base images since May 2026.
+match:
+  docker: [linuxserver/nextcloud, lscr.io/linuxserver/nextcloud, ghcr.io/linuxserver/nextcloud]
+versions:
+  source: {type: dockerhub, repository: linuxserver/nextcloud}
+  # Immutable build tags <nextcloud>-ls<build>; the moving <ver>, version-*, latest,
+  # previous*, develop* and per-architecture tags are left out. Images are rebuilt with
+  # Alpine's current packages (OpenSSL included), so the newest build per Nextcloud major
+  # (Nextcloud releases are X.0.Z) is tracked.
+  include: '^\d+\.\d+\.\d+-ls\d+$'
+  variant_strip: '-ls\d+$'
+  # 27 (2023, Alpine 3.18 with OpenSSL 3.1) is long before ML-KEM in any linuxserver base.
+  min: "27.0.0"
+  select: latest-patch-per-minor
+  since_per: minor   # each major's last builds carry the Alpine base of their time
+notes: >-
+  Version strings are image build tags (linuxserver/nextcloud:<version>). The default run
+  starts the image unchanged (its entrypoint /init, run through sh with nothing before it) and
+  probes 443 with X25519MLKEM768 only, so it reflects the image's shipped ssl.conf. No admin
+  account or database is set up: nginx serves the install wizard over the same TLS listener.
+  The configured run makes the documented change before /init copies the sample into
+  /config: ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1 in the default ssl.conf
+  (replacing the image's ssl_ecdh_curve line, or adding one when it has none). When Alpine's
+  OpenSSL does not know the group, nginx refuses the configuration at startup
+  (SSL_CTX_set1_curves_list failed) while s6 keeps the container up: the "unsupported"
+  verdict. nginx's OpenSSL and the system openssl version are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/nextcloud:{version}"
+      port: 443
+      entrypoint: /bin/sh
+      cmd: ["-c", "{{setup}} exec /init"]
+      configured:
+        setup: >-
+          f=/defaults/nginx/ssl.conf.sample;
+          c='ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;';
+          if grep -q '^ssl_ecdh_curve' $f; then sed -i "s/^ssl_ecdh_curve .*/$c/" $f; else echo "$c" >> $f; fi;
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in /config/nginx/ssl.conf"
+      config_rejected: 'SSL_CTX_set1_curves_list\(.*\) failed'
+      # First start copies the Nextcloud tree into /app/www and sets up PHP before nginx
+      # listens; kept below the probe's 180 s limit.
+      wait: 170s
+      fingerprint: ["sh", "-c", "nginx -V 2>&1 | grep -io 'built with openssl [0-9.a-z]*'; openssl version"]

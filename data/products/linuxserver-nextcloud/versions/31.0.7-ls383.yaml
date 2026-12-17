@@ -1,0 +1,19 @@
+product: linuxserver-nextcloud
+version: 31.0.7-ls383
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-17T15:06:44+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/nextcloud:31.0.7-ls383
+      digest: sha256:b9ee9f3087ac17f9b868089f4f3c1b15b67d0bc410873d20ca5ee656c323a8f1
+      linked: 'built with OpenSSL 3.3.3
+
+        OpenSSL 3.3.3 11 Feb 2025 (Library: OpenSSL 3.3.3 11 Feb 2025)'
+      note: server rejected the PQ group setting
+      log: '2026/12/17 15:06:08 [emerg] 1036#1036: SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed'
