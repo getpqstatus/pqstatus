@@ -1,0 +1,162 @@
+id: rpgp
+name: rPGP (pgp crate, Rust)
+category: library
+homepage: https://github.com/rpgp/rpgp
+description: >-
+  Pure-Rust OpenPGP implementation (crate pgp), used by Delta Chat, the Proton and Thunderbird
+  ecosystems' Rust tooling and many Rust applications that need OpenPGP without C dependencies.
+  Post-quantum OpenPGP (draft-ietf-openpgp-pqc) defines composite key types:
+  ML-KEM-768+X25519 (public-key algorithm 35) for encryption, ML-DSA-65+Ed25519 (algorithm 30)
+  and standalone SLH-DSA-SHAKE-128s (algorithm 32) for signatures. rPGP implements them behind
+  an opt-in cargo feature (draft-pqc in 0.16-0.20, pqc from 0.21).
+match:
+  crates: [pgp]
+versions:
+  source: {type: crates, package: pgp}
+  # Stable releases only (the 0.12 and 0.16 alphas are left out). 0.15.0 is the last release
+  # without any post-quantum code, so it stays in the matrix as the "before" point.
+  include: '^\d+\.\d+\.\d+$'
+  min: "0.15.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are crate versions. OpenPGP has no raw ML-KEM or ML-DSA API: the checks test
+  the composite algorithms that carry them, with the release's own post-quantum cargo feature
+  (draft-pqc or pqc: the setup reads the feature name from the release's Cargo.toml; a release
+  that has neither, like 0.15.0, has no post-quantum code at all, which is the "unsupported"
+  verdict). Known answers: the sample keys and messages of draft-ietf-openpgp-pqc (appendix A,
+  identical in rPGP 0.16.0 through 0.22.1) are taken from the pgp 0.22.1 crate (SHA-256
+  pinned), not from the release under test. ml-kem decrypts the draft's v6 sample message,
+  encrypted to an ML-KEM-768+X25519 subkey, and must get "Testing\n"; it then encrypts a new
+  message to that subkey and decrypts it again (encapsulation round trip). ml-dsa and slh-dsa
+  verify the draft's detached ML-DSA-65+Ed25519 and SLH-DSA-SHAKE-128s sample signatures over
+  "Testing\n" (and must reject them over other data), after verifying the sample certificates'
+  binding signatures, which are made with the same algorithms. Two API renames are bridged with
+  cfg flags set by the setup (StandaloneSignature became DetachedSignature in 0.17,
+  verify() became verify_bindings() in 0.19).
+_build: &build
+  type: script
+  cache_key: rpgp
+  setup_timeout: 2400
+  setup_unsupported: 'has no pqc or draft-pqc cargo feature'
+  files:
+    Cargo.toml: |
+      [package]
+      name = "pqcheck"
+      version = "0.0.0"
+      edition = "2021"
+      publish = false
+      [dependencies]
+      pgp = { version = "={{version}}", features = ["@PQC_FEATURE@"] }
+      rand = "0.8"
+      [lints.rust]
+      unexpected_cfgs = { level = "allow" }
+      [workspace]
+    src/main.rs: |
+      // pqstatus check for rPGP: argv[1] = kem | dsa | slh, run in a directory whose v/ holds the
+      // draft-ietf-openpgp-pqc sample vectors. Known answers: decrypt the draft's sample message
+      // (ML-KEM-768+X25519) or verify its sample signatures (ML-DSA-65+Ed25519, SLH-DSA-SHAKE-128s).
+      use pgp::composed::{Deserializable, Message, MessageBuilder, SignedPublicKey, SignedSecretKey};
+      #[cfg(pgp_standalone)]
+      use pgp::composed::StandaloneSignature as DetachedSignature;
+      #[cfg(not(pgp_standalone))]
+      use pgp::composed::DetachedSignature;
+      use pgp::crypto::{public_key::PublicKeyAlgorithm, sym::SymmetricKeyAlgorithm};
+      use pgp::types::*;
+
+      type R<T> = Result<T, Box<dyn std::error::Error>>;
+      const TEXT: &str = "Testing\n";
+
+      fn check_bindings(k: &SignedPublicKey) -> R<()> {
+          #[cfg(pgp_old_verify)]
+          k.verify()?;
+          #[cfg(not(pgp_old_verify))]
+          k.verify_bindings()?;
+          Ok(())
+      }
+
+      fn decrypt(armored: &[u8], sk: &SignedSecretKey) -> R<String> {
+          let (msg, _) = Message::from_armor(armored)?;
+          let mut msg = msg.decrypt(&Password::empty(), sk)?;
+          Ok(msg.as_data_string()?)
+      }
+
+      fn kem() -> R<()> {
+          let (sk, _) = SignedSecretKey::from_armor_file("v/v6-eddsa-sample-sk.asc")?;
+          let (pk, _) = SignedPublicKey::from_armor_file("v/v6-eddsa-sample-pk.asc")?;
+          let sub = pk.public_subkeys.last().ok_or("no subkey")?;
+          if sub.algorithm() != PublicKeyAlgorithm::MlKem768X25519 {
+              return Err(format!("sample subkey parsed as {:?}", sub.algorithm()).into());
+          }
+          // Known answer: the draft's sample message decrypts with the sample ML-KEM-768+X25519 key.
+          let got = decrypt(&std::fs::read("v/v6-eddsa-sample-message.asc")?, &sk)?;
+          if got != TEXT { return Err(format!("sample message decrypted to {got:?}").into()); }
+          // Encapsulation round trip: a new message to the same subkey.
+          let mut rng = rand::thread_rng();
+          let mut b = MessageBuilder::from_bytes("", TEXT).seipd_v1(&mut rng, SymmetricKeyAlgorithm::AES256);
+          b.encrypt_to_key(&mut rng, sub)?;
+          let out = b.to_armored_string(&mut rng, Default::default())?;
+          let again = decrypt(out.as_bytes(), &sk)?;
+          if again != TEXT { return Err(format!("round trip decrypted to {again:?}").into()); }
+          println!("PQSTATUS:DETAIL algorithm=ML-KEM-768+X25519 (OpenPGP 35)");
+          println!("PQSTATUS:DETAIL conformance=draft-ietf-openpgp-pqc sample message decrypted, encrypt/decrypt round trip");
+          Ok(())
+      }
+
+      fn sig(pk_file: &str, sig_file: &str, alg: PublicKeyAlgorithm, name: &str) -> R<()> {
+          let (pk, _) = SignedPublicKey::from_armor_file(pk_file)?;
+          if pk.primary_key.algorithm() != alg {
+              return Err(format!("sample primary key parsed as {:?}", pk.primary_key.algorithm()).into());
+          }
+          check_bindings(&pk)?;
+          let (s, _) = DetachedSignature::from_armor_file(sig_file)?;
+          s.verify(&pk, TEXT.as_bytes())?;
+          if s.verify(&pk, b"XXX").is_ok() { return Err("signature also verified over other data".into()); }
+          println!("PQSTATUS:DETAIL algorithm={name} (OpenPGP {})", u8::from(alg));
+          println!("PQSTATUS:DETAIL conformance=draft-ietf-openpgp-pqc sample certificate and detached signature verified");
+          Ok(())
+      }
+
+      fn main() -> R<()> {
+          match std::env::args().nth(1).as_deref() {
+              Some("kem") => kem()?,
+              Some("dsa") => sig("v/v6-mldsa-65-sample-pk.asc", "v/v6-mldsa-65-sample-signature.asc",
+                                 PublicKeyAlgorithm::MlDsa65Ed25519, "ML-DSA-65+Ed25519")?,
+              Some("slh") => sig("v/v6-slhdsa-128s-sample-pk.asc", "v/v6-slhdsa-128s-sample-signature.asc",
+                                 PublicKeyAlgorithm::SlhDsaShake128s, "SLH-DSA-SHAKE-128s")?,
+              other => return Err(format!("usage: pqcheck kem|dsa|slh, got {other:?}").into()),
+          }
+          println!("PQSTATUS:SUPPORTED");
+          Ok(())
+      }
+  setup: |
+    # draft-ietf-openpgp-pqc sample vectors, from a pinned crate (not from the release under test).
+    curl -fsSL --retry 3 -o vectors.crate https://static.crates.io/crates/pgp/pgp-0.22.1.crate
+    echo "95380663707de1f3dadd9217979d0df1283ad006c78c08beddd926908c0916d6  vectors.crate" | sha256sum -c -
+    mkdir -p v && tar xzf vectors.crate -C v --strip-components=3 pgp-0.22.1/tests/pqc
+    # The release's own post-quantum feature name (and the API names that changed between releases).
+    curl -fsSL --retry 3 -o rel.crate "https://static.crates.io/crates/pgp/pgp-$VERSION.crate"
+    mkdir -p rel && tar xzf rel.crate -C rel --strip-components=1
+    if grep -qE '^pqc = ' rel/Cargo.toml; then feat=pqc
+    elif grep -qE '^draft-pqc = ' rel/Cargo.toml; then feat=draft-pqc
+    else echo "pgp $VERSION has no pqc or draft-pqc cargo feature (no post-quantum algorithms)"; exit 1; fi
+    sed -i "s/@PQC_FEATURE@/$feat/" Cargo.toml
+    cfg=""
+    grep -rq 'pub struct StandaloneSignature' rel/src && cfg="$cfg --cfg pgp_standalone"
+    grep -rq 'fn verify_bindings' rel/src || cfg="$cfg --cfg pgp_old_verify"
+    echo "feature=$feat cfg=$cfg"
+    RUSTFLAGS="$cfg" cargo build --quiet --release
+    test -x target/release/pqcheck
+  timeout: 120
+capabilities:
+  ml-kem:
+    check:
+      <<: *build
+      code: ./target/release/pqcheck kem
+  ml-dsa:
+    check:
+      <<: *build
+      code: ./target/release/pqcheck dsa
+  slh-dsa:
+    check:
+      <<: *build
+      code: ./target/release/pqcheck slh
