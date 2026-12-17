@@ -1,0 +1,20 @@
+product: trino
+version: '484'
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-17T18:42:54+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: trinodb/trino:484
+      digest: sha256:0d22d9d4333a49dbb3194118d9a14e6726ed90f7eb76afdfe883df90a8b6ece1
+      linked: 'openjdk 25.0.5.1 2026-11-17 LTS
+
+        OpenJDK Runtime Environment Corretto-25.0.5.1.2 (build 25.0.5.1+2-LTS)
+
+        OpenJDK 64-Bit Server VM Corretto-25.0.5.1.2 (build 25.0.5.1+2-LTS, mixed
+        mode, sharing)'
+      negotiated: X25519MLKEM768

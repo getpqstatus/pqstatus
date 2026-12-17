@@ -1,0 +1,18 @@
+product: trino
+version: '478'
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-17T18:45:53+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: trinodb/trino:478
+      digest: sha256:177bda76e5e6caf235de4502e10020a029d06dd2625709fbf5adf264b6295a1d
+      linked: 'openjdk 25 2025-09-16 LTS
+
+        OpenJDK Runtime Environment Temurin-25+36 (build 25+36-LTS)
+
+        OpenJDK 64-Bit Server VM Temurin-25+36 (build 25+36-LTS, mixed mode, sharing)'
