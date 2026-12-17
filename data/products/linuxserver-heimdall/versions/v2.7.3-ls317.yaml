@@ -1,0 +1,18 @@
+product: linuxserver-heimdall
+version: v2.7.3-ls317
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in /config/nginx/ssl.conf
+    checked_at: '2026-12-17T12:46:55+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/heimdall:v2.7.3-ls317
+      digest: sha256:f353d9424370c3e8e378258c6ad83691242d8a8f500dc8fc57ff2ef63dc96efc
+      linked: 'built with OpenSSL 3.5.0
+
+        OpenSSL 3.5.1 1 Jul 2025 (Library: OpenSSL 3.5.1 1 Jul 2025)'
+      negotiated: X25519MLKEM768

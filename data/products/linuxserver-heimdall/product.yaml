@@ -1,0 +1,53 @@
+id: linuxserver-heimdall
+name: Heimdall (linuxserver.io image)
+category: server
+homepage: https://docs.linuxserver.io/images/docker-heimdall/
+description: >-
+  linuxserver/heimdall (580M+ pulls): the Heimdall application dashboard (Laravel/PHP) served
+  by Alpine's nginx on the linuxserver.io baseimage-alpine-nginx, linked against Alpine's
+  system OpenSSL. At first start it generates a self-signed certificate in /config/keys and
+  serves the dashboard on 443 over TLS with the image's ssl.conf (copied from
+  /defaults/nginx/ssl.conf.sample). That file's ssl_ecdh_curve decides the groups:
+  X25519:prime256v1:secp384r1 from the Mozilla guideline for years, and
+  X25519MLKEM768:X25519:prime256v1:secp384r1 in base images since May 2026.
+match:
+  docker: [linuxserver/heimdall, lscr.io/linuxserver/heimdall, ghcr.io/linuxserver/heimdall]
+versions:
+  source: {type: dockerhub, repository: linuxserver/heimdall}
+  # Immutable build tags v<heimdall>-ls<build>; the moving <ver>, version-*, latest,
+  # development* and per-architecture tags are left out. Images are rebuilt with Alpine's
+  # current packages (OpenSSL included), so the newest build per Heimdall minor is tracked.
+  include: '^v\d+\.\d+\.\d+-ls\d+$'
+  variant_strip: '-ls\d+$'
+  # 2.4 (2022, Alpine 3.15/3.16 with OpenSSL 1.1.1/3.0) is long before ML-KEM.
+  min: "2.4.0"
+  select: latest-patch-per-minor
+  since_per: minor   # each line's last builds carry the Alpine base of their time
+notes: >-
+  Version strings are image build tags (linuxserver/heimdall:<version>). The default run starts
+  the image unchanged (its entrypoint /init, run through sh with nothing before it) and probes
+  the dashboard on 443 with X25519MLKEM768 only, so it reflects the image's shipped ssl.conf.
+  The configured run makes the documented change before /init copies the sample into
+  /config: ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1 in the default ssl.conf
+  (replacing the image's ssl_ecdh_curve line, or adding one when it has none). When Alpine's
+  OpenSSL does not know the group, nginx refuses the configuration at startup
+  (SSL_CTX_set1_curves_list failed) while s6 keeps the container up: the "unsupported"
+  verdict. nginx's OpenSSL and the system openssl version are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/heimdall:{version}"
+      port: 443
+      entrypoint: /bin/sh
+      cmd: ["-c", "{{setup}} exec /init"]
+      configured:
+        setup: >-
+          f=/defaults/nginx/ssl.conf.sample;
+          c='ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;';
+          if grep -q '^ssl_ecdh_curve' $f; then sed -i "s/^ssl_ecdh_curve .*/$c/" $f; else echo "$c" >> $f; fi;
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in /config/nginx/ssl.conf"
+      config_rejected: 'SSL_CTX_set1_curves_list\(.*\) failed'
+      # First start installs the app and generates a Laravel key before nginx comes up.
+      wait: 120s
+      fingerprint: ["sh", "-c", "nginx -V 2>&1 | grep -io 'built with openssl [0-9.a-z]*'; openssl version"]
