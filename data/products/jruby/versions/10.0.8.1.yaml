@@ -1,0 +1,17 @@
+product: jruby
+version: 10.0.8.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-17T06:40:57+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: jruby:10.0.8.1
+      digest: sha256:0721bc17c61cfe7bf9fdf83e32c9440a7e7e77728af34628b1d37a091de1426e
+      linked: 10.0.8.1 JRuby-OpenSSL 0.16.3 OpenJDK Runtime Environment Temurin-21.0.13.1+2
+        (build 21.0.13.1+2-LTS)
+      note: closes the connection when offered only post-quantum key exchange, while
+        a classical handshake (X25519) succeeds
