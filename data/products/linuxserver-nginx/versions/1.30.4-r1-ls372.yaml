@@ -1,0 +1,17 @@
+product: linuxserver-nginx
+version: 1.30.4-r1-ls372
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-17T12:41:20+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/nginx:1.30.4-r1-ls372
+      digest: sha256:e0a10c7bed5836db97e2d70e53d80f268bfaa07b422822b9e41f04cd28e5f5ff
+      linked: 'built with OpenSSL 3.5.7
+
+        OpenSSL 3.5.7 9 Jun 2026 (Library: OpenSSL 3.5.7 9 Jun 2026)'
+      negotiated: X25519MLKEM768

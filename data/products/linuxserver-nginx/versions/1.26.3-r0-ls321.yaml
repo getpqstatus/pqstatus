@@ -1,0 +1,19 @@
+product: linuxserver-nginx
+version: 1.26.3-r0-ls321
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-17T12:36:05+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/nginx:1.26.3-r0-ls321
+      digest: sha256:88983970bd877f15830cd34a85a3702e4361c607892422fa08ad9dce055d392b
+      linked: 'built with OpenSSL 3.3.3
+
+        OpenSSL 3.3.3 11 Feb 2025 (Library: OpenSSL 3.3.3 11 Feb 2025)'
+      note: server rejected the PQ group setting
+      log: 'rg] 530#530: SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed'

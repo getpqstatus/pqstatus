@@ -1,0 +1,54 @@
+id: linuxserver-nginx
+name: nginx (linuxserver.io image)
+category: server
+homepage: https://docs.linuxserver.io/images/docker-nginx/
+description: >-
+  linuxserver/nginx (70M+ pulls): Alpine's nginx package with PHP-FPM on the linuxserver.io
+  Alpine base image, linked against Alpine's system OpenSSL. At first start it generates a
+  self-signed certificate in /config/keys and serves its default site on 443 over TLS with the
+  image's own ssl.conf (copied from /defaults/nginx/ssl.conf.sample). That file's
+  ssl_ecdh_curve decides the groups: none until 2022, X25519:prime256v1:secp384r1 from the
+  Mozilla guideline later, and X25519MLKEM768:X25519:prime256v1:secp384r1 since the
+  baseimage-alpine-nginx change of May 2026.
+match:
+  docker: [linuxserver/nginx, lscr.io/linuxserver/nginx, ghcr.io/linuxserver/nginx]
+versions:
+  source: {type: dockerhub, repository: linuxserver/nginx}
+  # Immutable build tags <nginx>-r<pkgrel>-ls<build>; the moving <nginx>, version-* and
+  # per-architecture tags are left out. Images are rebuilt weekly with Alpine's current
+  # packages (OpenSSL included), so the newest build per nginx minor is tracked
+  # (r/ls suffixes are compared as text, so it is the newest by that order).
+  include: '^\d+\.\d+\.\d+-r\d+-ls\d+$'
+  variant_strip: '-r\d+-ls\d+$'
+  # 1.20 (Alpine 3.15, OpenSSL 1.1.1) is long before ML-KEM, and the first line whose builds
+  # ship the separate ssl.conf the configured run edits.
+  min: "1.20.0"
+  select: latest-patch-per-minor
+  since_per: minor   # each nginx minor follows its own Alpine release and is rebuilt on its own
+notes: >-
+  Version strings are image build tags (linuxserver/nginx:<version>). The default run starts
+  the image unchanged (its entrypoint /init, run through sh with nothing before it) and probes
+  the default site on 443 with X25519MLKEM768 only, so it reflects the image's shipped
+  ssl.conf. The configured run makes the documented change before /init copies the sample
+  into /config: ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1 in the default
+  ssl.conf (replacing the image's ssl_ecdh_curve line, or adding one when it has none). When
+  Alpine's OpenSSL does not know the group, nginx refuses the configuration at startup
+  (SSL_CTX_set1_curves_list failed) while s6 keeps the container up: the "unsupported"
+  verdict. nginx's OpenSSL and the system openssl version are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/nginx:{version}"
+      port: 443
+      entrypoint: /bin/sh
+      cmd: ["-c", "{{setup}} exec /init"]
+      configured:
+        setup: >-
+          f=/defaults/nginx/ssl.conf.sample;
+          c='ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;';
+          if grep -q '^ssl_ecdh_curve' $f; then sed -i "s/^ssl_ecdh_curve .*/$c/" $f; else echo "$c" >> $f; fi;
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in /config/nginx/ssl.conf"
+      config_rejected: 'SSL_CTX_set1_curves_list\(.*\) failed'
+      wait: 90s
+      fingerprint: ["sh", "-c", "nginx -V 2>&1 | grep -io 'built with openssl [0-9.a-z]*'; openssl version"]
