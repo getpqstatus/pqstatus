@@ -1,0 +1,44 @@
+id: sabnzbd
+name: SABnzbd (linuxserver.io image)
+category: server
+homepage: https://sabnzbd.org
+description: >-
+  linuxserver/sabnzbd (720M+ pulls): the SABnzbd Usenet downloader (Python, CherryPy/cheroot
+  web server) on the linuxserver.io Alpine base image, with Alpine's python3 and system
+  OpenSSL. With enable_https = 1 and https_port in sabnzbd.ini it serves the web UI over TLS
+  through Python's ssl module, with https_cert / https_key (or a self-signed pair it
+  generates). SABnzbd has no setting for TLS groups, so PQ key exchange is on exactly when the
+  image's Python/OpenSSL offers it by default.
+match:
+  docker: [linuxserver/sabnzbd, lscr.io/linuxserver/sabnzbd, ghcr.io/linuxserver/sabnzbd]
+versions:
+  source: {type: dockerhub, repository: linuxserver/sabnzbd}
+  # Immutable build tags <sabnzbd>-ls<build>; the moving latest, unstable*, version-* and
+  # bare build-number tags are left out. Images are rebuilt with Alpine's current packages
+  # (OpenSSL included), so the newest build per SABnzbd minor is tracked.
+  include: '^\d+\.\d+\.\d+-ls\d+$'
+  variant_strip: '-ls\d+$'
+  # 4.0 (2023, Alpine 3.17/3.18 with OpenSSL 3.0/3.1) is long before ML-KEM.
+  min: "4.0.0"
+  select: latest-patch-per-minor
+  since_per: minor   # each line's last builds carry the Alpine base of their time
+notes: >-
+  Version strings are image build tags (linuxserver/sabnzbd:<version>). The check writes a
+  minimal /config/sabnzbd.ini before the image's own /init starts (the linuxserver init then
+  hands /config to the abc user and runs SABnzbd.py --config-file /config): [misc]
+  enable_https = 1, https_port = 9090 and the test certificate and key, which is SABnzbd's
+  documented way to turn on HTTPS. HTTP stays on 8080; the probe offers X25519MLKEM768 only on
+  9090 and completes the handshake without a request. SABnzbd has no group setting, so there
+  is no configured run: the HTTPS handshake with no group setting is the whole answer. The
+  Python and OpenSSL versions are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/sabnzbd:{version}"
+      port: 9090
+      entrypoint: /bin/sh
+      cmd: ["-c", "mkdir -p /config && printf '[misc]\\nenable_https = 1\\nhttps_port = 9090\\nhttps_cert = /pq/cert.pem\\nhttps_key = /pq/key.pem\\n' > /config/sabnzbd.ini && exec /init"]
+      # s6 runs the init scripts before SABnzbd itself starts.
+      wait: 90s
+      fingerprint: ["sh", "-c", "python3 -c 'import ssl,sys; print(sys.version.split()[0], ssl.OPENSSL_VERSION)' 2>/dev/null || /lsiopy/bin/python3 -c 'import ssl,sys; print(sys.version.split()[0], ssl.OPENSSL_VERSION)'"]
