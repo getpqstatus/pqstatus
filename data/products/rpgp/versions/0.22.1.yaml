@@ -1,0 +1,34 @@
+product: rpgp
+version: 0.22.1
+released: '2026-12-11'
+capabilities:
+  ml-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-17T08:45:31+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      algorithm: ML-DSA-65+Ed25519 (OpenPGP 30)
+      conformance: draft-ietf-openpgp-pqc sample certificate and detached signature
+        verified
+  ml-kem:
+    status: supported
+    method: certified
+    checked_at: '2026-12-17T08:45:31+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      algorithm: ML-KEM-768+X25519 (OpenPGP 35)
+      conformance: draft-ietf-openpgp-pqc sample message decrypted, encrypt/decrypt
+        round trip
+  slh-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-17T08:45:31+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      algorithm: SLH-DSA-SHAKE-128s (OpenPGP 32)
+      conformance: draft-ietf-openpgp-pqc sample certificate and detached signature
+        verified
