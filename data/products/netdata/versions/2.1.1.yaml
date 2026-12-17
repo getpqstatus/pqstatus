@@ -1,0 +1,18 @@
+product: netdata
+version: 2.1.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-17T16:35:09+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: netdata/netdata:v2.1.1
+      digest: sha256:61bbdc6ed46c474e038c022f262133d3791bee221f2f658f14630d2776a6fc56
+      linked: 'netdata v2.1.1
+
+        OpenSSL 3.0.15 3 Sep 2024 (Library: OpenSSL 3.0.15 3 Sep 2024)
+
+        libssl.so.3'

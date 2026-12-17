@@ -1,0 +1,19 @@
+product: netdata
+version: 2.8.5
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-17T16:33:43+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: netdata/netdata:v2.8.5
+      digest: sha256:acce81d81a506d7871ca91851fde490059fff78dcd72af57ed5ca5b1bde6d914
+      linked: 'netdata v2.8.5
+
+        OpenSSL 3.5.4 30 Sep 2025 (Library: OpenSSL 3.5.4 30 Sep 2025)
+
+        libssl.so.3'
+      negotiated: X25519MLKEM768
