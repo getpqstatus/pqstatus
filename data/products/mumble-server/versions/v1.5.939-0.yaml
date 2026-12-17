@@ -1,0 +1,16 @@
+product: mumble-server
+version: v1.5.939-0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-17T14:28:49+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: mumblevoip/mumble-server:v1.5.939-0
+      digest: sha256:2373aaf071dfcea95b0d45bc2ddf6c10318674a313a7e4816e826e9ba4bca942
+      linked: "libssl3 \nlibssl3t64 3.0.13-0ubuntu3.16\nUbuntu 24.04.5 LTS"
+      note: closes the connection when offered only post-quantum key exchange, while
+        a classical handshake (X25519) succeeds

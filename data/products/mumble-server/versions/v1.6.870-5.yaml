@@ -1,0 +1,14 @@
+product: mumble-server
+version: v1.6.870-5
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-17T14:30:40+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: mumblevoip/mumble-server:v1.6.870-5
+      digest: sha256:3da59810c07528a344f6bcd4b43338f69e8c56d26678456253bc3d9639487596
+      linked: "libssl3 \nlibssl3t64 3.0.13-0ubuntu3.15\nUbuntu 24.04.5 LTS"
