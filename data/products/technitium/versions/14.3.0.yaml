@@ -1,0 +1,14 @@
+product: technitium
+version: 14.3.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-17T18:29:48+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: technitium/dns-server:14.3.0
+      digest: sha256:322b236403ca25028032f28736e2270a860527b030b162c9f82451c6494c4698
+      linked: "9.0.11 libssl3:amd64\t3.0.17-1~deb12u3"

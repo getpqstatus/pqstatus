@@ -1,0 +1,48 @@
+id: technitium
+name: Technitium DNS Server (official Docker image)
+category: server
+homepage: https://technitium.com/dns/
+description: >-
+  Self-hosted authoritative and recursive DNS server with a web console, written in C# on .NET
+  (technitium/dns-server). Its web console (and API) can be served over HTTPS, and DNS-over-TLS
+  and DNS-over-HTTPS use the same TLS stack: .NET's SslStream, which on Linux uses the OpenSSL
+  of the image's ASP.NET runtime base (mcr.microsoft.com/dotnet/aspnet). Technitium has no
+  option for TLS key-exchange groups, so PQ key exchange is whatever .NET and that OpenSSL
+  offer by default.
+match:
+  docker: [technitium/dns-server]
+versions:
+  source: {type: dockerhub, repository: technitium/dns-server}
+  # Release tags (both 13.1 and 13.1.1 styles are used); latest is left out.
+  include: '^\d+\.\d+(\.\d+)?$'
+  # 14.3 (2025-12-20) is the first release whose first start loads the self-signed certificate
+  # that DNS_SERVER_WEB_SERVICE_USE_SELF_SIGNED_CERT asks for: up to 14.2 DnsWebService.cs only
+  # stored the flag (v14.3.0 added CheckAndLoadSelfSignedCertificate there), so the HTTPS port
+  # listened without a certificate and reset every handshake, classical ones included (PR #453:
+  # 12.0 to 14.2 inconclusive, 14.3 and later certified). Those releases cannot be tested
+  # through the documented environment variables, so the matrix starts at 14.3.
+  min: "14.3.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags (Technitium DNS Server releases). The check keeps the image's
+  entrypoint (dotnet DnsServerApp.dll /etc/dns) and only sets the documented first-start
+  environment variables from the project's docker-compose.yml: DNS_SERVER_DOMAIN=pqstatus.test,
+  DNS_SERVER_WEB_SERVICE_ENABLE_HTTPS=true and DNS_SERVER_WEB_SERVICE_USE_SELF_SIGNED_CERT=true,
+  so the web console listens on its default HTTPS port 53443 with a self-signed certificate
+  that Technitium generates itself (DnsWebService.cs, read only when no config exists yet).
+  No HTTP request is made: the probe only completes the TLS handshake while offering only
+  X25519MLKEM768. Technitium has no TLS group setting, so only the default is tested and a
+  build whose .NET/OpenSSL does not offer the group refuses the handshake, which is the
+  "unsupported" verdict. The .NET runtime and libssl package of the image are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "technitium/dns-server:{version}"
+      port: 53443
+      env:
+        DNS_SERVER_DOMAIN: pqstatus.test
+        DNS_SERVER_WEB_SERVICE_ENABLE_HTTPS: "true"
+        DNS_SERVER_WEB_SERVICE_USE_SELF_SIGNED_CERT: "true"
+      wait: 120s
+      fingerprint: ["sh", "-c", "ls /usr/share/dotnet/shared/Microsoft.NETCore.App 2>/dev/null | tr '\\n' ' '; dpkg-query -W 'libssl3*' 2>/dev/null | tr '\\n' ' '"]

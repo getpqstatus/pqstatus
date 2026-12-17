@@ -1,0 +1,56 @@
+id: trino
+name: Trino (official Docker image)
+category: server
+homepage: https://trino.io
+description: >-
+  Distributed SQL query engine (trinodb/trino). Trino's HTTP server is Airlift's embedded Jetty,
+  so HTTPS (http-server.https.*) is terminated by the JDK's JSSE from the JDK bundled in the
+  image (Temurin, updated with Trino's own Java requirement: 23, 24, then 25). Trino has no
+  named-group setting of its own; the group list is the JDK's jdk.tls.namedGroups system
+  property (jvm.config, or JAVA_TOOL_OPTIONS).
+match:
+  docker: [trinodb/trino]
+versions:
+  source: {type: dockerhub, repository: trinodb/trino}
+  # Release tags are plain release numbers; -amd64/-arm64 and latest are left out.
+  include: '^\d+$'
+  # 460 (October 2024) ran on JDK 23, before JSSE's hybrid ML-KEM groups. Trino releases are
+  # single numbers, so every release is its own line: 25 versions.
+  min: "460"
+  select: latest-per-major
+notes: >-
+  Version strings are Trino releases (image tags). The check replaces etc/config.properties
+  with a single-node coordinator (as the image's default) that also enables HTTPS:
+  http-server.https.enabled=true, http-server.https.port=8443 and
+  http-server.https.keystore.path pointing at the test certificate and key in one PEM file
+  (Trino reads PEM key stores directly). The image's launcher is kept. No query is run and no
+  request is made: the probe only completes the TLS handshake, offering only X25519MLKEM768.
+  The default run sets no JVM option (the JDK's default named groups); the configured run sets
+  JAVA_TOOL_OPTIONS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1. A JDK that does not
+  know X25519MLKEM768 ignores that name and refuses the PQ-only handshake with an alert, which
+  is the "unsupported" verdict. The JDK version is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "trinodb/trino:{version}"
+      port: 8443
+      files:
+        /etc/trino/config.properties: |
+          coordinator=true
+          node-scheduler.include-coordinator=true
+          http-server.http.port=8080
+          discovery.uri=http://localhost:8080
+          http-server.https.enabled=true
+          http-server.https.port=8443
+          http-server.https.keystore.path=/pq/combined.pem
+      env:
+        JAVA_TOOL_OPTIONS: "{{jvm}}"
+      wait: 150s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1 (etc/jvm.config)"
+      # The runtime base has no shell; java --version prints to stdout.
+      fingerprint: ["java", "--version"]

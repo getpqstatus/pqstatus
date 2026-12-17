@@ -1,0 +1,14 @@
+product: technitium
+version: 15.5.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-17T18:29:18+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: technitium/dns-server:15.5.1
+      digest: sha256:b8efe03a5e3bdc6e9d2baff3f6e70c382c7f98afa2a7ca66f318d4b58a8d5944
+      linked: "10.0.12 libssl3\t libssl3t64:amd64\t3.0.13-0ubuntu3.15"
