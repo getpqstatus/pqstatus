@@ -1,0 +1,14 @@
+product: kamailio
+version: 5.7.7-bookworm
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-17T18:40:35+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: ghcr.io/kamailio/kamailio:5.7.7-bookworm
+      digest: sha256:65552cf5f28003eafdfd49bf4ca2020807165622f9320973fd0e73e35228dcdc
+      linked: "version: kamailio 5.7.7 (x86_64/linux) \nlibssl3 3.0.16-1~deb12u1"
