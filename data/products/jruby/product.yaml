@@ -1,0 +1,80 @@
+id: jruby
+name: JRuby (openssl library, official images)
+category: runtime
+homepage: https://www.jruby.org
+description: >-
+  JRuby, Ruby on the JVM, in the Docker official jruby images (default tags: Eclipse Temurin
+  JDK, the version is recorded). Ruby's OpenSSL::SSL API in JRuby is jruby-openssl, a
+  reimplementation on top of the JDK's JSSE (and BouncyCastle for primitives), not a binding
+  over OpenSSL like CRuby's openssl extension, so TLS key exchange follows the image's JDK.
+  jruby-openssl has no SSLContext#groups= or #ecdh_curves=, so Ruby code cannot choose the
+  groups; the JDK's jdk.tls.namedGroups system property, passed with JAVA_OPTS (which the jruby
+  launcher hands to the JVM), is the only setting.
+match:
+  docker: [jruby]
+versions:
+  source: {type: dockerhub, repository: library/jruby}
+  # Four-part release tags of the default variant; -jdk/-jre<N> variants and the moving
+  # <major.minor> and three-part tags are left out.
+  include: '^\d+\.\d+\.\d+\.\d+$'
+  min: "9.3.0.0"   # JDK 8/17 images: long before JSSE's hybrid ML-KEM groups
+  select: latest-patch-per-minor
+  # 9.4 and 10.0 receive releases (and image rebuilds on newer JDKs) alongside 10.1.
+  since_per: minor
+notes: >-
+  Version strings are JRuby releases (image tags). The check runs a minimal TLS server on
+  OpenSSL::SSL::SSLSocket#accept over a TCPServer (the
+  same Ruby API as the ruby product) with the shared test certificate, so the handshake goes
+  through jruby-openssl and JSSE. The default run sets nothing (the JDK's default named
+  groups); the configured run sets
+  JAVA_OPTS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1. A JDK that does not know
+  X25519MLKEM768 ignores that name (JSSE skips unsupported groups) and refuses the PQ-only
+  handshake with an alert, which is the "unsupported" verdict. JRuby, jruby-openssl and JDK
+  versions are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "jruby:{version}"
+      port: 8443
+      env:
+        JAVA_OPTS: "{{jvm}}"
+      files:
+        /srv/server.rb: |
+          # Minimal TLS server on Ruby's openssl API (jruby-openssl over JSSE in JRuby).
+          require "socket"
+          require "openssl"
+          require "timeout"
+
+          ctx = OpenSSL::SSL::SSLContext.new
+          ctx.cert = OpenSSL::X509::Certificate.new(File.read("/pq/cert.pem"))
+          ctx.key = OpenSSL::PKey.read(File.read("/pq/key.pem"))
+          srv = TCPServer.new("0.0.0.0", 8443)
+          puts "listening, #{RUBY_DESCRIPTION}, #{OpenSSL::OPENSSL_VERSION}"
+          $stdout.flush
+          loop do
+            sock = srv.accept
+            begin
+              tls = OpenSSL::SSL::SSLSocket.new(sock, ctx)
+              tls.sync_close = true
+              Timeout.timeout(10) do
+                tls.accept
+                tls.readpartial(64)
+                tls.write("HTTP/1.0 200 OK\r\n\r\nok\n")
+              end
+              tls.close
+            rescue StandardError, Timeout::Error => e
+              # the probe's TCP readiness check, handshake failures
+              puts "connection: #{e.class}: #{e.message}"
+              $stdout.flush
+              sock.close rescue nil
+            end
+          end
+      cmd: ["jruby", "/srv/server.rb"]
+      wait: 90s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "JAVA_OPTS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      fingerprint: ["sh", "-c", "jruby -ropenssl -e 'print JRUBY_VERSION, \" \", OpenSSL::OPENSSL_VERSION, \" \"'; java -version 2>&1 | sed -n 2p"]
