@@ -1,0 +1,15 @@
+product: sabnzbd
+version: 4.5.3-ls230
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-17T22:33:06+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/sabnzbd:4.5.3-ls230
+      digest: sha256:488becc2dd8b81dadc76ccb82adb2f251cf61f10b969ecd85b53c6ec9c40ff0c
+      linked: 3.12.11 OpenSSL 3.5.2 5 Aug 2025
+      negotiated: X25519MLKEM768
