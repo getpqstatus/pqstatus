@@ -1,0 +1,119 @@
+id: golang-jwt
+name: golang-jwt (Go JWT)
+category: library
+homepage: https://github.com/golang-jwt/jwt
+description: >-
+  The most used JSON Web Token library for Go (github.com/golang-jwt/jwt, the maintained
+  successor of dgrijalva/jwt-go). ML-DSA here means JOSE-level support: JWS signatures with the
+  fully specified ML-DSA-44/65/87 algorithms (RFC 9964). golang-jwt keeps its own registry of
+  signing methods (jwt.GetSigningMethod) and calls Go's crypto packages for the arithmetic.
+match:
+  go: [github.com/golang-jwt/jwt/v5]
+versions:
+  source: {type: github-tags, repo: golang-jwt/jwt, strip_prefix: "v"}
+  # Only the v5 module (github.com/golang-jwt/jwt/v5) gets new features; v4 and v3 are
+  # maintenance-only module paths.
+  include: '^5\.\d+\.\d+$'
+  min: "5.0.0"
+  # About 11 releases since 5.0.0 (2023): all are tested, so a release that adds ML-DSA is
+  # pinned exactly.
+  select: all
+notes: >-
+  Version strings are golang-jwt v5 releases. Setup fetches github.com/golang-jwt/jwt/v5 at that
+  version as a Go module and builds the check with a go 1.27 go.mod and
+  GOTOOLCHAIN=go1.27.0+auto (crypto/mldsa needs Go 1.27; the runner pins GOTOOLCHAIN=local). The
+  Go version used is recorded. A release whose signing-method registry has no "ML-DSA-65"
+  (jwt.GetSigningMethod returns nil) is unsupported; the registered algorithms are recorded.
+  When the method exists, the check derives an ML-DSA-65 key from seed 00..1f with crypto/mldsa,
+  golang-jwt signs and verifies a token with it, the signature must be the FIPS 204 3309 bytes,
+  and crypto/mldsa must verify it independently over the JWS signing input. golang-jwt has no
+  seeded key or JWK API, so there is no known answer on its side; any error on that path
+  (e.g. a key type the method does not take) is inconclusive for a human to look at.
+capabilities:
+  ml-dsa:
+    check:
+      type: script
+      cache_key: golang-jwt
+      setup_timeout: 900
+      files:
+        go.mod: |
+          module pqcheck
+
+          go 1.27.0
+
+          require github.com/golang-jwt/jwt/v5 v{{version}}
+        main.go: |
+          // pqstatus check for golang-jwt: an ML-DSA-65 JWS (RFC 9964) through golang-jwt's own
+          // signing-method registry. The method is looked up by name, so the same code builds on every
+          // release; a release without it reports that itself (unsupported).
+          package main
+
+          import (
+          	"crypto/mldsa"
+          	"encoding/base64"
+          	"fmt"
+          	"sort"
+          	"strings"
+
+          	"github.com/golang-jwt/jwt/v5"
+          )
+
+          const alg = "ML-DSA-65"
+
+          func main() {
+          	method := jwt.GetSigningMethod(alg)
+          	if method == nil {
+          		algs := jwt.GetAlgorithms()
+          		sort.Strings(algs)
+          		fmt.Printf("PQSTATUS:DETAIL algorithms=%s\n", strings.Join(algs, ","))
+          		fmt.Println("PQSTATUS:UNSUPPORTED golang-jwt has no ML-DSA-65 signing method (jwt.GetSigningMethod returns nil)")
+          		return
+          	}
+          	seed := make([]byte, 32)
+          	for i := range seed {
+          		seed[i] = byte(i)
+          	}
+          	key, err := mldsa.NewPrivateKey(mldsa.MLDSA65(), seed)
+          	if err != nil {
+          		panic(err)
+          	}
+          	// golang-jwt has no seeded key API (keys come from crypto/mldsa), so there is no known answer
+          	// on its side: the check instead requires the FIPS 204 signature size (3309 bytes) and an
+          	// independent verification of golang-jwt's signature with crypto/mldsa (pure ML-DSA, empty
+          	// context, over the JWS signing input).
+          	signed, err := jwt.NewWithClaims(method, jwt.MapClaims{"sub": "pqstatus"}).SignedString(key)
+          	if err != nil {
+          		panic(fmt.Sprintf("golang-jwt has %s but cannot sign with a crypto/mldsa key: %v", alg, err))
+          	}
+          	parsed, err := jwt.Parse(signed, func(*jwt.Token) (any, error) { return key.PublicKey(), nil },
+          		jwt.WithValidMethods([]string{alg}))
+          	if err != nil || !parsed.Valid {
+          		panic(fmt.Sprintf("golang-jwt does not verify its own ML-DSA-65 token: %v", err))
+          	}
+          	parts := strings.Split(signed, ".")
+          	sig, err := base64.RawURLEncoding.DecodeString(parts[2])
+          	if err != nil {
+          		panic(err)
+          	}
+          	if len(sig) != 3309 {
+          		fmt.Printf("PQSTATUS:UNSUPPORTED ML-DSA-65 signature is %d bytes, not the FIPS 204 3309\n", len(sig))
+          		return
+          	}
+          	if err := mldsa.Verify(key.PublicKey(), []byte(parts[0]+"."+parts[1]), sig, nil); err != nil {
+          		fmt.Printf("PQSTATUS:UNSUPPORTED crypto/mldsa rejects golang-jwt's ML-DSA-65 signature: %v\n", err)
+          		return
+          	}
+          	fmt.Println("PQSTATUS:DETAIL conformance=FIPS 204 size and independent crypto/mldsa verification")
+          	fmt.Println("PQSTATUS:SUPPORTED")
+          }
+      setup: |
+        # The runner's setup-go exports GOTOOLCHAIN=local (Go 1.26); the check uses crypto/mldsa,
+        # which is in the standard library from Go 1.27, so ask for at least Go 1.27.0 explicitly.
+        export GOTOOLCHAIN=go1.27.0+auto GOFLAGS=-mod=mod
+        go mod tidy >/dev/null
+        go build -o pqcheck .
+        go version > go-version.txt
+        test -x pqcheck
+      code: |
+        echo "PQSTATUS:DETAIL build=golang-jwt v$VERSION, $(cut -d' ' -f3 go-version.txt)"
+        ./pqcheck
