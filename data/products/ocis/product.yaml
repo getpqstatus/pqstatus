@@ -1,0 +1,48 @@
+id: ocis
+name: ownCloud Infinite Scale (official owncloud/ocis image)
+category: server
+homepage: https://owncloud.dev/ocis/
+description: >-
+  ownCloud Infinite Scale (oCIS), the Go rewrite of the ownCloud file sync and share server,
+  in the project's own owncloud/ocis image. Its proxy service is the single public entry point
+  and serves the web UI, WebDAV and the APIs over HTTPS on 9200 (PROXY_TLS defaults to true)
+  with Go's crypto/tls. The proxy has no curve or group setting, so PQ key exchange follows the
+  Go toolchain each release was built with and the go.mod language version.
+match:
+  docker: [owncloud/ocis]
+versions:
+  source: {type: dockerhub, repository: owncloud/ocis}
+  # Release tags only: the moving <major.minor> tags, latest, -rc/-beta pre-releases and the
+  # per-architecture tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "4.0.0"   # 2023 (Go 1.20): long before Go's default ML-KEM
+  select: latest-patch-per-minor
+  # Production lines (5.0, 7.x) get patch releases alongside newer rolling minors.
+  since_per: minor
+notes: >-
+  Version strings are oCIS releases (image tags). The check overrides the entrypoint with sh to
+  run the image's own two documented steps: "ocis init --insecure true --admin-password ..."
+  (writes /etc/ocis/ocis.yaml with generated secrets; --insecure only disables certificate
+  checks between oCIS's own services) and then "ocis server". PROXY_TRANSPORT_TLS_CERT and
+  PROXY_TRANSPORT_TLS_KEY point the proxy at the shared test certificate instead of the
+  self-signed one it would otherwise generate; nothing else is changed. No request is made: the
+  probe only completes the TLS handshake on 9200. oCIS has no curve or group setting, so there
+  is no configured run: the default handshake is the whole answer. "ocis --version" is
+  recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "owncloud/ocis:{version}"
+      port: 9200
+      env:
+        OCIS_URL: "https://localhost:9200"
+        PROXY_TLS: "true"
+        PROXY_TRANSPORT_TLS_CERT: /pq/cert.pem
+        PROXY_TRANSPORT_TLS_KEY: /pq/key.pem
+      entrypoint: sh
+      cmd:
+        - "-c"
+        - "ocis init --insecure true --admin-password pqstatus-admin && exec ocis server"
+      wait: 150s
+      fingerprint: ["ocis", "--version"]

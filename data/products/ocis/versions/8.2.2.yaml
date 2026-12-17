@@ -1,0 +1,17 @@
+product: ocis
+version: 8.2.2
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-17T06:35:42+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: owncloud/ocis:8.2.2
+      digest: sha256:c44b8f19af4e9b252cfbba910525ef3c206f06bb7fa98de3f94259c90107bb15
+      linked: "Incorrect Usage: flag provided but not defined: -version\n\nNAME:\n\
+        \   ocis - ownCloud Infinite Scale\n\nUSAGE:\n   ocis [global options] command\
+        \ [command options]\n\nAUTHOR:\n   ownCloud GmbH <support@owncloud"
+      negotiated: X25519MLKEM768
