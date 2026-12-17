@@ -1,0 +1,63 @@
+id: vouch-proxy
+name: Vouch Proxy (official Docker image)
+category: server
+homepage: https://github.com/vouch/vouch-proxy
+description: >-
+  SSO and OAuth/OIDC login gateway for nginx's auth_request module, written in Go. With
+  vouch.tls.cert and vouch.tls.key set it serves HTTPS itself through Go's crypto/tls. Its
+  vouch.tls.profile setting (modern, intermediate, old) only sets the minimum TLS version and
+  leaves CurvePreferences at Go's default, so PQ key exchange follows the Go toolchain each
+  release was built with (X25519MLKEM768 is on by default from Go 1.24).
+match:
+  docker: [quay.io/vouch/vouch-proxy]
+versions:
+  source: {type: oci, registry: quay.io, repository: vouch/vouch-proxy}
+  # Release tags only: the moving <major>.<minor> tags, latest and the alpine/arm tags are
+  # left out. quay.io starts at 0.31.0 (2021, Go 1.16), long before Go's default ML-KEM.
+  include: '^\d+\.\d+\.\d+$'
+  # 0.31.x is only published as a schema-1 (v1+prettyjws) manifest, which containerd 2.1+
+  # can no longer pull; 0.32.0 (Go 1.16/1.17 era) is still years before Go's default ML-KEM.
+  min: "0.32.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags; the image tested is quay.io/vouch/vouch-proxy:<version>
+  (FROM scratch, so no shell). The check mounts a minimal /config/config.yml (the binary lives
+  in /, so that is the path it reads by default): listener on 0.0.0.0:9090 with the test
+  certificate and key, vouch.domains set, a fixed JWT secret and session key (so nothing is
+  written to disk), and placeholder OIDC endpoints and client id that are never contacted,
+  since the probe only completes the handshake. No tls.profile is set, which is the stock
+  default. Vouch has no group setting, so there is no configured run: the default handshake is
+  the whole answer. The image has no version command, so no fingerprint is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "quay.io/vouch/vouch-proxy:{version}"
+      port: 9090
+      files:
+        /config/config.yml: |
+          vouch:
+            listen: 0.0.0.0
+            port: 9090
+            domains:
+              - pqstatus.test
+            tls:
+              cert: /pq/cert.pem
+              key: /pq/key.pem
+            jwt:
+              secret: pqstatus-test-jwt-secret-0123456789abcdef0123456789
+            session:
+              key: cHFzdGF0dXMtdGVzdC1zZXNzaW9uLWtleS0wMTIzNDU2Nzg5
+          oauth:
+            provider: oidc
+            client_id: pqstatus
+            client_secret: pqstatus-secret
+            auth_url: https://idp.pqstatus.test/authorize
+            token_url: https://idp.pqstatus.test/token
+            user_info_url: https://idp.pqstatus.test/userinfo
+            scopes:
+              - openid
+              - email
+              - profile
+            callback_url: https://pqstatus.test:9090/auth
+      wait: 60s
