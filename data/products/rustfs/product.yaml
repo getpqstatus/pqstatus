@@ -1,0 +1,43 @@
+id: rustfs
+name: RustFS (official Docker image)
+category: server
+homepage: https://rustfs.com
+description: >-
+  S3-compatible distributed object store written in Rust. With RUSTFS_TLS_PATH pointing at a
+  directory holding rustfs_cert.pem and rustfs_key.pem it serves the S3 API over HTTPS
+  (tokio-rustls on rustls 0.23 with the aws-lc-rs crypto provider). There is no setting for
+  TLS key-exchange groups, so PQ key exchange is whatever that rustls provider offers by
+  default in each release.
+match:
+  docker: [rustfs/rustfs]
+versions:
+  source: {type: dockerhub, repository: rustfs/rustfs}
+  # Stable release tags only: the -glibc variants, alpha/beta/rc/preview builds, latest and
+  # the v-prefixed duplicates are left out.
+  include: '^\d+\.\d+\.\d+$'
+  # 1.0.0 (2026) is the first stable release; every 1.0.x patch is its own image release, so
+  # all of them are tested (8 so far) to find the first one with support.
+  select: all
+notes: >-
+  Version strings are image tags; the image tested is rustfs/rustfs:<version>. The image's
+  entrypoint script is bypassed: a shell copies the test certificate and key to
+  /tmp/tls/rustfs_cert.pem and /tmp/tls/rustfs_key.pem (the file names RustFS looks for in
+  RUSTFS_TLS_PATH), then execs /usr/bin/rustfs with the single data volume /data, the S3 API
+  on :9000 and fixed test credentials. RustFS has no group setting, so there is no configured
+  run: the default handshake is the whole answer. "rustfs --version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "rustfs/rustfs:{version}"
+      port: 9000
+      entrypoint: /bin/sh
+      cmd: ["-c", "mkdir -p /tmp/tls && cp /pq/cert.pem /tmp/tls/rustfs_cert.pem && cp /pq/key.pem /tmp/tls/rustfs_key.pem && exec /usr/bin/rustfs /data"]
+      env:
+        RUSTFS_ADDRESS: ":9000"
+        RUSTFS_TLS_PATH: /tmp/tls
+        RUSTFS_ACCESS_KEY: pqstatus
+        RUSTFS_SECRET_KEY: pqstatus-secret
+        RUSTFS_CONSOLE_ENABLE: "false"
+      wait: 60s
+      fingerprint: ["/usr/bin/rustfs", "--version"]
