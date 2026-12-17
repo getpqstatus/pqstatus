@@ -1,0 +1,14 @@
+product: trojan-go
+version: v0.10.6
+capabilities:
+  tls-hybrid-kex:
+    status: unknown
+    checked_at: '2026-12-17T02:31:04+00:00'
+    attempts: 1
+    last_error: 'default config: server not reachable: dial tcp 127.0.0.1:53261: connect:
+      connection refused 2/17 02:30:04 empty tls fallback port
+
+      [WARN]  2026/12/17 02:30:04 empty tls http response
+
+      [FATAL] 2026/12/17 02:30:04 github.com/p4gefau1t/trojan-go/proxy.(*Node).BuildNext:stack.go:29
+      invalid redirect addres'

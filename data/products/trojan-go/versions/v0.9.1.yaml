@@ -1,0 +1,14 @@
+product: trojan-go
+version: v0.9.1
+capabilities:
+  tls-hybrid-kex:
+    status: unknown
+    checked_at: '2026-12-17T02:31:06+00:00'
+    attempts: 1
+    last_error: 'default config: server not reachable: remote error: tls: handshake
+      failure on from 172.17.0.1:36614
+
+      [INFO]  2026/12/17 02:31:05 tcp connection from 172.17.0.1:36608
+
+      [FATAL] 2026/12/17 02:31:05 github.com/p4gefau1t/trojan-go/proxy.(*Node).BuildNext:stack.go:29
+      invalid redirect address. check your htt'
