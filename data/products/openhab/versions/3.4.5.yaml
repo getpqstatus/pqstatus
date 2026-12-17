@@ -1,0 +1,16 @@
+product: openhab
+version: 3.4.5
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-17T06:37:51+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: openhab/openhab:3.4.5
+      digest: sha256:27f1f571baed53392d02bd5bd7486ad70a99f7819242533953d811cde184267d
+      linked: 'openhab-distro  : 3.4.5
+
+        OpenJDK Runtime Environment (build 11.0.20+8-post-Debian-1deb11u1)'
