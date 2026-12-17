@@ -1,0 +1,19 @@
+product: linuxserver-heimdall
+version: v2.4.15-ls194
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-17T12:41:36+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/heimdall:v2.4.15-ls194
+      digest: sha256:68861f38dd3eae7d2f7190bb06cbc6f510031f5681419080d0525a9a67493eb3
+      linked: 'built with OpenSSL 1.1.1n
+
+        OpenSSL 1.1.1s  1 Nov 2022'
+      note: server rejected the PQ group setting
+      log: 'nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed'
