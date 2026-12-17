@@ -1,0 +1,18 @@
+product: linuxserver-nginx
+version: 1.28.0-r3-ls323
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in /config/nginx/ssl.conf
+    checked_at: '2026-12-17T12:41:54+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/nginx:1.28.0-r3-ls323
+      digest: sha256:fa912ac7b5506165e5198da64f578721d498c1bee9de8cbb768ddf93eb2cdb91
+      linked: 'built with OpenSSL 3.5.0
+
+        OpenSSL 3.5.0 8 Apr 2025 (Library: OpenSSL 3.5.0 8 Apr 2025)'
+      negotiated: X25519MLKEM768
