@@ -1,0 +1,54 @@
+id: jsonwebtoken-npm
+name: jsonwebtoken (npm)
+category: library
+homepage: https://github.com/auth0/node-jsonwebtoken
+description: >-
+  Auth0's JSON Web Token implementation for Node.js, the most downloaded JWT package on npm.
+  ML-DSA here means JOSE-level support: JWS signatures with the fully specified ML-DSA-44/65/87
+  algorithms (RFC 9964). jsonwebtoken validates the algorithm against its own list
+  (SUPPORTED_ALGS in sign.js) and signs through node:crypto.
+match:
+  npm: [jsonwebtoken]
+versions:
+  source: {type: npm, package: jsonwebtoken}
+  include: '^\d+\.\d+\.\d+$'
+  # 8.0.0 (2017) and later share the sign() option validation the check relies on.
+  min: "8.0.0"
+  select: latest-patch-per-minor
+notes: >-
+  The check installs jsonwebtoken <version> from npm and calls jwt.sign() with algorithm
+  "ML-DSA-65" and an Ed25519 PEM key (the runner's Node 22 has no ML-DSA keys). A release that
+  rejects the algorithm name with its own validation error ('"algorithm" must be a valid string
+  enum value') is unsupported; any other error is inconclusive. If a release ever accepts the
+  name, the check stops (inconclusive) instead of guessing: a real ML-DSA-65 test then needs a
+  Node with ML-DSA keys (24.7+) and an independent FIPS 204 verification, written by a human.
+capabilities:
+  ml-dsa:
+    check:
+      type: npm
+      package: jsonwebtoken
+      code: |
+        // pqstatus check for jsonwebtoken: is ML-DSA-65 (RFC 9964) one of the algorithms its sign()
+        // accepts? jsonwebtoken validates options.algorithm against its own list (SUPPORTED_ALGS in
+        // sign.js), so a release without ML-DSA rejects the name itself before any key is used.
+        import { generateKeyPairSync } from "node:crypto";
+        const jwt = (await import("jsonwebtoken")).default;
+        // Node 22 (the runner's node) has no ML-DSA keys, so an Ed25519 PEM key stands in: it is never
+        // used by a release that rejects the algorithm name.
+        const { privateKey } = generateKeyPairSync("ed25519");
+        const pem = privateKey.export({ type: "pkcs8", format: "pem" });
+        let err;
+        try {
+          jwt.sign({ sub: "pqstatus" }, pem, { algorithm: "ML-DSA-65" });
+        } catch (e) {
+          err = e;
+        }
+        if (err && /"algorithm" must be a valid string enum value/.test(err.message)) {
+          console.log("PQSTATUS:UNSUPPORTED jsonwebtoken rejects algorithm ML-DSA-65 (\"algorithm\" must be a valid string enum value)");
+        } else if (err) {
+          throw new Error(`jsonwebtoken failed for another reason than the algorithm name: ${err.message}`);
+        } else {
+          // Accepting the name with an Ed25519 key proves nothing: stop (inconclusive) so a human writes
+          // a real ML-DSA-65 test (needs a Node with ML-DSA keys and a FIPS 204 verification).
+          throw new Error("jsonwebtoken accepted algorithm ML-DSA-65: the check needs a real ML-DSA-65 test");
+        }
