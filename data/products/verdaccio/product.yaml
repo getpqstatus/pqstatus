@@ -1,0 +1,64 @@
+id: verdaccio
+name: Verdaccio (official Docker image)
+category: server
+homepage: https://verdaccio.org
+description: >-
+  Lightweight private npm registry and proxy on Node.js (verdaccio/verdaccio). When it listens
+  on an https:// address, it builds the server with Node's https.createServer from the "https"
+  section of config.yaml (key, cert, optional ca, or pfx) plus a fixed secureOptions, and passes
+  no TLS group or curve option. PQ key exchange therefore follows the Node.js (OpenSSL) version
+  bundled in each image.
+match:
+  docker: [verdaccio/verdaccio]
+versions:
+  source: {type: dockerhub, repository: verdaccio/verdaccio}
+  # Release tags only: the moving major/minor tags, latest, nightly-master, the 7.0.0-next
+  # pre-releases and the branch-named test tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  # 5.25 (2023) runs on a Node.js long before any ML-KEM; 5.25..7.2 keeps the matrix near 24.
+  min: "5.25.0"
+  select: latest-patch-per-minor
+  # 6.11 keeps getting patch releases next to 7.x.
+  since_per: minor
+notes: >-
+  Version strings are image tags. The image's CMD starts verdaccio with --config
+  /verdaccio/conf/config.yaml --listen $VERDACCIO_PROTOCOL://...:$VERDACCIO_PORT, so the check
+  sets VERDACCIO_PROTOCOL=https and mounts a minimal config.yaml (the image's docker.yaml without
+  the npmjs uplink, plus https key/cert pointing at the test certificate). Checked in the 5.x
+  bootstrap.ts handleHTTPS and the 6.x/7.x node-api createServerFactory: the https options are
+  only key/cert/ca or pfx/passphrase and secureOptions, with no ecdhCurve or groups setting, so
+  only the default handshake is tested: a release whose bundled Node.js does not offer
+  X25519MLKEM768 by default is "unsupported". The probe only completes the TLS handshake. The
+  fingerprint records the Node.js and OpenSSL versions.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "verdaccio/verdaccio:{version}"
+      port: 4873
+      wait: 120s
+      env:
+        VERDACCIO_PROTOCOL: https
+        VERDACCIO_PORT: "4873"
+      files:
+        /verdaccio/conf/config.yaml: |
+          storage: /verdaccio/storage/data
+          plugins: /verdaccio/plugins
+          web:
+            title: Verdaccio
+          auth:
+            htpasswd:
+              file: /verdaccio/storage/htpasswd
+          https:
+            key: /pq/key.pem
+            cert: /pq/cert.pem
+          uplinks: {}
+          packages:
+            '@*/*':
+              access: $all
+              publish: $authenticated
+            '**':
+              access: $all
+              publish: $authenticated
+          log: { type: stdout, format: pretty, level: http }
+      fingerprint: ["node", "-p", "process.version + ' openssl ' + process.versions.openssl"]

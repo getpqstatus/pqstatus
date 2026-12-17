@@ -1,0 +1,15 @@
+product: verdaccio
+version: 6.2.9
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-17T02:31:43+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: verdaccio/verdaccio:6.2.9
+      digest: sha256:e3fc342181fd581de012659e55c14e8df4103aac6183698bbfd7cfc3c55d78d2
+      linked: v22.22.0 openssl 3.5.4
+      negotiated: X25519MLKEM768
