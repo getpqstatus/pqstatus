@@ -1,0 +1,13 @@
+product: lestrrat-jwx
+version: 3.2.0
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-17T00:29:51+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      build: jwx v3.2.0, go1.27.0
+      algorithms: ES256,ES256K,ES384,ES512,Ed25519,EdDSA,HS256,HS384,HS512,PS256,PS384,PS512,RS256,RS384,RS512,none
+      reason: jwx has no ML-DSA-65 signature algorithm (jwa.LookupSignatureAlgorithm)
