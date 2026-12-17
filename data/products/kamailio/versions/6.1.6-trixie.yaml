@@ -1,0 +1,14 @@
+product: kamailio
+version: 6.1.6-trixie
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-17T18:38:47+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: ghcr.io/kamailio/kamailio:6.1.6-trixie
+      digest: sha256:d45dfe621250365435c41e6d45d0f9ee80e762487e3d9230b264f84b63e4e42f
+      linked: "version: kamailio 6.1.6 (x86_64/linux) \nlibssl3 \nlibssl3t64 3.5.9-1~deb13u1"
