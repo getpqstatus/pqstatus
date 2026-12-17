@@ -1,0 +1,14 @@
+product: golang-jwt
+version: 5.2.3
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-17T00:29:36+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      build: golang-jwt v5.2.3, go1.27.0
+      algorithms: ES256,ES384,ES512,EdDSA,HS256,HS384,HS512,PS256,PS384,PS512,RS256,RS384,RS512,none
+      reason: golang-jwt has no ML-DSA-65 signing method (jwt.GetSigningMethod returns
+        nil)
