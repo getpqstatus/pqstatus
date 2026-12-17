@@ -1,0 +1,39 @@
+id: kvrocks
+name: Apache Kvrocks (official Docker image)
+category: server
+homepage: https://kvrocks.apache.org
+description: >-
+  Redis-protocol key-value store on RocksDB (C++). The official image is built with
+  -DENABLE_OPENSSL=ON and links the base image's OpenSSL (Alpine 3.16 for 2.8, Debian bookworm
+  for 2.9 to 2.15, Debian trixie from 2.16). tls-port, tls-cert-file and tls-key-file serve
+  the Redis protocol over TLS. Kvrocks has tls-protocols, tls-ciphers and tls-ciphersuites but
+  no setting for key-exchange groups, so PQ key exchange is on exactly when the image's
+  OpenSSL enables it by default.
+match:
+  docker: [apache/kvrocks]
+versions:
+  source: {type: dockerhub, repository: apache/kvrocks}
+  # Release tags only; latest and the many nightly-<date>-<sha> tags are left out. The
+  # registry keeps tags back to 2.1.0; the matrix starts at 2.8.0 (Alpine 3.16, OpenSSL 1.1),
+  # years before any image's OpenSSL had ML-KEM, to keep it small.
+  include: '^\d+\.\d+\.\d+$'
+  min: "2.8.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are Kvrocks releases (image tags of apache/kvrocks). The image's entrypoint
+  is kvrocks -c /var/lib/kvrocks/kvrocks.conf ... --bind 0.0.0.0, and kvrocks accepts
+  --<config-key> <value> overrides after it, so the check appends --tls-port 6380 with the
+  test certificate and key and --tls-auth-clients no (otherwise a client certificate is
+  required). The probe offers X25519MLKEM768 only and completes the handshake; no command is
+  sent. There is no group setting, so there is no configured run: the default handshake is
+  the whole answer. The image's libssl package is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "apache/kvrocks:{version}"
+      port: 6380
+      cmd: ["--tls-port", "6380", "--tls-cert-file", "/pq/cert.pem", "--tls-key-file", "/pq/key.pem",
+            "--tls-auth-clients", "no"]
+      wait: 60s
+      fingerprint: ["sh", "-c", "dpkg-query -W -f='${db:Status-Abbrev} ${Package} ${Version}\\n' 'libssl3*' 2>/dev/null | awk '/^ii/{print $2, $3}' | grep . || apk info -v 2>/dev/null | grep -i '^libssl'"]
