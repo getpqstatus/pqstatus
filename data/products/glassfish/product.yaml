@@ -1,0 +1,48 @@
+id: glassfish
+name: Eclipse GlassFish (official container image)
+category: server
+homepage: https://glassfish.org
+description: >-
+  Jakarta EE application server from the Eclipse Foundation (ghcr.io/eclipse-ee4j/glassfish,
+  the official image built from eclipse-ee4j/glassfish.docker; library/glassfish on Docker Hub
+  is a different, deprecated image). Its Grizzly HTTPS listener uses the JDK's JSSE, so PQ key
+  exchange follows the Eclipse Temurin JDK the image is built on (17 for 7.0.x, 21 for 7.1 and
+  8.x). GlassFish has no TLS group setting of its own; the group list is the JDK's
+  jdk.tls.namedGroups system property.
+match:
+  docker: [ghcr.io/eclipse-ee4j/glassfish]
+versions:
+  source: {type: oci, registry: ghcr.io, repository: eclipse-ee4j/glassfish}
+  # Release tags (7.0.16 is the first one published on ghcr.io); latest is left out.
+  include: '^\d+\.\d+\.\d+$'
+  # Every patch release is its own image rebuilt on a newer Temurin JDK, and there are only
+  # ~16 of them, so all are tested.
+  select: all
+notes: >-
+  Version strings are GlassFish releases (image tags). The check runs the image's own
+  entrypoint (docker-entrypoint.sh startserv: it creates domain1 on first start, then runs it
+  in the foreground) and probes http-listener-2, the stock HTTPS listener on 8181 with the
+  domain's self-signed s1as certificate. No request is made: the probe only completes the TLS
+  handshake. The default run passes no JVM option (the JDK's default named groups); the
+  configured run sets JDK_JAVA_OPTIONS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1,
+  which the java launcher adds to every JVM in the container (asadmin and the domain) since the
+  image has no JVM-options variable of its own. A JDK that does not know X25519MLKEM768 skips
+  that name and refuses the PQ-only handshake with an alert, which is the "unsupported"
+  verdict. The bundled JDK version is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "ghcr.io/eclipse-ee4j/glassfish:{version}"
+      port: 8181
+      env:
+        JDK_JAVA_OPTIONS: "{{jvm}}"
+      # The first start creates the domain, starts and stops it once (enable-secure-admin)
+      # before the real start; below the 180 s the check allows the probe in total.
+      wait: 150s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "JVM option -Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1 (asadmin create-jvm-options, or JDK_JAVA_OPTIONS in the container)"
+      fingerprint: ["sh", "-c", "java -version 2>&1 | grep -v '^NOTE' | head -2"]
