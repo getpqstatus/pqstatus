@@ -1,0 +1,14 @@
+product: nexus
+version: 3.98.5
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-17T19:06:53+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: sonatype/nexus3:3.98.5
+      digest: sha256:038e2a77e16e43585708ae4b0ea2ad7aa3d17f19b5325cb21cc1b04ff86e03db
+      linked: OpenJDK Runtime Environment (build 21.0.13.1+2-alpine-r0)
