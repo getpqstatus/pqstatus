@@ -1,0 +1,11 @@
+product: vouch-proxy
+version: 0.31.1
+capabilities:
+  tls-hybrid-kex:
+    status: unknown
+    checked_at: '2026-12-17T20:31:46+00:00'
+    attempts: 1
+    last_error: 'docker pull quay.io/vouch/vouch-proxy:0.31.1 failed: Error response
+      from daemon: not implemented: media type "application/vnd.docker.distribution.manifest.v1+prettyjws"
+      is no longer supported since containerd v2.1, please rebuild the image as "application/vnd.docker.distribution.manifest.v2+json"
+      or'
