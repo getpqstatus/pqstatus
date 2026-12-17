@@ -1,0 +1,53 @@
+id: trojan-go
+name: Trojan-Go (Docker image)
+category: server
+homepage: https://github.com/p4gefau1t/trojan-go
+description: >-
+  TLS-camouflaged proxy written in Go (p4gefau1t/trojan-go), a widely deployed implementation of
+  the Trojan protocol. Its server terminates TLS itself with Go crypto/tls. The project is
+  archived: the last release (v0.10.6) and its image date from September 2021.
+match:
+  docker: [p4gefau1t/trojan-go]
+versions:
+  source: {type: dockerhub, repository: p4gefau1t/trojan-go}
+  # Release tags only (latest, nightly and snapshot are left out). Every image was built with
+  # the Go of its day (2020-2021), years before Go offered X25519MLKEM768 (Go 1.24, 2025).
+  include: '^v\d+\.\d+\.\d+$'
+  # v0.8.0 (July 2020) is the first release with the tunnel/tls server and config layout the
+  # check uses; v0.8..v0.10 is the whole maintained history after it.
+  min: "v0.8.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The image runs trojan-go -config /etc/trojan-go/config.json,
+  so the check mounts a minimal server config there: run_type server on 0.0.0.0:8443, one
+  password, the test certificate and key in "ssl", and the router off (it would need the geoip
+  files). The remote/fallback addresses are never dialled: with no fallback_port the server only
+  logs a warning. The "ssl.curves" option is parsed into the config but never applied to the
+  tls.Config (checked in tunnel/tls/server.go from v0.8.0 to v0.10.6), so there is no way to
+  configure the groups and only the default handshake is tested: Go's defaults decide. The probe
+  only completes the TLS handshake (SNI pqstatus.test matches the test certificate, so the
+  server's SNI check passes). "trojan-go -version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "p4gefau1t/trojan-go:{version}"
+      port: 8443
+      wait: 60s
+      files:
+        /etc/trojan-go/config.json: |
+          {
+            "run_type": "server",
+            "local_addr": "0.0.0.0",
+            "local_port": 8443,
+            "remote_addr": "127.0.0.1",
+            "remote_port": 80,
+            "password": ["pqstatus"],
+            "ssl": {
+              "cert": "/pq/cert.pem",
+              "key": "/pq/key.pem",
+              "sni": "pqstatus.test"
+            },
+            "router": {"enabled": false}
+          }
+      fingerprint: ["/usr/local/bin/trojan-go", "-version"]
