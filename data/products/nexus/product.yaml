@@ -1,0 +1,66 @@
+id: nexus
+name: Sonatype Nexus Repository (official Docker image)
+category: server
+homepage: https://www.sonatype.com/products/sonatype-nexus-repository
+description: >-
+  Artifact repository manager for Maven, npm, Docker, PyPI and other formats
+  (sonatype/nexus3). Nexus serves HTTP(S) with an embedded Eclipse Jetty, so TLS is the JDK's
+  JSSE from the OpenJDK package of the image (Red Hat UBI 9 java-17/21-openjdk-headless, and
+  java-25-openjdk-headless since the November 2026 images). HTTPS is enabled the documented way:
+  application-port-ssl and etc/jetty/jetty-https.xml in nexus-args, with the key store in
+  ssl.etc. Nexus has no named-group setting of its own; the group list is the JDK's
+  jdk.tls.namedGroups system property, passed with INSTALL4J_ADD_VM_PARAMS.
+match:
+  docker: [sonatype/nexus3]
+versions:
+  source: {type: dockerhub, repository: sonatype/nexus3}
+  # Release tags of the default (UBI) image; -alpine and -ubi variants and latest are left out.
+  include: '^3\.\d+\.\d+$'
+  # 3.79 (2025) is the first release on the Spring Boot launcher, whose jetty-https.xml reads
+  # ${ssl.etc}/keystore.jks with the password "password" like every later release; it ran on
+  # JDK 17/21, long before JSSE's hybrid ML-KEM groups.
+  min: "3.79.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are Nexus Repository releases (image tags). Before starting Nexus as the
+  image does (cd /opt/sonatype/nexus; bin/nexus run, as the nexus user), the check writes
+  /nexus-data/etc/nexus.properties with application-port-ssl=8443, ssl.etc=/nexus-data/etc/ssl
+  (the default ssl.etc is in the root-owned install directory) and
+  nexus-args=${jetty.etc}/jetty.xml,${jetty.etc}/jetty-http.xml,${jetty.etc}/jetty-https.xml,
+  and the image's own keytool writes a self-signed EC P-256 key pair for pqstatus.test into
+  ssl.etc/keystore.jks with the password jetty-https.xml expects ("password"); the shared test
+  certificate is PEM, which that key store cannot read, and the probe tests key exchange, not
+  the certificate. No request is made: the probe only completes the TLS handshake on 8443,
+  offering only X25519MLKEM768. The default run adds no JVM option (the JDK's default named
+  groups); the configured run appends -Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1 to
+  the image's INSTALL4J_ADD_VM_PARAMS. A JDK that does not know X25519MLKEM768 ignores that name
+  and refuses the PQ-only handshake with an alert, which is the "unsupported" verdict. The JDK
+  version is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "sonatype/nexus3:{version}"
+      port: 8443
+      entrypoint: sh
+      cmd:
+        - "-c"
+        - >-
+          set -e;
+          mkdir -p /nexus-data/etc/ssl;
+          printf '%s\n' 'application-port-ssl=8443' 'ssl.etc=/nexus-data/etc/ssl'
+          'nexus-args=${jetty.etc}/jetty.xml,${jetty.etc}/jetty-http.xml,${jetty.etc}/jetty-https.xml'
+          > /nexus-data/etc/nexus.properties;
+          keytool -genkeypair -alias pqstatus -keyalg EC -keysize 256 -validity 7
+          -dname CN=pqstatus.test -ext SAN=dns:pqstatus.test,dns:localhost
+          -keystore /nexus-data/etc/ssl/keystore.jks -storepass password -keypass password;
+          export INSTALL4J_ADD_VM_PARAMS="$INSTALL4J_ADD_VM_PARAMS {{jvm}}";
+          cd /opt/sonatype/nexus && exec ./bin/nexus run
+      # First start creates the H2 database and all components; 1-2 minutes on a runner.
+      wait: 170s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "INSTALL4J_ADD_VM_PARAMS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      fingerprint: ["sh", "-c", "java -version 2>&1 | sed -n 2p"]
