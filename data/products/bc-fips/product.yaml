@@ -1,0 +1,187 @@
+id: bc-fips
+name: Bouncy Castle FIPS Java (bc-fips)
+category: library
+homepage: https://www.bouncycastle.org/download/bouncy-castle-java-fips/
+description: >-
+  The FIPS 140 validated edition of the Bouncy Castle Java provider (org.bouncycastle:bc-fips on
+  Maven Central, provider name BCFIPS), used instead of bcprov wherever a validated module is
+  required: regulated Java deployments, FIPS editions of Elasticsearch, Keycloak, Kafka
+  distributions and many vendor appliances. It is a separate code base from bcprov with its own
+  release line and algorithm set. Each release's jar is downloaded from Maven Central and
+  exercised through the standard JCA APIs on Java 21.
+versions:
+  source: {type: maven, group: org.bouncycastle, artifact: bc-fips}
+  min: "1.0.2"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are Maven versions (1.0.2.x has four parts). The checks register
+  BouncyCastleFipsProvider (not in approved-only mode) and ask it for KeyPairGenerator
+  ML-KEM-768 / ML-DSA-65 / SLH-DSA-SHA2-128S: a release that has no such service is the
+  "unsupported" verdict, which comes from the provider itself (checked by hand: 1.0.2.7, 2.0.x
+  and 2.1.0-2.1.3 register no ML-KEM, ML-DSA or SLH-DSA service). When a release registers
+  them, the checks run the same known-answer tests as bouncy-castle: key generation from the
+  counting seed 00..3f / 00..1f through MLKEMParameterSpec / MLDSAParameterSpec (looked up by
+  reflection so that the program compiles against every release) must give the FIPS 203 / FIPS
+  204 final keys, plus an ML-KEM-768 encapsulate/decapsulate round trip with a 1088-byte
+  ciphertext (javax.crypto.KEM, then the BC KeyGenerator KEM API) and an ML-DSA-65 sign/verify
+  round trip with a 3309-byte signature. SLH-DSA takes no seed: sign/verify with the FIPS 205
+  size (7856 bytes for SLH-DSA-SHA2-128s). If a future release exposes these through a
+  different API, the check fails loudly (inconclusive) instead of guessing.
+_jar: &jar
+  type: script
+  cache_key: bc-fips
+  setup_timeout: 600
+  timeout: 300
+  setup: |
+    base="https://repo1.maven.org/maven2/org/bouncycastle/bc-fips/$VERSION"
+    curl -fsSL --retry 3 -o bc-fips.jar "$base/bc-fips-$VERSION.jar"
+    echo "$(curl -fsSL --retry 3 "$base/bc-fips-$VERSION.jar.sha1" | cut -c1-40)  bc-fips.jar" | sha1sum -c -
+    # javax.crypto.KEM needs Java 21: GitHub runners set JAVA_HOME_21_X64, elsewhere use java on PATH.
+    j="${JAVA_HOME_21_X64:+$JAVA_HOME_21_X64/bin/}java"
+    "$j" -version 2>&1 | grep -E 'version "' | head -1
+    "$j" -version 2>&1 | grep -qE 'version "(2[1-9]|[3-9][0-9])' || { echo "need Java 21+"; exit 1; }
+    printf '#!/bin/sh\nexec %s -cp bc-fips.jar "$@"\n' "$j" > jrun; chmod +x jrun
+    # The provider must load (and pass its power-up self tests) here, or every check would look like a crash.
+    ./jrun PqCheck.java load
+  files:
+    PqCheck.java: |
+      import java.security.*;
+      import java.security.spec.AlgorithmParameterSpec;
+      import java.util.Arrays;
+      import javax.crypto.SecretKey;
+
+      // java -cp bc-fips.jar PqCheck.java load|ml-kem|ml-dsa|slh-dsa   (prints PQSTATUS markers)
+      // Every BC class is reached by reflection: the program must compile against all releases.
+      public class PqCheck {
+          static final String P = "BCFIPS";
+
+          /** "Random" bytes 00 01 02 ...: key generation from the fixed seed used by the known-answer tests. */
+          static class Counting extends SecureRandom {
+              private int next;
+              @Override public void nextBytes(byte[] b) { for (int i = 0; i < b.length; i++) b[i] = (byte) next++; }
+          }
+
+          public static void main(String[] a) throws Exception {
+              Provider bc = (Provider) Class.forName("org.bouncycastle.jcajce.provider.BouncyCastleFipsProvider")
+                  .getConstructor().newInstance();
+              Security.addProvider(bc);
+              System.out.println("PQSTATUS:DETAIL provider=" + bc.getName() + " " + bc.getVersionStr());
+              switch (a[0]) {
+                  case "load" -> System.out.println("provider loaded: " + bc.getInfo());
+                  case "ml-kem" -> mlkem();
+                  case "ml-dsa" -> mldsa();
+                  case "slh-dsa" -> slhdsa();
+                  default -> throw new IllegalArgumentException(a[0]);
+              }
+          }
+
+          /** The provider's KeyPairGenerator for alg, or the "unsupported" verdict when it has none. */
+          static KeyPairGenerator kpg(String... names) throws Exception {
+              for (String n : names) {
+                  try { return KeyPairGenerator.getInstance(n, P); } catch (NoSuchAlgorithmException e) { /* next */ }
+              }
+              System.out.println("PQSTATUS:UNSUPPORTED no " + names[0] + " KeyPairGenerator in the " + P + " provider");
+              System.exit(0);
+              return null;
+          }
+
+          static String sha256Tail(byte[] encoded, int rawLength) throws Exception {
+              byte[] raw = Arrays.copyOfRange(encoded, encoded.length - rawLength, encoded.length);
+              StringBuilder s = new StringBuilder();
+              for (byte x : MessageDigest.getInstance("SHA-256").digest(raw)) s.append(String.format("%02x", x));
+              return s.toString();
+          }
+
+          static void mlkem() throws Exception {
+              KeyPairGenerator g = kpg("ML-KEM-768", "MLKEM768");
+              KeyPair kp = g.generateKeyPair();
+              byte[][] r = kemRoundTrip(kp);
+              if (!Arrays.equals(r[0], r[1])) throw new IllegalStateException("ML-KEM-768 shared secrets differ");
+              if (r[2].length != 1088) throw new IllegalStateException("ML-KEM-768 ciphertext is " + r[2].length + " bytes");
+              // Known answer (FIPS 203 final): seed 00..3f -> SHA-256 of the 1184-byte encapsulation key.
+              g.initialize(spec("MLKEMParameterSpec", "ml_kem_768"), new Counting());
+              conform("FIPS 203", sha256Tail(g.generateKeyPair().getPublic().getEncoded(), 1184),
+                      "0b7934c83125c788995e2ba6bd761e33046b3e40571be53e023309a29f398cc9");
+          }
+
+          /** {secret sent, secret received, ciphertext}: javax.crypto.KEM first, then BC's KeyGenerator KEM API. */
+          static byte[][] kemRoundTrip(KeyPair kp) throws Exception {
+              try {
+                  javax.crypto.KEM kem = javax.crypto.KEM.getInstance("ML-KEM", P);
+                  javax.crypto.KEM.Encapsulated e = kem.newEncapsulator(kp.getPublic()).encapsulate();
+                  SecretKey got = kem.newDecapsulator(kp.getPrivate()).decapsulate(e.encapsulation());
+                  System.out.println("PQSTATUS:DETAIL api=javax.crypto.KEM");
+                  return new byte[][] {e.key().getEncoded(), got.getEncoded(), e.encapsulation()};
+              } catch (NoSuchAlgorithmException e) { /* fall through */ }
+              javax.crypto.KeyGenerator kg = javax.crypto.KeyGenerator.getInstance("ML-KEM", P);
+              Class<?> gen = Class.forName("org.bouncycastle.jcajce.spec.KEMGenerateSpec");
+              Class<?> ext = Class.forName("org.bouncycastle.jcajce.spec.KEMExtractSpec");
+              kg.init((AlgorithmParameterSpec) gen.getConstructor(PublicKey.class, String.class)
+                  .newInstance(kp.getPublic(), "AES"), new SecureRandom());
+              SecretKey sent = kg.generateKey();
+              byte[] ct = (byte[]) sent.getClass().getMethod("getEncapsulation").invoke(sent);
+              kg.init((AlgorithmParameterSpec) ext.getConstructor(PrivateKey.class, byte[].class, String.class)
+                  .newInstance(kp.getPrivate(), ct, "AES"));
+              SecretKey got = kg.generateKey();
+              System.out.println("PQSTATUS:DETAIL api=KeyGenerator with KEMGenerateSpec");
+              return new byte[][] {sent.getEncoded(), got.getEncoded(), ct};
+          }
+
+          static void mldsa() throws Exception {
+              KeyPairGenerator g = kpg("ML-DSA-65", "MLDSA65");
+              byte[] sig = sign("ML-DSA", g.generateKeyPair());
+              if (sig.length != 3309) throw new IllegalStateException("ML-DSA-65 signature is " + sig.length + " bytes");
+              // Known answer (FIPS 204 final): seed 00..1f -> SHA-256 of the 1952-byte public key.
+              g.initialize(spec("MLDSAParameterSpec", "ml_dsa_65"), new Counting());
+              conform("FIPS 204", sha256Tail(g.generateKeyPair().getPublic().getEncoded(), 1952),
+                      "d666806e11cee19a7c989f7445f90dd419cf4d2d51db8c0fdb4c0f0a542238c9");
+          }
+
+          static void slhdsa() throws Exception {
+              KeyPairGenerator g = kpg("SLH-DSA-SHA2-128S", "SLHDSA-SHA2-128S");
+              // No seeded key generation in the JCA API for SLH-DSA here: round trip + FIPS 205 size.
+              byte[] sig = sign("SLH-DSA", g.generateKeyPair());
+              if (sig.length != 7856) throw new IllegalStateException("SLH-DSA-SHA2-128s signature is " + sig.length + " bytes");
+              System.out.println("PQSTATUS:DETAIL conformance=sign/verify round trip (FIPS 205 sizes)");
+              System.out.println("PQSTATUS:SUPPORTED");
+          }
+
+          static byte[] sign(String alg, KeyPair kp) throws Exception {
+              byte[] msg = "pqstatus".getBytes();
+              Signature s = Signature.getInstance(alg, P);
+              s.initSign(kp.getPrivate());
+              s.update(msg);
+              byte[] sig = s.sign();
+              s.initVerify(kp.getPublic());
+              s.update(msg);
+              if (!s.verify(sig)) throw new IllegalStateException(alg + " signature did not verify");
+              return sig;
+          }
+
+          /** A parameter-set constant, by reflection: the class only exists in versions that have the algorithm. */
+          static AlgorithmParameterSpec spec(String cls, String field) throws Exception {
+              return (AlgorithmParameterSpec) Class.forName("org.bouncycastle.jcajce.spec." + cls).getField(field).get(null);
+          }
+
+          static void conform(String fips, String got, String want) {
+              if (!got.equals(want)) {
+                  System.out.println("PQSTATUS:UNSUPPORTED does not match the " + fips + " final known-answer test");
+                  return;
+              }
+              System.out.println("PQSTATUS:DETAIL conformance=" + fips + " known-answer test");
+              System.out.println("PQSTATUS:SUPPORTED");
+          }
+      }
+capabilities:
+  ml-kem:
+    check:
+      <<: *jar
+      code: ./jrun PqCheck.java ml-kem
+  ml-dsa:
+    check:
+      <<: *jar
+      code: ./jrun PqCheck.java ml-dsa
+  slh-dsa:
+    check:
+      <<: *jar
+      code: ./jrun PqCheck.java slh-dsa
