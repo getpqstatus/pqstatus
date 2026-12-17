@@ -1,0 +1,14 @@
+product: kvrocks
+version: 2.8.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-17T22:29:55+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: apache/kvrocks:2.8.0
+      digest: sha256:fa266e46a2b1aa4bb1dfc03d83e0d7725efaf551bd4f53bf391f9539fb533023
+      linked: libssl1.1-1.1.1w-r1
