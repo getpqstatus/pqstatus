@@ -1,0 +1,86 @@
+id: dnscrypt-proxy
+name: dnscrypt-proxy (local DoH server)
+category: server
+homepage: https://github.com/DNSCrypt/dnscrypt-proxy
+description: >-
+  Widely deployed DNS proxy written in Go (DNSCrypt/dnscrypt-proxy, packaged by most Linux
+  distributions, Homebrew and OpenWrt). Besides forwarding over DNSCrypt, DoH and ODoH, it can
+  serve DNS-over-HTTPS to local clients ([local_doh], for browsers), with Go's crypto/tls via
+  net/http ServeTLS. It has no setting for that listener's key-exchange groups, so post-quantum
+  key exchange is whatever the Go toolchain and go.mod of each release build offer (Go 1.24+
+  prefers X25519MLKEM768 unless GODEBUG tlsmlkem=0, which is the default for main modules that
+  declare an older go version).
+versions:
+  source: {type: github-tags, repo: DNSCrypt/dnscrypt-proxy}
+  include: '^\d+\.\d+\.\d+$'
+  # The 2.1.9 tag has no release binaries at all (every platform's tarball 404s; 2.1.10
+  # followed), so there is nothing official to test for it.
+  exclude: '^2\.1\.9$'
+  # Every release is a 2.1.x patch, so keep them all from 2.1.5 (2023, built before Go had
+  # ML-KEM); go.mod moved between go 1.21 and go 1.24+ several times since.
+  min: "2.1.5"
+  select: all
+notes: >-
+  Version strings are release tags. Each check downloads the official
+  dnscrypt-proxy-linux_x86_64-<version>.tar.gz release binary from GitHub and runs it with a
+  minimal configuration: the local DoH listener on PQ_PORT with the test certificate, the plain
+  DNS listener on another local port, netprobe off and a single static DoH upstream at
+  127.0.0.1:9 (nothing listens there; dnscrypt-proxy starts accepting clients before it probes
+  upstream servers, so the listener is up without any network access). The probe then offers
+  X25519MLKEM768 to the DoH listener: first with the release's defaults, then with
+  GODEBUG=tlsmlkem=1, Go's documented switch, since dnscrypt-proxy itself has no groups
+  setting. A binary built with a Go older than 1.24 has no ML-KEM at all and stays unsupported
+  either way.
+_check: &check
+  type: script
+  cache_key: dnscrypt-proxy
+  setup_timeout: 300
+  setup: |
+    curl -fsSL --retry 3 -o d.tgz "https://github.com/DNSCrypt/dnscrypt-proxy/releases/download/$VERSION/dnscrypt-proxy-linux_x86_64-$VERSION.tar.gz"
+    tar xzf d.tgz
+    test -x linux-x86_64/dnscrypt-proxy
+    linux-x86_64/dnscrypt-proxy -version
+    go version linux-x86_64/dnscrypt-proxy 2>/dev/null || true
+capabilities:
+  tls-hybrid-kex:
+    check:
+      <<: *check
+      timeout: 300
+      code: |
+        dns_port=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1])')
+        cat > pq.toml <<CONF
+        listen_addresses = ['127.0.0.1:$dns_port']
+        server_names = ['pqstatus-none']
+        netprobe_timeout = 0
+        [local_doh]
+        listen_addresses = ['127.0.0.1:$PQ_PORT']
+        path = '/dns-query'
+        cert_file = '$PQ_CERTS/cert.pem'
+        cert_key_file = '$PQ_CERTS/key.pem'
+        [static]
+          [static.'pqstatus-none']
+          # DoH upstream at 127.0.0.1:9 (nothing listens): no network needed.
+          stamp = 'sdns://AgAAAAAAAAAACTEyNy4wLjAuMQALbG9jYWxob3N0OjkKL2Rucy1xdWVyeQ'
+        CONF
+        serve() {  # $1: GODEBUG value ("" for the defaults); prints the probe's JSON line
+          GODEBUG="$1" linux-x86_64/dnscrypt-proxy -config pq.toml >srv.log 2>&1 &
+          pid=$!
+          "$PQPROBE" tls -addr "127.0.0.1:$PQ_PORT" -wait 60s; kill $pid 2>/dev/null; wait $pid 2>/dev/null
+        }
+        neg() { echo "$1" | sed -n 's/.*"group":"\([^"]*\)".*/\1/p'; }
+        r=$(serve "")
+        if echo "$r" | grep -q '"result":"supported"'; then
+          echo "PQSTATUS:DETAIL negotiated=$(neg "$r")"; echo "PQSTATUS:DEFAULT=true"; echo "PQSTATUS:SUPPORTED"; exit 0
+        fi
+        echo "$r" | grep -q '"result":"unsupported"' || { echo "unexpected (default): $r"; cat srv.log; exit 1; }
+        r=$(serve tlsmlkem=1)
+        if echo "$r" | grep -q '"result":"supported"'; then
+          echo "PQSTATUS:DETAIL negotiated=$(neg "$r")"; echo "PQSTATUS:DEFAULT=false"
+          echo "PQSTATUS:CONFIG=GODEBUG=tlsmlkem=1 in dnscrypt-proxy's environment (no groups setting of its own)"
+          echo "PQSTATUS:SUPPORTED"; exit 0
+        fi
+        if echo "$r" | grep -q '"result":"unsupported"'; then
+          echo "PQSTATUS:UNSUPPORTED not negotiated by default, nor with GODEBUG=tlsmlkem=1 (the build's Go has no ML-KEM)"
+          exit 0
+        fi
+        echo "unexpected (GODEBUG=tlsmlkem=1): $r"; cat srv.log; exit 1
