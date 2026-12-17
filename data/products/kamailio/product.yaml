@@ -1,0 +1,58 @@
+id: kamailio
+name: Kamailio SIP server (official container image)
+category: server
+homepage: https://www.kamailio.org
+description: >-
+  Open-source SIP server (proxy, registrar, load balancer) used by carriers and VoIP platforms
+  (ghcr.io/kamailio/kamailio). SIP over TLS (port 5061) is the tls module, which uses the
+  system OpenSSL of the Debian release each image is built on (the image tag names it:
+  bookworm has OpenSSL 3.0, trixie 3.5). The tls module has no setting for key-exchange
+  groups (only tls_method, cipher_list and certificates), so PQ key exchange is on exactly when
+  that OpenSSL enables it by default.
+match:
+  docker: [ghcr.io/kamailio/kamailio, kamailio/kamailio]
+versions:
+  source: {type: oci, registry: ghcr.io, repository: kamailio/kamailio}
+  # Images are tagged <kamailio version>-<distribution>; the Debian bookworm and trixie builds
+  # of each release are tracked as separate variants (trixie images exist from 6.0.3). Older
+  # and Ubuntu distributions are left out.
+  include: '^\d+\.\d+\.\d+-(bookworm|trixie)$'
+  min: "5.6.0"    # 5.6 is the first release with a bookworm image (OpenSSL 3.0, no ML-KEM)
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags (Kamailio release and Debian distribution). The check runs the
+  image's kamailio binary in the foreground (-DD -E, as the image's entrypoint does) with its
+  own minimal kamailio.cfg: enable_tls=yes, one listener on tls:0.0.0.0:5061, the tls module
+  with the test certificate and key, and a request route that answers 404 with sl. No SIP
+  request is sent: the probe only completes the TLS handshake while offering only
+  X25519MLKEM768. Kamailio has no TLS group setting, so only the default is tested. Kamailio and
+  libssl versions are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "ghcr.io/kamailio/kamailio:{version}"
+      port: 5061
+      files:
+        /etc/kamailio/pqstatus.cfg: |
+          #!KAMAILIO
+          debug=2
+          log_stderror=yes
+          children=1
+          tcp_children=1
+          enable_tls=yes
+          listen=tls:0.0.0.0:5061
+
+          loadmodule "sl.so"
+          loadmodule "tls.so"
+          modparam("tls", "certificate", "/pq/cert.pem")
+          modparam("tls", "private_key", "/pq/key.pem")
+
+          request_route {
+            sl_send_reply("404", "Not here");
+            exit;
+          }
+      entrypoint: kamailio
+      cmd: ["-DD", "-E", "-m", "64", "-M", "8", "-f", "/etc/kamailio/pqstatus.cfg"]
+      wait: 60s
+      fingerprint: ["sh", "-c", "kamailio -v 2>&1 | head -1; dpkg-query -W -f '${Package} ${Version}\\n' 'libssl3*' 2>/dev/null"]
