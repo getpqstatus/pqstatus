@@ -1,0 +1,18 @@
+product: glassfish
+version: 7.0.18
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-17T11:37:09+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: ghcr.io/eclipse-ee4j/glassfish:7.0.18
+      digest: sha256:0e826c8b0c2bfc0b2d98d16eabce5cb3705c7e978872ba698c31c76a8e728d3d
+      linked: 'openjdk version "17.0.12" 2024-07-16
+
+        OpenJDK Runtime Environment Temurin-17.0.12+7 (build 17.0.12+7)'
+      note: closes the connection when offered only post-quantum key exchange, while
+        a classical handshake (X25519) succeeds
