@@ -1,0 +1,17 @@
+product: qbittorrent
+version: 5.1.2-r1-ls406
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-17T22:34:01+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/qbittorrent:5.1.2-r1-ls406
+      digest: sha256:db088f4b2afec2fb1c7d61d800de37af1d098722ee3700829b25a8ccc88d8416
+      linked: '/usr/bin/qbittorrent-nox
+
+        libssl3'
+      negotiated: X25519MLKEM768

@@ -1,0 +1,18 @@
+product: qbittorrent
+version: 5.0.3-r0-ls372
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-17T22:33:32+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/qbittorrent:5.0.3-r0-ls372
+      digest: sha256:ac0b4632429c647c71ba022c7e6ea3ae3496f6d1350dadc2f0e3c1d6d60f7845
+      linked: '/usr/bin/qbittorrent-nox
+
+        libssl3-3.3.2-r4
+
+        qt6-qtbase-6.8.1-r0'
