@@ -1,0 +1,17 @@
+product: linuxserver-openssh-server
+version: 9.0_p1-r2-ls99
+capabilities:
+  ssh-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-17T14:36:58+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/openssh-server:9.0_p1-r2-ls99
+      digest: sha256:3abfa92f7472553172afbc78d4a7920ff39bbdd3845e76704a49b7b982b6f8de
+      linked: OpenSSH_9.0p1, OpenSSL 1.1.1s  1 Nov 2022
+      note: server rejected the PQ group setting
+      log: '[pqstatus] sshd -t: /etc/ssh/sshd_config line 1: Bad SSH2 KexAlgorithms
+        ''mlkem768x25519-sha256,curve25519-sha256''.'

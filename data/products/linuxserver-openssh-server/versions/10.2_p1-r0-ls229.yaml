@@ -1,0 +1,15 @@
+product: linuxserver-openssh-server
+version: 10.2_p1-r0-ls229
+capabilities:
+  ssh-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-17T14:31:35+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/openssh-server:10.2_p1-r0-ls229
+      digest: sha256:67d4c3a1402179a6579aa217a38b52ced557eb8a0c17a8e32fe986a4549fdee4
+      linked: OpenSSH_10.2p1, OpenSSL 3.5.7 9 Jun 2026
+      negotiated: mlkem768x25519-sha256
