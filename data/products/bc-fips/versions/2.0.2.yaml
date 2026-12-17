@@ -1,0 +1,30 @@
+product: bc-fips
+version: 2.0.2
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-17T08:28:42+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      provider: BCFIPS 2.0002
+      reason: no ML-DSA-65 KeyPairGenerator in the BCFIPS provider
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-17T08:28:40+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      provider: BCFIPS 2.0002
+      reason: no ML-KEM-768 KeyPairGenerator in the BCFIPS provider
+  slh-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-17T08:28:43+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      provider: BCFIPS 2.0002
+      reason: no SLH-DSA-SHA2-128S KeyPairGenerator in the BCFIPS provider
