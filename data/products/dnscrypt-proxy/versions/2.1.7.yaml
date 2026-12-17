@@ -1,0 +1,12 @@
+product: dnscrypt-proxy
+version: 2.1.7
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-17T10:29:12+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: not negotiated by default, nor with GODEBUG=tlsmlkem=1 (the build's
+        Go has no ML-KEM)

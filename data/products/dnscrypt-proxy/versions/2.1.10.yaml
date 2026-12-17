@@ -1,0 +1,14 @@
+product: dnscrypt-proxy
+version: 2.1.10
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: GODEBUG=tlsmlkem=1 in dnscrypt-proxy's environment (no groups setting
+      of its own)
+    checked_at: '2026-12-17T10:29:10+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      negotiated: X25519MLKEM768
