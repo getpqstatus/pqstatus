@@ -1,0 +1,14 @@
+product: pgcat
+version: 1.2.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-17T20:34:38+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: ghcr.io/postgresml/pgcat:v1.2.0
+      digest: sha256:627761f6dcbc8c0d17809445d7441518e2452c6d4fbdcc2a9986871d9e3e1176
+      linked: pgcat 1.2.0
