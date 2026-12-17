@@ -1,0 +1,37 @@
+id: meshcentral
+name: MeshCentral (official container image)
+category: server
+homepage: https://meshcentral.com
+description: >-
+  Open-source remote device management server (Node.js), official image
+  ghcr.io/ylianst/meshcentral built from the repository's docker/Dockerfile on the
+  node:<ver>-alpine image, so TLS is Node's tls module with the OpenSSL bundled in that Node
+  release. At first start it generates its own self-signed certificates and serves the web UI
+  and agent connections on 443 (PORT) over TLS. MeshCentral sets the TLS ciphers but no
+  ecdhCurve, and config.json has no key-exchange group setting, so the groups are Node's
+  default (OpenSSL's default list).
+match:
+  docker: [ghcr.io/ylianst/meshcentral]
+versions:
+  source: {type: oci, registry: ghcr.io, repository: ylianst/meshcentral}
+  # Release tags; the -slim, -mongodb, -postgresql, -mariadb and -debian variants (same
+  # server, other base or bundled database tools), latest/master and sha-* tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are MeshCentral releases (image tags). The check runs the image as shipped
+  with no configuration: the entrypoint writes config.json from its template (no database
+  server, NeDB on disk), MeshCentral generates its certificates and listens on 443. The probe
+  offers X25519MLKEM768 only; no request is made. MeshCentral has no TLS group setting, so
+  only the default is tested: unsupported means the stock image cannot negotiate it. The
+  Node.js and bundled OpenSSL versions are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "ghcr.io/ylianst/meshcentral:{version}"
+      port: 443
+      # First start generates the root, web, agent and MPS certificates before listening;
+      # kept below the probe's 180 s limit.
+      wait: 150s
+      fingerprint: ["node", "-p", "'node ' + process.version + ', openssl ' + process.versions.openssl"]

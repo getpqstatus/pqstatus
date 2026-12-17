@@ -1,0 +1,14 @@
+product: meshcentral
+version: 1.1.47
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-17T14:37:32+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: ghcr.io/ylianst/meshcentral:1.1.47
+      digest: sha256:95b8e174cfdbf8d8a994c60a45a8e85c63bf53d64d309a4539d6dd6d06bcbbf4
+      linked: node v22.15.1, openssl 3.3.3

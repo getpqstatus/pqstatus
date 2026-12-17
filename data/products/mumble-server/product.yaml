@@ -1,0 +1,42 @@
+id: mumble-server
+name: Mumble server (official Docker image)
+category: server
+homepage: https://www.mumble.info
+description: >-
+  Open-source low-latency voice chat server (mumblevoip/mumble-server, built by
+  mumble-voip/mumble-docker). Its control channel on 64738/tcp is direct TLS through Qt's
+  QSslSocket with the OpenSSL backend, using the Ubuntu base image's system OpenSSL (Ubuntu
+  20.04 until 2025, 24.04, then 26.04 since October 2026). Mumble sets TLS ciphers but no
+  key-exchange groups and has no setting for them, so the groups are Qt's and OpenSSL's
+  defaults.
+match:
+  docker: [mumblevoip/mumble-server]
+versions:
+  source: {type: dockerhub, repository: mumblevoip/mumble-server}
+  # Tags v<mumble>-<image revision>; the moving vX.Y, vX.Y.Z, latest and every -acme variant
+  # (the same server plus lego and supervisord) are left out.
+  include: '^v\d+\.\d+\.\d+-\d+$'
+  variant_strip: '-\d+$'
+  select: latest-patch-per-minor
+  since_per: minor   # 1.4, 1.5 and 1.6 images are rebuilt in parallel on newer Ubuntu bases
+notes: >-
+  Version strings are image tags (mumblevoip/mumble-server:<version>). The check runs the image
+  as shipped with no configuration: the entrypoint writes the default config and the server
+  generates its self-signed certificate at first start, then listens on 64738. The probe
+  offers X25519MLKEM768 only; no Mumble protocol message is sent. Mumble has no TLS group
+  setting, so only the default is tested: unsupported means the stock image cannot negotiate
+  it. Autoban is turned off (MUMBLE_CONFIG_AUTOBANATTEMPTS=0, the documented way to disable
+  it): the default 10 connections in 120 s would otherwise ban the probe's readiness attempts
+  (seen as "Ignoring connection ... (Global ban)" on 1.4 and 1.5); it does not touch TLS. The
+  image's libssl package version and Ubuntu release are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "mumblevoip/mumble-server:{version}"
+      port: 64738
+      env:
+        # Readiness polling counts as connection attempts; autoban (not TLS) would refuse the probe.
+        MUMBLE_CONFIG_AUTOBANATTEMPTS: "0"
+      wait: 90s
+      fingerprint: ["sh", "-c", "dpkg-query -W -f '${Package} ${Version}\\n' 'libssl*' 2>/dev/null; . /etc/os-release; echo $PRETTY_NAME"]
