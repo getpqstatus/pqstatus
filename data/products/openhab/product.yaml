@@ -1,0 +1,48 @@
+id: openhab
+name: openHAB (official openhab/openhab image)
+category: server
+homepage: https://www.openhab.org
+description: >-
+  openHAB home automation server in the project's own openhab/openhab image (Debian-based
+  default tags). The UI and REST API are served by Jetty (pax-web in Apache Karaf) over HTTPS
+  on 8443, enabled by default with a keystore openHAB generates on first start. Jetty
+  terminates TLS with the JDK's JSSE from the image's bundled JDK (Java 11 in 3.x, 17 in 4.x,
+  21 in 5.x), so PQ key exchange follows that JDK build; openHAB has no named-group setting of
+  its own, and the JDK's jdk.tls.namedGroups system property is passed with EXTRA_JAVA_OPTS,
+  the image's documented way to add JVM options.
+match:
+  docker: [openhab/openhab]
+versions:
+  source: {type: dockerhub, repository: openhab/openhab}
+  # Release tags of the default (Debian) image; -alpine/-debian variants, milestones, snapshots
+  # and moving tags (latest, milestone, snapshot) are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "3.4.0"    # Java 11: long before JSSE's hybrid ML-KEM groups
+  select: latest-patch-per-minor
+  # The previous minor keeps receiving patch releases (4.3.x alongside 5.x).
+  since_per: minor
+notes: >-
+  Version strings are openHAB releases (image tags). The check runs the image's own entrypoint
+  and command (first-start setup of userdata, then Karaf as the openhab user) with no add-on
+  or configuration. The probe completes the TLS handshake on the default HTTPS port 8443 and
+  waits up to four minutes for the first start; no request is made. The default run passes no
+  JVM option (the JDK's default named groups); the configured run sets
+  EXTRA_JAVA_OPTS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1. A JDK that does not
+  know X25519MLKEM768 ignores that name (JSSE skips unsupported groups) and refuses the
+  PQ-only handshake with an alert, which is the "unsupported" verdict. The openHAB
+  distribution and JDK versions are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "openhab/openhab:{version}"
+      port: 8443
+      env:
+        EXTRA_JAVA_OPTS: "{{jvm}}"
+      wait: 240s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "EXTRA_JAVA_OPTS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      fingerprint: ["sh", "-c", "grep -i distro /openhab/userdata/etc/version.properties; java -version 2>&1 | sed -n 2p"]
