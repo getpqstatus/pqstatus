@@ -1,0 +1,19 @@
+product: bunkerweb
+version: 1.6.8
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: SSL_ECDH_CURVE=X25519MLKEM768:X25519 (global or per-service setting; the
+      default "auto" already prefers X25519MLKEM768 when the OpenSSL supports it)
+    checked_at: '2026-12-17T10:42:06+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: bunkerity/bunkerweb-all-in-one:1.6.8
+      digest: sha256:65f17db664b24c41ebb607f297f643e6f499046ab2721c2e7222b531f8fb93af
+      linked: 'built with OpenSSL 3.5.4
+
+        1.6.8'
+      negotiated: X25519MLKEM768

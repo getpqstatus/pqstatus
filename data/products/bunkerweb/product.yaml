@@ -1,0 +1,48 @@
+id: bunkerweb
+name: BunkerWeb (all-in-one Docker image)
+category: server
+homepage: https://www.bunkerweb.io
+description: >-
+  Open-source web application firewall built on nginx (bunkerity/bunkerweb). The all-in-one
+  image runs the nginx front end, the scheduler that renders its configuration from
+  environment variables, and the web UI. TLS is nginx with the Alpine OpenSSL of the image.
+  Since 1.6.7 the SSL_ECDH_CURVE setting (default "auto") picks X25519MLKEM768 first when the
+  OpenSSL supports it; 1.6.1 to 1.6.6 had no group setting (1.6.6 hard-coded
+  X25519:prime256v1:secp384r1 on the default server).
+match:
+  docker: [bunkerity/bunkerweb-all-in-one, bunkerity/bunkerweb]
+versions:
+  source: {type: dockerhub, repository: bunkerity/bunkerweb-all-in-one}
+  # Release tags only (the image starts at 1.6.1); -rc*, 1.6, latest, dev, testing, edge are
+  # left out.
+  include: '^\d+\.\d+\.\d+$'
+  # ~20 patch releases, each on a newer nginx/Alpine base and some changing the TLS settings
+  # (SSL_ECDH_CURVE arrived in 1.6.7), so all are tested.
+  select: all
+notes: >-
+  Version strings are BunkerWeb releases (image tags). The check runs the all-in-one image
+  with its own entrypoint and no configuration besides the setting under test, and probes the
+  HTTPS port 8443 of nginx's default server, which serves the self-signed certificate the
+  scheduler's default-server-cert job generates (DISABLE_DEFAULT_SERVER_STRICT_SNI defaults to
+  "no", so the handshake is answered whatever the SNI). No request is made: the probe only
+  completes the TLS handshake. The default run sets SSL_ECDH_CURVE=auto, the documented
+  default (a no-op where the setting does not exist); the configured run sets
+  SSL_ECDH_CURVE=X25519MLKEM768:X25519. Releases without the setting ignore it, so a default
+  that refuses the PQ-only handshake stays unsupported there.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "bunkerity/bunkerweb-all-in-one:{version}"
+      port: 8443
+      env:
+        SSL_ECDH_CURVE: "{{curve}}"
+      # The scheduler renders the configuration and starts nginx after its first jobs run;
+      # below the 180 s the check allows the probe in total.
+      wait: 150s
+      default:
+        curve: "auto"
+      configured:
+        curve: "X25519MLKEM768:X25519"
+      config_hint: "SSL_ECDH_CURVE=X25519MLKEM768:X25519 (global or per-service setting; the default \"auto\" already prefers X25519MLKEM768 when the OpenSSL supports it)"
+      fingerprint: ["sh", "-c", "nginx -V 2>&1 | grep -io 'built with openssl [0-9.a-z]*'; cat /usr/share/bunkerweb/VERSION 2>/dev/null"]

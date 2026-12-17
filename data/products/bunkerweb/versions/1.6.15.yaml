@@ -1,0 +1,17 @@
+product: bunkerweb
+version: 1.6.15
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-17T10:37:29+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: bunkerity/bunkerweb-all-in-one:1.6.15
+      digest: sha256:be0c10c7e4ee1a50c82319df8c65471998f3e4d29fb60eb79aa5523aec486bdb
+      linked: 'built with OpenSSL 3.5.7
+
+        1.6.15'
+      negotiated: X25519MLKEM768
