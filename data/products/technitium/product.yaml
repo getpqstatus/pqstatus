@@ -15,9 +15,13 @@ versions:
   source: {type: dockerhub, repository: technitium/dns-server}
   # Release tags (both 13.1 and 13.1.1 styles are used); latest is left out.
   include: '^\d+\.\d+(\.\d+)?$'
-  # 12.0 (2024) is the first release whose first start reads the DNS_SERVER_WEB_SERVICE_*
-  # HTTPS environment variables (docker-compose.yml at v12.0); it ran on .NET 8.
-  min: "12.0"
+  # 14.3 (2025-12-20) is the first release whose first start loads the self-signed certificate
+  # that DNS_SERVER_WEB_SERVICE_USE_SELF_SIGNED_CERT asks for: up to 14.2 DnsWebService.cs only
+  # stored the flag (v14.3.0 added CheckAndLoadSelfSignedCertificate there), so the HTTPS port
+  # listened without a certificate and reset every handshake, classical ones included (PR #453:
+  # 12.0 to 14.2 inconclusive, 14.3 and later certified). Those releases cannot be tested
+  # through the documented environment variables, so the matrix starts at 14.3.
+  min: "14.3.0"
   select: latest-patch-per-minor
 notes: >-
   Version strings are image tags (Technitium DNS Server releases). The check keeps the image's
