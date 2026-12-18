@@ -1,0 +1,15 @@
+product: victoria-logs
+version: v1.22.2-victorialogs
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-18T08:31:36+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: victoriametrics/victoria-logs:v1.22.2-victorialogs
+      digest: sha256:1a1dcd99ed6b51e025866340603fccb13f4d9721da42e13874d75febbcfdf36d
+      linked: victoria-logs-20250510-011458-tags-v1.22.2-victorialogs-0-g90fc5d155c
+      negotiated: X25519MLKEM768
