@@ -251,7 +251,7 @@ candidates:
   - {id: stalwart-mail, kind: tls-server, hint: "stalwartlabs/stalwart (v0.12+; v0.11 and older on stalwartlabs/mail-server); imaps (rustls). 1.x reads /etc/stalwart/config.json and starts a fresh install in bootstrap/recovery mode (setup listener, STALWART_RECOVERY_MODE_BIND), 0.x used config.toml under /opt/stalwart(-mail): read what a fresh 1.x container serves on 443/993 before writing a check (2026-12-14)."}
   - {id: maddy, kind: tls-server, hint: "foxcpp/maddy (Go)"}
   - {id: mailpit, kind: tls-server, hint: "axllent/mailpit --ui-tls-cert (Go)"}
-  - {id: asterisk, kind: tls-server, hint: "SIP TLS 5061 (OpenSSL); andrius/asterisk"}
+  - {id: asterisk, kind: tls-server, hint: "SIP TLS 5061 (OpenSSL, pjsip transport protocol=tls cert_file/priv_key_file); andrius/asterisk (1.4M pulls). Checked 2026-12-18: tags are <ver>_debian-<suite> and <ver>_alpine-<rel>, rebuilt on the current distro (e.g. 18.26.4 and 20+ on trixie with OpenSSL 3.5, 19.8.1 and 16/17 on bookworm, 13-15 on buster), so the answer follows the base OS, not Asterisk, and is not monotonic in the version. Track the distro as the variant (like postfix) with a min whose image predates ML-KEM in that variant, or the gate refuses supported-since with nothing older testable; also verify pjsip offers TLS 1.3 by default and has no groups option before writing the check."}
   - {id: freeswitch, kind: tls-server, hint: "SIP TLS; heavy"}
   - {id: kamailio, kind: tls-server, hint: "kamailio/kamailio tls module"}
   - {id: coturn, kind: tls-server, hint: "coturn/coturn TURN over TLS 5349"}

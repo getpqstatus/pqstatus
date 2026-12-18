@@ -1,0 +1,15 @@
+product: vmauth
+version: v1.135.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-18T08:31:14+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: victoriametrics/vmauth:v1.135.0
+      digest: sha256:fd1519d0813152037c6cef8d8a24d4e129c21aaa8fb6371427855376a3ddd810
+      linked: vmauth-20260201-183851-tags-v1.135.0-0-ga8a99105b1
+      negotiated: X25519MLKEM768
