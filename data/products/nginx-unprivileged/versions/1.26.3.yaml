@@ -1,0 +1,20 @@
+product: nginx-unprivileged
+version: 1.26.3
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-18T14:33:00+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: nginxinc/nginx-unprivileged:1.26.3
+      digest: sha256:cd83270b8e0019ee7687198a473842b45c1ef31126229d511afd96c8bba625bc
+      linked: built with OpenSSL 3.0.11
+      note: server refused to start with the PQ group configured
+      log: 'M768'' cannot be set)
+
+        nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1")
+        failed (SSL: error:0A080106:SSL routines::passed invalid argument:group ''X25519MLKEM768''
+        cannot be set)'

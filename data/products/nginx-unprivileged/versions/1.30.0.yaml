@@ -1,0 +1,15 @@
+product: nginx-unprivileged
+version: 1.30.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-18T14:37:58+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: nginxinc/nginx-unprivileged:1.30.0
+      digest: sha256:37a4e0b4941f6124bf9625b871e650f7c85f3982a50a383a72b50509dfe272f5
+      linked: built with OpenSSL 3.5.5
+      negotiated: X25519MLKEM768
