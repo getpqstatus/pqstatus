@@ -1,0 +1,16 @@
+product: rocketmq
+version: 4.9.7
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-18T12:41:53+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: apache/rocketmq:4.9.7
+      digest: sha256:c0ffc9f5abd3ee8fb59682f9f2c84abba031f0a83500d60a7330ade2d9b7ccca
+      linked: 'openjdk version "1.8.0_372"
+
+        netty-all-4.1.65.Final.jar'

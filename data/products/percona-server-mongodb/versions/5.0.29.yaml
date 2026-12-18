@@ -1,0 +1,18 @@
+product: percona-server-mongodb
+version: 5.0.29
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-18T12:37:52+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: percona/percona-server-mongodb:5.0.29
+      digest: sha256:732eb60f2d3750aaf654ada7f52d2869928be885f6b7012666d6777f85411b74
+      linked: 'db version v5.0.29-25
+
+        openssl-libs-1.1.1k-12.el8_9.x86_64'
+      note: closes the connection when offered only post-quantum key exchange, while
+        a classical handshake (X25519) succeeds

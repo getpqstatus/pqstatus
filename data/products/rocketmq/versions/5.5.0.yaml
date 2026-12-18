@@ -1,0 +1,17 @@
+product: rocketmq
+version: 5.5.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-18T12:32:43+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: apache/rocketmq:5.5.0
+      digest: sha256:7e8f6c9dbd9df742ed26ba69c00d4ad69e2f86a56f3ca7782ff8144dd0798132
+      linked: 'openjdk version "1.8.0_482"
+
+        netty-all-4.1.130.Final.jar netty-tcnative-boringssl-static-2.0.53.Final.jar
+        netty-tcnative-boringssl-static-2.0.53.Final-linux-aarch_64.jar netty-tcnative-boringssl-static'

@@ -1,0 +1,24 @@
+product: rethinkdb
+version: 2.3.7
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-18T12:38:36+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: rethinkdb:2.3.7
+      digest: sha256:5f1583119b27167db99303d8ee3551a5e1ddbb1e12581f4eaa70249292fb7e0f
+      linked: 'rethinkdb 2.3.7~0bionic (CLANG 6.0.0 (tags/RELEASE_600/final))
+
+        libssl1.1 1.1.1-1ubuntu2.1~18.04.5'
+      note: server refused to start with the PQ group configured
+      log: 'ving file ''rethinkdb_data/tmp''
+
+        In recursion: removing file ''rethinkdb_data/log_file''
+
+        In recursion: removing file ''rethinkdb_data''
+
+        error: No elliptic curve found corresponding to name ''X25519MLKEM768''.'

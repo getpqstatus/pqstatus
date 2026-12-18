@@ -1,0 +1,49 @@
+id: rocketmq
+name: Apache RocketMQ (official Docker image)
+category: server
+homepage: https://rocketmq.apache.org
+description: >-
+  Distributed messaging and streaming platform (apache/rocketmq, 4M+ pulls). Its remoting layer
+  (NettyRemotingServer, used by the name server and the broker) serves TLS through Netty's
+  SslContext: Netty's OpenSSL provider when netty-tcnative is on the classpath and loads,
+  otherwise the JDK's JSSE (the images ship a Java 8 runtime). RocketMQ has no TLS group
+  setting of its own; the JDK system property jdk.tls.namedGroups selects the key-exchange
+  groups for JSSE (and Netty's OpenSSL provider reads the same property).
+match:
+  docker: [apache/rocketmq]
+versions:
+  source: {type: dockerhub, repository: apache/rocketmq}
+  include: '^\d+\.\d+\.\d+$'   # release tags; latest and the 0.0.1 placeholder are left out
+  min: "4.5.0"   # 2019, Java 8 images: well before any JDK or BoringSSL with ML-KEM
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The check starts the name server the way the image's docs do
+  ("sh mqnamesrv" in the image's bin directory) with TLS enforced on its remoting port 9876
+  through RocketMQ's own system properties, passed in JAVA_OPT_EXT (which runserver.sh appends
+  to the JVM options): tls.server.mode=enforcing, tls.test.mode.enable=false and the test
+  certificate and PKCS#8 key as tls.server.certPath / tls.server.keyPath, no client
+  authentication. The default run sets nothing else, so it shows the JDK's (or bundled
+  OpenSSL's) default groups; the configured run adds
+  -Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1. A JDK that does not know
+  X25519MLKEM768 ignores that name and keeps the classical groups, so the PQ-only probe fails
+  the handshake: "unsupported". The Java runtime version and any netty-tcnative jar in lib/
+  are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "apache/rocketmq:{version}"
+      port: 9876
+      cmd: ["sh", "mqnamesrv"]
+      env:
+        JAVA_OPT_EXT: >-
+          -Dtls.server.mode=enforcing -Dtls.test.mode.enable=false
+          -Dtls.server.certPath=/pq/cert.pem -Dtls.server.keyPath=/pq/key.pem
+          -Dtls.server.need.client.auth=none{{groups}}
+      default:
+        groups: ""
+      configured:
+        groups: " -Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "JAVA_OPT_EXT=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      wait: 120s
+      fingerprint: ["sh", "-c", "java -version 2>&1 | head -1; ls ${ROCKETMQ_HOME:-..}/lib 2>/dev/null | grep -E '^netty-(all|tcnative)' | tr '\\n' ' '"]
