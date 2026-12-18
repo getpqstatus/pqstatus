@@ -1,0 +1,17 @@
+product: lidarr
+version: 2.14.5.4836-ls7
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-18T02:31:08+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/lidarr:2.14.5.4836-ls7
+      digest: sha256:fc10fbd834e83c3f984c13a12c4fd663b23a8ed83e31f346650571f0a7aeeea7
+      linked: 'libssl3-3.5.4-r0
+
+        Microsoft.NETCore.App.Runtime.linux-musl-x64/6.0.35'
+      negotiated: X25519MLKEM768
