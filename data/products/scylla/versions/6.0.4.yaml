@@ -1,0 +1,20 @@
+product: scylla
+version: 6.0.4
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-18T14:40:23+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: scylladb/scylla:6.0.4
+      digest: sha256:14151ef46ddead8750a2247dfdcb47f45db5f7636f5d9cf52641e3e9cddabefe
+      linked: '6.0.4-0.20240919.7d421abec43d
+
+        gnutls.config'
+      note: server rejected the PQ group setting
+      log: ',718 [shard 0:main] init - Startup failed: std::_Nested_exception<std::invalid_argument>
+        (Could not set priority: +GROUP-X25519-MLKEM768): std::system_error (error
+        GnuTLS:-50, The request is invalid.)'
