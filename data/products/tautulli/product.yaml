@@ -1,0 +1,44 @@
+id: tautulli
+name: Tautulli (linuxserver.io image)
+category: server
+homepage: https://tautulli.com
+description: >-
+  linuxserver/tautulli (990M+ pulls): the Tautulli Plex monitoring app (Python, CherryPy/cheroot
+  web server) on the linuxserver.io Alpine base image, with Alpine's python3 and system
+  OpenSSL. With enable_https = 1 in config.ini it serves its web UI over TLS on the HTTP port
+  (8181) through Python's ssl module (ssl.create_default_context with https_cert / https_key).
+  Tautulli has no setting for TLS groups, so PQ key exchange is on exactly when the image's
+  Python/OpenSSL offers it by default.
+match:
+  docker: [linuxserver/tautulli, lscr.io/linuxserver/tautulli, ghcr.io/linuxserver/tautulli]
+versions:
+  source: {type: dockerhub, repository: linuxserver/tautulli}
+  # Immutable build tags v<tautulli>-ls<build>; the moving <ver>, version-*, latest, develop*
+  # and per-architecture tags are left out. Images are rebuilt with Alpine's current packages
+  # (OpenSSL included), so the newest build per Tautulli minor is tracked.
+  include: '^v\d+\.\d+\.\d+-ls\d+$'
+  variant_strip: '-ls\d+$'
+  # 2.13 (2023, Alpine 3.18/3.19 with OpenSSL 3.1) is long before ML-KEM (OpenSSL 3.5).
+  min: "2.13.0"
+  select: latest-patch-per-minor
+  since_per: minor   # each line's last builds carry the Alpine base of their time
+notes: >-
+  Version strings are image build tags (linuxserver/tautulli:<version>). The check writes a
+  minimal /config/config.ini before the image's own /init starts (the linuxserver init then
+  hands /config to the abc user and runs Tautulli.py --datadir /config, which reads
+  config.ini there): [General] enable_https = 1 with the test certificate and key and
+  https_create_cert = 0, Tautulli's documented way to turn on HTTPS. The probe offers
+  X25519MLKEM768 only on 8181 and completes the handshake without a request. Tautulli has no
+  group setting, so there is no configured run: the HTTPS handshake with no group setting is
+  the whole answer. The Python and OpenSSL versions are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/tautulli:{version}"
+      port: 8181
+      entrypoint: /bin/sh
+      cmd: ["-c", "mkdir -p /config && printf '[General]\\nenable_https = 1\\nhttps_create_cert = 0\\nhttps_cert = /pq/cert.pem\\nhttps_key = /pq/key.pem\\n' > /config/config.ini && exec /init"]
+      # s6 runs the init scripts, then Tautulli creates its database before listening.
+      wait: 120s
+      fingerprint: ["sh", "-c", "python3 -c 'import ssl,sys; print(sys.version.split()[0], ssl.OPENSSL_VERSION)' 2>/dev/null || /lsiopy/bin/python3 -c 'import ssl,sys; print(sys.version.split()[0], ssl.OPENSSL_VERSION)'"]

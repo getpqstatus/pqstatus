@@ -1,0 +1,15 @@
+product: tautulli
+version: v2.16.0-ls201
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-18T04:40:10+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/tautulli:v2.16.0-ls201
+      digest: sha256:865ae412d7647e912c522402db7048aae135dd021f106fbe38ee7338057104a6
+      linked: 3.12.11 OpenSSL 3.5.2 5 Aug 2025
+      negotiated: X25519MLKEM768
