@@ -1,0 +1,85 @@
+id: wazuh-manager
+name: Wazuh manager (official Docker image)
+category: server
+homepage: https://wazuh.com
+description: >-
+  Open-source SIEM/XDR server (the OSSEC fork), the component agents report to. Agents enroll
+  through wazuh-authd, a C service that serves TLS on 1515 with the OpenSSL Wazuh builds and
+  links into its binaries (not the base image's system OpenSSL). authd has a cipher-list setting
+  (<auth><ciphers> in ossec.conf) but no curve or group setting, so the key-exchange groups are
+  that OpenSSL's defaults.
+match:
+  docker: [wazuh/wazuh-manager]
+versions:
+  source: {type: dockerhub, repository: wazuh/wazuh-manager}
+  # Release tags only: -rc*, -dev and latest are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "4.3.0"     # May 2022, the first 4.x release with a Docker Hub image here; long before ML-KEM
+  select: latest-patch-per-minor
+  # 4.10 receives patch releases alongside 4.14 and 5.x.
+  since_per: minor
+notes: >-
+  Version strings are image tags; the image tested is wazuh/wazuh-manager:<version>, started
+  with its own entrypoint and no configuration change. Without an indexer the manager still
+  starts (only alert shipping fails). 4.x: the image deletes sslmanager.key/.cert at build time
+  and wazuh-authd generates a self-signed pair on first start. 5.x (installed under
+  /var/wazuh-manager, tini + /entrypoint.sh) no longer generates anything: upstream
+  wazuh-docker 5.0 (docs/ref/security.md, docs/ref/credentials.md) requires the deployment to
+  mount the agent-listener pair (certs/remoted.pem, shared with authd), the Server API pair
+  (certs/apid.pem) and the root CA under /etc/wazuh-manager, owned 0:wazuh-manager mode 0640,
+  and to pass WAZUH_MANAGER_API_PASSWORD / WAZUH_MANAGER_WUI_PASSWORD (plus the indexer
+  password). The manager's credential resolver checks those files before any daemon starts:
+  the root CA must carry basicConstraints CA:TRUE, and each pair must be a CA:FALSE serverAuth
+  leaf (keyUsage digitalSignature, keyEncipherment; SAN localhost/127.0.0.1/::1) followed by
+  the root CA, the profile wazuh-certs-tool.sh issues. On 5.x the wrapper below therefore makes
+  a throwaway root CA and one such leaf with the image's own openssl CLI (installed in the 5.x
+  image for the cluster key), installs them in those places, and then execs the image's own
+  entrypoint; on 4.x it execs /init unchanged. Only TLS material and test-only passwords are supplied: no TLS or group
+  setting is touched. Either way authd serves TLS on 1515 and the probe only completes the
+  handshake (no enrollment request). authd has no group setting, so there is no configured
+  run: the default handshake is the whole answer. "wazuh-control info" (the release) is
+  recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "wazuh/wazuh-manager:{version}"
+      port: 1515
+      entrypoint: /bin/sh
+      cmd: ["/tmp/pq/start.sh"]
+      env:
+        # Test-only values meeting the 5.x password policy (12+ chars, all four classes);
+        # 4.x ignores them.
+        WAZUH_MANAGER_API_PASSWORD: "Pqstatus.Api-Test-0"
+        WAZUH_MANAGER_WUI_PASSWORD: "Pqstatus.Wui-Test-0"
+        WAZUH_INDEXER_MANAGER_PASSWORD: "Pqstatus.Idx-Test-0"
+      files:
+        /tmp/pq/start.sh: |
+          set -e
+          if [ -x /var/wazuh-manager/bin/wazuh-manager-control ]; then
+            # 5.x: the certificate pairs and CA the deployment must mount (see notes).
+            d=/etc/wazuh-manager
+            mkdir -p "$d/certs" "$d/ca"
+            t=$(mktemp -d)
+            openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj "/CN=pqstatus test root CA" \
+              -keyout "$t/ca.key" -out "$t/ca.pem" \
+              -addext "basicConstraints=critical,CA:TRUE" -addext "keyUsage=critical,keyCertSign,cRLSign"
+            openssl req -newkey rsa:2048 -nodes -subj "/CN=localhost" -keyout "$t/leaf.key" -out "$t/leaf.csr"
+            printf '%s\n' "basicConstraints=critical,CA:FALSE" "keyUsage=critical,digitalSignature,keyEncipherment" \
+              "extendedKeyUsage=serverAuth" "subjectAltName=DNS:localhost,IP:127.0.0.1,IP:0:0:0:0:0:0:0:1" > "$t/leaf.ext"
+            openssl x509 -req -in "$t/leaf.csr" -CA "$t/ca.pem" -CAkey "$t/ca.key" -CAcreateserial \
+              -days 30 -sha256 -extfile "$t/leaf.ext" -out "$t/leaf.pem"
+            for f in certs/root-ca.pem certs/indexer-ca.pem ca/root-ca.pem; do cp "$t/ca.pem" "$d/$f"; done
+            for n in remoted apid; do
+              cat "$t/leaf.pem" "$t/ca.pem" > "$d/certs/$n.pem"
+              cp "$t/leaf.key" "$d/certs/$n-key.pem"
+            done
+            rm -rf "$t"
+            chown root:wazuh-manager "$d"/certs/*.pem "$d"/ca/root-ca.pem
+            chmod 0640 "$d"/certs/*.pem "$d"/ca/root-ca.pem
+            exec /usr/local/bin/tini -- /entrypoint.sh
+          fi
+          exec /init
+      # init, permanent-data copy and the manager start take a while before authd listens.
+      wait: 170s
+      fingerprint: ["sh", "-c", "/var/ossec/bin/wazuh-control info 2>/dev/null || /var/wazuh-manager/bin/wazuh-manager-control info"]
