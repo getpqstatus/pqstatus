@@ -1,0 +1,16 @@
+product: ejbca
+version: 9.3.7
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-18T16:35:04+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: keyfactor/ejbca-ce:9.3.7
+      digest: sha256:183b86af44b9b13e7cc8912c868f635aeb8dba6bf056ccbd4683b17626964d0a
+      linked: 'openjdk version "17.0.16" 2025-07-15 LTS
+
+        OpenJDK Runtime Environment (Red_Hat-17.0.16.0.8-1) (build 17.0.16+8-LTS)'
