@@ -1,0 +1,16 @@
+product: icinga2
+version: 2.13.14
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-18T20:34:22+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: icinga/icinga2:2.13.14
+      digest: sha256:9012302e8a7413209ae7f3fa73ad121971b8b6cbfccd5fd50fc613e3a5ab2ad7
+      linked: 'icinga2 - The Icinga 2 network monitoring daemon (version: v2.13.14)
+
+        OpenSSL 3.0.18 30 Sep 2025 (Library: OpenSSL 3.0.18 30 Sep 2025)'
