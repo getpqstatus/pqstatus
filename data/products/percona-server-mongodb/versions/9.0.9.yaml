@@ -1,0 +1,16 @@
+product: percona-server-mongodb
+version: 9.0.9
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-18T12:34:26+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: percona/percona-server-mongodb:9.0.9
+      digest: sha256:65de32ff0c267ecfa498392730327b626dbca53d5b563e5dbf4788f24a18b502
+      linked: 'db version v9.0.9-2
+
+        openssl-libs-3.5.10-1.el9_9.x86_64'

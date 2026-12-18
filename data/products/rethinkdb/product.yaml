@@ -1,0 +1,47 @@
+id: rethinkdb
+name: RethinkDB (official Docker image)
+category: server
+homepage: https://rethinkdb.com
+description: >-
+  Open-source JSON document database (library/rethinkdb, 78M+ pulls). With --driver-tls-key and
+  --driver-tls-cert the client driver port (28015) is direct TLS, built on the OpenSSL of the
+  image's Debian base. RethinkDB pins one ECDHE curve itself: --tls-ecdh-curve (default
+  prime256v1) is passed to OBJ_txt2nid and SSL_CTX_set_tmp_ecdh, which takes a single elliptic
+  curve, so it cannot name a hybrid group and the stock server offers only P-256 whatever the
+  OpenSSL supports.
+match:
+  docker: [rethinkdb]
+versions:
+  source: {type: dockerhub, repository: library/rethinkdb}
+  # Release tags. 2.4.4 is published only as 2.4.4-bookworm-slim, so the Debian-suite suffix is
+  # allowed and stripped for grouping (one version per minor line); the moving 2, 2.4, latest,
+  # <suite>-slim and -centos tags are left out.
+  include: '^\d+\.\d+\.\d+(-(buster|bullseye|bookworm)-slim)?$'
+  variant_strip: '^-\w+-slim$'
+  min: "2.3.0"   # driver TLS (--driver-tls-*) was added in 2.3 (2016)
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The check runs rethinkdb --bind all with --driver-tls-key and
+  --driver-tls-cert set to the run's test key and certificate (no client CA, so no client
+  certificate is needed) and probes the driver port 28015; no RethinkDB request is made. The
+  default run leaves --tls-ecdh-curve unset (RethinkDB then pins prime256v1); the configured run
+  passes --tls-ecdh-curve X25519MLKEM768, the only key-exchange setting RethinkDB has. Its
+  OBJ_txt2nid lookup has no such curve, so the server logs "No elliptic curve found
+  corresponding to name" and exits: that is the "unsupported" verdict (the product refusing the
+  setting), not a crash. The RethinkDB version and the image's libssl package are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "rethinkdb:{version}"
+      port: 28015
+      entrypoint: /bin/sh
+      cmd: ["-c", "exec rethinkdb --bind all --driver-tls-key /pq/key.pem --driver-tls-cert /pq/cert.pem{{curve}}"]
+      default:
+        curve: ""
+      configured:
+        curve: " --tls-ecdh-curve X25519MLKEM768"
+      config_hint: "rethinkdb --tls-ecdh-curve X25519MLKEM768"
+      config_rejected: "No elliptic curve found corresponding to name|Unable to get elliptic curve by name"
+      wait: 60s
+      fingerprint: ["sh", "-c", "rethinkdb --version 2>/dev/null | head -1; dpkg-query -W -f='${db:Status-Abbrev} ${Package} ${Version}\\n' 'libssl*' 2>/dev/null | awk '/^ii/{print $2, $3}'"]
