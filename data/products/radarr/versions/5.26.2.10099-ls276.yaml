@@ -1,0 +1,16 @@
+product: radarr
+version: 5.26.2.10099-ls276
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-18T00:35:50+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/radarr:5.26.2.10099-ls276
+      digest: sha256:07a474b61394553e047ad43a1a78c1047fc99be0144c509dd91e3877f402ebcb
+      linked: 'libssl3-3.3.3-r0
+
+        Microsoft.NETCore.App.Runtime.linux-musl-x64/6.0.35'

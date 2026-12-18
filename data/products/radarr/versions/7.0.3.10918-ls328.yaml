@@ -1,0 +1,17 @@
+product: radarr
+version: 7.0.3.10918-ls328
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-18T00:35:40+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/radarr:7.0.3.10918-ls328
+      digest: sha256:044788f5508b7f67a3e0368cdd142c77c4d4cd5aec2efaba53e1a68b6b6231e7
+      linked: 'libssl3-3.5.9-r0
+
+        Microsoft.NETCore.App.Runtime.linux-musl-x64/10.0.15'
+      negotiated: X25519MLKEM768
