@@ -1,0 +1,18 @@
+product: haproxytech-haproxy
+version: 3.5.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-18T14:36:01+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: haproxytech/haproxy-debian:3.5.0
+      digest: sha256:cb43c55ed0f73822f737c976460ebf273476a6f6f79c1acc523378a490ff0e70
+      linked: 'Built with SSL library version : OpenSSL 1.1.1 (compatible; AWS-LC
+        4.0.0)
+
+        Running on SSL library version : AWS-LC 4.0.0'
+      negotiated: X25519MLKEM768
