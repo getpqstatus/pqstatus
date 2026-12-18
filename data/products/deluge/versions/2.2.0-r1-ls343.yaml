@@ -1,0 +1,15 @@
+product: deluge
+version: 2.2.0-r1-ls343
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-18T20:35:13+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/deluge:2.2.0-r1-ls343
+      digest: sha256:d5da24a5240b758c4b4f13eb5c8e454601c96147d6e01df052d39a31d490ec2c
+      linked: OpenSSL 3.5.2 5 Aug 2025
+      negotiated: X25519MLKEM768

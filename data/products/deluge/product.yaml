@@ -1,0 +1,56 @@
+id: deluge
+name: Deluge (linuxserver.io image)
+category: server
+homepage: https://deluge-torrent.org
+description: >-
+  BitTorrent client (linuxserver/deluge, 330M+ pulls). Its daemon, deluged, serves the DelugeRPC
+  protocol on 58846 over TLS only: Twisted's listenSSL with a CertificateOptions context
+  (pyOpenSSL over the cryptography package's OpenSSL), minimum TLS 1.2 and Deluge's own cipher
+  list, and a self-signed RSA certificate it generates on first start. Deluge has no curve or
+  group setting, so the key-exchange groups are that OpenSSL's defaults.
+match:
+  docker: [linuxserver/deluge, lscr.io/linuxserver/deluge, ghcr.io/linuxserver/deluge]
+versions:
+  source: {type: dockerhub, repository: linuxserver/deluge}
+  # Immutable build tags <deluge>[-r<pkgrel>]-ls<build>; the moving <deluge>, version-*,
+  # libtorrentv1-* and per-architecture tags are left out. The newest build of each
+  # Deluge release/pkgrel is tracked: images are rebuilt with the base image's current
+  # packages, so builds months apart can link different OpenSSL releases.
+  include: '^\d+\.\d+\.\d+(-r\d+)?-ls\d+$'
+  variant_strip: '-ls\d+$'
+  min: "2.0.0"     # 2.0.5 builds (2020-2021) are long before ML-KEM
+  select: latest-patch-per-minor
+  since_per: minor
+notes: >-
+  Version strings are image build tags (linuxserver/deluge:<version>). The image runs with its
+  own init (/init) and default configuration with one change: allow_remote is set to true in
+  the core.conf the image installs (/defaults/core.conf, copied to /config on first start),
+  because deluged otherwise binds 58846 to localhost inside the container, where the probe
+  cannot reach it. That setting only decides the listen address; no TLS setting is touched
+  (Deluge has none for groups), so there is no configured run: the default handshake is the
+  whole answer. The probe only completes the TLS handshake (no RPC login). The OpenSSL that
+  the daemon's Python cryptography package uses is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/deluge:{version}"
+      port: 58846
+      entrypoint: /bin/sh
+      cmd: ["/tmp/pq/start.sh"]
+      files:
+        /tmp/pq/start.sh: |
+          set -e
+          if [ -f /defaults/core.conf ]; then
+            sed -i 's/"allow_remote": false/"allow_remote": true/' /defaults/core.conf
+            grep -q '"allow_remote": true' /defaults/core.conf
+          else
+            # Older layouts without a shipped core.conf: Deluge fills every other key
+            # with its defaults.
+            mkdir -p /config
+            printf '{\n    "file": 1,\n    "format": 1\n}{\n    "allow_remote": true\n}\n' > /config/core.conf
+          fi
+          exec /init
+      # s6 init, first-start key generation and deluged startup.
+      wait: 120s
+      fingerprint: ["sh", "-c", "for p in /lsiopy/bin/python3 python3; do $p -c 'from cryptography.hazmat.backends.openssl.backend import backend; print(backend.openssl_version_text())' 2>/dev/null && break; done"]
