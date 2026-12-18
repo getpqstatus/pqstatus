@@ -1,0 +1,39 @@
+id: victoria-logs
+name: VictoriaLogs (official container image)
+category: server
+homepage: https://docs.victoriametrics.com/victorialogs/
+description: >-
+  Log database from VictoriaMetrics, written in Go. Its HTTP listener (ingestion, LogsQL
+  queries, web UI) serves HTTPS with -tls, -tlsCertFile and -tlsKeyFile through
+  VictoriaMetrics' lib/httpserver and lib/netutil: only the minimum TLS version and cipher
+  suites can be set, there is no curve or group setting, so PQ key exchange follows the Go
+  toolchain and go.mod language version each release was built with (X25519MLKEM768 is on by
+  default from Go 1.24 for modules that declare go 1.24 or later). VictoriaLogs was released
+  from the VictoriaMetrics repository until v1.24 (tags v1.x.y-victorialogs) and from its own
+  repository since v1.25.
+match:
+  docker: [victoriametrics/victoria-logs]
+versions:
+  source: {type: dockerhub, repository: victoriametrics/victoria-logs}
+  # Release tags: vX.Y.Z (since v1.25.0) and vX.Y.Z-victorialogs (before). The
+  # -enterprise/-fips/-scratch variants, heads-*/trace-test builds, nightly, stable and latest
+  # are left out.
+  include: '^v\d+\.\d+\.\d+(-victorialogs)?$'
+  min: "v1.14.0"   # Feb 2025, built from the VictoriaMetrics tree before its go 1.24 move (v1.113.0, Mar 2025)
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags, so releases up to v1.24 carry the -victorialogs suffix of
+  their tag. The check runs the image's /victoria-logs-prod with -tls, -tlsCertFile/-tlsKeyFile
+  from /pq on :9428 and -storageDataPath under /tmp. There is no group or curve setting, so
+  there is no configured run: the default handshake is the whole answer, and a release whose
+  Go build doesn't offer X25519MLKEM768 by default is "unsupported".
+  "victoria-logs-prod -version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "victoriametrics/victoria-logs:{version}"
+      port: 9428
+      cmd: ["-httpListenAddr=:9428", "-storageDataPath=/tmp/vldata", "-tls",
+            "-tlsCertFile=/pq/cert.pem", "-tlsKeyFile=/pq/key.pem"]
+      fingerprint: ["/victoria-logs-prod", "-version"]
