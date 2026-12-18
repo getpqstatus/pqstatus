@@ -1,0 +1,40 @@
+id: icinga2
+name: Icinga 2 (official Docker image)
+category: server
+homepage: https://icinga.com
+description: >-
+  Monitoring server (icinga/icinga2, 1.6M+ pulls). Nodes, satellites and agents talk to each
+  other, and API clients to the REST API, over its ApiListener on 5665: C++ on Boost.Asio with
+  the OpenSSL of the image's Debian base. lib/base/tlsutility.cpp only calls
+  SSL_CTX_set_ecdh_auto, which does nothing on OpenSSL 1.1+, and the ApiListener object has
+  cipher_list and tls_protocolmin but no curve or group attribute, so the key-exchange groups
+  are that OpenSSL's defaults.
+match:
+  docker: [icinga/icinga2]
+versions:
+  source: {type: dockerhub, repository: icinga/icinga2}
+  # Release tags only: the moving 2 / 2.N, edge, latest, support-* and ubuntu-* tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "2.12.0"    # the first release with an image here (2020); long before ML-KEM
+  select: latest-patch-per-minor
+  # Icinga keeps patching older minors (2.13/2.14) alongside the current one.
+  since_per: minor
+notes: >-
+  Version strings are image tags; the image tested is icinga/icinga2:<version>, started with its
+  own entrypoint and ICINGA_MASTER=1, the documented way to set up a master (the entrypoint runs
+  "icinga2 node setup --master", which generates the node's CA and certificate and enables the
+  ApiListener on 5665). No TLS setting is changed and Icinga has none for groups, so there is
+  no configured run: the default handshake is the whole answer. The probe only completes the
+  TLS handshake (no API request; the listener asks for but does not require a client
+  certificate). The Icinga version and the image's openssl version are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "icinga/icinga2:{version}"
+      port: 5665
+      env:
+        ICINGA_MASTER: "1"
+      # node setup (CA and certificate generation) and the daemon's config validation.
+      wait: 90s
+      fingerprint: ["sh", "-c", "icinga2 --version 2>&1 | head -n1; openssl version 2>/dev/null || true"]
