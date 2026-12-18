@@ -1,0 +1,49 @@
+id: sonarr
+name: Sonarr (linuxserver.io image)
+category: server
+homepage: https://sonarr.tv
+description: >-
+  linuxserver/sonarr (2.3B+ pulls): Sonarr, the TV series collection manager, a self-contained
+  .NET (ASP.NET Core / Kestrel) application on the linuxserver.io Alpine base image. With
+  EnableSsl and a certificate in config.xml the web UI and API are also served over HTTPS
+  (SslPort, 9898). Kestrel terminates TLS with .NET's SslStream, which on Linux runs on the
+  image's system OpenSSL (Alpine libssl). Sonarr has no TLS key-exchange group setting, so PQ
+  key exchange is on exactly when that OpenSSL offers it by default.
+match:
+  docker: [linuxserver/sonarr, lscr.io/linuxserver/sonarr, ghcr.io/linuxserver/sonarr]
+versions:
+  source: {type: dockerhub, repository: linuxserver/sonarr}
+  # Immutable release build tags <sonarr 4-part version>-ls<build>. The moving tags (latest,
+  # <ver>, version-<ver>), the nightly/develop branches and the per-arch tags are left out.
+  include: '^\d+\.\d+\.\d+\.\d+-ls\d+$'
+  variant_strip: '-ls\d+$'
+  # Sonarr v4 is one 4.0.x line since 2023. 4.0.13 (February 2025) ran on Alpine 3.21 with
+  # OpenSSL 3.3, before ML-KEM (OpenSSL 3.5); older builds are left out. All of 4.0 is one
+  # minor, so the matrix starts at the newest build and bisection finds the first one with PQ.
+  min: "4.0.13.0"
+  select: latest-patch-per-minor
+  since_per: minor   # one 4.0 line: bisection walks its rebuilds (base/OpenSSL of their time)
+notes: >-
+  Version strings are image build tags (linuxserver/sonarr:<version>). The check writes
+  /config/config.xml before the image's own /init runs (the linuxserver init hands /config to
+  the abc user and Sonarr keeps an existing config.xml): EnableSsl=True, SslPort 9898 and
+  SslCertPath/SslCertPassword pointing at a PKCS#12 file. PKCS#12 is the certificate format
+  every Servarr release accepts (PEM only in newer ones), and the image has no openssl binary
+  to convert the run's test certificate, so the check ships the same fixed self-signed
+  test-only PKCS#12 as the radarr product (EC P-256, CN pqstatus.test, password "pqstatus",
+  PBES2/AES-256) as base64 and decodes it with coreutils base64. The probe offers X25519MLKEM768 only and completes the handshake
+  on 9898 without a request. There is no group setting, so there is no configured run: the
+  HTTPS handshake as shipped is the whole answer. Alpine's libssl package and the bundled .NET
+  runtime version are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/sonarr:{version}"
+      port: 9898
+      files:
+        /pqfiles/test.pfx.b64: "MIIERwIBAzCCA/0GCSqGSIb3DQEHAaCCA+4EggPqMIID5jCCAmoGCSqGSIb3DQEHBqCCAlswggJXAgEAMIICUAYJKoZIhvcNAQcBMF8GCSqGSIb3DQEFDTBSMDEGCSqGSIb3DQEFDDAkBBAKH5az50iAQQ9dXPmF7X0vAgIIADAMBggqhkiG9w0CCQUAMB0GCWCGSAFlAwQBKgQQqVe+xDGEzjAVaAsSjEmwL4CCAeCt13GhOOkBRGbxR/tQ/0iyWCdr7cyqyaz8HoLc1iQg1xPfQHiG+Qcf6oHXuhoxjnu+mlVFmQmomzWdDv6uoeO+MNyf040gLvCH0DNrOLV1MoJi65aqI+1DXc27Js2nS/9PjtrWqXcVGpK79wzZ0bs0zl7Gs6I5MkYqifp9iZl+Lomx6PbqwW5PTs2aakdjdrk4sEPGBpLnMspeL1Ay7z2cA/huiZj2GrRYmDQJk+IwmgX73UI8pWrNshhuS4oMC+3br7nFIcsSnkEivHcHDb4frjMMVgsFOmKP6pThjJzFacuC8LTYvUkGZ4z7Zldh/8PBBpNSF92dZvIqWIjXvI4Ci8fGpn9uBR1HLwsQEo35jUnLqXBrHTrBLj7BQBo1nkh+a3z9421T8FTUHR/8DmK3eb4OP9Pg0gMEA8rRwJF9vV+eF0rRiemb2SemaarhHXSxjax1ormJPElIeBu/pvJ6fUzX7f1YTe+Oq7Lq8jRAHI1U9rW/ilQQ5KT55tNbGiPr1NQZtCNKd115C54BcBs+83mCJB1tMEVIxyXdlGyL3RvgDRf3XhQ9RlBYbo9Ujfnu1bUvsbWf6UGx5aXmBLtvu1tSDj4/T07q6eB0E2qSCfM8koaOknjof7WjvpBMiC8wggF0BgkqhkiG9w0BBwGgggFlBIIBYTCCAV0wggFZBgsqhkiG9w0BDAoBAqCB9zCB9DBfBgkqhkiG9w0BBQ0wUjAxBgkqhkiG9w0BBQwwJAQQeFB7lKG8ccfR0Sc35nt45wICCAAwDAYIKoZIhvcNAgkFADAdBglghkgBZQMEASoEEIgisIAOb9I+rM83mUTSun4EgZAfe3JAs34a7nqSpqYTeELgoxf3rZifLLdX2Ibst0bXogxZjzddKKVAkuOTLhdqoBx5ZTkB0uwvhDUk4L+C1II+KK6mFJOcqCBiv4XJ4UBbW/WVwKvuZMxNiJw3rhGBeFLG+d+1m+tb3Yb1bKS8essA32O+rMlb7KJqL7BricmqbYw5Q/F+A+Vdn5HSYaVOnacxUDAjBgkqhkiG9w0BCRUxFgQUdgYcMSss+eOEBAvXx3z+Kl2sY5EwKQYJKoZIhvcNAQkUMRweGgBwAHEAcwB0AGEAdAB1AHMALQB0AGUAcwB0MEEwMTANBglghkgBZQMEAgEFAAQgnD7SRKG1jCa4+KROyWi6emvxWEa/9zYcVh2AA/j+RtYECP5wWXqetRuyAgIIAA=="
+      entrypoint: /bin/sh
+      cmd: ["-c", "mkdir -p /config && base64 -d /pqfiles/test.pfx.b64 > /config/pqtest.pfx && printf '%s\\n' '<Config>' '  <BindAddress>*</BindAddress>' '  <Port>8989</Port>' '  <SslPort>9898</SslPort>' '  <EnableSsl>True</EnableSsl>' '  <SslCertPath>/config/pqtest.pfx</SslCertPath>' '  <SslCertPassword>pqstatus</SslCertPassword>' '  <LaunchBrowser>False</LaunchBrowser>' '  <UpdateMechanism>Docker</UpdateMechanism>' '</Config>' > /config/config.xml && exec /init"]
+      wait: 120s
+      fingerprint: ["sh", "-c", "apk info -v 2>/dev/null | grep -E '^libssl'; grep -aoE 'Microsoft.NETCore.App.Runtime.linux-musl-x64/[0-9.]+' /app/sonarr/bin/Sonarr.deps.json 2>/dev/null | head -1"]
