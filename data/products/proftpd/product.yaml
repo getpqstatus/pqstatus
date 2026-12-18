@@ -43,6 +43,9 @@ capabilities:
         - |
           set -e
           ssh-keygen -q -m PEM -t rsa -b 2048 -N '' -f /tmp/pq_host_rsa
+          # ProFTPD refuses a scoreboard in a world-writable directory such as /tmp
+          # ("Operation not permitted"), so its runtime files get a private 0755 directory.
+          mkdir -p /tmp/pqrun && chmod 0755 /tmp/pqrun
           cat > /tmp/proftpd.conf <<'CONF'
           Include /etc/proftpd/modules.d/*.conf
           ServerName "pqstatus"
@@ -53,9 +56,9 @@ capabilities:
           User nobody
           Group nogroup
           WtmpLog off
-          ScoreboardFile /tmp/proftpd.scoreboard
-          PidFile /tmp/proftpd.pid
-          DelayTable /tmp/proftpd.delay
+          ScoreboardFile /tmp/pqrun/proftpd.scoreboard
+          PidFile /tmp/pqrun/proftpd.pid
+          DelayTable /tmp/pqrun/proftpd.delay
           SFTPEngine on
           SFTPHostKey /tmp/pq_host_rsa
           {{kex}}
