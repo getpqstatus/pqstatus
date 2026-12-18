@@ -1,0 +1,15 @@
+product: pgdog
+version: 0.1.22
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-18T00:31:21+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: ghcr.io/pgdogdev/pgdog:0.1.22
+      digest: sha256:410c9dcec8c79d53d7cf2e1b2c448123c4c91672c7cd6623642376e4b0879e5a
+      linked: PgDog v692883f
+      negotiated: X25519MLKEM768
