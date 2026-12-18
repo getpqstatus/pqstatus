@@ -1,0 +1,15 @@
+product: softether
+version: 5.2.5190
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-18T10:34:49+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: softethervpn/vpnserver:5.2.5190
+      digest: sha256:e5b98afb9098ddf8f7702902d0ee61818f8536c53d4e6d5aad7d97fe9f6519fe
+      linked: libssl3-3.5.9-r0
+      negotiated: X25519MLKEM768
