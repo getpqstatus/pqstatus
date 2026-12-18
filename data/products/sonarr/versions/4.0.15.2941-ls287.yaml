@@ -1,0 +1,17 @@
+product: sonarr
+version: 4.0.15.2941-ls287
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-18T02:29:26+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/sonarr:4.0.15.2941-ls287
+      digest: sha256:4afcb099e40ef263a7327f1ee9a870a510a516f872ae79b863c11b94d0b9ebb7
+      linked: 'libssl3-3.5.1-r0
+
+        Microsoft.NETCore.App.Runtime.linux-musl-x64/6.0.13'
+      negotiated: X25519MLKEM768
