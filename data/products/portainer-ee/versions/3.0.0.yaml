@@ -1,0 +1,14 @@
+product: portainer-ee
+version: 3.0.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-18T18:32:39+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: portainer/portainer-ee:3.0.0
+      digest: sha256:d67c98ea3f454fe87c354a71d27325c9888ff0a4bc897359e91b64a72f40af18
+      negotiated: X25519MLKEM768
