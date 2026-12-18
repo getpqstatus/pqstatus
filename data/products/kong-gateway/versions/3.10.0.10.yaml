@@ -1,0 +1,17 @@
+product: kong-gateway
+version: 3.10.0.10
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-18T14:59:10+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: kong/kong-gateway:3.10.0.10
+      digest: sha256:795eab6663c45cf75ab6381e5fb762449a25a0cb3f9ed95aa86f777af6067962
+      linked: 'Kong Enterprise 3.10.0.10
+
+        built with OpenSSL 3.5.5'
+      negotiated: X25519MLKEM768
