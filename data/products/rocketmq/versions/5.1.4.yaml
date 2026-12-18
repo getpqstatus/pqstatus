@@ -1,0 +1,19 @@
+product: rocketmq
+version: 5.1.4
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-18T12:41:30+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: apache/rocketmq:5.1.4
+      digest: sha256:e1f54ca3e936545ef43b1b22743bda97f343bd6b13714b48d8c82b6e9148ebe9
+      linked: 'openjdk version "1.8.0_372"
+
+        netty-all-4.1.65.Final.jar netty-tcnative-boringssl-static-2.0.53.Final.jar
+        netty-tcnative-boringssl-static-2.0.53.Final-linux-aarch_64.jar netty-tcnative-boringssl-static-'
+      note: closes the connection when offered only post-quantum key exchange, while
+        a classical handshake (X25519) succeeds
