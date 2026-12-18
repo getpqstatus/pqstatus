@@ -1,0 +1,17 @@
+product: wazuh-manager
+version: 5.0.0
+capabilities:
+  tls-hybrid-kex:
+    status: unknown
+    checked_at: '2026-12-18T18:34:53+00:00'
+    attempts: 1
+    last_error: 'default config: server not reachable: dial tcp 127.0.0.1:34005: connect:
+      connection refused wned by 0:wazuh-manager with mode 0640.
+
+      The Server API, and with it the manager, does not start without them.
+
+      credentials: MISSING WAZUH_MANAGER_API_PASSWORD
+
+      credentials: MISSING WAZUH_MANAGER_WUI_PASSWORD
+
+      cr'
