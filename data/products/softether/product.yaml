@@ -1,0 +1,36 @@
+id: softether
+name: SoftEther VPN Server (official Docker image)
+category: server
+homepage: https://www.softether.org
+description: >-
+  Multi-protocol VPN server written in C. Its own SSL-VPN protocol (and the admin/vpncmd
+  connection) runs over TLS on 443, 992 and 5555 with OpenSSL from the image (Alpine). Up to
+  5.2.5190 SoftEther sets no TLS groups, so it follows the image OpenSSL's defaults; from
+  5.2.5191 it sets an explicit group list ("X25519MLKEM768:SecP256r1MLKEM768:
+  SecP384r1MLKEM1024:X25519:P-256:P-384:P-521", falling back to the classical part when the
+  OpenSSL lacks the hybrid groups). There is no configuration setting for groups.
+match:
+  docker: [softethervpn/vpnserver]
+versions:
+  source: {type: dockerhub, repository: softethervpn/vpnserver}
+  # 5.x build tags (5.01.9672, 5.2.5188...). The v4.x -rtm/-beta tags, the moving 5.2, stable,
+  # master, arm64 and latest tags are left out. Only a handful of builds exist, each a separate
+  # image on the Alpine of its build date, so all of them are kept.
+  include: '^5\.\d+\.\d+$'
+  min: "5.01.9672"   # January 2023 image (Alpine OpenSSL 3.0): before ML-KEM in OpenSSL
+  select: all
+notes: >-
+  The image tested is softethervpn/vpnserver:<version>, started with its own command
+  (vpnserver execsvc) and a fresh configuration: a new server generates a self-signed
+  certificate and listens on 443 with TLS, which is what the probe connects to (the check's
+  test certificate is not used). SoftEther has no setting for TLS groups, so there is no
+  configured run: the default handshake is the whole answer, and a build that does not offer
+  X25519MLKEM768 is "unsupported". The image's libssl package is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "softethervpn/vpnserver:{version}"
+      port: 443
+      wait: 60s
+      fingerprint: ["sh", "-c", "apk info -v 2>/dev/null | grep -i '^libssl'"]
