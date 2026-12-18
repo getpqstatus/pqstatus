@@ -1,0 +1,16 @@
+product: radarr
+version: 5.19.3.9730-ls263
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-18T00:32:42+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/radarr:5.19.3.9730-ls263
+      digest: sha256:06f209efdfb25df8eaa6c275f6106d0a9e6b2c8502bd6dde3f95683c2a66aac1
+      linked: 'libssl3-3.3.3-r0
+
+        Microsoft.NETCore.App.Runtime.linux-musl-x64/6.0.35'
