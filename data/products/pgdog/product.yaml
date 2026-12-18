@@ -1,0 +1,58 @@
+id: pgdog
+name: PgDog
+category: server
+homepage: https://pgdog.dev
+description: >-
+  PgDog, a PostgreSQL connection pooler, load balancer and sharding proxy written in Rust
+  (ghcr.io/pgdogdev/pgdog). Clients reach it over the PostgreSQL wire protocol; with
+  tls_certificate and tls_private_key in pgdog.toml it answers SSLRequest and terminates TLS with
+  rustls on the aws-lc-rs crypto provider (tokio-rustls). PgDog has no setting for TLS
+  key-exchange groups, so PQ key exchange is on exactly when its rustls default provider offers it.
+match:
+  docker: [ghcr.io/pgdogdev/pgdog]
+versions:
+  source:
+    type: oci
+    registry: ghcr.io
+    repository: pgdogdev/pgdog
+  # Releases are tagged both v<version> and <version>; the plain tags are tracked and the
+  # commit-SHA, branch, main and latest tags are dropped. Every release so far is 0.1.<n>,
+  # so latest-patch-per-minor tracks the newest one and bisection walks back from there.
+  include: '^\d+\.\d+\.\d+$'
+  select: latest-patch-per-minor
+notes: >-
+  The check starts the image with its own binary and two mounted files: pgdog.toml (listen on
+  0.0.0.0:6432, tls_certificate/tls_private_key = the test certificate and key, one database
+  pointing at 127.0.0.1:5432) and users.toml (one user). No PostgreSQL backend is running: PgDog
+  handles the client's SSLRequest in its listener before it ever needs a backend, so the probe
+  does the PostgreSQL STARTTLS exchange, offers X25519MLKEM768 only and completes the TLS
+  handshake. Failed backend connections are only logged. There is no group setting, so there is
+  no configured run: the handshake as shipped is the whole answer. `pgdog --version` is
+  recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "ghcr.io/pgdogdev/pgdog:{version}"
+      port: 6432
+      starttls: postgres
+      wait: 60s
+      cmd: ["/usr/local/bin/pgdog", "--config", "/etc/pgdog-pq/pgdog.toml", "--users", "/etc/pgdog-pq/users.toml"]
+      files:
+        /etc/pgdog-pq/pgdog.toml: |
+          [general]
+          host = "0.0.0.0"
+          port = 6432
+          tls_certificate = "/pq/cert.pem"
+          tls_private_key = "/pq/key.pem"
+
+          [[databases]]
+          name = "pqstatus"
+          host = "127.0.0.1"
+          port = 5432
+        /etc/pgdog-pq/users.toml: |
+          [[users]]
+          name = "pqstatus"
+          database = "pqstatus"
+          password = "pqstatus"
+      fingerprint: ["/usr/local/bin/pgdog", "--version"]
