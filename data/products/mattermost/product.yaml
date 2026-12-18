@@ -1,0 +1,38 @@
+id: mattermost
+name: Mattermost (mattermost-preview Docker image)
+category: server
+homepage: https://mattermost.com
+description: >-
+  Team chat server written in Go. With ServiceSettings.ConnectionSecurity set to TLS it
+  terminates HTTPS itself with crypto/tls. Up to 12.0 the server pinned the key-exchange groups
+  to P-521, P-384 and P-256 (CurvePreferences in server/channels/app/server.go), so no Go
+  toolchain could make it offer X25519MLKEM768; 12.1 removed that list, so the groups now follow
+  the Go version each release is built with. Mattermost has no setting for the groups.
+match:
+  docker: [mattermost/mattermost-preview, mattermost/mattermost-team-edition, mattermost/mattermost-enterprise-edition]
+versions:
+  source: {type: dockerhub, repository: mattermost/mattermost-preview}
+  # Release tags are plain <major>.<minor>.<patch>; release candidates (-rcN) and latest are
+  # left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "10.11"   # the 2025 Extended Support Release, still patched, with the pinned curve list
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are the image tags (Mattermost releases). The preview image is used because it
+  runs its own PostgreSQL in the same container (the team-edition image needs an external
+  database); it ships the official Team Edition release tarball, so the server binary is the
+  released one. Its own entrypoint runs unchanged; the MM_SERVICESETTINGS_* environment overrides
+  switch the listener on port 8065 to TLS with the test certificate and key. There is no group
+  setting, so the default handshake is the whole answer. "mattermost version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "mattermost/mattermost-preview:{version}"
+      port: 8065
+      wait: 240s
+      env:
+        MM_SERVICESETTINGS_CONNECTIONSECURITY: TLS
+        MM_SERVICESETTINGS_TLSCERTFILE: /pq/cert.pem
+        MM_SERVICESETTINGS_TLSKEYFILE: /pq/key.pem
+      fingerprint: ["sh", "-c", "cd /mm/mattermost && ./bin/mattermost version 2>/dev/null | grep -E 'Version|Build Number|Build Date' | head -3"]

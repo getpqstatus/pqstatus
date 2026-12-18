@@ -1,0 +1,19 @@
+product: mattermost
+version: 12.2.1
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-18T06:41:48+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: mattermost/mattermost-preview:12.2.1
+      digest: sha256:a7cab6d2636d78d757ff1fbc32e9d9a956c39b75960f8dfcf8a17257c728cce7
+      linked: 'Version: 12.2.1
+
+        Build Number: 49594231086
+
+        Build Date: Tue Dec 15 16:55:33 UTC 2026'
+      negotiated: X25519MLKEM768
