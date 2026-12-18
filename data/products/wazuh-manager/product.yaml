@@ -1,0 +1,38 @@
+id: wazuh-manager
+name: Wazuh manager (official Docker image)
+category: server
+homepage: https://wazuh.com
+description: >-
+  Open-source SIEM/XDR server (the OSSEC fork), the component agents report to. Agents enroll
+  through wazuh-authd, a C service that serves TLS on 1515 with the OpenSSL Wazuh builds and
+  links into its binaries (not the base image's system OpenSSL). authd has a cipher-list setting
+  (<auth><ciphers> in ossec.conf) but no curve or group setting, so the key-exchange groups are
+  that OpenSSL's defaults.
+match:
+  docker: [wazuh/wazuh-manager]
+versions:
+  source: {type: dockerhub, repository: wazuh/wazuh-manager}
+  # Release tags only: -rc*, -dev and latest are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "4.3.0"     # May 2022, the first 4.x release with a Docker Hub image here; long before ML-KEM
+  select: latest-patch-per-minor
+  # 4.10 receives patch releases alongside 4.14 and 5.x.
+  since_per: minor
+notes: >-
+  Version strings are image tags; the image tested is wazuh/wazuh-manager:<version>, started
+  with its own entrypoint and no configuration. Without an indexer the manager still starts
+  (only the bundled Filebeat fails to ship alerts). The image deletes sslmanager.key/.cert at
+  build time and wazuh-authd generates a self-signed pair on first start, then listens on 1515;
+  the probe only completes the TLS handshake (no enrollment request is sent, and authd does not
+  ask for a client certificate by default). authd has no group setting, so there is no
+  configured run: the default handshake is the whole answer. "wazuh-control info" (the release)
+  is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "wazuh/wazuh-manager:{version}"
+      port: 1515
+      # s6 init, permanent-data copy and wazuh-control start take a while before authd listens.
+      wait: 170s
+      fingerprint: ["/var/ossec/bin/wazuh-control", "info"]
