@@ -1,0 +1,37 @@
+id: immudb
+name: immudb (official Docker image)
+category: server
+homepage: https://immudb.io
+description: >-
+  Immutable, tamper-evident database by Codenotary, written in Go. With --certificate and
+  --pkey it serves gRPC (3322), the web API/console (8080) and the PostgreSQL wire protocol over
+  TLS with one crypto/tls config (setUpTLS in cmd/immudb/command/tls_config.go), which sets only
+  the certificate and VerifyClientCertIfGiven: no release sets CurvePreferences, so there is no
+  group setting and PQ key exchange follows the Go toolchain and go.mod language version of
+  each release (go 1.17 up to 1.10, go 1.25 from 1.11).
+match:
+  docker: [codenotary/immudb]
+versions:
+  source: {type: dockerhub, repository: codenotary/immudb}
+  # Release tags only: -bullseye-slim/-almalinux-8-minimal variants, moving <major>.<minor>
+  # tags, 1.9DOM* and dev/latest/full tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "1.9.0"   # 2023, go 1.17: before Go's default ML-KEM
+  select: latest-patch-per-minor
+notes: >-
+  The image tested is codenotary/immudb:<version> (scratch image, entrypoint /usr/sbin/immudb,
+  user immu). The check passes --certificate /pq/cert.pem --pkey /pq/key.pem (mTLS stays off,
+  the image default) and probes the web API port 8080, which immudb serves with
+  ListenAndServeTLS on the same tls.Config as gRPC; gRPC on 3322 is not probed because grpc-go
+  servers may require the h2 ALPN the probe does not send. immudb has no curve or group
+  setting, so there is no configured run: the default handshake is the whole answer.
+  "immudb version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "codenotary/immudb:{version}"
+      port: 8080
+      cmd: ["--certificate", "/pq/cert.pem", "--pkey", "/pq/key.pem"]
+      wait: 60s
+      fingerprint: ["/usr/sbin/immudb", "version"]
