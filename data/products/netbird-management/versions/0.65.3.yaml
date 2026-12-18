@@ -1,0 +1,15 @@
+product: netbird-management
+version: 0.65.3
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-18T16:29:50+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: netbirdio/management:0.65.3
+      digest: sha256:875409ecf09f2a6baca1f79f728874790d73f3b7486a7304e82f2390dfae75d7
+      linked: netbird-mgmt version 0.65.3
+      negotiated: X25519MLKEM768

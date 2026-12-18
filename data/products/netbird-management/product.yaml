@@ -1,0 +1,57 @@
+id: netbird-management
+name: NetBird Management (official Docker image)
+category: server
+homepage: https://netbird.io
+description: >-
+  Control plane of the NetBird WireGuard overlay network, written in Go. With --cert-file and
+  --cert-key it serves its HTTP API and gRPC (one listener) over TLS with crypto/tls. Its
+  tls.Config (loadTLSConfig in management/internals/server) sets only the certificate, no
+  client auth and the h2/http1.1 ALPN list: no release sets CurvePreferences, so there is no
+  group setting and PQ key exchange follows the Go toolchain and the go.mod language version of
+  each release (go 1.23 up to 0.60, go 1.24.10 from 0.61, which turns on Go's default
+  X25519MLKEM768).
+match:
+  docker: [netbirdio/management]
+versions:
+  source: {type: dockerhub, repository: netbirdio/management}
+  # Release tags only: -ubi, per-arch, -debug, -rc and canary tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "0.59.0"   # Oct 2025, go.mod "go 1.23.0": before Go's default ML-KEM applies
+  select: latest-patch-per-minor
+notes: >-
+  The image tested is netbirdio/management:<version> (Ubuntu base, entrypoint
+  "netbird-mgmt management"). The check starts it with --port 8443, the test certificate via
+  --cert-file/--cert-key, --log-file console, --disable-anonymous-metrics and a minimal
+  management.json (SQLite store, a fixed DataStoreEncryptionKey so nothing is written back to
+  the config, placeholder STUN/Signal hosts and JWT settings pointing at an unresolvable
+  .test host: the JWT key fetch only logs an error). NB_DISABLE_GEOLOCATION=true skips the
+  GeoLite download where supported; older releases download it on start (the check container
+  has network access). NetBird has no curve or group setting, so there is no configured run:
+  the default handshake is the whole answer. "netbird-mgmt --version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "netbirdio/management:{version}"
+      port: 8443
+      cmd: ["--log-file", "console", "--port", "8443", "--config", "/etc/netbird/management.json",
+            "--datadir", "/var/lib/netbird", "--cert-file", "/pq/cert.pem", "--cert-key", "/pq/key.pem",
+            "--disable-anonymous-metrics"]
+      env:
+        NB_DISABLE_GEOLOCATION: "true"
+      files:
+        /etc/netbird/management.json: |
+          {
+            "Stuns": [{"Proto": "udp", "URI": "stun:stun.pqstatus.test:3478"}],
+            "Signal": {"Proto": "https", "URI": "signal.pqstatus.test:443"},
+            "Datadir": "/var/lib/netbird",
+            "DataStoreEncryptionKey": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+            "HttpConfig": {
+              "AuthIssuer": "https://idp.pqstatus.test",
+              "AuthAudience": "pqstatus",
+              "AuthKeysLocation": "https://idp.pqstatus.test/.well-known/jwks.json"
+            },
+            "StoreConfig": {"Engine": "sqlite"}
+          }
+      wait: 120s
+      fingerprint: ["/go/bin/netbird-mgmt", "--version"]
