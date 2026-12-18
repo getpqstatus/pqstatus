@@ -1,0 +1,17 @@
+product: haproxytech-haproxy
+version: 3.0.11
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-18T14:42:21+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: haproxytech/haproxy-debian:3.0.11
+      digest: sha256:3745d7f8620919f9563eafbfe305a3a589e1e8b543b5a573f47af7bc969e8d8d
+      linked: 'Built with OpenSSL version : OpenSSL 3.5.1 1 Jul 2025
+
+        Running on OpenSSL version : OpenSSL 3.5.1 1 Jul 2025'
+      negotiated: X25519MLKEM768

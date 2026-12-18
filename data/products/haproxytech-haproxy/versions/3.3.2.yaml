@@ -1,0 +1,19 @@
+product: haproxytech-haproxy
+version: 3.3.2
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: bind ... ssl crt <pem> curves X25519MLKEM768:X25519:P-256
+    checked_at: '2026-12-18T14:40:00+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: haproxytech/haproxy-debian:3.3.2
+      digest: sha256:a008fc651b0cbeab9356741dbed709c51804867a6ba3706ff5d8fbfe08ba7d3e
+      linked: 'Built with SSL library version : OpenSSL 1.1.1 (compatible; AWS-LC
+        1.65.1)
+
+        Running on SSL library version : AWS-LC 1.65.1'
+      negotiated: X25519MLKEM768
