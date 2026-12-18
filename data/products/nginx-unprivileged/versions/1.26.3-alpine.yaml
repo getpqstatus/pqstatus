@@ -1,0 +1,22 @@
+product: nginx-unprivileged
+version: 1.26.3-alpine
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-18T14:32:15+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: nginxinc/nginx-unprivileged:1.26.3-alpine
+      digest: sha256:f28c031add03058e749be277b5afbc101acedb23262ca491bd9c6485a2f419bb
+      linked: built with OpenSSL 3.3.0
+      note: server refused to start with the PQ group configured
+      log: 'ady for start up
+
+        2026/12/18 14:31:35 [emerg] 1#1: SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1")
+        failed
+
+        nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1")
+        failed'

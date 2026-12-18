@@ -1,0 +1,15 @@
+product: nginx-unprivileged
+version: 1.28.2-alpine
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-18T14:29:56+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: nginxinc/nginx-unprivileged:1.28.2-alpine
+      digest: sha256:7377697a821c131a924a7105fafbe7414db4e9fcc77a6f08f776f33f141ec3f8
+      linked: built with OpenSSL 3.5.4
+      negotiated: X25519MLKEM768
