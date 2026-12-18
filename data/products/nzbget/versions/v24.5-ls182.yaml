@@ -1,0 +1,18 @@
+product: nzbget
+version: v24.5-ls182
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-18T04:37:14+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/nzbget:v24.5-ls182
+      digest: sha256:9c4e5b1ce0aaab9fcb5573c7f5db7bbcdae9399e4615e233d4a345c5dbcc17f6
+      linked: 'nzbget version: 24.5
+
+        libssl.so.3
+
+        OpenSSL 3.3.3 11 Feb 2025 (Library: OpenSSL 3.3.3 11 Feb 2025)'

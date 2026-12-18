@@ -1,0 +1,19 @@
+product: nzbget
+version: v26.1-ls248
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-18T04:36:15+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/nzbget:v26.1-ls248
+      digest: sha256:9fd97d831a5cfc9749afbdb6b5f5623128eb06f42dbe91053478fd14f00e42b0
+      linked: 'nzbget version: 26.1
+
+        libssl.so.3
+
+        OpenSSL 3.5.7 9 Jun 2026 (Library: OpenSSL 3.5.7 9 Jun 2026)'
+      negotiated: X25519MLKEM768

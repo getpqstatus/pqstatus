@@ -1,0 +1,19 @@
+product: nzbget
+version: v25.2-ls204
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-18T04:38:28+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/nzbget:v25.2-ls204
+      digest: sha256:83405d51bf852ca9d6ed630af0e287c99f5fe0d20d5d785d21f1a52a6d93ca79
+      linked: 'nzbget version: 25.2
+
+        libssl.so.3
+
+        OpenSSL 3.5.1 1 Jul 2025 (Library: OpenSSL 3.5.1 1 Jul 2025)'
+      negotiated: X25519MLKEM768
