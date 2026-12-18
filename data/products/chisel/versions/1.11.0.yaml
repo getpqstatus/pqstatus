@@ -1,0 +1,14 @@
+product: chisel
+version: 1.11.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-18T22:34:21+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: jpillora/chisel:1.11.0
+      digest: sha256:d8b209cbab9e3812d3e29b2bb50fefa255114fdd1d426a952c5acfa3d9bb2361
+      negotiated: X25519MLKEM768
