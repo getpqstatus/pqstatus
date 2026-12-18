@@ -1,0 +1,54 @@
+id: postfix
+name: Postfix (boky/postfix Docker image)
+category: server
+homepage: https://www.postfix.org
+description: >-
+  Mail transfer agent, in the most-pulled Postfix image on Docker Hub (bokysan/docker-postfix),
+  built in Debian, Ubuntu and Alpine variants. Postfix TLS is OpenSSL from the base image's
+  packages, and the groups Postfix offers come from its own tls_eecdh_auto_curves list (with
+  OpenSSL 3, X25519MLKEM768 can be named there), so the Postfix and OpenSSL of each variant
+  decide the answer. The three variants are tracked separately.
+match:
+  docker: [boky/postfix]
+versions:
+  source: {type: dockerhub, repository: boky/postfix}
+  # Image releases per base variant. The plain <x.y.z> tag (same build as -debian), the
+  # v-prefixed aliases, latest*/edge* tags are left out.
+  include: '^\d+\.\d+\.\d+-(alpine|debian|ubuntu)$'
+  min: "4.0.0"   # October 2023: Debian bookworm / Ubuntu jammy / Alpine 3.18, all before OpenSSL ML-KEM
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are the image tags (docker-postfix releases, not Postfix releases). The
+  image's own startup (/scripts/run.sh) runs unchanged, with ALLOW_EMPTY_SENDER_DOMAINS=true
+  (it refuses to start without a sender-domain policy). Its post-init hook (/docker-init.db,
+  supported by every 4.x and 5.x release) runs a script that points smtpd at the test
+  certificate and key and adds an implicit-TLS smtpd service on port 465 (master.cf entry with
+  smtpd_tls_wrappermode=yes, no chroot). The default run leaves every TLS group setting at the
+  image's default; the configured run sets tls_eecdh_auto_curves to a list led by
+  X25519MLKEM768. Postfix skips group names its OpenSSL does not know (with a warning) and keeps
+  the classical ones, so a version without ML-KEM still serves classical TLS and is recorded as
+  "unsupported" by the probe's PQ-only handshake. No SMTP command is sent. The Postfix version
+  and the OpenSSL that smtpd links are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "boky/postfix:{version}"
+      port: 465
+      env:
+        ALLOW_EMPTY_SENDER_DOMAINS: "true"
+      files:
+        /docker-init.db/pq.sh: |
+          set -e
+          postconf -e "smtpd_tls_cert_file=/pq/cert.pem" "smtpd_tls_key_file=/pq/key.pem" "smtpd_tls_security_level=may"
+          {{groups}}
+          postconf -M "465/inet=465 inet n - n - - smtpd"
+          postconf -P "465/inet/smtpd_tls_wrappermode=yes"
+          echo "pqstatus: tls_eecdh_auto_curves=$(postconf -h tls_eecdh_auto_curves)"
+      default:
+        groups: ""
+      configured:
+        groups: 'postconf -e "tls_eecdh_auto_curves=X25519MLKEM768 X25519 X448 prime256v1 secp384r1"'
+      config_hint: "tls_eecdh_auto_curves = X25519MLKEM768 X25519 X448 prime256v1 secp384r1"
+      wait: 90s
+      fingerprint: ["sh", "-c", "echo postfix $(postconf -h mail_version); ldd \"$(postconf -h daemon_directory)/smtpd\" | grep -o 'libssl[^ ]*' | head -1; (openssl version || true) 2>/dev/null"]

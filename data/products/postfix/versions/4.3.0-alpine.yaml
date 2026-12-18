@@ -1,0 +1,18 @@
+product: postfix
+version: 4.3.0-alpine
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-18T04:40:51+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: boky/postfix:4.3.0-alpine
+      digest: sha256:cd1bd747ba02e359a62d8f4c5f3426889b833d94065807c2f712b4f125b27c3b
+      linked: 'postfix 3.9
+
+        libssl.so.3
+
+        OpenSSL 3.3.1 4 Jun 2024 (Library: OpenSSL 3.3.1 4 Jun 2024)'

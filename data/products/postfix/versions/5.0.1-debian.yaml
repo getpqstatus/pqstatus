@@ -1,0 +1,20 @@
+product: postfix
+version: 5.0.1-debian
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: tls_eecdh_auto_curves = X25519MLKEM768 X25519 X448 prime256v1 secp384r1
+    checked_at: '2026-12-18T04:38:44+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: boky/postfix:5.0.1-debian
+      digest: sha256:f4e62b80404c2f2c920137273ca6ae3bd07817ee087bbe424d9867d3280de787
+      linked: 'postfix 3.10.5
+
+        libssl.so.3
+
+        OpenSSL 3.5.4 30 Sep 2025 (Library: OpenSSL 3.5.4 30 Sep 2025)'
+      negotiated: X25519MLKEM768
