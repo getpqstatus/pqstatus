@@ -1,0 +1,38 @@
+id: portainer-ee
+name: Portainer Business Edition (official Docker image)
+category: server
+homepage: https://www.portainer.io
+description: >-
+  The commercial edition of the Portainer container management UI and API (Docker, Swarm,
+  Kubernetes), written in Go and shipped as its own image and release line
+  (portainer/portainer-ee), separate from Portainer CE (tracked as portainer). It serves its web
+  UI and API over HTTPS on 9443 with crypto/tls and has no curve or group setting, so PQ key
+  exchange follows the Go toolchain and go.mod language version each release is built with.
+match:
+  docker: [portainer/portainer-ee]
+versions:
+  source: {type: dockerhub, repository: portainer/portainer-ee}
+  # Release tags only: -alpine, per-platform (linux-*, windows*), -rc and floating (latest,
+  # lts, sts) tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "2.27.0"     # Feb 2025 LTS; the CE releases of that era (Go 1.23) do not offer ML-KEM
+  select: latest-patch-per-minor
+  # LTS lines (2.27, 2.33, 2.39, 2.45...) receive patch releases alongside newer STS minors.
+  since_per: minor
+notes: >-
+  Version strings are image tags; the image tested is portainer/portainer-ee:<version>
+  (entrypoint /portainer). The check starts Portainer with --tlscert/--tlskey pointing at the
+  test certificate and probes the HTTPS listener on 9443 (on by default). No license is entered,
+  no Docker endpoint is connected and no request is made: the probe only completes the TLS
+  handshake, which the server accepts before any license or initial-admin setup. Portainer has
+  no curve or group setting, so there is no configured run: the default handshake is the whole
+  answer (FIPS mode is not enabled). "portainer --version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "portainer/portainer-ee:{version}"
+      port: 9443
+      cmd: ["--tlscert", "/pq/cert.pem", "--tlskey", "/pq/key.pem"]
+      wait: 90s
+      fingerprint: ["/portainer", "--version"]
