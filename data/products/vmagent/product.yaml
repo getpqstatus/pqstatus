@@ -1,0 +1,40 @@
+id: vmagent
+name: vmagent (VictoriaMetrics agent, official container image)
+category: server
+homepage: https://docs.victoriametrics.com/victoriametrics/vmagent/
+description: >-
+  Metrics collection and remote-write agent from VictoriaMetrics, written in Go. Its HTTP
+  listener (ingestion endpoints, /metrics, scrape-target UI) serves HTTPS with -tls,
+  -tlsCertFile and -tlsKeyFile through the same lib/httpserver and lib/netutil code as the
+  single-node server: only the minimum TLS version and cipher suites can be set, there is no
+  curve or group setting, so PQ key exchange follows the Go toolchain and go.mod language
+  version each release was built with (X25519MLKEM768 is on by default from Go 1.24 for modules
+  that declare go 1.24 or later; the VictoriaMetrics repository moved to go 1.24 in v1.113.0).
+match:
+  docker: [victoriametrics/vmagent]
+versions:
+  source: {type: dockerhub, repository: victoriametrics/vmagent}
+  # Release tags; the -scratch/-enterprise/-fips variants, rc builds, heads-*/issue* builds
+  # and latest are left out.
+  include: '^v\d+\.\d+\.\d+$'
+  min: "v1.112.0"   # Feb 2025, go 1.23 in go.mod (victoriametrics certified unsupported)
+  select: latest-patch-per-minor
+  since_per: minor  # LTS lines receive patches in parallel
+notes: >-
+  Version strings are image tags. The check runs the image's /vmagent-prod with -tls,
+  -tlsCertFile/-tlsKeyFile from /pq on :8429. vmagent refuses to start without a remote-write
+  target, so -remoteWrite.url points at an unused local address (sending fails and is retried,
+  which does not affect the listener) and its queue lives under /tmp. There is no group or
+  curve setting, so there is no configured run: the default handshake is the whole answer, and
+  a release whose Go build doesn't offer X25519MLKEM768 by default is "unsupported".
+  "vmagent-prod -version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "victoriametrics/vmagent:{version}"
+      port: 8429
+      cmd: ["-httpListenAddr=:8429", "-remoteWrite.url=http://127.0.0.1:9/api/v1/write",
+            "-remoteWrite.tmpDataPath=/tmp/vmagent-data", "-tls",
+            "-tlsCertFile=/pq/cert.pem", "-tlsKeyFile=/pq/key.pem"]
+      fingerprint: ["/vmagent-prod", "-version"]
