@@ -1,0 +1,39 @@
+id: percona-server-mongodb
+name: Percona Server for MongoDB (official Docker image)
+category: server
+homepage: https://www.percona.com/mongodb/software/percona-server-for-mongodb
+description: >-
+  Percona's drop-in MongoDB Community fork (percona/percona-server-mongodb, 47M+ pulls). mongod's
+  TLS (direct TLS on the wire-protocol port, no STARTTLS) is built on the system OpenSSL of the
+  image's Red Hat UBI base (redhat/ubi9-minimal for current lines). Like MongoDB, it has no
+  setting for TLS key-exchange groups (only opensslCipherConfig, opensslCipherSuiteConfig and DH
+  parameters), so PQ is on exactly when that OpenSSL (and the image's crypto policy) enables it
+  by default.
+match:
+  docker: [percona/percona-server-mongodb]
+versions:
+  source: {type: dockerhub, repository: percona/percona-server-mongodb}
+  # Release tags X.Y.Z (each also has an X.Y.Z-<build> twin and -amd64/-arm64 variants); the
+  # moving <major.minor> and latest tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "4.2.0"       # --tlsMode/--tls* options exist from 4.2; OpenSSL 1.1.1 images, no ML-KEM
+  select: latest-patch-per-minor
+  since_per: minor   # 6.0, 7.0, 8.0 and the 8.x rapid lines receive patches in parallel
+notes: >-
+  Version strings are image tags. The check runs the image's own entrypoint with mongod
+  --tlsMode requireTLS, the test certificate and key (--tlsCertificateKeyFile /pq/combined.pem),
+  the same self-signed certificate as --tlsCAFile (mongod refuses TLS without a chain of trust)
+  and --tlsAllowConnectionsWithoutCertificates, so the probe needs no client certificate: the
+  same check as the mongodb product. There is no group setting and therefore no configured
+  run: the default handshake is the whole answer. The mongod version, the OpenSSL it runs with
+  ("mongod --version") and the image's openssl-libs package are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "percona/percona-server-mongodb:{version}"
+      port: 27017
+      cmd: ["mongod", "--bind_ip_all", "--port", "27017", "--tlsMode", "requireTLS",
+            "--tlsCertificateKeyFile", "/pq/combined.pem", "--tlsCAFile", "/pq/cert.pem",
+            "--tlsAllowConnectionsWithoutCertificates"]
+      fingerprint: ["sh", "-c", "mongod --version | grep -E 'db version|\"running\"'; rpm -q openssl-libs 2>/dev/null"]
