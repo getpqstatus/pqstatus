@@ -1,0 +1,18 @@
+product: postfix
+version: 5.0.1-ubuntu
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-18T04:38:23+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: boky/postfix:5.0.1-ubuntu
+      digest: sha256:fd832115f939c56ff7412850b6b01cd3ee462ff85f8c6c8cae909acdb5c23c9d
+      linked: 'postfix 3.8.6
+
+        libssl.so.3
+
+        OpenSSL 3.0.13 30 Jan 2024 (Library: OpenSSL 3.0.13 30 Jan 2024)'

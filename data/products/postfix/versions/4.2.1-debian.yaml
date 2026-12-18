@@ -1,0 +1,18 @@
+product: postfix
+version: 4.2.1-debian
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-18T04:41:31+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: boky/postfix:4.2.1-debian
+      digest: sha256:f9f9c5feec238ae391ec475fd2cf392cef69a8b4794800d4ff697ffc668a9c95
+      linked: 'postfix 3.7.10
+
+        libssl.so.3
+
+        OpenSSL 3.0.11 19 Sep 2023 (Library: OpenSSL 3.0.11 19 Sep 2023)'

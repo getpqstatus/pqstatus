@@ -1,0 +1,19 @@
+product: postfix
+version: 5.2.1-alpine
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-18T04:37:09+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: boky/postfix:5.2.1-alpine
+      digest: sha256:f88cc3667ca4f48e0f96edc63fb1689b8f47430724b383938908449d17aa060b
+      linked: 'postfix 3.11.7
+
+        libssl.so.3
+
+        OpenSSL 3.5.9 29 Sep 2026 (Library: OpenSSL 3.5.9 29 Sep 2026)'
+      negotiated: X25519MLKEM768
