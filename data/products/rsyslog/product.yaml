@@ -1,0 +1,54 @@
+id: rsyslog
+name: rsyslog (official collector Docker image)
+category: server
+homepage: https://www.rsyslog.com
+description: >-
+  The default syslog daemon of most Linux distributions. Its imtcp input serves syslog over TLS
+  (RFC 5425, port 6514) through the "ossl" network stream driver, which uses the OpenSSL of the
+  host. Tested here in rsyslog/rsyslog-collector, the official image role for receiving network
+  logs (Ubuntu LTS base with the Adiscon PPA rsyslog and rsyslog-openssl). rsyslog sets no group
+  list of its own; the documented gnutlsPriorityString parameter passes OpenSSL configuration
+  commands (SSL_CONF_cmd, e.g. Groups=...) to the driver.
+match:
+  docker: [rsyslog/rsyslog-collector, rsyslog/rsyslog]
+versions:
+  source: {type: dockerhub, repository: rsyslog/rsyslog-collector}
+  # Image releases are tagged YYYY-MM; latest is left out. TLS support (rsyslog-openssl and the
+  # 6514 input) entered the collector image in December 2025 (rsyslog commit a9a3da84b), so the
+  # 2025-04 and 2025-10 images cannot serve TLS at all and are left out by min.
+  include: '^\d{4}-\d{2}$'
+  min: "2026"
+  select: all
+notes: >-
+  Version strings are the image tags (container releases, YYYY-MM), not rsyslogd releases; the
+  rsyslogd version and the OpenSSL package in each image are recorded by the fingerprint. The
+  check replaces /etc/rsyslog.d/10-collector.conf (the image's network inputs) with one imtcp
+  input on 6514 written exactly like the image's own TLS input (streamDriver.Name="ossl",
+  Mode 1, AuthMode anon) with the test certificate and key, then runs the image's entrypoint and
+  command unchanged (config validation with rsyslogd -N1, then rsyslogd -n). The probe only
+  completes the TLS handshake; no syslog message is sent. First the stock driver settings
+  (OpenSSL's default groups), then with gnutlsPriorityString="Groups=X25519MLKEM768:X25519:
+  prime256v1". An OpenSSL that does not know the group makes rsyslog log "Failed to add OpenSSL
+  command Groups" and keep its defaults, which the probe's PQ-only handshake then records as
+  unsupported.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "rsyslog/rsyslog-collector:{version}"
+      port: 6514
+      wait: 60s
+      files:
+        /etc/rsyslog.d/10-collector.conf: |
+          module(load="imtcp")
+          input(type="imtcp" port="6514" ruleset="rs-main"
+                streamDriver.Name="ossl" streamDriver.Mode="1" streamDriver.AuthMode="anon"
+                streamDriver.caFile="/pq/cert.pem" streamDriver.certFile="/pq/cert.pem"
+                streamDriver.keyFile="/pq/key.pem"{{groups}})
+      default:
+        groups: ""
+      configured:
+        groups: ' gnutlsPriorityString="Groups=X25519MLKEM768:X25519:prime256v1"'
+      config_hint: 'input(type="imtcp" ... streamDriver.Name="ossl" gnutlsPriorityString="Groups=X25519MLKEM768:X25519:prime256v1")'
+      config_rejected: 'Failed to add OpenSSL command Groups'
+      fingerprint: ["sh", "-c", "rsyslogd -v 2>&1 | head -1; dpkg-query -W -f '${Package} ${Version}' libssl3t64 libssl3 2>/dev/null"]

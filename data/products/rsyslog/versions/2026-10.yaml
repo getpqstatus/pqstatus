@@ -1,0 +1,16 @@
+product: rsyslog
+version: 2026-10
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-18T22:32:12+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: rsyslog/rsyslog-collector:2026-10
+      digest: sha256:d94de0a13a02bd243423808bdc85ba256814ee0edaace4b0fb1498ca70966341
+      linked: 'rsyslogd  8.2610.0 (aka 2026.10) compiled with:
+
+        libssl3 libssl3t64 3.0.13-0ubuntu3.16'
