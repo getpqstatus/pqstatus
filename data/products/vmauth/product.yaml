@@ -1,0 +1,43 @@
+id: vmauth
+name: vmauth (VictoriaMetrics auth proxy, official container image)
+category: server
+homepage: https://docs.victoriametrics.com/victoriametrics/vmauth/
+description: >-
+  Authenticating HTTP proxy and load balancer from VictoriaMetrics, written in Go. Its
+  listener serves HTTPS with -tls, -tlsCertFile and -tlsKeyFile through the same
+  lib/httpserver and lib/netutil code as the single-node server: only the minimum TLS version
+  and cipher suites can be set, there is no curve or group setting, so PQ key exchange follows
+  the Go toolchain and go.mod language version each release was built with (X25519MLKEM768 is
+  on by default from Go 1.24 for modules that declare go 1.24 or later; the VictoriaMetrics
+  repository moved to go 1.24 in v1.113.0).
+match:
+  docker: [victoriametrics/vmauth]
+versions:
+  source: {type: dockerhub, repository: victoriametrics/vmauth}
+  # Release tags; the -scratch/-enterprise/-fips variants, rc builds, heads-* builds and
+  # latest are left out.
+  include: '^v\d+\.\d+\.\d+$'
+  min: "v1.112.0"   # Feb 2025, go 1.23 in go.mod (victoriametrics certified unsupported)
+  select: latest-patch-per-minor
+  since_per: minor  # LTS lines receive patches in parallel
+notes: >-
+  Version strings are image tags. The check runs the image's /vmauth-prod with -tls,
+  -tlsCertFile/-tlsKeyFile from /pq on :8427 and a minimal -auth.config (mounted at
+  /etc/pqstatus/auth.yml) whose unauthorized_user proxies to an unused local address: vmauth
+  needs a config to start, and the handshake happens before any request is routed. There is no
+  group or curve setting, so there is no configured run: the default handshake is the whole
+  answer, and a release whose Go build doesn't offer X25519MLKEM768 by default is
+  "unsupported". "vmauth-prod -version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "victoriametrics/vmauth:{version}"
+      port: 8427
+      files:
+        /etc/pqstatus/auth.yml: |
+          unauthorized_user:
+            url_prefix: "http://127.0.0.1:9/"
+      cmd: ["-httpListenAddr=:8427", "-auth.config=/etc/pqstatus/auth.yml", "-tls",
+            "-tlsCertFile=/pq/cert.pem", "-tlsKeyFile=/pq/key.pem"]
+      fingerprint: ["/vmauth-prod", "-version"]
