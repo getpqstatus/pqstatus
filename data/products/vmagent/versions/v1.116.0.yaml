@@ -1,0 +1,15 @@
+product: vmagent
+version: v1.116.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-18T08:32:04+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: victoriametrics/vmagent:v1.116.0
+      digest: sha256:0348a39b8be2e9636fd8a09d96800549005012c867acf25a247e44e76eb926fe
+      linked: vmagent-20250425-131609-tags-v1.116.0-0-g27d3fb2105
+      negotiated: X25519MLKEM768
