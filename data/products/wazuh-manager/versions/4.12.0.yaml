@@ -1,0 +1,18 @@
+product: wazuh-manager
+version: 4.12.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-18T20:32:26+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: wazuh/wazuh-manager:4.12.0
+      digest: sha256:dea2fa1e6d5062147b6a85b241f5f501c5f1ba4b817d12bda06f7870a89ad561
+      linked: 'WAZUH_VERSION="v4.12.0"
+
+        WAZUH_REVISION="rc1"
+
+        WAZUH_TYPE="server"'
