@@ -47,7 +47,7 @@ capabilities:
         /pq-scylla/start.sh: |
           set -e
           cat /etc/scylla/scylla.yaml /pq-scylla/tls.yaml > /tmp/scylla-pq.yaml
-          exec /docker-entrypoint.py --smp 1 --memory 750M --overprovisioned 1 --developer-mode 1 --io-setup 0 --options-file /tmp/scylla-pq.yaml
+          exec /docker-entrypoint.py --smp 1 --memory 750M --overprovisioned 1 --developer-mode 1 --io-setup 0 --options-file /tmp/scylla-pq.yaml --logger-log-level cql_server=debug
         /pq-scylla/tls.yaml: |
 
           # added by pqstatus
@@ -71,4 +71,8 @@ capabilities:
       # rejecting the priority string, or an unwritable scylla.yaml) was a bare timeout and the
       # config_rejected log check never ran (PR #483).
       wait: 150s
+      # PR #484: on 6.0.4, 6.1.5, 6.2.3 and 2025.1.17 the node served CQL/TLS with the default
+      # priority but closed every handshake (EOF) with the PQ group set, and the last 60 log lines
+      # held no rejection message. cql_server=debug makes Scylla log why each client connection
+      # ended, so the GnuTLS priority error shows up in the log that config_rejected reads.
       fingerprint: ["sh", "-c", "scylla --version 2>/dev/null | head -1; ls /opt/scylladb/libreloc 2>/dev/null | grep -m1 -i gnutls"]
