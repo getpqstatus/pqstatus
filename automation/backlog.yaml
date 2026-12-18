@@ -192,7 +192,7 @@ candidates:
   - {id: 389ds, kind: tls-server, hint: "389ds/dirsrv; ldaps (NSS)"}
   - {id: freeradius, kind: tls-server, hint: "freeradius/freeradius-server; RadSec 2083 (OpenSSL)"}
   - {id: teleport, kind: tls-server, hint: "public.ecr.aws/gravitational/teleport (Go)"}
-  - {id: boundary, kind: tls-server, hint: "hashicorp/boundary (Go)"}
+  - {id: boundary, kind: needs-code, hint: "hashicorp/boundary (Go, 25M+ pulls). Checked 2026-12-18: a controller needs PostgreSQL (boundary dev starts one through Docker, or takes -database-url) and a worker needs a controller, so docker-tls-server (one container) cannot start it: needs a database sidecar option."}
   - {id: spire-server, kind: tls-server, hint: "ghcr.io/spiffe/spire-server (Go)"}
   - {id: cfssl, kind: tls-server, hint: "cfssl/cfssl serve -tls (Go)"}
   - {id: headscale, kind: tls-server, hint: "headscale/headscale tls_cert_path (Go)"}
@@ -217,11 +217,11 @@ candidates:
   - {id: coredns, kind: tls-server, hint: "coredns/coredns tls:// DoT plugin (Go)"}
   - {id: minio, kind: tls-server, skip: "no public image to test: minio/minio on Docker Hub answers UNAUTHORIZED for tag listing and quay.io/minio/minio lists no tags (2026-12-11)", hint: "minio/minio; certs dir (Go)"}
   - {id: seaweedfs, kind: tls-server, hint: "chrislusf/seaweedfs (Go)"}
-  - {id: garage, kind: tls-server, hint: "dxflrs/garage; no TLS? verify"}
+  - {id: garage, kind: tls-server, skip: "no TLS listener to test (2026-12-18): Garage's S3/K2V/web/admin endpoints are plain HTTP (TLS is left to a reverse proxy; the only TLS settings in its configuration reference are Consul client options) and its RPC uses its own secret-handshake encryption, not TLS", hint: "dxflrs/garage"}
   - {id: traefik-mesh, kind: tls-server, skip: "low value (hint); project is archived (2026-12-11)", hint: "low value -> skip"}
   - {id: drone, kind: tls-server, hint: "drone/drone DRONE_TLS_CERT (Go)"}
   - {id: woodpecker, kind: tls-server, hint: "woodpeckerci/woodpecker-server (Go)", skip: "two failed fixes (PR #266 is the second): the server never opens the HTTPS listener on the runner (sqlite/forge startup), no Docker in the agent session to debug (2026-12-11)"}
-  - {id: concourse, kind: tls-server, hint: "concourse/concourse --tls-cert (Go)"}
+  - {id: concourse, kind: needs-code, hint: "concourse/concourse web --tls-cert/--tls-key (Go). Checked 2026-12-18: concourse web and quickstart need PostgreSQL (CONCOURSE_POSTGRES_*) to start, and docker-tls-server runs a single container: needs a database sidecar option."}
   - {id: buildkit, kind: needs-code, hint: "moby/buildkit --tlscert (Go). buildkitd needs --privileged (or seccomp/apparmor unconfined for the rootless image), which docker-tls-server cannot pass (2026-12-16): needs a security-options check option, like milvus."}
   - {id: docker-engine, kind: needs-code, hint: "library/docker:dind with --tlsverify (Go). dind only runs with --privileged, which docker-tls-server cannot pass (2026-12-16): needs a privileged check option."}
   - {id: podman, kind: tls-server, skip: "no TLS listener in the image (2026-12-11)", hint: "quay.io/podman/stable; no TLS listener -> skip"}
@@ -394,7 +394,7 @@ candidates:
   - {id: nginx-proxy-manager, kind: tls-server, hint: "jc21/nginx-proxy-manager (OpenResty); admin UI is HTTP only, a proxy host with a custom cert needs API calls: maybe skip"}
   - {id: proftpd, kind: tls-server, hint: "proftpd/proftpd or build; mod_tls implicit FTPS port 990 (TLSOptions UseImplicit), OpenSSL"}
   - {id: inspircd, kind: tls-server, hint: "inspircd/inspircd-docker; ssl_openssl / ssl_gnutls module, bind type=clients ssl=..."}
-  - {id: unrealircd, kind: tls-server, hint: "unrealircd/unrealircd; listen options ssl, set::tls::ciphers/groups ('ecdh-curves')"}
+  - {id: unrealircd, kind: tls-server, hint: "No unrealircd/unrealircd repository on Docker Hub (checked 2026-12-18): find a maintained image or build from source (unrealircd.org tarballs, github unrealircd/unrealircd tags; OpenSSL). listen options tls, set::tls::ecdh-curves sets the groups."}
   - {id: znc, kind: tls-server, hint: "library/znc; SSL listener 6697 (Listener ssl=true), OpenSSL"}
   # --- Added 2026-12-12 (backlog top-up) ---------------------------------------------------
   - {id: navidrome, kind: tls-server, hint: "deluan/navidrome (Go); ND_TLSCERT / ND_TLSKEY env, port 4533"}
@@ -580,3 +580,7 @@ candidates:
   - {id: scylla, kind: tls-server, hint: "scylladb/scylla (31M+ pulls; C++/Seastar, GnuTLS): client_encryption_options enabled with certificate/keyfile in scylla.yaml, native_transport_port_ssl 9142 is direct TLS; priority_string sets the GnuTLS priority (NORMAL:+GROUP-X25519-MLKEM768); needs --smp 1 --memory 750M --developer-mode 1 to start in CI (added 2026-12-18, unverified)"}
   - {id: homebridge, kind: tls-server, hint: "homebridge/homebridge (16M+ pulls; Node.js config UI, the image's bundled node OpenSSL): the homebridge-config-ui-x platform in config.json takes ssl.key / ssl.cert and serves 8581 over HTTPS (added 2026-12-18, unverified)"}
   - {id: ravendb, kind: tls-server, hint: "ravendb/ravendb (25M+ pulls; .NET, SslStream on the image's OpenSSL): RAVEN_Security_Certificate_Path (.pfx) with RAVEN_ServerUrl=https://0.0.0.0:443 and RAVEN_Setup_Mode=None; make a .pfx from the test cert first; license EULA acceptance (RAVEN_License_Eula_Accepted=true) (added 2026-12-18, unverified)"}
+  - {id: percona-server-mongodb, kind: tls-server, hint: "percona/percona-server-mongodb (47M+ pulls; MongoDB fork, OpenSSL of the image): copy the mongodb product (--tlsMode requireTLS --tlsCertificateKeyFile combined.pem); check whether net.tls has a groups/ECDH setting or only the OpenSSL default (added 2026-12-18, unverified)"}
+  - {id: mysql-router, kind: tls-server, hint: "mysql/mysql-router (10M+ pulls; MySQL Router, OpenSSL): client_ssl_mode=PREFERRED with client_ssl_cert/key; it is a MySQL-protocol STARTTLS-style upgrade (needs a mysql starttls probe mode?) and it wants a metadata server/InnoDB cluster to bootstrap: verify a static routing config without bootstrap (added 2026-12-18, unverified)"}
+  - {id: redis-stack-server, kind: tls-server, hint: "redis/redis-stack-server (36M+ pulls; Redis with modules, its own Redis build and OpenSSL): copy the redis product (--tls-port, REDIS_ARGS); the answer follows the image's OpenSSL (added 2026-12-18, unverified)"}
+  - {id: teamcity-server, kind: tls-server, hint: "jetbrains/teamcity-server (80M+ pulls; Tomcat on the bundled JDK, JSSE): HTTPS needs a Tomcat connector in conf/server.xml with a keystore (PEM certificateFile works on Tomcat 9+); jdk.tls.namedGroups via TEAMCITY_SERVER_OPTS; verify the first-start wizard does not block the listener (added 2026-12-18, unverified)"}
