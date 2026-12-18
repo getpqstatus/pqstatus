@@ -247,7 +247,7 @@ candidates:
   - {id: postfix, kind: tls-server, hint: "boky/postfix or build; smtps 465 direct TLS"}
   - {id: dovecot, kind: tls-server, hint: "dovecot/dovecot; imaps 993"}
   - {id: exim, kind: tls-server, hint: "build or debian exim4; tls_on_connect_ports 465 (GnuTLS on Debian)"}
-  - {id: opensmtpd, kind: tls-server, hint: "alpine opensmtpd; smtps (LibreSSL/OpenSSL)"}
+  - {id: opensmtpd, kind: tls-server, hint: "alpine opensmtpd; smtps (LibreSSL/OpenSSL). Checked 2026-12-18: wodby/opensmtpd (1.9M pulls) tags are image rebuilds of one release (7.8.0-r0..r26, older 7-1.29.x wodby-version tags), so it gives no per-release matrix; find an image tagged by OpenSMTPD release or track the Alpine package per Alpine branch (variant, like postfix)"}
   - {id: stalwart-mail, kind: tls-server, hint: "stalwartlabs/stalwart (v0.12+; v0.11 and older on stalwartlabs/mail-server); imaps (rustls). 1.x reads /etc/stalwart/config.json and starts a fresh install in bootstrap/recovery mode (setup listener, STALWART_RECOVERY_MODE_BIND), 0.x used config.toml under /opt/stalwart(-mail): read what a fresh 1.x container serves on 443/993 before writing a check (2026-12-14)."}
   - {id: maddy, kind: tls-server, hint: "foxcpp/maddy (Go)"}
   - {id: mailpit, kind: tls-server, hint: "axllent/mailpit --ui-tls-cert (Go)"}
