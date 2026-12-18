@@ -1,0 +1,16 @@
+product: prowlarr
+version: 1.32.2.4987-ls112
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-18T02:30:55+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/prowlarr:1.32.2.4987-ls112
+      digest: sha256:d8abff6588666b96672eaf812cc3eae1fe59e28de806bb88162433eba339d42c
+      linked: 'libssl3-3.3.3-r0
+
+        Microsoft.NETCore.App.Runtime.linux-musl-x64/6.0.35'

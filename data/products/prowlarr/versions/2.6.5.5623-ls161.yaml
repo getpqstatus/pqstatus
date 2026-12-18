@@ -1,0 +1,17 @@
+product: prowlarr
+version: 2.6.5.5623-ls161
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-18T02:33:18+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/prowlarr:2.6.5.5623-ls161
+      digest: sha256:c96b56d94d116a9f4de94bc23d3381689492e6c3cfb7435320e8d982e406f99a
+      linked: 'libssl3-3.5.8-r0
+
+        Microsoft.NETCore.App.Runtime.linux-musl-x64/8.0.27'
+      negotiated: X25519MLKEM768

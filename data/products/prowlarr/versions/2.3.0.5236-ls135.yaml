@@ -1,0 +1,17 @@
+product: prowlarr
+version: 2.3.0.5236-ls135
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-18T02:32:16+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/prowlarr:2.3.0.5236-ls135
+      digest: sha256:d3e9307b320b6772749a2cf8fc2712e9e824c4930b034680ad4d08a9e2f25884
+      linked: 'libssl3-3.5.4-r0
+
+        Microsoft.NETCore.App.Runtime.linux-musl-x64/8.0.12'
+      negotiated: X25519MLKEM768
