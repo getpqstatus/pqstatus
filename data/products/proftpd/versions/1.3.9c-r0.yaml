@@ -1,0 +1,21 @@
+product: proftpd
+version: 1.3.9c-r0
+capabilities:
+  ssh-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-18T08:30:43+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: instantlinux/proftpd:1.3.9c-r0
+      digest: sha256:8daa785b3bdbe05c2cd7f2e867f94be4a5bfdfa684db61c8348a0ca5655a7ea5
+      linked: "Version: 1.3.9c (maint)\n    VERSION_ID=3.24.3\n    configure  'LIBS=-lodbc'\
+        \ '--build=x86_64-alpine-linux-musl' '--host=x86_64-alpine-linux-musl' '--prefix=/usr'\
+        \ '--sysconfdir=/etc/proftpd' '--localstat"
+      note: server refused to start with the PQ group configured
+      log: '768x25519-sha256 curve25519-sha256
+
+        2026-12-18 08:29:43,946 fa4b0e7388cd proftpd[1]: fatal: SFTPKeyExchanges:
+        unsupported key exchange algorithm: mlkem768x25519-sha256 on line 15 of ''/tmp/proftpd.conf'''
