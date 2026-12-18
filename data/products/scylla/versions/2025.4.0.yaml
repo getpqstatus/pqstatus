@@ -1,0 +1,18 @@
+product: scylla
+version: 2025.4.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: 'client_encryption_options: {priority_string: "SECURE128:-VERS-ALL:+VERS-TLS1.3:-GROUP-FFDHE2048:+GROUP-X25519-MLKEM768"}'
+    checked_at: '2026-12-18T12:48:22+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: scylladb/scylla:2025.4.0
+      digest: sha256:e754396ff9d66fb9a97e8df8f4b7595f239612469328c0bde9c2b99c8c6f9a07
+      linked: '2025.4.0-0.20251217.fe8b2f109278
+
+        gnutls.config'
+      negotiated: X25519MLKEM768
