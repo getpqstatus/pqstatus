@@ -1,0 +1,62 @@
+id: scylla
+name: ScyllaDB (official Docker image)
+category: server
+homepage: https://www.scylladb.com
+description: >-
+  Cassandra-compatible database written in C++ on Seastar. Scylla builds Seastar with its GnuTLS
+  backend (Seastar_OPENSSL=OFF), so client TLS (client_encryption_options, CQL on
+  native_transport_port_ssl 9142) goes through the GnuTLS bundled in each release.
+  client_encryption_options.priority_string is the documented way to choose groups (default
+  "SECURE128:-VERS-ALL:+VERS-TLS1.3:-GROUP-FFDHE2048"); GnuTLS only knows
+  GROUP-X25519-MLKEM768 from 3.8.9 on and only when built with leancrypto.
+match:
+  docker: [scylladb/scylla]
+versions:
+  source: {type: dockerhub, repository: scylladb/scylla}
+  # Release tags only; the moving <major>.<minor> and latest tags and -rc builds are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "6.0.0"   # 2024: before GnuTLS 3.8.9 (January 2025), the first with ML-KEM groups
+  select: latest-patch-per-minor
+  since_per: minor   # LTS lines (2025.1, 2026.1) keep getting patch releases in parallel
+notes: >-
+  The image tested is scylladb/scylla:<version>. The check's start script appends
+  native_transport_port_ssl: 9142 and client_encryption_options (enabled, the test certificate
+  and key, no client authentication) to the image's /etc/scylla/scylla.yaml and then runs the
+  image's own /docker-entrypoint.py with --smp 1 --memory 750M --overprovisioned 1
+  --developer-mode 1 --io-setup 0 so that one node starts on a CI runner. The default run sets
+  no priority_string, so it shows Scylla's built-in default; the configured run sets
+  priority_string to that documented default plus +GROUP-X25519-MLKEM768. GnuTLS refuses an
+  unknown group name in a priority string, so a release whose GnuTLS lacks the group fails to
+  set up its TLS credentials (the node exits, or its log shows GnuTLS error -50 "The request
+  is invalid"): that is the "unsupported" verdict, not a crash. The Scylla version and the
+  bundled libgnutls are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "scylladb/scylla:{version}"
+      port: 9142
+      entrypoint: /bin/bash
+      cmd: ["/pq-scylla/start.sh"]
+      files:
+        /pq-scylla/start.sh: |
+          set -e
+          cat >> /etc/scylla/scylla.yaml <<'PQEOF'
+
+          native_transport_port_ssl: 9142
+          client_encryption_options:
+            enabled: true
+            certificate: /pq/cert.pem
+            keyfile: /pq/key.pem
+            require_client_auth: false
+          {{priority}}
+          PQEOF
+          exec /docker-entrypoint.py --smp 1 --memory 750M --overprovisioned 1 --developer-mode 1 --io-setup 0
+      default:
+        priority: ""
+      configured:
+        priority: '  priority_string: "SECURE128:-VERS-ALL:+VERS-TLS1.3:-GROUP-FFDHE2048:+GROUP-X25519-MLKEM768"'
+      config_hint: 'client_encryption_options: {priority_string: "SECURE128:-VERS-ALL:+VERS-TLS1.3:-GROUP-FFDHE2048:+GROUP-X25519-MLKEM768"}'
+      config_rejected: "GnuTLS:-50|The request is invalid"
+      wait: 180s
+      fingerprint: ["sh", "-c", "scylla --version 2>/dev/null | head -1; ls /opt/scylladb/libreloc 2>/dev/null | grep -m1 -i gnutls"]
