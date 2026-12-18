@@ -1,0 +1,21 @@
+product: haproxytech-haproxy
+version: 3.2.4
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-18T14:43:07+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: haproxytech/haproxy-debian:3.2.4
+      digest: sha256:11bd3e8916817c8e3c9e54bb06d7c338df93a5d89dbfd71a72250fd5b529f947
+      note: server refused to start with the PQ group configured
+      log: ']    (8) : Fatal errors found in configuration.
+
+        [NOTICE]   (1) : haproxy version is 3.2.4-98813a1
+
+        [NOTICE]   (1) : path to executable is /usr/local/sbin/haproxy
+
+        [WARNING]  (1) : Failed to load worker!'
