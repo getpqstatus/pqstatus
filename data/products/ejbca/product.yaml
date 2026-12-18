@@ -1,0 +1,47 @@
+id: ejbca
+name: EJBCA Community (official Docker image)
+category: server
+homepage: https://www.ejbca.org
+description: >-
+  Open-source certificate authority (PKI) by Keyfactor, a Jakarta EE application on WildFly.
+  The keyfactor/ejbca-ce image serves its RA/CA web interfaces over HTTPS on 8443 from WildFly's
+  Undertow listener, whose SSLContext comes from the JDK the image bundles. Neither EJBCA nor
+  the image has a TLS group setting of its own: the group list is the JDK's
+  jdk.tls.namedGroups system property.
+match:
+  docker: [keyfactor/ejbca-ce, primekey/ejbca-ce]
+versions:
+  source: {type: dockerhub, repository: keyfactor/ejbca-ce}
+  # Release tags only (some EJBCA releases have four parts, e.g. 8.2.0.1); latest is left out.
+  include: '^\d+\.\d+\.\d+(\.\d+)?$'
+  min: "7.9.0"   # 2022; the image's TLS_SETUP_ENABLED=simple start used here
+  select: latest-patch-per-minor
+notes: >-
+  The image tested is keyfactor/ejbca-ce:<version>. The check runs the image's own start
+  with TLS_SETUP_ENABLED=simple (the documented quick start: EJBCA creates a ManagementCA, issues
+  the server TLS certificate and serves HTTPS on 8443) and the default embedded database. The
+  probe only completes the TLS handshake, so the server's own certificate and its optional
+  client-certificate request do not matter. The default run passes no JVM option (the JDK's
+  default named groups); the configured run sets
+  JDK_JAVA_OPTIONS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1, which the java launcher
+  adds to the server JVM. A JDK that does not know X25519MLKEM768 skips that name and refuses
+  the PQ-only handshake with an alert, which is the "unsupported" verdict. The bundled JDK
+  version is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "keyfactor/ejbca-ce:{version}"
+      port: 8443
+      env:
+        TLS_SETUP_ENABLED: "simple"
+        JDK_JAVA_OPTIONS: "{{jvm}}"
+      # EJBCA initialises its CA and TLS certificate on first start; keep below the harness's
+      # 180s probe timeout.
+      wait: 170s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1 (JVM option, e.g. JAVA_OPTS_CUSTOM or JDK_JAVA_OPTIONS)"
+      fingerprint: ["sh", "-c", "java -version 2>&1 | grep -v '^NOTE' | head -2"]
