@@ -1,0 +1,47 @@
+id: photoprism
+name: PhotoPrism (official Docker image)
+category: server
+homepage: https://www.photoprism.app
+description: >-
+  Self-hosted photo management app written in Go. With an https:// site URL and a certificate
+  (PHOTOPRISM_TLS_CERT / PHOTOPRISM_TLS_KEY) it serves HTTPS through Go's crypto/tls with a
+  tls.Config that sets no CurvePreferences and PhotoPrism has no setting for key-exchange groups,
+  so PQ key exchange follows the Go toolchain each release was built with (X25519MLKEM768 is on
+  by default from Go 1.24).
+match:
+  docker: [photoprism/photoprism]
+versions:
+  source: {type: dockerhub, repository: photoprism/photoprism}
+  # Releases are tagged by build date (YYMMDD, e.g. 250707); the -ce, -legacy, -cuda,
+  # -postgres, -armv7 variants and the moving latest/preview/ce tags are left out. Every
+  # dated release is its own build, and there are only a few a year.
+  include: '^\d{6}$'
+  min: "240420"   # April 2024 (go 1.21/1.22 era): long before Go's default ML-KEM
+  select: all
+notes: >-
+  The image tested is photoprism/photoprism:<YYMMDD>. HTTPS is switched on as documented:
+  PHOTOPRISM_SITE_URL starts with https:// and PHOTOPRISM_TLS_CERT / PHOTOPRISM_TLS_KEY name
+  the test certificate and key (absolute paths are used as given, in every release since
+  240420). The database is the built-in SQLite (PHOTOPRISM_DATABASE_DRIVER=sqlite, also the
+  default) and authentication is public so that no admin password is needed. PhotoPrism has
+  no group setting (internal/server/start.go builds tls.Config with only MinVersion), so there
+  is no configured run: the default handshake is the whole answer, and a release that does not
+  offer X25519MLKEM768 by default is "unsupported".
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "photoprism/photoprism:{version}"
+      port: 2342
+      wait: 120s
+      env:
+        PHOTOPRISM_SITE_URL: "https://localhost:2342/"
+        PHOTOPRISM_HTTP_PORT: "2342"
+        PHOTOPRISM_TLS_CERT: /pq/cert.pem
+        PHOTOPRISM_TLS_KEY: /pq/key.pem
+        PHOTOPRISM_DATABASE_DRIVER: sqlite
+        PHOTOPRISM_AUTH_MODE: public
+        PHOTOPRISM_DISABLE_TENSORFLOW: "true"
+        PHOTOPRISM_DISABLE_FACES: "true"
+        PHOTOPRISM_DISABLE_CLASSIFICATION: "true"
+      fingerprint: ["sh", "-c", "photoprism --version 2>/dev/null | head -1"]
