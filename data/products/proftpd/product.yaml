@@ -1,0 +1,71 @@
+id: proftpd
+name: ProFTPD (instantlinux/proftpd Docker image)
+category: server
+homepage: http://www.proftpd.org
+description: >-
+  FTP server, in the most-pulled ProFTPD image on Docker Hub (instantlinux/proftpd, Alpine's
+  proftpd package). The image ships ProFTPD's SFTP module (mod_sftp, its own SSH
+  implementation on top of OpenSSL) but not mod_tls, so the post-quantum question this image
+  can answer is SSH key exchange. mod_sftp gained mlkem768x25519-sha256 and
+  sntrup761x25519-sha512 on the master branch after 1.3.9g; no 1.3.9 or older release knows
+  them.
+match:
+  docker: [instantlinux/proftpd]
+versions:
+  source: {type: dockerhub, repository: instantlinux/proftpd}
+  # Tags are Alpine package versions: <x.y.z>[letter]-r<pkgrel>. The latest tag, the 1.3.9-0
+  # and bld_* builds, release candidates and the old date-named tags are left out. ProFTPD's
+  # release line is the third number (1.3.8, 1.3.9), which per-minor grouping would merge, so
+  # every image release since 1.3.8 is tracked (about 15).
+  include: '^\d+\.\d+\.\d+[a-z]?-r\d+$'
+  min: "1.3.8"   # 2022, long before mod_sftp's ML-KEM support
+  select: all
+notes: >-
+  Version strings are the image tags (Alpine package versions of ProFTPD). The image's
+  entrypoint is replaced by a script that generates an RSA host key, writes a minimal
+  proftpd.conf (Alpine's modules.d include, which loads mod_sftp; SFTPEngine on port 2222;
+  no FTP service) and runs "proftpd --nodaemon". The default run leaves SFTPKeyExchanges
+  unset (mod_sftp's built-in list); the configured run sets SFTPKeyExchanges to
+  mlkem768x25519-sha256 curve25519-sha256. Releases without ML-KEM refuse that directive
+  ("unsupported key exchange algorithm") and do not start, which is recorded as unsupported.
+  FTPS (mod_tls) is a separate Alpine subpackage the image does not install, so it is not
+  tested. "proftpd -V" is recorded.
+capabilities:
+  ssh-hybrid-kex:
+    check:
+      type: docker-ssh-server
+      image: "instantlinux/proftpd:{version}"
+      port: 2222
+      wait: 60s
+      entrypoint: sh
+      cmd:
+        - -c
+        - |
+          set -e
+          ssh-keygen -q -m PEM -t rsa -b 2048 -N '' -f /tmp/pq_host_rsa
+          cat > /tmp/proftpd.conf <<'CONF'
+          Include /etc/proftpd/modules.d/*.conf
+          ServerName "pqstatus"
+          ServerType standalone
+          DefaultServer on
+          Port 2222
+          UseIPv6 off
+          User nobody
+          Group nogroup
+          WtmpLog off
+          ScoreboardFile /tmp/proftpd.scoreboard
+          PidFile /tmp/proftpd.pid
+          DelayTable /tmp/proftpd.delay
+          SFTPEngine on
+          SFTPHostKey /tmp/pq_host_rsa
+          {{kex}}
+          CONF
+          echo "pqstatus: $(grep SFTPKeyExchanges /tmp/proftpd.conf || echo 'SFTPKeyExchanges unset')"
+          exec proftpd --nodaemon -c /tmp/proftpd.conf
+      default:
+        kex: ""
+      configured:
+        kex: "SFTPKeyExchanges mlkem768x25519-sha256 curve25519-sha256"
+      config_hint: "SFTPKeyExchanges mlkem768x25519-sha256 curve25519-sha256"
+      config_rejected: "unsupported key exchange algorithm"
+      fingerprint: ["sh", "-c", "proftpd -V | grep -iE 'version|openssl' | head -4"]
