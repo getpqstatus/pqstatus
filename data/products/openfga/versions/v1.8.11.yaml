@@ -1,0 +1,14 @@
+product: openfga
+version: v1.8.11
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-19T06:34:49+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: openfga/openfga:v1.8.11
+      digest: sha256:4b2c8e69caf48591f052da5cc46daaaf86c41ccfbc90a9a7817718f8522a29f4
+      negotiated: X25519MLKEM768
