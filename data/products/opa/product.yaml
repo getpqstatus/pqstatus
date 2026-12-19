@@ -1,0 +1,41 @@
+id: opa
+name: Open Policy Agent (official container image)
+category: server
+homepage: https://www.openpolicyagent.org
+description: >-
+  General-purpose policy engine (CNCF graduated), written in Go. "opa run --server" serves its
+  REST API over HTTPS with Go's crypto/tls when --tls-cert-file and --tls-private-key-file are
+  given. OPA exposes --min-tls-version and --tls-cipher-suites but no key-exchange group
+  setting, so PQ key exchange follows the Go toolchain and go.mod language version each
+  release was built with (X25519MLKEM768 is on by default from Go 1.24 for modules that
+  declare go 1.24 or later).
+match:
+  docker: [openpolicyagent/opa]
+versions:
+  source: {type: dockerhub, repository: openpolicyagent/opa}
+  # Release tags (<major>.<minor>.<patch>); the -static, -debug, -rootless, -envoy variants,
+  # edge and latest are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "1.0.0"      # Dec 2024, go 1.22/Go 1.23 toolchain: before Go's default ML-KEM
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags (openpolicyagent/opa). The check runs the image's /opa
+  entrypoint as "opa run --server --addr=0.0.0.0:8181" (OPA 1.x listens on localhost by
+  default) with --tls-cert-file/--tls-private-key-file from /pq, no policies and no client
+  certificate required. OPA has no group or curve setting, so there is no configured run: the
+  default handshake is the whole answer, and a release whose Go build doesn't offer
+  X25519MLKEM768 by default is "unsupported". "opa version" (which names the Go version) is
+  recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "openpolicyagent/opa:{version}"
+      port: 8181
+      cmd:
+        - "run"
+        - "--server"
+        - "--addr=0.0.0.0:8181"
+        - "--tls-cert-file=/pq/cert.pem"
+        - "--tls-private-key-file=/pq/key.pem"
+      fingerprint: ["/opa", "version"]

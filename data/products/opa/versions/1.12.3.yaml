@@ -1,0 +1,17 @@
+product: opa
+version: 1.12.3
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-19T06:32:18+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: openpolicyagent/opa:1.12.3
+      digest: sha256:d051ffbd818b36e46cfaaa3fd4770e0a2103813877bb77234f025e7e7f73a316
+      linked: "Version: 1.12.3\nBuild Commit: 6abb30849c47ba066e2ae62bf4904f3cc95efdfd\n\
+        Build Timestamp: 2026-01-14T22:00:49Z\nBuild Hostname: \nGo Version: go1.25.5\n\
+        Platform: linux/amd64\nRego Version: v1\nWebAssembly: a"
+      negotiated: X25519MLKEM768
