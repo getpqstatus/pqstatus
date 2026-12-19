@@ -1,0 +1,14 @@
+product: redpanda-console
+version: v3.6.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-19T20:37:17+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: redpandadata/console:v3.6.0
+      digest: sha256:0cb05cbf1b043bd66cfe5a4bf82953c1f38a634d3ac0e76f2bf0946470cabdc6
+      negotiated: X25519MLKEM768
