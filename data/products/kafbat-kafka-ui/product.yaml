@@ -1,0 +1,48 @@
+id: kafbat-kafka-ui
+name: Kafbat UI for Apache Kafka (official Docker image)
+category: server
+homepage: https://ui.docs.kafbat.io
+description: >-
+  Web UI for Apache Kafka clusters (kafbat/kafka-ui, the maintained successor of
+  provectuslabs/kafka-ui), a Spring Boot WebFlux application on the Azul Zulu JRE the image
+  bundles (21 in 1.0-1.3, 25 in 1.5). With Spring Boot's server.ssl.* settings its embedded
+  Reactor Netty server serves the UI and API on 8080 over TLS through the JDK's JSSE provider,
+  so PQ key exchange follows that JDK build. Kafbat UI has no group setting of its own; the
+  group list is the JDK's jdk.tls.namedGroups system property, passed with JAVA_TOOL_OPTIONS.
+match:
+  docker: [kafbat/kafka-ui]
+versions:
+  source: {type: dockerhub, repository: kafbat/kafka-ui}
+  # Release tags are v<major>.<minor>.<patch>; commit-hash tags, main and latest are left out.
+  include: '^v\d+\.\d+\.\d+$'
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are the image tags; the image tested is kafbat/kafka-ui:<version> with its
+  own command (java -jar api.jar as the kafkaui user) and no Kafka cluster configured, which
+  the UI accepts at startup. TLS is enabled with Spring Boot's documented environment
+  variables: SERVER_SSL_ENABLED=true, SERVER_SSL_CERTIFICATE and
+  SERVER_SSL_CERTIFICATEPRIVATEKEY (server.ssl.certificate-private-key) pointing at the PEM test
+  certificate and key in /pq, so port 8080 serves HTTPS. No request is made: the probe only
+  completes the TLS handshake. The default run passes no JVM option (the JDK's default named
+  groups); the configured run sets
+  JAVA_TOOL_OPTIONS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1. A JDK that does not
+  know X25519MLKEM768 ignores that name (JSSE skips unsupported groups) and refuses the PQ-only
+  handshake with an alert, which is the "unsupported" verdict. The JRE version is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "kafbat/kafka-ui:{version}"
+      port: 8080
+      env:
+        JAVA_TOOL_OPTIONS: "{{jvm}}"
+        SERVER_SSL_ENABLED: "true"
+        SERVER_SSL_CERTIFICATE: /pq/cert.pem
+        SERVER_SSL_CERTIFICATEPRIVATEKEY: /pq/key.pem
+      wait: 120s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "JAVA_TOOL_OPTIONS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      fingerprint: ["sh", "-c", "java -version 2>&1 | sed -n 2p"]
