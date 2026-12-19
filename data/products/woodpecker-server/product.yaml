@@ -1,0 +1,48 @@
+id: woodpecker-server
+name: Woodpecker CI server (Docker image)
+category: server
+homepage: https://woodpecker-ci.org
+description: >-
+  Server of the Woodpecker CI system, written in Go (woodpeckerci/woodpecker-server). With
+  WOODPECKER_SERVER_CERT and WOODPECKER_SERVER_KEY set it serves the web UI and API over HTTPS
+  on WOODPECKER_SERVER_ADDR_TLS through http.Server.ListenAndServeTLS with a tls.Config that
+  sets only NextProtos (cmd/server/server.go), and Woodpecker has no curve or group setting, so
+  PQ key exchange follows the Go toolchain each release was built with (X25519MLKEM768 is on by
+  default from Go 1.24).
+match:
+  docker: [woodpeckerci/woodpecker-server]
+versions:
+  source: {type: dockerhub, repository: woodpeckerci/woodpecker-server}
+  # Release tags are v<major>.<minor>.<patch>; -alpine variants, rolling v<major> tags, next,
+  # latest and pull-request tags are left out.
+  include: '^v\d+\.\d+\.\d+$'
+  # v2.8.x (January 2025) was built with Go 1.22/1.23, before ML-KEM was on by default in Go:
+  # a release before support could have begun.
+  min: "v2.8.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The check runs the image's own entrypoint with the default
+  SQLite store and only what the server needs to start: WOODPECKER_HOST, a primary Gitea forge
+  (WOODPECKER_GITEA=true with a placeholder URL, client and secret; the forge is not contacted
+  at startup) and WOODPECKER_SERVER_CERT/WOODPECKER_SERVER_KEY set to the test certificate and
+  key, with the TLS listener on 8443 (WOODPECKER_SERVER_ADDR_TLS) so the non-root image needs
+  no privileged port. The probe only completes the TLS handshake on 8443. Woodpecker exposes no
+  TLS group or curve setting, so only the default handshake is tested: a release that does not
+  offer X25519MLKEM768 by default is "unsupported". "woodpecker-server --version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "woodpeckerci/woodpecker-server:{version}"
+      port: 8443
+      env:
+        WOODPECKER_HOST: "https://woodpecker.pqstatus.test"
+        WOODPECKER_GITEA: "true"
+        WOODPECKER_GITEA_URL: "https://gitea.pqstatus.test"
+        WOODPECKER_GITEA_CLIENT: "pqstatus"
+        WOODPECKER_GITEA_SECRET: "pqstatus"
+        WOODPECKER_SERVER_CERT: /pq/cert.pem
+        WOODPECKER_SERVER_KEY: /pq/key.pem
+        WOODPECKER_SERVER_ADDR_TLS: ":8443"
+      wait: 60s
+      fingerprint: ["/bin/woodpecker-server", "--version"]
