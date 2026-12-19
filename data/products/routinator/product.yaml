@@ -1,0 +1,38 @@
+id: routinator
+name: Routinator (official Docker image)
+category: server
+homepage: https://nlnetlabs.nl/projects/routing/routinator/
+description: >-
+  RPKI relying-party software from NLnet Labs, written in Rust. Its server mode serves RTR to
+  routers and an HTTP API/metrics endpoint; with --http-tls, --http-tls-cert and --http-tls-key
+  the HTTP endpoint is served over TLS by tokio-rustls (rustls 0.21 in v0.13, rustls 0.23 with
+  the ring provider in v0.14-v0.15 and the aws-lc-rs provider from v0.16). Routinator has no
+  setting for TLS key-exchange groups, so PQ key exchange is whatever the rustls version and
+  crypto provider each release was built with offer by default.
+match:
+  docker: [nlnetlabs/routinator]
+versions:
+  source: {type: dockerhub, repository: nlnetlabs/routinator}
+  # Release tags are v<version>; -rc, per-arch (-amd64/-arm64/-armv6/-armv7), unstable and
+  # latest are left out.
+  include: '^v\d+\.\d+\.\d+$'
+  min: "v0.13.0"   # 2023, rustls 0.21: before rustls offered X25519MLKEM768
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are the image tags; the image tested is nlnetlabs/routinator:<version> with
+  its own entrypoint (tini, then routinator as the unprivileged routinator user). The check runs
+  "routinator --disable-rsync --disable-rrdp server --http-tls 0.0.0.0:8324 --http-tls-cert
+  /pq/cert.pem --http-tls-key /pq/key.pem": with both transports disabled nothing is fetched
+  from the RPKI (validation finds no data), and the HTTP TLS listener on 8324 is what the probe
+  handshakes with. Every tested release reads a PKCS#8 key. Routinator has no group or curve
+  setting, so there is no configured run: the default handshake is the whole answer.
+  "routinator --version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "nlnetlabs/routinator:{version}"
+      port: 8324
+      cmd: ["--disable-rsync", "--disable-rrdp", "server", "--http-tls", "0.0.0.0:8324", "--http-tls-cert", "/pq/cert.pem", "--http-tls-key", "/pq/key.pem"]
+      wait: 60s
+      fingerprint: ["routinator", "--version"]
