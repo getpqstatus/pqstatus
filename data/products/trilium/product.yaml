@@ -1,0 +1,43 @@
+id: trilium
+name: Trilium Notes (official Docker image)
+category: server
+homepage: https://triliumnotes.org
+description: >-
+  Self-hosted hierarchical note-taking server on Node.js (TriliumNext/Trilium, the maintained
+  continuation of zadam/trilium). With [Network] https=true and certPath/keyPath it serves its
+  web UI and sync API over HTTPS through Node's https.createServer with only the key and
+  certificate set and no curve or group option, so PQ key exchange follows the Node.js
+  (OpenSSL) version bundled in each image (node 22.17 in v0.96, node 24 in v0.108).
+match:
+  docker: [triliumnext/trilium]
+versions:
+  source:
+    type: dockerhub
+    repository: triliumnext/trilium
+    # Release tags are v<version>; latest, stable, nightly and other non-release tags are
+    # dropped by the rewrite. Releases before v0.96 were published as triliumnext/notes.
+    rewrite: [['^v(\d+\.\d+\.\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are Trilium releases; the image tested is triliumnext/trilium:v<version> with
+  its own entrypoint and command (start-docker.sh, which runs the server as the node user with
+  the environment kept). HTTPS is enabled with the documented TRILIUM_NETWORK_HTTPS,
+  TRILIUM_NETWORK_CERTPATH and TRILIUM_NETWORK_KEYPATH variables (the [Network] section of
+  config.ini) pointing at the test certificate and (PKCS#8 P-256) key in /pq; the server keeps
+  listening on 8080. A fresh data directory needs no setup before the listener starts. The probe
+  only completes the TLS handshake. Trilium has no group or curve setting, so the default
+  handshake is the whole answer. "node --version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "triliumnext/trilium:v{version}"
+      port: 8080
+      wait: 120s
+      env:
+        TRILIUM_NETWORK_HTTPS: "true"
+        TRILIUM_NETWORK_CERTPATH: /pq/cert.pem
+        TRILIUM_NETWORK_KEYPATH: /pq/key.pem
+      fingerprint: ["node", "--version"]
