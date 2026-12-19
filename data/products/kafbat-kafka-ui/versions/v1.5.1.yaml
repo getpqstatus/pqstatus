@@ -1,0 +1,15 @@
+product: kafbat-kafka-ui
+version: v1.5.1
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-19T18:41:45+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: kafbat/kafka-ui:v1.5.1
+      digest: sha256:c0585fdfed6a9b8adedc3b0965113d4a84f292d61e58a2c7dcc603394defb7d1
+      linked: openjdk version "25.0.5.1" 2026-11-17 LTS
+      negotiated: X25519MLKEM768
