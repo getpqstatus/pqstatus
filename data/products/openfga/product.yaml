@@ -1,0 +1,40 @@
+id: openfga
+name: OpenFGA (official container image)
+category: server
+homepage: https://openfga.dev
+description: >-
+  Fine-grained authorization server (CNCF), written in Go. "openfga run" serves its HTTP API
+  over TLS with Go's crypto/tls when --http-tls-enabled is set with a certificate and key.
+  OpenFGA has no key-exchange group setting, so PQ key exchange follows the Go toolchain and
+  go.mod language version each release was built with (X25519MLKEM768 is on by default from
+  Go 1.24 for modules that declare go 1.24 or later).
+match:
+  docker: [openfga/openfga]
+versions:
+  source: {type: dockerhub, repository: openfga/openfga}
+  # Release tags (v<major>.<minor>.<patch>); latest and the per-architecture/-rc tags are
+  # left out.
+  include: '^v\d+\.\d+\.\d+$'
+  min: "v1.0.0"     # 2023, go 1.20: long before Go's default ML-KEM
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags (openfga/openfga). The check runs the image's /openfga
+  entrypoint as "openfga run" with the default in-memory datastore and --http-tls-enabled,
+  --http-tls-cert/--http-tls-key from /pq, so the HTTP API on 8080 serves TLS (the gRPC
+  listener stays plaintext and is not probed). OpenFGA has no group or curve setting, so there
+  is no configured run: the default handshake is the whole answer, and a release whose Go
+  build doesn't offer X25519MLKEM768 by default is "unsupported". "openfga version" is
+  recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "openfga/openfga:{version}"
+      port: 8080
+      cmd:
+        - "run"
+        - "--http-addr=0.0.0.0:8080"
+        - "--http-tls-enabled=true"
+        - "--http-tls-cert=/pq/cert.pem"
+        - "--http-tls-key=/pq/key.pem"
+      fingerprint: ["/openfga", "version"]
