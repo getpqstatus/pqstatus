@@ -1,0 +1,15 @@
+product: komga
+version: 1.30.3
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-19T14:36:16+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: gotson/komga:1.30.3
+      digest: sha256:3585021bc37f2a6dd4247c7501c918cf5d760f4e20aaded6cbdc02730369e115
+      linked: openjdk version "25.0.5.1" 2026-11-17 LTS
+      negotiated: X25519MLKEM768
