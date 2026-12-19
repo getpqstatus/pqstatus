@@ -1,0 +1,13 @@
+product: traefik-whoami
+version: 1.11.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-19T08:31:49+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: traefik/whoami:v1.11.0
+      digest: sha256:200689790a0a0ea48ca45992e0450bc26ccab5307375b41c84dfc4f2475937ab

@@ -1,0 +1,66 @@
+id: glauth
+name: GLAuth (official Docker image)
+category: server
+homepage: https://glauth.github.io
+description: >-
+  Lightweight LDAP server for development, home use and CI (glauth/glauth), written in Go.
+  With an [ldaps] section (enabled, listen, cert, key) it serves LDAP over TLS through Go's
+  crypto/tls (the glauth/ldap, formerly nmcclain/ldap, server's ListenAndServeTLS). GLAuth has
+  no key-exchange group setting, so PQ key exchange follows the Go toolchain and go.mod
+  language version each release was built with (X25519MLKEM768 is on by default from Go 1.24
+  for modules that declare go 1.24 or later; v2.0.0 declares go 1.15, v2.4.0 go 1.21, the
+  2.5 line go 1.25).
+match:
+  docker: [glauth/glauth]
+versions:
+  source:
+    type: dockerhub
+    repository: glauth/glauth
+    # Release tags are v<version>; latest, nightly, develop, the moving v1/v1.0/v1.1 tags and
+    # the -RC/-rc tags are dropped by the rewrite (and the prerelease filter).
+    rewrite: [['^v(\d+\.\d+\.\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  min: "2.0.0"   # 2021, go 1.15: long before Go's default ML-KEM
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are GLAuth releases; the image tested is glauth/glauth:v<version> with its
+  own entrypoint (dumb-init --) and the command replaced by "/app/glauth -c
+  /etc/pqstatus/glauth.cfg" (the binary is /app/glauth in every 2.x image; the images' start
+  scripts only copy a default config to a version-specific path and run that same command).
+  The config enables only [ldaps] on 0.0.0.0:636 with the test certificate and (PKCS#8 P-256)
+  key from /pq, and the built-in "config" backend with one test user, so nothing outside the
+  container is needed. No LDAP request is made: the probe only completes the TLS handshake on
+  636. GLAuth has no group or curve setting, so there is no configured run: the default
+  handshake is the whole answer. "glauth --version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "glauth/glauth:v{version}"
+      port: 636
+      files:
+        /etc/pqstatus/glauth.cfg: |
+          debug = true
+          [ldap]
+            enabled = false
+            listen = "0.0.0.0:389"
+          [ldaps]
+            enabled = true
+            listen = "0.0.0.0:636"
+            cert = "/pq/cert.pem"
+            key = "/pq/key.pem"
+          [backend]
+            datastore = "config"
+            baseDN = "dc=pqstatus,dc=test"
+          [[users]]
+            name = "pqstatus"
+            uidnumber = 5001
+            primarygroup = 5501
+            passsha256 = "6478579e37aff45f013e14eeb30b3cc56c72ccdc310123bcdf53e0333e3f416a"
+          [[groups]]
+            name = "pqstatus"
+            gidnumber = 5501
+      cmd: ["/app/glauth", "-c", "/etc/pqstatus/glauth.cfg"]
+      wait: 60s
+      fingerprint: ["/app/glauth", "--version"]
