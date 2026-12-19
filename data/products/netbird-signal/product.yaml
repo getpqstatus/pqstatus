@@ -1,0 +1,41 @@
+id: netbird-signal
+name: NetBird Signal (official Docker image)
+category: server
+homepage: https://netbird.io
+description: >-
+  Signal server of the NetBird WireGuard overlay network, written in Go: peers exchange
+  connection offers through it over gRPC. With --cert-file and --cert-key its gRPC server is
+  created with credentials.NewTLS over the tls.Config from loadTLSConfig (signal/cmd/run.go),
+  which sets only the certificate, no client auth and the h2/http1.1 ALPN list: no release sets
+  CurvePreferences, so there is no group setting and PQ key exchange follows the Go toolchain
+  and the go.mod language version of each release (go 1.23 up to 0.60, go 1.24.10 from 0.61,
+  which turns on Go's default X25519MLKEM768).
+match:
+  docker: [netbirdio/signal]
+versions:
+  source: {type: dockerhub, repository: netbirdio/signal}
+  # Release tags only: -ubi, per-arch, -rc and canary tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "0.60.0"   # Nov 2025, go.mod "go 1.23.1": before Go's default ML-KEM applies
+  select: latest-patch-per-minor
+notes: >-
+  The image tested is netbirdio/signal:<version> (distroless base, entrypoint
+  "netbird-signal run"). The check starts it with --log-file console, --port 8443 and the test
+  certificate via --cert-file/--cert-key, and probes the gRPC listener on 10000, which every
+  release in range keeps for older clients whenever --port is not 10000 and which is served by
+  the same TLS-credentialed gRPC server. 10000 is used rather than --port because up to 0.60
+  the --port listener stays plain HTTP with custom certificates (only Let's Encrypt made it
+  HTTPS); later releases serve TLS there too with the same tls.Config. The probe only completes
+  the TLS handshake (gRPC may close the connection afterwards since the probe offers no ALPN).
+  NetBird has no curve or group setting, so there is no configured run: the default handshake
+  is the whole answer. "netbird-signal --version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "netbirdio/signal:{version}"
+      port: 10000
+      cmd: ["--log-file", "console", "--port", "8443", "--cert-file", "/pq/cert.pem",
+            "--cert-key", "/pq/key.pem"]
+      wait: 60s
+      fingerprint: ["/go/bin/netbird-signal", "--version"]
