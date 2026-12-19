@@ -1,0 +1,18 @@
+product: centos
+version: 8.4.2105
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-19T22:34:17+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: centos:8.4.2105
+      digest: sha256:a27fd8080b517143cbbbab9dfb7c8571c40d67d534bbdee55bd6c473f432b177
+      linked: OpenSSL 1.1.1g FIPS  21 Apr 2020
+      note: server refused to start with the PQ group configured
+      log: 'OpenSSL 1.1.1g FIPS  21 Apr 2020
+
+        Error with command: "-groups X25519MLKEM768:X25519"'
