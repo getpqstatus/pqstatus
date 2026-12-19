@@ -1,0 +1,73 @@
+id: centos
+name: CentOS Linux (base image)
+category: os
+homepage: https://www.centos.org
+description: >-
+  The CentOS Linux base image (library/centos, end of life: CentOS Linux 7 in June 2024 and 8 in
+  December 2021, but still heavily pulled) and its system OpenSSL (openssl-libs): what a program
+  on this base image gets when it links the system TLS library.
+match:
+  docker: [centos]
+versions:
+  source: {type: dockerhub, repository: library/centos}
+  # Point releases are tagged <major>.<minor>.<YYMM> from 7 on (7.9.2009, 8.4.2105) and
+  # <major>.<minor> before; rolling <major> tags and centos-prefixed duplicates are left out.
+  include: '^\d+\.\d+(\.\d+)?$'
+  # CentOS 6 (OpenSSL 1.0.1e) and 5 binaries need the legacy vsyscall page, which current runner
+  # kernels do not map, so they could never give a verdict. 7 (OpenSSL 1.0.2k) and 8 (1.1.1k)
+  # both predate ML-KEM, so 7 is a release before support could have begun.
+  min: "7.0"
+  select: latest-per-major
+  since_per: major   # 7 and 8 were maintained in parallel
+notes: >-
+  Version strings are image tags (the last point release of each major version). The openssl CLI
+  is used from the image if it is there; otherwise it is installed from that exact point
+  release's base repository on vault.centos.org (the mirrors were retired at end of life), so an
+  older release is never tested with a newer one's packages. The OpenSSL version that answered
+  is recorded. The default run starts openssl s_server without a groups setting, so it reflects
+  the system default (and on 8 the crypto policy, DEFAULT).
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "centos:{version}"
+      port: 8443
+      # Below the harness's 180s limit on the probe: when s_server refuses -groups and exits,
+      # Docker's port proxy still accepts and the probe retries until this deadline, then
+      # reports the exit (the "unsupported" verdict). Installing from the vault takes a while.
+      wait: 120s
+      files:
+        /srv/run.sh: |
+          # A TLS server on the system OpenSSL. If the CLI can't be installed, keep the container
+          # up without a listener so the check is inconclusive (retried), never a verdict. With
+          # the PQ group configured, OpenSSL versions that don't know it refuse the -groups list
+          # (1.1.1: "Error setting groups"; 1.0.2 has no -groups option) and s_server exits:
+          # that refusal is the "unsupported" verdict.
+          if ! command -v openssl >/dev/null 2>&1; then
+            # /etc/os-release has only the major version (VERSION_ID="7"); the point release
+            # (7.9.2009, 8.4.2105) is in /etc/centos-release.
+            rel=$(sed -n 's/.*release \([0-9][0-9.]*\).*/\1/p' /etc/centos-release)
+            arch=$(uname -m)
+            case "$rel" in
+              7.*) path="$rel/os/$arch/" ;;
+              *)   path="$rel/BaseOS/$arch/os/" ;;
+            esac
+            keys=$(for k in /etc/pki/rpm-gpg/RPM-GPG-KEY-*; do printf 'file://%s ' "$k"; done)
+            # Plain http: the images' old CA bundles may not validate today's chain, and every
+            # package is still verified against the image's own GPG keys (gpgcheck=1).
+            printf '[pq-base]\nname=pq-base\nbaseurl=http://vault.centos.org/%s\ngpgcheck=1\ngpgkey=%s\n' \
+              "$path" "$keys" > /etc/yum.repos.d/pq-base.repo
+            if command -v dnf >/dev/null 2>&1; then pm=dnf; else pm=yum; fi
+            if ! $pm -y -q --disablerepo='*' --enablerepo=pq-base install openssl >/tmp/install.log 2>&1; then
+              cat /etc/centos-release /tmp/install.log
+              echo "pqstatus: openssl install failed"
+              exec sleep 3600
+            fi
+          fi
+          openssl version
+          exec openssl s_server -accept 8443 -cert /pq/cert.pem -key /pq/key.pem -www {{groups}}
+      cmd: ["sh", "/srv/run.sh"]
+      configured:
+        groups: "-groups X25519MLKEM768:X25519"
+      config_hint: 'SSL_CTX_set1_groups_list(ctx, "X25519MLKEM768:X25519") (openssl s_server -groups X25519MLKEM768:X25519)'
+      fingerprint: ["openssl", "version"]
