@@ -1,0 +1,47 @@
+id: redpanda-console
+name: Redpanda Console (Docker image)
+category: server
+homepage: https://www.redpanda.com/redpanda-console-kafka-ui
+description: >-
+  Web UI for Kafka and Redpanda clusters, written in Go (redpandadata/console). With
+  server.tls.enabled, certFilepath and keyFilepath it serves the UI and API over HTTPS on
+  server.httpsListenPort (8081 by default) through cloudhut/common's rest.Server, whose
+  tls.Config (tls.BuildWatchedTLSConfig) sets only the certificate and MinVersion TLS 1.2.
+  Console has no curve or group setting, so PQ key exchange follows the Go toolchain and the
+  go.mod language version of each release (X25519MLKEM768 is on by default from go 1.24).
+match:
+  docker: [redpandadata/console]
+versions:
+  source: {type: dockerhub, repository: redpandadata/console}
+  # Release tags are v<major>.<minor>.<patch>; latest, master-*, sha and -rc tags are left out.
+  include: '^v\d+\.\d+\.\d+$'
+  # v2.7.x (2024) declares "go 1.23.0" in backend/go.mod: a release before support could have
+  # begun. v2.8.x is still patched next to v3 (v2.8.20 declares go 1.26.10 while v3.0.0 and
+  # v3.1.0 declare go 1.23.0), so "supported since" is tracked per major.
+  min: "v2.7.0"
+  select: latest-patch-per-minor
+  since_per: major
+notes: >-
+  Version strings are image tags. The check runs the image's own entrypoint with environment
+  settings only (Console maps SERVER_TLS_ENABLED to server.tls.enabled and so on):
+  SERVER_TLS_ENABLED=true with SERVER_TLS_CERTFILEPATH/SERVER_TLS_KEYFILEPATH set to the test
+  certificate and key, SERVER_HTTPSLISTENPORT=8081, a placeholder broker
+  (KAFKA_BROKERS=kafka.pqstatus.test:9092) and KAFKA_STARTUP_ESTABLISHCONNECTIONEAGERLY=false,
+  the documented switch that lets Console start before its cluster is reachable (otherwise it
+  exits after failing to fetch metadata). The probe only completes the TLS handshake on 8081.
+  Console exposes no TLS group or curve setting, so only the default handshake is tested: a
+  release that does not offer X25519MLKEM768 by default is "unsupported".
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "redpandadata/console:{version}"
+      port: 8081
+      env:
+        KAFKA_BROKERS: "kafka.pqstatus.test:9092"
+        KAFKA_STARTUP_ESTABLISHCONNECTIONEAGERLY: "false"
+        SERVER_TLS_ENABLED: "true"
+        SERVER_TLS_CERTFILEPATH: /pq/cert.pem
+        SERVER_TLS_KEYFILEPATH: /pq/key.pem
+        SERVER_HTTPSLISTENPORT: "8081"
+      wait: 60s
