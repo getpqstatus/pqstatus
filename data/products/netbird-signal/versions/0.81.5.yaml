@@ -1,0 +1,15 @@
+product: netbird-signal
+version: 0.81.5
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-19T20:36:22+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: netbirdio/signal:0.81.5
+      digest: sha256:eea5dfeb5ad81216731a7c53b2a2b5b5a35115e66327bbd42c3704fc0b9a857e
+      linked: netbird-signal version 0.81.5
+      negotiated: X25519MLKEM768
