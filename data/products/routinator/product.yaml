@@ -16,6 +16,10 @@ versions:
   # Release tags are v<version>; -rc, per-arch (-amd64/-arm64/-armv6/-armv7), unstable and
   # latest are left out.
   include: '^v\d+\.\d+\.\d+$'
+  # v0.16.0 crashes on start whenever TLS is enabled for the HTTP or RTR server (rustls panics:
+  # no process-level CryptoProvider), so it cannot serve TLS at all and there is nothing to
+  # test. Fixed in v0.16.1 (Changelog: "Fixed a crash on start if TLS is enabled", #1162/#1163).
+  exclude: '^v0\.16\.0$'
   min: "v0.13.0"   # 2023, rustls 0.21: before rustls offered X25519MLKEM768
   select: latest-patch-per-minor
 notes: >-
