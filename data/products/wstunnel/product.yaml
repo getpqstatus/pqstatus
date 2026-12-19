@@ -1,0 +1,45 @@
+id: wstunnel
+name: wstunnel (official Docker image)
+category: server
+homepage: https://github.com/erebe/wstunnel
+description: >-
+  Tunnels TCP, UDP and SOCKS traffic over WebSocket or HTTP/2 (erebe/wstunnel), written in Rust
+  since 7.0. "wstunnel server wss://..." terminates TLS itself with tokio-rustls on the aws-lc-rs
+  crypto provider (the default on Linux x86_64/aarch64) and builds its rustls ServerConfig with
+  the provider's default key-exchange groups; there is no curve or group option, so PQ key
+  exchange follows the rustls release each wstunnel release locked (Cargo.lock: rustls 0.23.26
+  in 10.1.11, 0.23.28 in 10.4.4).
+match:
+  docker: [ghcr.io/erebe/wstunnel]
+versions:
+  source:
+    type: oci
+    registry: ghcr.io
+    repository: erebe/wstunnel
+    # Release tags are v<version> (a few early ones also without the v); latest, next, cache,
+    # -rc and -nightly tags are dropped by the rewrite.
+    rewrite: [['^v(\d+\.\d+\.\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  # 10.0 (August 2024) moved the binary to /home/app/wstunnel in the image the check runs; it
+  # locked rustls 0.23 before X25519MLKEM768 was a default group, so it is a release before
+  # support could have begun.
+  min: "10.0.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are wstunnel releases; the image tested is ghcr.io/erebe/wstunnel:v<version>.
+  The check runs the image's own entrypoint (dumb-init) with "/home/app/wstunnel server
+  wss://0.0.0.0:8443 --tls-certificate /pq/cert.pem --tls-private-key /pq/key.pem" and
+  otherwise default settings; the probe only completes the TLS handshake on 8443. wstunnel has
+  no curve or group setting, so there is no configured run: the default handshake is the whole
+  answer. "wstunnel --version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "ghcr.io/erebe/wstunnel:v{version}"
+      port: 8443
+      cmd: ["/home/app/wstunnel", "server", "wss://0.0.0.0:8443",
+            "--tls-certificate", "/pq/cert.pem", "--tls-private-key", "/pq/key.pem"]
+      wait: 60s
+      fingerprint: ["/home/app/wstunnel", "--version"]
