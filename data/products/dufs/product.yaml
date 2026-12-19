@@ -1,0 +1,34 @@
+id: dufs
+name: Dufs (official Docker image)
+category: server
+homepage: https://github.com/sigoden/dufs
+description: >-
+  Static file server with upload, search and WebDAV, written in Rust (sigoden/dufs). With
+  --tls-cert and --tls-key it serves HTTPS through tokio-rustls (rustls 0.20/0.21 up to v0.38,
+  0.22 in v0.39-v0.42, 0.23 with the ring crypto provider from v0.43). Dufs has no setting for
+  TLS key-exchange groups, so PQ key exchange is whatever the rustls version and crypto provider
+  each release was built with offer by default.
+match:
+  docker: [sigoden/dufs]
+versions:
+  source: {type: dockerhub, repository: sigoden/dufs}
+  # Release tags are v<version>; latest is left out.
+  include: '^v\d+\.\d+\.\d+$'
+  min: "v0.30.0"   # 2022, rustls 0.20: long before rustls offered X25519MLKEM768
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are the image tags; the image tested is sigoden/dufs:<version> (a scratch
+  image holding only /bin/dufs, its entrypoint). The check runs "dufs --tls-cert /pq/cert.pem
+  --tls-key /pq/key.pem -b 0.0.0.0 -p 5000 /pq" (the same flags since v0.19; every tested
+  release accepts a PKCS#8 key) and the probe only completes the TLS handshake on 5000. Dufs has
+  no group or curve setting, so there is no configured run: the default handshake is the whole
+  answer. "dufs --version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "sigoden/dufs:{version}"
+      port: 5000
+      cmd: ["--tls-cert", "/pq/cert.pem", "--tls-key", "/pq/key.pem", "-b", "0.0.0.0", "-p", "5000", "/pq"]
+      wait: 30s
+      fingerprint: ["/bin/dufs", "--version"]
