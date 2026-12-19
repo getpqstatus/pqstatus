@@ -1,0 +1,14 @@
+product: kuma-cp
+version: 2.12.1
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-19T02:30:59+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: kumahq/kuma-cp:2.12.1
+      digest: sha256:33d847e9aaf5b50297e774019da88a04762e8656ac53c83eaad3572e2dbd4277
+      negotiated: X25519MLKEM768
