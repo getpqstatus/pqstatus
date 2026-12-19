@@ -1,0 +1,44 @@
+id: zoraxy
+name: Zoraxy (Docker image)
+category: server
+homepage: https://zoraxy.aroz.org
+description: >-
+  General-purpose reverse proxy and forwarding tool with a web UI, written in Go
+  (zoraxydocker/zoraxy). On first start it enables its TLS listener on 443 with a default root
+  route and serves a built-in fallback certificate. The tls.Config it builds
+  (mod/dynamicproxy) sets only GetCertificate, MinVersion and, for the optional Mozilla cipher
+  profiles, cipher suites; Zoraxy has no curve or group setting, so PQ key exchange follows
+  the Go toolchain each release was built with (X25519MLKEM768 is on by default from Go 1.24).
+match:
+  docker: [zoraxydocker/zoraxy]
+versions:
+  source: {type: dockerhub, repository: zoraxydocker/zoraxy}
+  # Release tags are v<major>.<minor>.<patch>; -rcN, r2/r3 rebuilds, latest, buildcache and the
+  # older un-prefixed 2.x/3.0.x tags are left out.
+  include: '^v3\.\d+\.\d+$'
+  # v3.1.2 (autumn 2024) was built with a Go older than 1.24: a release before ML-KEM was on
+  # by default in Go.
+  min: "v3.1.2"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The check runs the image's own entrypoint with its default
+  settings and no configuration (a fresh /opt/zoraxy/config): the reverse proxy auto-starts on
+  443 in TLS mode and answers with its built-in localhost fallback certificate (the probe
+  does not verify certificates; it tests the key exchange). ZeroTier, mDNS and GeoIP updates
+  are switched off through the image's environment variables so nothing outside the container
+  is needed. The probe only completes the TLS handshake on 443. Zoraxy exposes no TLS group or
+  curve setting, so only the default handshake is tested: a release that does not offer
+  X25519MLKEM768 by default is "unsupported". "zoraxy -version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "zoraxydocker/zoraxy:{version}"
+      port: 443
+      env:
+        ZEROTIER: "false"
+        MDNS: "false"
+        FASTGEOIP: "false"
+        UPDATE_GEOIP: "false"
+      wait: 90s
+      fingerprint: ["zoraxy", "-version"]
