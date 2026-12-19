@@ -1,0 +1,36 @@
+id: gotenberg
+name: Gotenberg (Docker image)
+category: server
+homepage: https://gotenberg.dev
+description: >-
+  Document-conversion API (HTML, Markdown and Office files to PDF via Chromium and LibreOffice),
+  written in Go (gotenberg/gotenberg). Since 8.6.0 the --api-tls-cert-file and
+  --api-tls-key-file flags serve the API over HTTPS through Echo's StartTLS on the module's
+  own http.Server, with no curve or group setting (pkg/modules/api), so PQ key exchange follows
+  the Go toolchain each release was built with (X25519MLKEM768 is on by default from Go 1.24).
+match:
+  docker: [gotenberg/gotenberg]
+versions:
+  source: {type: dockerhub, repository: gotenberg/gotenberg}
+  # Release tags are <major>.<minor>.<patch>; -cloudrun/-chromium/-libreoffice variants,
+  # rolling <major> and <major>.<minor> tags and latest are left out.
+  include: '^\d+\.\d+\.\d+$'
+  # 8.15.x (December 2024) was built with Go 1.23 (Makefile GOLANG_VERSION), before ML-KEM was
+  # on by default in Go: a release before support could have begun. HTTPS exists from 8.6.0.
+  min: "8.15.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The check runs the image's own entrypoint (tini) with
+  "gotenberg --api-tls-cert-file=/pq/cert.pem --api-tls-key-file=/pq/key.pem" and otherwise
+  default settings, so the API listens with TLS on 3000. The probe only completes the TLS
+  handshake on 3000. Gotenberg exposes no TLS group or curve setting, so only the default
+  handshake is tested: a release that does not offer X25519MLKEM768 by default is
+  "unsupported".
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "gotenberg/gotenberg:{version}"
+      port: 3000
+      cmd: ["gotenberg", "--api-tls-cert-file=/pq/cert.pem", "--api-tls-key-file=/pq/key.pem"]
+      wait: 120s
