@@ -1,0 +1,39 @@
+id: traefik-whoami
+name: Traefik whoami (official Docker image)
+category: server
+homepage: https://github.com/traefik/whoami
+description: >-
+  Tiny Go web server that echoes request information (traefik/whoami), widely used as a test
+  backend behind proxies and ingress controllers. With --cert and --key it serves HTTPS through
+  Go's net/http ListenAndServeTLS (crypto/tls). whoami sets no curve preferences and has no
+  group setting, so PQ key exchange follows the Go toolchain and go.mod language version each
+  release was built with (X25519MLKEM768 is on by default from Go 1.24 for modules that
+  declare go 1.24 or later; v1.8/v1.9 declare go 1.19, v1.10/v1.11 go 1.23, v1.12 go 1.26).
+match:
+  docker: [traefik/whoami]
+versions:
+  source:
+    type: dockerhub
+    repository: traefik/whoami
+    # Release tags are v<version>; latest, the moving v1.N tags and the per-architecture
+    # (-amd64, -arm64, -armv7, -arm.v6...) tags are dropped by the rewrite.
+    rewrite: [['^v(\d+\.\d+\.\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  min: "1.8.0"   # 2022, go 1.19: long before Go's default ML-KEM
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are whoami releases; the image tested is traefik/whoami:v<version> (a
+  scratch image whose entrypoint is /whoami) with "--cert /pq/cert.pem --key /pq/key.pem
+  --port 8443" (Go's flag package accepts the single- and double-dash forms in every release;
+  the default port changed between 80 and 8080 over time, so it is set explicitly). The probe
+  only completes the TLS handshake on 8443. whoami has no group or curve setting, so there is
+  no configured run: the default handshake is the whole answer. The image has no shell and no
+  version flag, so no fingerprint is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "traefik/whoami:v{version}"
+      port: 8443
+      cmd: ["--cert", "/pq/cert.pem", "--key", "/pq/key.pem", "--port", "8443"]
