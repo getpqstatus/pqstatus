@@ -1,0 +1,52 @@
+id: flipt
+name: Flipt (official Docker image)
+category: server
+homepage: https://www.flipt.io
+description: >-
+  Self-hosted feature-flag server written in Go (flipt/flipt). With server.protocol https and
+  server.cert_file/cert_key it serves its HTTP API and UI over HTTPS through Go's net/http
+  ListenAndServeTLS (internal/cmd/http.go). Flipt's tls.Config sets MinVersion and a TLS 1.2
+  cipher list but no CurvePreferences, and Flipt has no key-exchange group setting, so PQ key
+  exchange follows the Go toolchain and go.mod language version each release was built with
+  (X25519MLKEM768 is on by default from Go 1.24 for modules that declare go 1.24 or later;
+  v1.55 declares go 1.23, v1.56 go 1.24, v2.0 go 1.24).
+match:
+  docker: [flipt/flipt]
+versions:
+  source: {type: dockerhub, repository: flipt/flipt}
+  # Release tags are v<version>; the 1.x and 2.x lines are released in parallel but support
+  # follows the build's Go version, which only moves forward with the version number, so they
+  # are one line. latest, v2, v2-nightly, -nightly/-beta, per-arch (-amd64/-arm64) tags are
+  # left out.
+  include: '^v\d+\.\d+\.\d+$'
+  # v1.55 (go 1.23, certified unsupported) is the last line before Go's default ML-KEM. The
+  # v1.52-v1.54 images never opened the HTTPS port with these settings on GitHub's runner
+  # (connection refused after startup), so the matrix starts at v1.55.
+  min: "v1.55.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are the image tags (flipt/flipt:v<version>), run with their own command
+  ("./flipt" in 1.x, "/flipt server" in 2.x) and the default storage (SQLite in
+  /var/opt/flipt for 1.x, the built-in default environment for 2.x), so nothing outside the
+  container is needed. HTTPS is enabled with the documented environment variables
+  FLIPT_SERVER_PROTOCOL=https, FLIPT_SERVER_CERT_FILE and FLIPT_SERVER_CERT_KEY (the same
+  server.* keys in 1.x and 2.x) pointing at the test certificate and (PKCS#8 P-256) key in /pq;
+  FLIPT_SERVER_HTTPS_PORT moves the HTTPS port from 443 to 8443 because the image runs as the
+  unprivileged flipt user. The probe only completes the TLS handshake. Flipt has no group or
+  curve setting, so there is no configured run: the default handshake is the whole answer.
+  "flipt --version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "flipt/flipt:{version}"
+      port: 8443
+      env:
+        FLIPT_SERVER_PROTOCOL: https
+        FLIPT_SERVER_HTTPS_PORT: "8443"
+        FLIPT_SERVER_CERT_FILE: /pq/cert.pem
+        FLIPT_SERVER_CERT_KEY: /pq/key.pem
+        FLIPT_META_TELEMETRY_ENABLED: "false"
+        FLIPT_META_CHECK_FOR_UPDATES: "false"
+      wait: 60s
+      fingerprint: ["/flipt", "--version"]
