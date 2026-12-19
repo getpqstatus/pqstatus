@@ -1,0 +1,43 @@
+id: calibre-web
+name: Calibre-Web (linuxserver.io image)
+category: server
+homepage: https://github.com/janeczku/calibre-web
+description: >-
+  linuxserver/calibre-web (200M+ pulls): the Calibre-Web e-book server (Python/Flask, served by
+  gevent or tornado) on the linuxserver.io Ubuntu base image. With a certificate and key
+  (cps.py -c/-k, or the certfile/keyfile settings in its admin UI) it wraps its listener with
+  Python's ssl module and sets no TLS groups, and Calibre-Web has no group setting: PQ key
+  exchange follows the OpenSSL of the Ubuntu release each image is built on.
+match:
+  docker: [linuxserver/calibre-web, lscr.io/linuxserver/calibre-web, ghcr.io/linuxserver/calibre-web]
+versions:
+  source: {type: dockerhub, repository: linuxserver/calibre-web}
+  # Immutable build tags <calibre-web>-ls<build>; the moving <ver>, version-*, latest,
+  # nightly* and per-architecture tags are left out. Images are rebuilt with Ubuntu's current
+  # packages, so the newest build per Calibre-Web minor is tracked.
+  include: '^\d+\.\d+\.\d+-ls\d+$'
+  variant_strip: '-ls\d+$'
+  # 0.6.19 (2022, Ubuntu jammy with OpenSSL 3.0) is long before ML-KEM in Ubuntu's OpenSSL.
+  min: "0.6.19"
+  select: latest-patch-per-minor
+  since_per: minor   # each line's last builds carry the Ubuntu base of their time
+notes: >-
+  Version strings are image build tags (linuxserver/calibre-web:<version>). The check starts
+  the image's own /init (s6) after adding Calibre-Web's documented command-line options
+  "-c /pq/cert.pem -k /pq/key.pem" to the cps.py line of the calibre-web service script (s6-rc
+  svc-calibre-web/run, or services.d/calibre-web/run in pre-2022 images), so the stock server
+  serves the test certificate on 8083 with a fresh /config. The probe only completes the TLS
+  handshake. Calibre-Web exposes no TLS group or curve setting, so only the default handshake
+  is tested: a build whose OpenSSL does not offer X25519MLKEM768 by default is "unsupported".
+  The Python and OpenSSL versions are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/calibre-web:{version}"
+      port: 8083
+      entrypoint: /bin/sh
+      cmd: ["-c", "for f in /etc/s6-overlay/s6-rc.d/svc-calibre-web/run /etc/services.d/calibre-web/run; do [ -f $f ] && sed -i 's#/cps\\.py#/cps.py -c /pq/cert.pem -k /pq/key.pem#' $f; done; exec /init"]
+      # First start creates app.db and the s6 services before the listener comes up.
+      wait: 120s
+      fingerprint: ["sh", "-c", "python3 -c 'import ssl, sys; print(sys.version.split()[0], ssl.OPENSSL_VERSION)'"]
