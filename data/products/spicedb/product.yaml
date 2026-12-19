@@ -1,0 +1,42 @@
+id: spicedb
+name: SpiceDB (official container image)
+category: server
+homepage: https://authzed.com/spicedb
+description: >-
+  Zanzibar-style permissions database by AuthZed, written in Go. "spicedb serve" serves its
+  gRPC API over TLS with Go's crypto/tls when --grpc-tls-cert-path and --grpc-tls-key-path are
+  given. SpiceDB has no key-exchange group setting, so PQ key exchange follows the Go toolchain
+  and go.mod language version each release was built with (X25519MLKEM768 is on by default
+  from Go 1.24 for modules that declare go 1.24 or later).
+match:
+  docker: [authzed/spicedb]
+versions:
+  source: {type: dockerhub, repository: authzed/spicedb}
+  # Release tags (v<major>.<minor>.<patch>); latest, the -debug and per-architecture tags are
+  # left out.
+  include: '^v\d+\.\d+\.\d+$'
+  min: "v1.38.0"    # Nov 2024, go 1.22: before Go's default ML-KEM; keeps the matrix ~20
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags (authzed/spicedb). The check runs the image's spicedb
+  entrypoint as "spicedb serve" with the in-memory datastore (--datastore-engine memory), a
+  preshared key and --grpc-tls-cert-path/--grpc-tls-key-path from /pq, so the gRPC API on
+  50051 serves TLS. Only the TLS handshake is probed (no gRPC call). SpiceDB has no group or
+  curve setting, so there is no configured run: the default handshake is the whole answer, and
+  a release whose Go build doesn't offer X25519MLKEM768 by default is "unsupported".
+  "spicedb version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "authzed/spicedb:{version}"
+      port: 50051
+      cmd:
+        - "serve"
+        - "--grpc-preshared-key=pqstatus"
+        - "--datastore-engine=memory"
+        - "--grpc-addr=:50051"
+        - "--grpc-tls-cert-path=/pq/cert.pem"
+        - "--grpc-tls-key-path=/pq/key.pem"
+        - "--http-enabled=false"
+      fingerprint: ["spicedb", "version"]
