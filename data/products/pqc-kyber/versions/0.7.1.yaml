@@ -1,0 +1,14 @@
+product: pqc-kyber
+version: 0.7.1
+released: '2023-08-23'
+capabilities:
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-19T00:36:14+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      ek_sha256: 32992ebf18a03bc8efb6dc12782f0ec788dda3599580f5ffc8a52f761c7fbe5a
+      reason: key generation from seed 00..3f does not match the FIPS 203 ML-KEM-768
+        known-answer test (round-3 Kyber, not ML-KEM)
