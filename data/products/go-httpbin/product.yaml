@@ -1,0 +1,40 @@
+id: go-httpbin
+name: go-httpbin (official Docker image)
+category: server
+homepage: https://github.com/mccutchen/go-httpbin
+description: >-
+  Go port of httpbin, the HTTP request/response test service (mccutchen/go-httpbin), widely
+  used in CI and as a test backend. With HTTPS_CERT_FILE/HTTPS_KEY_FILE (or the
+  -https-cert-file/-https-key-file flags) it serves HTTPS through Go's net/http
+  ListenAndServeTLS (crypto/tls). go-httpbin sets no curve preferences and has no group
+  setting, so PQ key exchange follows the Go toolchain and go.mod language version each release
+  was built with (X25519MLKEM768 is on by default from Go 1.24 for modules that declare go 1.24
+  or later; v2.9 declares go 1.16, v2.17 go 1.22, 2.26 go 1.26).
+match:
+  docker: [mccutchen/go-httpbin]
+versions:
+  source: {type: dockerhub, repository: mccutchen/go-httpbin}
+  # Release tags were v<version> up to v2.17.0 and <version> from 2.17.1 on, so versions are
+  # the tags themselves (version ordering ignores the "v"); latest, the moving <major>.<minor>
+  # tags, commit/sha tags, -rc tags and v2.2.2-multiarch are left out.
+  include: '^v?\d+\.\d+\.\d+$'
+  min: "v2.9.0"   # 2023, go 1.16: long before Go's default ML-KEM
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are the image tags (mccutchen/go-httpbin:<tag>; v<version> before 2.17.1,
+  plain <version> after). The image's own entrypoint/command runs go-httpbin (the binary moved
+  from /bin to /usr/bin and the image became distroless nonroot over time, so neither is
+  overridden); HTTPS_CERT_FILE and HTTPS_KEY_FILE (read by every release since v2.2) point at
+  the test certificate and (PKCS#8 P-256) key in /pq, and the default port 8080 then serves
+  HTTPS. The probe only completes the TLS handshake. go-httpbin has no group or curve setting,
+  so there is no configured run: the default handshake is the whole answer. The images have
+  no shell and no version flag, so no fingerprint is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "mccutchen/go-httpbin:{version}"
+      port: 8080
+      env:
+        HTTPS_CERT_FILE: /pq/cert.pem
+        HTTPS_KEY_FILE: /pq/key.pem
