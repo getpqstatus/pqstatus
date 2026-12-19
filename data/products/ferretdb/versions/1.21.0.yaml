@@ -1,0 +1,24 @@
+product: ferretdb
+version: 1.21.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-19T14:30:43+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: ghcr.io/ferretdb/ferretdb:1.21.0
+      digest: sha256:0614d8cc22f2568cee591e455826e81b11e5c0e3b65450faa9ad16ff7219d2ff
+      linked: 'version: v1.21.0
+
+        commit: a3fb274d25bac13aea594ec34d603338bc00bfc3
+
+        branch: unknown
+
+        dirty: true
+
+        package: docker
+
+        debugBuild: false'
