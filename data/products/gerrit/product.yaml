@@ -1,0 +1,53 @@
+id: gerrit
+name: Gerrit Code Review SSH server (official Docker image)
+category: server
+homepage: https://www.gerritcodereview.com
+description: >-
+  The SSH daemon built into Gerrit Code Review (port 29418: git over SSH and the gerrit command
+  line), which runs the Apache MINA SSHD bundled in each release with BouncyCastle on the
+  classpath. Gerrit builds its key-exchange list from MINA's BaseBuilder.DEFAULT_KEX_PREFERENCE
+  (java/com/google/gerrit/sshd/SshDaemon.java, initKeyExchanges), which lists
+  mlkem768x25519-sha256 from MINA SSHD 2.15.0, and gerrit.config sshd.kex can narrow or extend it.
+match:
+  docker: [gerritcodereview/gerrit]
+versions:
+  source: {type: dockerhub, repository: gerritcodereview/gerrit}
+  # Plain release tags only: the -ubuntuNN / -almalinuxN variants, the -N image rebuilds, the
+  # -rcN pre-releases and the -N-g<sha> snapshot builds are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "3.10.0"     # 2024 (MINA SSHD 2.12/2.13): before MINA had an ML-KEM key exchange
+  select: latest-patch-per-minor
+  since_per: minor  # stable-3.x lines get patch releases in parallel
+notes: >-
+  Version strings are Gerrit releases; the image tested is gerritcodereview/gerrit:<version>.
+  The check keeps the image's own entrypoint flow: "/entrypoint.sh init" creates the site
+  (gerrit.war init --batch, a fresh SSH host key, reindex), an optional sshd.kex setting is then
+  written to etc/gerrit.config with git config, and "exec /entrypoint.sh" starts Gerrit. The
+  pqprobe SSH client (Go x/crypto/ssh) connects to 29418 offering only mlkem768x25519-sha256: a
+  completed key exchange followed by an authentication failure is a pass, "no common algorithm
+  for key exchange" the unsupported verdict. The default run sets no sshd.kex (Gerrit's
+  default list); the configured run sets sshd.kex to mlkem768x25519-sha256 and
+  curve25519-sha256. Gerrit logs and drops names its MINA build does not know ("sshd.kex = ...
+  unsupported"), so a release without ML-KEM still starts and offers only curve25519-sha256:
+  the unsupported verdict. "gerrit.war version" is recorded.
+capabilities:
+  ssh-hybrid-kex:
+    check:
+      type: docker-ssh-server
+      image: "gerritcodereview/gerrit:{version}"
+      port: 29418
+      entrypoint: bash
+      cmd:
+        - "-c"
+        - >-
+          set -e;
+          /entrypoint.sh init;
+          for k in $PQ_KEX; do git config -f /var/gerrit/etc/gerrit.config --add sshd.kex "$k"; done;
+          exec /entrypoint.sh
+      env:
+        PQ_KEX: "{{kex}}"
+      configured:
+        kex: "mlkem768x25519-sha256 curve25519-sha256"
+      config_hint: "gerrit.config [sshd] kex = mlkem768x25519-sha256 / kex = curve25519-sha256"
+      wait: 150s
+      fingerprint: ["sh", "-c", "java -jar /var/gerrit/bin/gerrit.war version 2>/dev/null | tail -1"]
