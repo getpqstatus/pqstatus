@@ -1,0 +1,15 @@
+product: couchdb
+version: 3.5.4
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-19T09:37:56+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: couchdb:3.5.4
+      digest: sha256:5f8a06dd9abc87a90bebd86aee882d402314d68ebc3149b916f82677d63ade8e
+      linked: erts-16.4.0.9 lib/crypto-5.8.3.4 lib/ssl-11.6.0.9
+      negotiated: X25519MLKEM768

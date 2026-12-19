@@ -1,0 +1,14 @@
+product: haproxy
+version: 3.2.29
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-19T09:25:04+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: haproxy:3.2.29
+      digest: sha256:7ca1206ab426e3da79398784ed520cf498da336778f7e35d29ec9cc706ee36af
+      negotiated: X25519MLKEM768

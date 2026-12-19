@@ -1,0 +1,15 @@
+product: kibana
+version: 9.5.8
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-19T09:47:57+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: kibana:9.5.8
+      digest: sha256:481b5db45aa27b36f76680b7c7c3438c88a097773cb999790bfb70f59e3e7e41
+      linked: v24.22.3 openssl 3.5.9
+      negotiated: X25519MLKEM768

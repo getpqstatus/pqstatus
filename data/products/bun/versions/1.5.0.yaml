@@ -1,0 +1,15 @@
+product: bun
+version: 1.5.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-19T09:19:59+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: oven/bun:1.5.0
+      digest: sha256:01967713f1169462f5d7a800801b3371a1061262bb44b9425a9049cee5d8eed8
+      linked: 1.5.0+9749a871a
+      negotiated: X25519MLKEM768

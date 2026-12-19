@@ -1,0 +1,21 @@
+product: mitmproxy
+version: 12.3.2
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-19T09:38:09+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: mitmproxy/mitmproxy:12.3.2
+      digest: sha256:1287b9c8624fb66542863408db36775f990404ad3963df85557ad430057e7687
+      linked: 'Mitmproxy: 12.3.2
+
+        Python:    3.15.3
+
+        OpenSSL:   OpenSSL 4.0.3 29 Sep 2026
+
+        Platform:  Linux-7.0.0-1024-azure-x86_64-with-glibc2.41'
+      negotiated: X25519MLKEM768

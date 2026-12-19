@@ -1,0 +1,25 @@
+product: tyk-gateway
+version: 5.13.9
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-19T09:29:43+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: tykio/tyk-gateway:v5.13.9
+      digest: sha256:0b331a3e4f199c6bc06f93dbc04878650e25cecb3c4d564b4cb365a26557fedd
+      linked: 'Release version: 5.13.9
+
+        Built by:        goreleaser
+
+        Build date:      2026-12-17T08:36:27Z
+
+        Commit:          883ee92f9ba64f68e18ceee8725a1fc3834c5b1b
+
+        Go version:      go1.27.5
+
+        OS/Arch:         linux/amd'
+      negotiated: X25519MLKEM768
