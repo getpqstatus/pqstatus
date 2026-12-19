@@ -1,0 +1,15 @@
+product: twisted-conch
+version: 26.10.0
+released: '2026-10-30'
+capabilities:
+  ssh-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-19T00:36:11+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      build: twisted 26.10.0, cryptography 51.0.1
+      server_default_kex: mlkem768x25519-sha256,curve25519-sha256,curve25519-sha256@libssh.org
+      negotiated: mlkem768x25519-sha256
