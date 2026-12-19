@@ -1,0 +1,13 @@
+product: go-httpbin
+version: v2.9.2
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-19T08:35:22+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: mccutchen/go-httpbin:v2.9.2
+      digest: sha256:8b27c0fcea0d386992f26d33c0eaadf1709e759f9d3e8b6622d276d10d0569fe
