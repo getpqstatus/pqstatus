@@ -1,0 +1,105 @@
+id: pqc-kyber
+name: pqc_kyber (Argyle-Software Kyber, Rust crate)
+category: library
+homepage: https://github.com/Argyle-Software/kyber
+description: >-
+  Pure-Rust Kyber key encapsulation from Argyle-Software, published as the pqc_kyber crate
+  (460k+ downloads on crates.io) and used by Rust projects that adopted Kyber before FIPS 203.
+  It implements the round-3 Kyber submission, not the final ML-KEM standard, so the question
+  this check answers is whether a release produces FIPS 203 ML-KEM-768 keys. Each release is
+  built from crates.io and tested through its own API.
+match:
+  crates: [pqc_kyber]
+versions:
+  source: {type: crates, package: pqc_kyber}
+  # 0.2.x and 0.3.x are #![no_std] with no "std" feature and also build a cdylib, which current
+  # rustc refuses without a panic handler, so they cannot be built as a dependency any more.
+  # The "std" feature exists from 0.4.0. One release per minor line is tested.
+  min: "0.4.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are crate versions. The crate has no seeded key generation: keypair() and
+  encapsulate() take a caller-supplied RngCore + CryptoRng (rand_core 0.6). The check passes a
+  counting RNG that returns bytes 00, 01, 02, ... and builds with the default security level (Kyber768,
+  KYBER_K = 3) plus the "std" feature (the crate also builds a cdylib, which needs std's panic
+  handler on current rustc). keypair() draws d (32 bytes, indcpa keypair) and then z (32 bytes, kem keypair)
+  from it, so the RNG delivers exactly the FIPS 203 known-answer seed d = 00..1f, z = 20..3f, and
+  the SHA-256 of the 1184-byte public key is compared with the ML-KEM-768 known answer. A round-3
+  Kyber implementation derives a different key from the same d (G(d) instead of G(d||k)), so it is
+  reported unsupported rather than passing on a round trip or on the sizes alone (Kyber768 and
+  ML-KEM-768 have the same 1184/1088-byte sizes). An encapsulate/decapsulate round trip is checked
+  first. keypair() returns a Keypair in 0.4-0.6 and a Result from 0.7.0, so the test program is
+  picked by release line.
+capabilities:
+  ml-kem:
+    check:
+      type: script
+      cache_key: pqc-kyber
+      setup_timeout: 1800
+      files:
+        Cargo.toml: |
+          [package]
+          name = "pqcheck"
+          version = "0.0.0"
+          edition = "2021"
+          publish = false
+          [dependencies]
+          pqc_kyber = { version = "={{version}}", features = ["std"] }
+          rand_core = "0.6"
+          sha2 = "0.10"
+          [workspace]
+        main.rs: |
+          // pqc_kyber, default security level (Kyber768). kp(rng) is keypair(rng) in 0.4-0.6 and
+          // keypair(rng).unwrap() from 0.7.0 (see keypair.rs, chosen by the setup).
+          use pqc_kyber::*;
+          use rand_core::{CryptoRng, RngCore};
+          use sha2::{Digest, Sha256};
+
+          // Returns 00, 01, 02, ...: the first 64 bytes are the FIPS 203 KAT seed d || z.
+          struct Counting(u8);
+          impl RngCore for Counting {
+              fn next_u32(&mut self) -> u32 { let mut b = [0u8; 4]; self.fill_bytes(&mut b); u32::from_le_bytes(b) }
+              fn next_u64(&mut self) -> u64 { let mut b = [0u8; 8]; self.fill_bytes(&mut b); u64::from_le_bytes(b) }
+              fn fill_bytes(&mut self, dest: &mut [u8]) { for x in dest.iter_mut() { *x = self.0; self.0 = self.0.wrapping_add(1); } }
+              fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), rand_core::Error> { self.fill_bytes(dest); Ok(()) }
+          }
+          impl CryptoRng for Counting {}
+
+          include!("keypair.rs");
+
+          fn main() {
+              let mut rng = Counting(0);
+              let keys = kp(&mut rng);
+              let mut rng2 = Counting(0x40);
+              let (ct, ss) = encapsulate(&keys.public, &mut rng2).expect("encapsulate");
+              let ss2 = decapsulate(&ct, &keys.secret).expect("decapsulate");
+              assert!(ss == ss2, "Kyber768 round trip failed");
+              let pk: &[u8] = &keys.public;
+              let h: String = Sha256::digest(pk).iter().map(|b| format!("{b:02x}")).collect();
+              println!("PQSTATUS:DETAIL ek_sha256={h}");
+              if pk.len() != 1184 || ct.len() != 1088 {
+                  println!("PQSTATUS:UNSUPPORTED Kyber768 sizes are ek={} ct={}, not the FIPS 203 ML-KEM-768 1184/1088", pk.len(), ct.len());
+                  return;
+              }
+              if h != "0b7934c83125c788995e2ba6bd761e33046b3e40571be53e023309a29f398cc9" {
+                  println!("PQSTATUS:UNSUPPORTED key generation from seed 00..3f does not match the FIPS 203 ML-KEM-768 known-answer test (round-3 Kyber, not ML-KEM)");
+                  return;
+              }
+              println!("PQSTATUS:DETAIL conformance=FIPS 203 known-answer test");
+              println!("PQSTATUS:SUPPORTED");
+          }
+        keypair-v04.rs: |
+          fn kp(rng: &mut Counting) -> Keypair { keypair(rng) }
+        keypair-v07.rs: |
+          fn kp(rng: &mut Counting) -> Keypair { keypair(rng).expect("keypair") }
+      setup: |
+        mkdir -p src
+        cp main.rs src/main.rs
+        case "$VERSION" in
+          0.[4-6].*) cp keypair-v04.rs src/keypair.rs ;;
+          *)         cp keypair-v07.rs src/keypair.rs ;;
+        esac
+        cargo build --quiet --release
+        test -x target/release/pqcheck
+      timeout: 120
+      code: ./target/release/pqcheck

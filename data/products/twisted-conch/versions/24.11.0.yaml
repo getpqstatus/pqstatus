@@ -1,0 +1,15 @@
+product: twisted-conch
+version: 24.11.0
+released: '2024-12-02'
+capabilities:
+  ssh-hybrid-kex:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-19T00:36:23+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      build: twisted 24.11.0, cryptography 51.0.1
+      server_default_kex: curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256
+      reason: 'Conch has no mlkem768x25519-sha256 key exchange (ConchError: ("Unsupported
+        key exchange algorithm: b''mlkem768x25519-sha256''", None))'

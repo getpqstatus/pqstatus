@@ -1,0 +1,113 @@
+id: twisted-conch
+name: Twisted Conch (Python SSH)
+category: library
+homepage: https://twisted.org
+description: >-
+  Conch, the SSHv2 client and server in Twisted (twisted.conch.ssh), used by Twisted
+  applications, honeypots such as Cowrie and test harnesses that need an in-process SSH
+  server. Conch negotiates and runs the SSH key exchange itself (twisted/conch/ssh/_kex.py
+  and transport.py) and takes only the primitives from pyca/cryptography; its
+  mlkem768x25519-sha256 key exchange is offered only when the installed cryptography has
+  ML-KEM. Each release is installed from PyPI and its SSH server is tested with an
+  independent client.
+match:
+  pypi: [twisted]
+versions:
+  source: {type: pypi, package: twisted}
+  # Final releases only (the rcN pre-releases are left out). Twisted versions are
+  # year.month.patch, so every release is its own "minor" line.
+  include: '^\d+\.\d+\.\d+$'
+  min: "24.3.0"   # March 2024, long before any ML-KEM key exchange in Conch
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are PyPI releases. The setup installs twisted[conch]==<version> as wheels with
+  the newest dependencies pip resolves (the cryptography version is recorded). The check runs a
+  minimal Conch SSH server (SSHFactory with a generated RSA host key, the stock
+  SSHServerTransport, a password checker with no users) and connects the pqprobe client
+  (Go x/crypto/ssh) offering only mlkem768x25519-sha256: if the key exchange completes and only
+  authentication fails, the server supports it. The stock transport is tried first (on by
+  default?). If it is refused, the check asks Conch's own key-exchange table
+  (twisted.conch.ssh._kex.getKex, the lookup the transport itself uses) for the name: a release
+  that raises ConchError for it has no such key exchange, which is the unsupported verdict;
+  otherwise the server is restarted with mlkem768x25519-sha256 put first in
+  SSHServerTransport.supportedKeyExchanges.
+capabilities:
+  ssh-hybrid-kex:
+    check:
+      type: script
+      cache_key: twisted-conch
+      setup_timeout: 600
+      setup: |
+        python3 -m pip install --quiet --disable-pip-version-check --no-input --only-binary=:all: \
+          --target site "twisted[conch]==$VERSION"
+      files:
+        server.py: |
+          # Minimal Conch SSH server. argv[1]: "default" (stock SSHServerTransport) or
+          # "configured" (mlkem768x25519-sha256 first in supportedKeyExchanges).
+          import os, sys
+          from cryptography.hazmat.primitives.asymmetric import rsa
+          from twisted.conch.ssh import connection, factory, keys, transport, userauth
+          from twisted.cred import checkers, portal
+          from twisted.internet import reactor
+          from zope.interface import implementer
+
+          KEX = b"mlkem768x25519-sha256"
+
+          @implementer(portal.IRealm)
+          class Realm:
+              def requestAvatar(self, avatarId, mind, *interfaces):
+                  raise NotImplementedError("no user can log in")
+
+          host = keys.Key(rsa.generate_private_key(public_exponent=65537, key_size=2048))
+
+          class Factory(factory.SSHFactory):
+              publicKeys = {b"ssh-rsa": host.public()}
+              privateKeys = {b"ssh-rsa": host}
+              services = {b"ssh-userauth": userauth.SSHUserAuthServer,
+                          b"ssh-connection": connection.SSHConnection}
+
+          if sys.argv[1] == "configured":
+              class Transport(transport.SSHServerTransport):
+                  supportedKeyExchanges = [KEX] + [
+                      k for k in transport.SSHServerTransport.supportedKeyExchanges if k != KEX]
+              Factory.protocol = Transport
+
+          Factory.portal = portal.Portal(Realm(), [checkers.InMemoryUsernamePasswordDatabaseDontUse()])
+          reactor.listenTCP(int(os.environ["PQ_PORT"]), Factory(), interface="127.0.0.1")
+          print("listening", flush=True)
+          reactor.run()
+      code: |
+        export PYTHONPATH=$PWD/site
+        py() { python3 -s -W ignore "$@"; }
+        info=$(py -c 'import twisted, cryptography; print(f"twisted {twisted.__version__}, cryptography {cryptography.__version__}")') \
+          || { echo "twisted does not import"; exit 1; }
+        echo "PQSTATUS:DETAIL build=$info"
+        echo "PQSTATUS:DETAIL server_default_kex=$(py -c 'from twisted.conch.ssh import transport; print(",".join(k.decode() for k in transport.SSHServerTransport.supportedKeyExchanges[:3]))')"
+        run() {  # $1: default | configured
+          py server.py "$1" > server.log 2>&1 & sp=$!
+          r=$("$PQPROBE" ssh -addr "127.0.0.1:$PQ_PORT" -wait 20s); kill $sp 2>/dev/null; wait $sp 2>/dev/null; echo "$r"
+        }
+        r=$(run default)
+        if echo "$r" | grep -q '"result":"supported"'; then
+          echo "PQSTATUS:DETAIL negotiated=mlkem768x25519-sha256"; echo "PQSTATUS:DEFAULT=true"; echo "PQSTATUS:SUPPORTED"; exit 0
+        fi
+        if ! echo "$r" | grep -q '"result":"unsupported"'; then echo "unexpected: $r"; cat server.log; exit 1; fi
+        # Refused by the stock transport: does this release have the key exchange at all?
+        err=$(py -c '
+        from twisted.conch.error import ConchError
+        from twisted.conch.ssh import _kex
+        try:
+            _kex.getKex(b"mlkem768x25519-sha256")
+        except ConchError as e:
+            print(f"ConchError: {e}")
+        ' 2>&1) || { echo "looking up the key exchange failed: $err"; exit 1; }
+        if [ -n "$err" ]; then
+          echo "PQSTATUS:UNSUPPORTED Conch has no mlkem768x25519-sha256 key exchange ($(echo "$err" | tail -1 | head -c 150))"; exit 0
+        fi
+        r=$(run configured)
+        if echo "$r" | grep -q '"result":"supported"'; then
+          echo "PQSTATUS:DEFAULT=false"
+          echo "PQSTATUS:CONFIG=SSHServerTransport.supportedKeyExchanges = [b'mlkem768x25519-sha256', ...]"
+          echo "PQSTATUS:SUPPORTED"; exit 0
+        fi
+        echo "unexpected: $r"; cat server.log; exit 1
