@@ -1,0 +1,15 @@
+product: gerrit
+version: 3.12.3
+capabilities:
+  ssh-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-19T00:43:21+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: gerritcodereview/gerrit:3.12.3
+      digest: sha256:a9e0e13581995d89cf91ae474f513cb96f40daadc0d57d837d953041fa046b46
+      linked: gerrit version 3.12.3
+      negotiated: mlkem768x25519-sha256
