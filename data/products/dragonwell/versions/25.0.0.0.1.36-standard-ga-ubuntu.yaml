@@ -1,0 +1,23 @@
+product: dragonwell
+version: 25.0.0.0.1.36-standard-ga-ubuntu
+capabilities:
+  ml-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-19T02:29:03+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: round-trip+fips-sizes (no seeded keygen in the JCA)
+      image: alibabadragonwell/dragonwell:25.0.0.0.1.36-standard-ga-ubuntu
+      digest: sha256:46b8818bced34c7cb34e41cdc0d415ecc35bd9b4886a6d475417db90c2fda678
+  ml-kem:
+    status: supported
+    method: certified
+    checked_at: '2026-12-19T02:29:03+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: round-trip+fips-sizes (no seeded keygen in the JCA)
+      image: alibabadragonwell/dragonwell:25.0.0.0.1.36-standard-ga-ubuntu
+      digest: sha256:46b8818bced34c7cb34e41cdc0d415ecc35bd9b4886a6d475417db90c2fda678

@@ -1,0 +1,23 @@
+product: dragonwell
+version: 21.0.7.0.7.6-standard-ga-ubuntu
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-19T02:27:44+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: ML-DSA-65 KeyPairGenerator not available
+      image: alibabadragonwell/dragonwell:21.0.7.0.7.6-standard-ga-ubuntu
+      digest: sha256:07fc570bdb2fb222175708ba9afc2c58ca9667194c3db5582821d67fd77b578e
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-19T02:27:43+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: ML-KEM-768 KeyPairGenerator not available
+      image: alibabadragonwell/dragonwell:21.0.7.0.7.6-standard-ga-ubuntu
+      digest: sha256:07fc570bdb2fb222175708ba9afc2c58ca9667194c3db5582821d67fd77b578e
