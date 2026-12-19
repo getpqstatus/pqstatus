@@ -1,0 +1,58 @@
+id: zabbix-agent2
+name: Zabbix agent 2 (official Docker image)
+category: server
+homepage: https://www.zabbix.com
+description: >-
+  The Go-based Zabbix agent 2 (zabbix_agent2) in the zabbix/zabbix-agent2 Alpine images. Its
+  TLS does not use Go's crypto/tls: src/go/pkg/tls/tls.go bridges to OpenSSL through cgo, and
+  its zbx_set_ecdhe_parameters() calls SSL_CTX_set1_groups() with NID_X9_62_prime256v1 only,
+  like the C agent. With TLSAccept=cert, passive checks on 10050 are served over that TLS;
+  there is no group option in zabbix_agent2.conf (only TLSCipher* cipher strings).
+match:
+  docker: [zabbix/zabbix-agent2]
+versions:
+  source:
+    type: dockerhub
+    repository: zabbix/zabbix-agent2
+    # Release tags are alpine-<version> (also ubuntu-/centos-/ol- variants of the same
+    # build); floating tags (alpine-7.0-latest, 7.0-alpine-latest, trunk) are dropped.
+    rewrite: [['^alpine-(\d+\.\d+\.\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  # 6.0 LTS onward (6.0, 6.2, 6.4, 7.0, 7.2, 7.4, 8.0): LTS and standard lines are
+  # maintained in parallel.
+  min: "6.0.0"
+  select: latest-patch-per-minor
+  since_per: minor
+notes: >-
+  Version strings are Zabbix releases; the image tested is zabbix/zabbix-agent2:alpine-<version>.
+  The check bypasses the image's entrypoint (whose environment mapping changed across
+  releases) and runs zabbix_agent2 --foreground with a minimal mounted config: passive checks
+  allowed from any IPv4 address (Server=0.0.0.0/0), no active checks, no loadable plugins, and
+  TLSAccept=cert with the test certificate as TLSCAFile, TLSCertFile and TLSKeyFile. No Zabbix
+  request is made: the probe only runs the TLS 1.3 handshake on 10050, offering only
+  post-quantum groups. Agent 2 has no key-exchange group setting, so there is no configured
+  run; a server that answers with a handshake-failure alert (no shared group) is the
+  "unsupported" verdict. The handshake fails at the group choice, before the server asks for
+  a client certificate. zabbix_agent2 -V (with its OpenSSL lines) is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "zabbix/zabbix-agent2:alpine-{version}"
+      port: 10050
+      entrypoint: /usr/sbin/zabbix_agent2
+      cmd: ["--foreground", "-c", "/tmp/pqstatus/zabbix_agent2.conf"]
+      files:
+        /tmp/pqstatus/zabbix_agent2.conf: |
+          LogType=console
+          Hostname=pqstatus
+          Server=0.0.0.0/0
+          ListenPort=10050
+          ControlSocket=/tmp/agent.sock
+          TLSAccept=cert
+          TLSCAFile=/pq/cert.pem
+          TLSCertFile=/pq/cert.pem
+          TLSKeyFile=/pq/key.pem
+      wait: 60s
+      fingerprint: ["sh", "-c", "/usr/sbin/zabbix_agent2 -V | grep -iE 'zabbix_agent2|openssl' | tr '\\n' ' '"]
