@@ -1,0 +1,18 @@
+product: nanomq
+version: 0.25.7
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-19T14:34:30+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: emqx/nanomq:0.25.7-slim
+      digest: sha256:6bc8b6c01c770fbdfafb51362308054598e06237af4a1db7a2842b96a41805fd
+      linked: "libmbedcrypto16:amd64\t3.6.6-0.1~deb13u1\nlibmbedtls-dev:amd64\t3.6.6-0.1~deb13u1\n\
+        libmbedtls-doc\t\nlibmbedtls21:amd64\t3.6.6-0.1~deb13u1\nlibmbedx509-7:amd64\t\
+        3.6.6-0.1~deb13u1"
+      note: closes the connection when offered only post-quantum key exchange, while
+        a classical handshake (X25519) succeeds

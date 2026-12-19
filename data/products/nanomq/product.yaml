@@ -1,0 +1,42 @@
+id: nanomq
+name: NanoMQ (official Docker image)
+category: server
+homepage: https://nanomq.io
+description: >-
+  Lightweight MQTT broker for edge devices from EMQ, written in C on NanoNNG. Its TLS listener
+  (tls+nmq-tcp://, port 8883) goes through NNG's TLS engine, which the official -slim and -full
+  images build against the distribution's Mbed TLS (libmbedtls from Debian, linked
+  dynamically). NanoMQ has no setting for TLS key-exchange groups, so PQ key exchange is
+  whatever the image's Mbed TLS offers by default.
+match:
+  docker: [emqx/nanomq]
+versions:
+  source:
+    type: dockerhub
+    repository: emqx/nanomq
+    # The -slim images (TLS + SQLite) are the smallest builds with TLS; the plain tags are the
+    # basic build without TLS. Rebuilds (-<n>-slim), -full, floating (0.25-slim, latest-slim)
+    # and the plain tags are dropped by the rewrite.
+    rewrite: [['^(\d+\.\d+\.\d+)-slim$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  min: "0.18.0"   # 2023 (Debian 11, Mbed TLS 2.16): long before any Mbed TLS with ML-KEM
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are NanoMQ releases; the image tested is emqx/nanomq:<version>-slim with its
+  own entrypoint, which runs the given command. The check runs "nanomq start --url
+  tls+nmq-tcp://0.0.0.0:8883 --cacert /pq/cert.pem --cert /pq/cert.pem --key /pq/key.pem"
+  (command-line options in every tested release, nanomq/apps/broker.c): the tls+ URL enables
+  the TLS listener next to the default plain one, and with --verify left off no client
+  certificate is requested. No MQTT client is needed: the probe only completes the TLS
+  handshake. NanoMQ has no group or curve setting, so there is no configured run: the default
+  handshake is the whole answer. The image's libmbedtls packages are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "emqx/nanomq:{version}-slim"
+      port: 8883
+      cmd: ["nanomq", "start", "--url", "tls+nmq-tcp://0.0.0.0:8883", "--cacert", "/pq/cert.pem", "--cert", "/pq/cert.pem", "--key", "/pq/key.pem"]
+      wait: 60s
+      fingerprint: ["sh", "-c", "dpkg-query -W 'libmbed*' 2>/dev/null; apk info -v 2>/dev/null | grep -i mbedtls; true"]

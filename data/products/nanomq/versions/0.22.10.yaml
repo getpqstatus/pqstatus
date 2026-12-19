@@ -1,0 +1,15 @@
+product: nanomq
+version: 0.22.10
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-19T14:35:40+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: emqx/nanomq:0.22.10-slim
+      digest: sha256:b6902c984a4356b1305ac914eccea32179792adc6bb481bf620673a5426fb945
+      linked: "libmbedcrypto3:amd64\t2.16.9-0.1\nlibmbedtls-dev:amd64\t2.16.9-0.1\n\
+        libmbedtls-doc\t\nlibmbedtls12:amd64\t2.16.9-0.1\nlibmbedx509-0:amd64\t2.16.9-0.1"
