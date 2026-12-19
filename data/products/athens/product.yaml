@@ -1,0 +1,44 @@
+id: athens
+name: Athens Go module proxy (official Docker image)
+category: server
+homepage: https://gomods.io
+description: >-
+  Go module proxy and cache server, written in Go (gomods/athens). With ATHENS_TLSCERT_FILE
+  and ATHENS_TLSKEY_FILE set it serves the proxy over HTTPS through http.Server.ServeTLS on a
+  server with no TLSConfig of its own (cmd/proxy/main.go), and Athens has no curve or group
+  setting, so PQ key exchange follows the Go toolchain each release was built with
+  (X25519MLKEM768 is on by default from Go 1.24).
+match:
+  docker: [gomods/athens]
+versions:
+  source: {type: dockerhub, repository: gomods/athens}
+  # Release tags v<major>.<minor>.<patch>; -rc, canary, latest and commit tags are left out.
+  include: '^v\d+\.\d+\.\d+$'
+  # v0.12.0 (2023, built with Go 1.20) is long before ML-KEM in Go's defaults.
+  min: "v0.12.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The check runs the image's own command (athens-proxy with
+  the bundled /config/config.toml: in-memory storage, port 3000) with only
+  ATHENS_TLSCERT_FILE and ATHENS_TLSKEY_FILE set to 0600 copies of the test certificate and key, which
+  Athens' environment configuration applies over the file. The probe only completes the TLS
+  handshake on 3000. Athens exposes no TLS group or curve setting, so only the default
+  handshake is tested: a release that does not offer X25519MLKEM768 by default is
+  "unsupported". The image ships the Go toolchain it was built with, so "go version
+  /bin/athens-proxy" records the exact Go release of the binary.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "gomods/athens:{version}"
+      port: 3000
+      # Older releases (v0.12.x) refuse to start when the TLS files are readable by others
+      # ("TLSKeyFile should not be accessible by others"), so the mounted 0644 files are
+      # copied to 0600 copies before the image's own command (tini + athens-proxy) runs.
+      entrypoint: sh
+      cmd: ["-c", "cp /pq/cert.pem /tmp/pq-cert.pem && cp /pq/key.pem /tmp/pq-key.pem && chmod 600 /tmp/pq-cert.pem /tmp/pq-key.pem && exec /sbin/tini -- athens-proxy -config_file=/config/config.toml"]
+      env:
+        ATHENS_TLSCERT_FILE: /tmp/pq-cert.pem
+        ATHENS_TLSKEY_FILE: /tmp/pq-key.pem
+      wait: 60s
+      fingerprint: ["sh", "-c", "for g in /usr/local/go/bin/go /bin/go; do [ -x $g ] && exec $g version /bin/athens-proxy; done"]
