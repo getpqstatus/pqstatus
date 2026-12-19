@@ -1,0 +1,16 @@
+product: zabbix-agent
+version: 6.0.49
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-19T04:33:54+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: zabbix/zabbix-agent:alpine-6.0.49
+      digest: sha256:ecff69368dff20e80bd07b24e6ab549306d77c6eb2646a604ed8006d105e85f5
+      linked: zabbix_agentd (daemon) (Zabbix) 6.0.49 This product includes software
+        developed by the OpenSSL Project for use in the OpenSSL Toolkit (http://www.openssl.org/).
+        Compiled with OpenSSL 3.5.9 29 Sep 2026
