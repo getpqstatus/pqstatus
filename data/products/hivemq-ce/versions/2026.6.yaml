@@ -1,0 +1,16 @@
+product: hivemq-ce
+version: '2026.6'
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-19T09:46:32+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: hivemq/hivemq-ce:2026.6
+      digest: sha256:a9b6cc65d486a8ec9db972099145cf87936b44c2a24821b068d13b6d6128ebb1
+      linked: 'openjdk version "21.0.13.1" 2026-11-17 LTS
+
+        OpenJDK Runtime Environment Temurin-21.0.13.1+2 (build 21.0.13.1+2-LTS)'

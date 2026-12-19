@@ -1,0 +1,15 @@
+product: php
+version: 8.2.37-cli
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-19T09:45:11+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: php:8.2.37-cli
+      digest: sha256:2b0797b18de4306e2e11424d36192ca400afd9377fcbca1ace8d059692e69869
+      linked: 8.2.37 OpenSSL 3.5.10 1 Dec 2026
+      negotiated: X25519MLKEM768
