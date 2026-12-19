@@ -1,0 +1,14 @@
+product: wstunnel
+version: 10.1.9
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-19T22:33:11+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: ghcr.io/erebe/wstunnel:v10.1.9
+      digest: sha256:f08cf9c7c2cfad35029a52061274a30330e6a349ed718bfbbabc664240f3dad0
+      linked: wstunnel-cli 10.1.9
