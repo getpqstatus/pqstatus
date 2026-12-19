@@ -1,0 +1,50 @@
+id: ferretdb
+name: FerretDB (official Docker image)
+category: server
+homepage: https://www.ferretdb.com
+description: >-
+  Open-source MongoDB-compatible database proxy written in Go (FerretDB/FerretDB), storing data
+  in PostgreSQL (with the DocumentDB extension in 2.x) or, in 1.x, also SQLite. With
+  --listen-tls and --listen-tls-cert-file/--listen-tls-key-file it serves the MongoDB wire
+  protocol over direct TLS through crypto/tls (internal/clientconn/listener.go); its tls.Config
+  sets only the certificate (and an optional client CA), and FerretDB has no key-exchange group
+  setting, so PQ key exchange follows the Go toolchain and go.mod language version each release
+  was built with (1.24 declares go 1.22, 2.0 go 1.24, 2.7 go 1.25; X25519MLKEM768 is on by
+  default from Go 1.24 for modules that declare go 1.24 or later).
+match:
+  docker: [ghcr.io/ferretdb/ferretdb, ferretdb/ferretdb]
+versions:
+  source: {type: oci, registry: ghcr.io, repository: ferretdb/ferretdb}
+  # Release tags are <version>; -rc/-beta, floating (1, 2, 2.7, latest) and sha256 signature
+  # tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  # 1.20 (2024, go 1.21) is well before Go's default ML-KEM; 1.x and 2.x are one line because
+  # support follows the build's Go version, which only moves forward with the version number.
+  min: "1.20.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are the image tags; the image tested is ghcr.io/ferretdb/ferretdb:<version>
+  (the production image) with its own entrypoint (/ferretdb). TLS is enabled with the
+  documented environment variables FERRETDB_LISTEN_TLS=:27018, FERRETDB_LISTEN_TLS_CERT_FILE and
+  FERRETDB_LISTEN_TLS_KEY_FILE pointing at the test certificate and key in /pq. No backend
+  database runs: 1.x uses its SQLite handler (FERRETDB_HANDLER=sqlite, data in /state), and 2.x
+  opens its PostgreSQL pool lazily (pgxpool), so the listeners come up without one; the probe
+  only completes the TLS handshake, which happens before any backend is used. 2.x does not
+  know the 1.x-only variables and ignores them. FerretDB has no group or curve setting, so
+  there is no configured run: the default handshake is the whole answer.
+  "ferretdb --version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "ghcr.io/ferretdb/ferretdb:{version}"
+      port: 27018
+      env:
+        FERRETDB_LISTEN_TLS: ":27018"
+        FERRETDB_LISTEN_TLS_CERT_FILE: /pq/cert.pem
+        FERRETDB_LISTEN_TLS_KEY_FILE: /pq/key.pem
+        FERRETDB_HANDLER: sqlite
+        FERRETDB_SQLITE_URL: "file:/state/"
+        FERRETDB_TELEMETRY: disable
+      wait: 60s
+      fingerprint: ["/ferretdb", "--version"]
