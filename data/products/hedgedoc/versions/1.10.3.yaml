@@ -1,0 +1,15 @@
+product: hedgedoc
+version: 1.10.3
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-19T12:39:14+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: quay.io/hedgedoc/hedgedoc:1.10.3
+      digest: sha256:eb01a5982efd4e01471d0f0102822c9bb79c89dae68e0930032a5df0d424b542
+      linked: v24.11.1
+      negotiated: X25519MLKEM768
