@@ -1,0 +1,50 @@
+id: komga
+name: Komga (official Docker image)
+category: server
+homepage: https://komga.org
+description: >-
+  Media server for comics and books (gotson/komga), a Spring Boot application on the Eclipse
+  Temurin JRE the image bundles (/opt/java/openjdk: 21 in 1.10, 25 in 1.30). With Spring
+  Boot's server.ssl.* settings its embedded server serves the web UI and API on 25600 over TLS
+  through the JDK's JSSE provider, so PQ key exchange follows that JDK build. Komga has no
+  group setting of its own; the group list is the JDK's jdk.tls.namedGroups system property,
+  passed with JAVA_TOOL_OPTIONS.
+match:
+  docker: [gotson/komga]
+versions:
+  source: {type: dockerhub, repository: gotson/komga}
+  # 1.x release tags; 0.x -legacy, 1.0.0-RC1 and the floating tags (latest, 1.x, 0.x) are left
+  # out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "1.10.0"   # 2024, bundled JDK 21: long before JSSE's hybrid ML-KEM groups
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are the image tags; the image tested is gotson/komga:<version> with its own
+  entrypoint (java -jar application.jar) and its default /config (SQLite database created on
+  first start). TLS is enabled with Spring Boot's documented environment variables:
+  SERVER_SSL_ENABLED=true, SERVER_SSL_CERTIFICATE and SERVER_SSL_CERTIFICATEPRIVATEKEY
+  (server.ssl.certificate-private-key) pointing at the PEM test certificate and (PKCS#8 P-256)
+  key in /pq, so port 25600 serves HTTPS. No library or user is set up and no request is made:
+  the probe only completes the TLS handshake. The default run passes no JVM option (the JDK's
+  default named groups); the configured run sets
+  JAVA_TOOL_OPTIONS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1. A JDK that does not
+  know X25519MLKEM768 ignores that name (JSSE skips unsupported groups) and refuses the PQ-only
+  handshake with an alert, which is the "unsupported" verdict. The JRE version is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "gotson/komga:{version}"
+      port: 25600
+      env:
+        JAVA_TOOL_OPTIONS: "{{jvm}}"
+        SERVER_SSL_ENABLED: "true"
+        SERVER_SSL_CERTIFICATE: /pq/cert.pem
+        SERVER_SSL_CERTIFICATEPRIVATEKEY: /pq/key.pem
+      wait: 120s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "JAVA_TOOL_OPTIONS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      fingerprint: ["sh", "-c", "java -version 2>&1 | sed -n 2p"]
