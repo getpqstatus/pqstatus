@@ -1,0 +1,60 @@
+id: zabbix-proxy-sqlite3
+name: Zabbix proxy with SQLite (official Docker image)
+category: server
+homepage: https://www.zabbix.com
+description: >-
+  Zabbix proxy (zabbix_proxy, C) built with the SQLite backend, in the zabbix/zabbix-proxy-sqlite3
+  Alpine images. A passive proxy (ProxyMode=1) waits for the Zabbix server on 10051, over TLS
+  with TLSAccept=cert. It shares the C agent's OpenSSL code: zbx_set_ecdhe_parameters() in
+  src/libs/zbxcomms/tls_openssl.c calls SSL_CTX_set1_groups() with NID_X9_62_prime256v1 only,
+  and zabbix_proxy.conf has no group option (only TLSCipher* cipher strings).
+match:
+  docker: [zabbix/zabbix-proxy-sqlite3]
+versions:
+  source:
+    type: dockerhub
+    repository: zabbix/zabbix-proxy-sqlite3
+    # Release tags are alpine-<version> (also ubuntu-/centos-/ol- variants of the same
+    # build); floating tags (alpine-7.0-latest, 7.0-alpine-latest, trunk) are dropped.
+    rewrite: [['^alpine-(\d+\.\d+\.\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  # 6.0 LTS onward (6.0, 6.2, 6.4, 7.0, 7.2, 7.4, 8.0): LTS and standard lines are
+  # maintained in parallel.
+  min: "6.0.0"
+  select: latest-patch-per-minor
+  since_per: minor
+notes: >-
+  Version strings are Zabbix releases; the image tested is
+  zabbix/zabbix-proxy-sqlite3:alpine-<version>. The check bypasses the image's entrypoint
+  (whose environment mapping changed across releases) and runs zabbix_proxy --foreground with
+  a minimal mounted config: passive mode (ProxyMode=1) accepting any IPv4 server address
+  (Server=0.0.0.0/0), a fresh SQLite database under /tmp that the proxy creates itself, and
+  TLSAccept=cert with the test certificate as TLSCAFile, TLSCertFile and TLSKeyFile. No Zabbix
+  request is made: the probe only runs the TLS 1.3 handshake on 10051, offering only
+  post-quantum groups. The proxy has no key-exchange group setting, so there is no configured
+  run; a server that answers with a handshake-failure alert (no shared group) is the
+  "unsupported" verdict. The handshake fails at the group choice, before the proxy asks for a
+  client certificate. zabbix_proxy -V (with its OpenSSL lines) is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "zabbix/zabbix-proxy-sqlite3:alpine-{version}"
+      port: 10051
+      entrypoint: /usr/sbin/zabbix_proxy
+      cmd: ["--foreground", "-c", "/tmp/pqstatus/zabbix_proxy.conf"]
+      files:
+        /tmp/pqstatus/zabbix_proxy.conf: |
+          LogType=console
+          ProxyMode=1
+          Hostname=pqstatus
+          Server=0.0.0.0/0
+          ListenPort=10051
+          DBName=/tmp/zabbix_proxy.db
+          TLSAccept=cert
+          TLSCAFile=/pq/cert.pem
+          TLSCertFile=/pq/cert.pem
+          TLSKeyFile=/pq/key.pem
+      wait: 90s
+      fingerprint: ["sh", "-c", "/usr/sbin/zabbix_proxy -V | grep -iE 'zabbix_proxy|openssl' | tr '\\n' ' '"]
