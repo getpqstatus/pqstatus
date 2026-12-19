@@ -1,0 +1,23 @@
+product: dragonwell
+version: 17.0.21.1.22.2-standard-ga-ubuntu
+capabilities:
+  ml-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-19T02:27:10+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: round-trip+fips-sizes (no seeded keygen in the JCA)
+      image: alibabadragonwell/dragonwell:17.0.21.1.22.2-standard-ga-ubuntu
+      digest: sha256:a6ea6f4a995e4474d59e674b3560b742e183dd6973a640c7cc87bee65c60410d
+  ml-kem:
+    status: supported
+    method: certified
+    checked_at: '2026-12-19T02:27:10+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: round-trip+fips-sizes (no seeded keygen in the JCA)
+      image: alibabadragonwell/dragonwell:17.0.21.1.22.2-standard-ga-ubuntu
+      digest: sha256:a6ea6f4a995e4474d59e674b3560b742e183dd6973a640c7cc87bee65c60410d
