@@ -1,0 +1,62 @@
+id: janusgraph
+name: JanusGraph (official Docker image)
+category: server
+homepage: https://janusgraph.org
+description: >-
+  Distributed graph database (a Linux Foundation project). Its Gremlin Server endpoint serves
+  TLS through Netty on the JDK's JSSE when ssl.enabled is set in janusgraph-server.yaml, so PQ
+  key exchange follows the bundled JDK (eclipse-temurin 11 JRE in every image from 0.6) and
+  jdk.tls.namedGroups.
+match:
+  docker: [janusgraph/janusgraph]
+versions:
+  source: {type: dockerhub, repository: janusgraph/janusgraph}
+  # Release tags (<major>.<minor>.<patch>); the <version>-<date>-<time>.<commit> snapshot
+  # builds and moving tags (1.2, latest) are left out. Images before 0.6 used an older
+  # entrypoint without the gremlinserver.* environment mapping.
+  include: '^\d+\.\d+\.\d+$'
+  min: "0.6.0"      # 2021, JDK 11: long before JSSE's hybrid ML-KEM groups
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are JanusGraph releases (image tags). The check generates a self-signed RSA
+  key pair with the image's own keytool into a PKCS12 keystore under /tmp, then runs the
+  image's docker-entrypoint.sh janusgraph (the default in-image BerkeleyDB JE + Lucene
+  backend, no external storage) with gremlinserver.ssl.* environment variables, which the
+  entrypoint writes into janusgraph-server.yaml (ssl.enabled, keyStore, keyStorePassword,
+  keyStoreType), so Gremlin Server serves TLS on 8182. No request is made: the probe only
+  completes the TLS handshake. The default run passes no JVM option (the JDK's default named
+  groups); the configured run sets JAVA_TOOL_OPTIONS=-Djdk.tls.namedGroups=X25519MLKEM768,
+  x25519,secp256r1. JANUS_STORAGE_TIMEOUT is emptied so the entrypoint skips its storage
+  wait (the embedded backend is opened by the server itself). A JDK that does not know X25519MLKEM768 skips that name and refuses the
+  PQ-only handshake with an alert, which is the "unsupported" verdict. The bundled JDK
+  version is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "janusgraph/janusgraph:{version}"
+      port: 8182
+      entrypoint: sh
+      # The server's output also goes to /tmp/server.log. If Gremlin Server stops on its own
+      # (PR #510: every version stopped ~3s after start and the reported log tail was only the
+      # metrics reporter's shutdown dump), its first error lines are printed last, so the
+      # inconclusive report names the cause. It changes nothing the probe sees while it runs.
+      cmd: ["-c", "keytool -genkeypair -alias pqstatus -keyalg RSA -keysize 2048 -validity 7 -dname CN=pqstatus.test -storetype PKCS12 -keystore /tmp/pqstatus.p12 -storepass pqstatus -keypass pqstatus && docker-entrypoint.sh janusgraph 2>&1 | tee /tmp/server.log; echo 'pqstatus: server exited, first errors:'; grep -E 'Exception|ERROR|Caused by' /tmp/server.log | head -n 3 | cut -c1-200; sleep 5"]
+      env:
+        gremlinserver.ssl.enabled: "true"
+        gremlinserver.ssl.keyStore: /tmp/pqstatus.p12
+        gremlinserver.ssl.keyStorePassword: pqstatus
+        gremlinserver.ssl.keyStoreType: PKCS12
+        JAVA_TOOL_OPTIONS: "{{jvm}}"
+        # The in-image BerkeleyDB JE backend needs no external storage, so skip the
+        # entrypoint's "wait for storage" loop (a full gremlin.sh JVM start before the server).
+        JANUS_STORAGE_TIMEOUT: ""
+      # pqstatus kills the probe after 180s; a wait below that (plus the probe's retries)
+      # lets the probe report its own error together with the container log.
+      wait: 120s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1 (JAVA_OPTIONS or JAVA_TOOL_OPTIONS)"
+      fingerprint: ["sh", "-c", "java -version 2>&1 | grep -v '^Picked up' | head -2"]
