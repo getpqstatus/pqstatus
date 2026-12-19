@@ -1,0 +1,70 @@
+id: hedgedoc
+name: HedgeDoc (official Docker image)
+category: server
+homepage: https://hedgedoc.org
+description: >-
+  Self-hosted collaborative Markdown editor on Node.js (HedgeDoc 1.x, formerly CodiMD). With
+  useSSL it serves HTTPS through Node's https.createServer with the key, certificate and DH
+  parameters from its config and no curve or group option, so PQ key exchange follows the
+  Node.js (OpenSSL) version bundled in each image.
+match:
+  docker: [quay.io/hedgedoc/hedgedoc]
+versions:
+  source: {type: oci, registry: quay.io, repository: hedgedoc/hedgedoc}
+  # Release tags (the Debian-based default image); the -alpine variants, floating major/minor
+  # tags and latest are left out.
+  include: '^\d+\.\d+\.\d+$'
+  # 1.9.9 (Node 20, certified unsupported) is a release before support began. CodiMD 1.6 and
+  # HedgeDoc 1.7/1.8 did not start with this config on GitHub's runner (npm start exited, or
+  # tried PostgreSQL), so the matrix starts at 1.9.
+  min: "1.9.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are HedgeDoc releases; the image tested is quay.io/hedgedoc/hedgedoc:<version>
+  with its own entrypoint and command (node app.js, dropped to the hedgedoc user). HedgeDoc 1.x
+  has no environment variables for the key and certificate paths, so CMD_CONFIG_FILE points at a
+  config.json (same settings under "production", the image's NODE_ENV, and "development") that
+  sets useSSL, sslKeyPath/sslCertPath to the test key and certificate in /pq, dhParamPath to the
+  RFC 7919 ffdhe2048 parameters (app.js reads that file unconditionally when useSSL is on) and a
+  SQLite database in /tmp, so nothing outside the container is needed. The probe only completes
+  the TLS handshake on 3000. HedgeDoc has no group or curve setting, so the default handshake is
+  the whole answer. "node --version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "quay.io/hedgedoc/hedgedoc:{version}"
+      port: 3000
+      wait: 120s
+      env:
+        CMD_CONFIG_FILE: /etc/pqstatus/config.json
+      files:
+        /etc/pqstatus/config.json: |
+          {
+            "production": {
+              "useSSL": true,
+              "sslKeyPath": "/pq/key.pem",
+              "sslCertPath": "/pq/cert.pem",
+              "dhParamPath": "/etc/pqstatus/dhparam.pem",
+              "domain": "localhost",
+              "db": {"dialect": "sqlite", "storage": "/tmp/pqstatus-hedgedoc.sqlite"}
+            },
+            "development": {
+              "useSSL": true,
+              "sslKeyPath": "/pq/key.pem",
+              "sslCertPath": "/pq/cert.pem",
+              "dhParamPath": "/etc/pqstatus/dhparam.pem",
+              "domain": "localhost",
+              "db": {"dialect": "sqlite", "storage": "/tmp/pqstatus-hedgedoc.sqlite"}
+            }
+          }
+        /etc/pqstatus/dhparam.pem: |
+          -----BEGIN DH PARAMETERS-----
+          MIIBCAKCAQEA//////////+t+FRYortKmq/cViAnPTzx2LnFg84tNpWp4TZBFGQz
+          +8yTnc4kmz75fS/jY2MMddj2gbICrsRhetPfHtXV/WVhJDP1H18GbtCFY2VVPe0a
+          87VXE15/V8k1mE8McODmi3fipona8+/och3xWKE2rec1MKzKT0g6eXq8CrGCsyT7
+          YdEIqUuyyOP7uWrat2DX9GgdT0Kj3jlN9K5W7edjcrsZCwenyO4KbXCeAvzhzffi
+          7MA0BM0oNC9hkXL+nOmFg/+OTxIy7vKBg8P+OxtMb61zO7X8vC7CIAXFjvGDfRaD
+          ssbzSibBsu/6iGtCOGEoXJf//////////wIBAg==
+          -----END DH PARAMETERS-----
+      fingerprint: ["node", "--version"]
