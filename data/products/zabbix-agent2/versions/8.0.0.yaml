@@ -1,0 +1,18 @@
+product: zabbix-agent2
+version: 8.0.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-19T04:36:36+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: zabbix/zabbix-agent2:alpine-8.0.0
+      digest: sha256:e345c79a87641601704a1683df3d4b463dd2686aee2c72e8efe18e5b130ceb00
+      linked: zabbix_agent2 (Zabbix) 8.0.0 This product includes software developed
+        by the OpenSSL Project for use in the OpenSSL Toolkit (http://www.openssl.org/).
+        Compiled with OpenSSL 3.5.9 29 Sep 2026 Running w
+      note: closes the connection when offered only post-quantum key exchange, while
+        a classical handshake (CurveP256) succeeds
