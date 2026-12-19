@@ -1,0 +1,14 @@
+product: athens
+version: v0.12.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-19T18:27:03+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: gomods/athens:v0.12.1
+      digest: sha256:01a0f6d1a77afb07d90be66d7e4b59ead1adb76a80e3a58671d54be5f29f2f21
+      linked: '/bin/athens-proxy: go1.20.3'
