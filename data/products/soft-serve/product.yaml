@@ -1,0 +1,37 @@
+id: soft-serve
+name: Soft Serve (official Docker image)
+category: server
+homepage: https://github.com/charmbracelet/soft-serve
+description: >-
+  Self-hosted Git server for the command line, written in Go (charmbracelet/soft-serve). It
+  serves Git and its TUI over SSH (default :23231) with charmbracelet/wish and charmbracelet/ssh
+  on golang.org/x/crypto/ssh. Soft Serve never sets a key-exchange list (pkg/ssh/ssh.go only
+  sets an AuthLogCallback in debug mode) and has no setting for one, so mlkem768x25519-sha256
+  follows x/crypto's defaults: offered from x/crypto v0.38 when built with Go 1.24 or later
+  (v0.7 vendors x/crypto v0.25 with go 1.21; v0.8-v0.10 go 1.23; v0.11 x/crypto v0.49 with go
+  1.25).
+match:
+  docker: [charmcli/soft-serve]
+versions:
+  source: {type: dockerhub, repository: charmcli/soft-serve}
+  # Release tags are v<version>; floating (v0.12, latest), per-arch (-amd64/-arm64/-armv7) and
+  # signature tags are left out.
+  include: '^v\d+\.\d+\.\d+$'
+  min: "v0.7.0"   # 2023-2024, x/crypto v0.25 and go 1.21: before x/crypto had ML-KEM
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are the image tags; the image tested is charmcli/soft-serve:<version> with
+  its own entrypoint ("soft serve", data in /soft-serve, a host key generated on first start).
+  The probe connects to 23231 with the pqprobe SSH client (Go x/crypto/ssh) offering only
+  mlkem768x25519-sha256: a completed key exchange (followed by an authentication result) is a
+  pass, "no common algorithm for key exchange" the unsupported verdict. Soft Serve has no
+  key-exchange setting, so there is no configured run: the default handshake is the whole
+  answer. "soft --version" is recorded.
+capabilities:
+  ssh-hybrid-kex:
+    check:
+      type: docker-ssh-server
+      image: "charmcli/soft-serve:{version}"
+      port: 23231
+      wait: 60s
+      fingerprint: ["/usr/local/bin/soft", "--version"]

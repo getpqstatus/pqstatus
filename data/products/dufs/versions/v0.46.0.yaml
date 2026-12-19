@@ -1,0 +1,15 @@
+product: dufs
+version: v0.46.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-19T12:37:06+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: sigoden/dufs:v0.46.0
+      digest: sha256:8dd3b750015734703e64b55641fb7d2254c112e0ff3967074766177dc15dc982
+      linked: dufs 0.46.0
+      negotiated: X25519MLKEM768
