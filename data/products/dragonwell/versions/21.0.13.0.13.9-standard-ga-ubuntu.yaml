@@ -1,0 +1,23 @@
+product: dragonwell
+version: 21.0.13.0.13.9-standard-ga-ubuntu
+capabilities:
+  ml-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-19T02:28:51+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: round-trip+fips-sizes (no seeded keygen in the JCA)
+      image: alibabadragonwell/dragonwell:21.0.13.0.13.9-standard-ga-ubuntu
+      digest: sha256:afdd7c26696ee5ac8719ef9d87adc937e66828e5c7addf4ea5fc729630987eb0
+  ml-kem:
+    status: supported
+    method: certified
+    checked_at: '2026-12-19T02:28:51+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: round-trip+fips-sizes (no seeded keygen in the JCA)
+      image: alibabadragonwell/dragonwell:21.0.13.0.13.9-standard-ga-ubuntu
+      digest: sha256:afdd7c26696ee5ac8719ef9d87adc937e66828e5c7addf4ea5fc729630987eb0
