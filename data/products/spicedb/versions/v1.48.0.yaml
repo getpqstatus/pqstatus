@@ -1,0 +1,15 @@
+product: spicedb
+version: v1.48.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-19T06:35:47+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: authzed/spicedb:v1.48.0
+      digest: sha256:997da46ac025c048a9800fcc816d47762dcf320e45f8c286895ace71826cfbc3
+      linked: spicedb v1.48.0
+      negotiated: X25519MLKEM768
