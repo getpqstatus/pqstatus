@@ -1,0 +1,43 @@
+id: kuma-cp
+name: Kuma control plane (official Docker image)
+category: server
+homepage: https://kuma.io
+description: >-
+  Control plane of Kuma, the CNCF service mesh (kumahq/kuma-cp), written in Go. Its API server
+  (REST API and GUI) listens on HTTPS port 5682 with crypto/tls. The API server's tls.Config sets
+  only the certificate, the TLS min/max versions and the cipher suites (apiServer.https.*); there
+  is no group or curve setting, so PQ key exchange follows the Go toolchain each release was
+  built with (X25519MLKEM768 is on by default from Go 1.24).
+match:
+  docker: [kumahq/kuma-cp]
+versions:
+  source: {type: dockerhub, repository: kumahq/kuma-cp}
+  # Release tags; the -preview.* builds, per-architecture tags and moving tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "2.0.0"     # November 2022, built with Go 1.19: well before Go's default ML-KEM
+  select: latest-patch-per-minor
+  since_per: minor   # several 2.x lines are maintained in parallel and rebuilt with newer Go
+notes: >-
+  Version strings are image tags. The image's entrypoint is kuma-cp, so the check passes "run":
+  in the default universal environment with the in-memory store (no database needed), and
+  KUMA_API_SERVER_HTTPS_TLS_CERT_FILE / KUMA_API_SERVER_HTTPS_TLS_KEY_FILE point the API
+  server's HTTPS listener on 5682 at the test certificate (the documented way to give it a
+  certificate; otherwise kuma-cp generates a self-signed one). The probe only completes the TLS
+  handshake. Kuma has no setting for TLS groups, so only the stock configuration is tested: PQ
+  is supported exactly when it is on by default. The images are distroless (no shell), so no
+  fingerprint command is run; the Go version is in each release's go.mod.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "kumahq/kuma-cp:{version}"
+      port: 5682
+      cmd: ["run"]
+      env:
+        KUMA_ENVIRONMENT: universal
+        KUMA_STORE_TYPE: memory
+        KUMA_API_SERVER_HTTPS_ENABLED: "true"
+        KUMA_API_SERVER_HTTPS_PORT: "5682"
+        KUMA_API_SERVER_HTTPS_TLS_CERT_FILE: /pq/cert.pem
+        KUMA_API_SERVER_HTTPS_TLS_KEY_FILE: /pq/key.pem
+      wait: 90s
