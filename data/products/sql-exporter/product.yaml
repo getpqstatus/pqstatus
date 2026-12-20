@@ -1,0 +1,69 @@
+id: sql-exporter
+name: SQL Exporter (burningalchemist/sql_exporter image)
+category: server
+homepage: https://github.com/burningalchemist/sql_exporter
+description: >-
+  A database-agnostic Prometheus exporter that runs configured SQL queries against PostgreSQL,
+  MySQL, SQL Server, ClickHouse, Snowflake and other databases, written in Go. Its HTTPS
+  endpoint (--web.config.file, tls_server_config from prometheus/exporter-toolkit) uses
+  crypto/tls. With no curve_preferences the Go defaults apply, so PQ key exchange follows the
+  Go toolchain and go.mod language version of each release (X25519MLKEM768 is on by default
+  from Go 1.24 for modules that declare go 1.24 or later); exporter-toolkit versions that know
+  the name accept X25519MLKEM768 in curve_preferences.
+match:
+  docker: [burningalchemist/sql_exporter]
+versions:
+  source: {type: dockerhub, repository: burningalchemist/sql_exporter}
+  # Release tags; the "-extra" builds (extra database drivers), the minor-only aliases
+  # (0.24, 0.25...) and latest are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "0.9.0"      # 2022 (go 1.18 in go.mod), the first release with --web.config.file
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The check starts sql_exporter (the image entrypoint) with a
+  minimal configuration: one target whose data_source_name points at a PostgreSQL on
+  127.0.0.1:5432 and one collector with a single query. No database is running: sql_exporter
+  opens the database connection only when it is scraped (sql.Open/ping happen in the target's
+  Collect), so the HTTPS listener comes up on its own. --web.config.file points at a
+  tls_server_config with the test certificate and key; 0.8.x and older served plain HTTP
+  (http.ListenAndServe), hence the minimum. The default run sets no curve_preferences, so it
+  shows the Go defaults of that build. The configured run sets curve_preferences:
+  [X25519MLKEM768, X25519]; exporter-toolkit versions that don't know the name fail with
+  "unknown curve" and the exporter refuses to start (the "unsupported" verdict).
+  "sql_exporter -version" (which names the Go version) is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "burningalchemist/sql_exporter:{version}"
+      port: 9399
+      files:
+        /etc/pq/web.yml: |
+          tls_server_config:
+            cert_file: /pq/cert.pem
+            key_file: /pq/key.pem
+            {{curves}}
+        /etc/pq/sql_exporter.yml: |
+          global:
+            scrape_timeout_offset: 500ms
+            min_interval: 0s
+            max_connections: 3
+            max_idle_connections: 3
+            max_connection_lifetime: 5m
+          target:
+            data_source_name: 'postgres://pqstatus:pqstatus@127.0.0.1:5432/postgres?sslmode=disable'
+            collectors: [pqstatus]
+          collectors:
+            - collector_name: pqstatus
+              metrics:
+                - metric_name: pqstatus_up
+                  type: gauge
+                  help: 'Constant 1 from the database.'
+                  values: [one]
+                  query: SELECT 1 AS one
+      cmd: ["-web.listen-address=:9399", "-web.config.file=/etc/pq/web.yml", "-config.file=/etc/pq/sql_exporter.yml"]
+      configured:
+        curves: "curve_preferences: [X25519MLKEM768, X25519]"
+      config_hint: "web.yml: tls_server_config: curve_preferences: [X25519MLKEM768, X25519]"
+      config_rejected: "unknown curve"
+      fingerprint: ["sh", "-c", "/bin/sql_exporter -version 2>&1 | head -3"]
