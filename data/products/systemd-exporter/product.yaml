@@ -1,0 +1,51 @@
+id: systemd-exporter
+name: systemd Exporter (prometheuscommunity/systemd-exporter image)
+category: server
+homepage: https://github.com/prometheus-community/systemd_exporter
+description: >-
+  Prometheus exporter for systemd unit, socket and resolved metrics, written in Go. Its HTTPS
+  endpoint (--web.config.file, tls_server_config from prometheus/exporter-toolkit) uses
+  crypto/tls. With no curve_preferences the Go defaults apply, so PQ key exchange follows the
+  Go toolchain and go.mod language version of each release (go 1.17 in v0.5.0, 1.19 in v0.6.0,
+  1.23 in v0.7.0; X25519MLKEM768 is on by default only for modules that declare go 1.24 or
+  later); exporter-toolkit versions that know the name accept X25519MLKEM768 in
+  curve_preferences (v0.5.0 to v0.7.0 ship toolkit 0.7.1, 0.10.0 and 0.13.2, which don't).
+match:
+  docker: [prometheuscommunity/systemd-exporter, quay.io/prometheuscommunity/systemd-exporter]
+versions:
+  source: {type: dockerhub, repository: prometheuscommunity/systemd-exporter}
+  # Release tags; latest and main are left out. Docker Hub (and quay.io) start at v0.5.0, the
+  # first release published as an image by prometheus-community.
+  include: '^v\d+\.\d+\.\d+$'
+  # select: all: there are only three releases, each on a different Go and toolkit version.
+  select: all
+notes: >-
+  Version strings are image tags. The image runs /bin/systemd_exporter as nobody on the
+  Prometheus busybox base. systemd.NewCollector only builds metric descriptors; the exporter
+  connects to systemd over D-Bus when it is scraped, so it starts and listens without a system
+  bus (the probe only does a TLS handshake). --web.config.file (exporter-toolkit kingpinflag,
+  present since v0.5.0) points at a tls_server_config with the test certificate and key. The
+  default run sets no curve_preferences, so it shows the Go defaults of that build. The
+  configured run sets curve_preferences: [X25519MLKEM768, X25519]; exporter-toolkit versions
+  that don't know the name fail with "unknown curve" and the exporter refuses to start (the
+  "unsupported" verdict). "systemd_exporter --version" (which names the Go version) is
+  recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "prometheuscommunity/systemd-exporter:{version}"
+      port: 9558
+      wait: 60s
+      files:
+        /etc/pq/web.yml: |
+          tls_server_config:
+            cert_file: /pq/cert.pem
+            key_file: /pq/key.pem
+            {{curves}}
+      cmd: ["--web.listen-address=:9558", "--web.config.file=/etc/pq/web.yml"]
+      configured:
+        curves: "curve_preferences: [X25519MLKEM768, X25519]"
+      config_hint: "web.yml: tls_server_config: curve_preferences: [X25519MLKEM768, X25519]"
+      config_rejected: "unknown curve"
+      fingerprint: ["sh", "-c", "/bin/systemd_exporter --version 2>&1 | head -3"]
