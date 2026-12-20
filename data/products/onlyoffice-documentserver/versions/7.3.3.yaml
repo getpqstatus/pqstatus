@@ -1,0 +1,14 @@
+product: onlyoffice-documentserver
+version: 7.3.3
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-20T06:46:52+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: onlyoffice/documentserver:7.3.3
+      digest: sha256:1e254eee17380a63dec421fb77f3cb1c1131feeadbd31a2e7c01c21e1cf1335f
+      linked: "libssl3 3.0.2-0ubuntu1.8\nnginx \nnginx-core \n  ssl_protocols TLSv1.2;"
