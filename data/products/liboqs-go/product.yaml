@@ -1,0 +1,213 @@
+id: liboqs-go
+name: liboqs-go (Open Quantum Safe, Go)
+category: library
+homepage: https://github.com/open-quantum-safe/liboqs-go
+description: >-
+  The Open Quantum Safe project's Go binding to liboqs (cgo, package
+  github.com/open-quantum-safe/liboqs-go/oqs). Each liboqs-go release is made for the liboqs
+  release with the same number (its README names it), so a version here is the binding built
+  against that liboqs release.
+match:
+  go: [github.com/open-quantum-safe/liboqs-go]
+versions:
+  source:
+    type: github-tags
+    repo: open-quantum-safe/liboqs-go
+    # Tags up to 0.12.0 have no "v" prefix, from 0.15.0 on they do (v0.15.0).
+    rewrite: [['^v(\d+\.\d+\.\d+)$', '\1']]
+  include: '^\d+\.\d+\.\d+$'
+  # 0.9.0 (2023) pairs with liboqs 0.9.0, which only had Kyber/Dilithium: a release before
+  # ML-KEM/ML-DSA could have been supported. Only a handful of releases since, so all are tested.
+  min: "0.9.0"
+  select: all
+notes: >-
+  Version strings are liboqs-go release tags (without the "v" of the newer tags). Setup builds
+  liboqs at the same release number from its GitHub tag (static library, just the tested
+  algorithms, no OpenSSL), clones liboqs-go at the tag, points cgo's pkg-config at that build
+  (liboqs.pc for 0.9.0, liboqs-go.pc from 0.10.0 on) and builds one Go program that uses the
+  binding through a go.mod replace of the module by that checkout. The checks go through the
+  binding's API (oqs.KeyEncapsulation, oqs.Signature and the IsKEMEnabled/IsSigEnabled
+  queries). ML-KEM-768 and ML-DSA-65 are known-answer tests: the program installs a counting
+  random-bytes source (00 01 02 ...) with liboqs' OQS_randombytes_custom_algorithm, so the
+  binding's GenerateKeyPair draws the FIPS seeds (the binding's own rand package was removed
+  in 0.12.0, so the C call is used on every release); SLH-DSA-SHAKE-128s is a sign/verify round
+  trip with the FIPS 205 signature size (7856 bytes), as liboqs draws its SLH-DSA seeds in an
+  order that has no published known answer for a counting RNG. The liboqs version the binding
+  reports is recorded.
+_build: &build
+  type: script
+  cache_key: liboqs-go
+  setup_timeout: 2400
+  setup: |
+    # liboqs at the same release number (its tags have no "v").
+    curl -fsSL --retry 3 -o liboqs.tar.gz "https://github.com/open-quantum-safe/liboqs/archive/refs/tags/$VERSION.tar.gz"
+    tar xzf liboqs.tar.gz && mv "liboqs-$VERSION" liboqs-src
+    gen=(); command -v ninja >/dev/null && gen=(-G Ninja)
+    # Only the algorithms tested (names unknown to a release are ignored), which keeps the build short.
+    cmake "${gen[@]}" -S liboqs-src -B liboqs-build -DCMAKE_BUILD_TYPE=Release -DOQS_BUILD_ONLY_LIB=ON \
+      -DOQS_USE_OPENSSL=OFF -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+      -DOQS_MINIMAL_BUILD="KEM_ml_kem_768;SIG_ml_dsa_65;SIG_slh_dsa_pure_shake_128s" >/dev/null
+    cmake --build liboqs-build -j"$JOBS" >/dev/null
+    test -f liboqs-build/lib/liboqs.a
+    # The binding at the exact tag (0.9.0..0.12.0 have no "v" prefix, later tags do).
+    git clone -q https://github.com/open-quantum-safe/liboqs-go lgo
+    git -C lgo checkout -q "v$VERSION" 2>/dev/null || git -C lgo checkout -q "$VERSION"
+    # cgo finds liboqs through pkg-config: liboqs (0.9.0) or liboqs-go (0.10.0+).
+    mkdir -p pc
+    for name in liboqs liboqs-go; do
+      printf 'Name: %s\nDescription: liboqs %s\nVersion: %s\nCflags: -I%s\nLibs: -L%s -loqs -lpthread\n' \
+        "$name" "$VERSION" "$VERSION" "$PWD/liboqs-build/include" "$PWD/liboqs-build/lib" > "pc/$name.pc"
+    done
+    PKG_CONFIG_PATH="$PWD/pc" CGO_ENABLED=1 GOFLAGS=-mod=mod go build -o pq .
+  files:
+    go.mod: |
+      module pqcheck
+
+      go 1.21
+
+      require github.com/open-quantum-safe/liboqs-go v0.0.0
+
+      replace github.com/open-quantum-safe/liboqs-go => ./lgo
+    main.go: |
+      // pqstatus check for liboqs-go: one binary, the capability is the first argument.
+      // Known answers: liboqs draws key-generation seeds from its random-bytes source, so a
+      // counting source (00 01 02 ...) makes the binding's GenerateKeyPair use the FIPS seeds.
+      package main
+
+      /*
+      #cgo pkg-config: liboqs-go
+      #include <stdint.h>
+      #include <stddef.h>
+      #include <oqs/oqs.h>
+      static uint8_t pq_ctr;
+      static void pq_counting(uint8_t *out, size_t n) { for (size_t i = 0; i < n; i++) out[i] = pq_ctr++; }
+      static void pq_use_counting(void) { pq_ctr = 0; OQS_randombytes_custom_algorithm(pq_counting); }
+      */
+      import "C"
+
+      import (
+      	"bytes"
+      	"crypto/sha256"
+      	"fmt"
+      	"os"
+
+      	"github.com/open-quantum-safe/liboqs-go/oqs"
+      )
+
+      func die(what string, err error) {
+      	fmt.Printf("%s: %v\n", what, err)
+      	os.Exit(1)
+      }
+
+      func kat(pk []byte, want string, fips int) {
+      	if fmt.Sprintf("%x", sha256.Sum256(pk)) != want {
+      		fmt.Printf("PQSTATUS:UNSUPPORTED does not match the FIPS %d final known-answer test\n", fips)
+      		return
+      	}
+      	fmt.Printf("PQSTATUS:DETAIL conformance=FIPS %d known-answer test\n", fips)
+      	fmt.Println("PQSTATUS:SUPPORTED")
+      }
+
+      func mlkem() {
+      	const alg = "ML-KEM-768"
+      	if !oqs.IsKEMEnabled(alg) {
+      		fmt.Println("PQSTATUS:UNSUPPORTED ML-KEM-768 is not an enabled KEM in this release")
+      		return
+      	}
+      	k := oqs.KeyEncapsulation{}
+      	if err := k.Init(alg, nil); err != nil {
+      		die("init", err)
+      	}
+      	pk, err := k.GenerateKeyPair()
+      	if err != nil {
+      		die("keypair", err)
+      	}
+      	ct, ss1, err := k.EncapSecret(pk)
+      	if err != nil {
+      		die("encaps", err)
+      	}
+      	ss2, err := k.DecapSecret(ct)
+      	if err != nil || !bytes.Equal(ss1, ss2) || len(ct) != 1088 {
+      		die("round trip", fmt.Errorf("decaps mismatch or ciphertext %d bytes (%v)", len(ct), err))
+      	}
+      	k.Clean()
+      	k2 := oqs.KeyEncapsulation{}
+      	if err := k2.Init(alg, nil); err != nil {
+      		die("init", err)
+      	}
+      	C.pq_use_counting()
+      	pk, err = k2.GenerateKeyPair()
+      	if err != nil {
+      		die("seeded keypair", err)
+      	}
+      	kat(pk, "0b7934c83125c788995e2ba6bd761e33046b3e40571be53e023309a29f398cc9", 203)
+      }
+
+      func sig(alg string, want int, hash string, fips int) {
+      	if !oqs.IsSigEnabled(alg) {
+      		fmt.Printf("PQSTATUS:UNSUPPORTED %s is not an enabled signature algorithm in this release\n", alg)
+      		return
+      	}
+      	s := oqs.Signature{}
+      	if err := s.Init(alg, nil); err != nil {
+      		die("init", err)
+      	}
+      	pk, err := s.GenerateKeyPair()
+      	if err != nil {
+      		die("keypair", err)
+      	}
+      	msg := []byte("pqstatus")
+      	sg, err := s.Sign(msg)
+      	if err != nil {
+      		die("sign", err)
+      	}
+      	if ok, err := s.Verify(msg, sg, pk); err != nil || !ok {
+      		die("verify", err)
+      	}
+      	if len(sg) != want {
+      		fmt.Printf("PQSTATUS:UNSUPPORTED %s signature is %d bytes, not the FIPS %d\n", alg, len(sg), want)
+      		return
+      	}
+      	if hash == "" {
+      		// No known answer for SLH-DSA here: sign/verify round trip with the FIPS 205 size.
+      		fmt.Printf("PQSTATUS:DETAIL conformance=sign/verify round trip (FIPS %d sizes)\n", fips)
+      		fmt.Println("PQSTATUS:SUPPORTED")
+      		return
+      	}
+      	s.Clean()
+      	s2 := oqs.Signature{}
+      	if err := s2.Init(alg, nil); err != nil {
+      		die("init", err)
+      	}
+      	C.pq_use_counting()
+      	pk, err = s2.GenerateKeyPair()
+      	if err != nil {
+      		die("seeded keypair", err)
+      	}
+      	kat(pk, hash, fips)
+      }
+
+      func main() {
+      	fmt.Printf("PQSTATUS:DETAIL liboqs=%s\n", oqs.LiboqsVersion())
+      	switch os.Args[1] {
+      	case "kem":
+      		mlkem()
+      	case "dsa":
+      		sig("ML-DSA-65", 3309, "d666806e11cee19a7c989f7445f90dd419cf4d2d51db8c0fdb4c0f0a542238c9", 204)
+      	case "slh":
+      		sig("SLH_DSA_PURE_SHAKE_128S", 7856, "", 205)
+      	}
+      }
+capabilities:
+  ml-kem:
+    check:
+      <<: *build
+      code: ./pq kem
+  ml-dsa:
+    check:
+      <<: *build
+      code: ./pq dsa
+  slh-dsa:
+    check:
+      <<: *build
+      code: ./pq slh

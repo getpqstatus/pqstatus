@@ -1,0 +1,128 @@
+id: hpke-rs
+name: hpke-rs (Rust crate)
+category: library
+homepage: https://github.com/cryspen/hpke-rs
+description: >-
+  Cryspen's HPKE (RFC 9180) implementation in Rust, with pluggable crypto backends (libcrux,
+  RustCrypto). From 0.7 the libcrux backend implements the ML-KEM KEMs of draft-ietf-hpke-pq
+  (ML-KEM-768 is KEM id 0x0041) behind an opt-in cargo feature (draft-connolly-cfrg-hpke-mlkem
+  in 0.7, draft-ietf-hpke-pq from 0.8). Each release is built from crates.io and tested through
+  its own API.
+match:
+  crates: [hpke-rs]
+versions:
+  source: {type: crates, package: hpke-rs}
+  # Pre-releases (-pre.N, -rc.N) are left out. 0.3.0 and older no longer resolve (hpke-rs 0.3.0
+  # needs a libcrux-kem 0.0.3 that is gone from the index; older releases used other backends),
+  # so the matrix starts at 0.4.0, long before ML-KEM appeared (0.7.0). About ten releases: test
+  # them all.
+  include: '^\d+\.\d+\.\d+$'
+  min: "0.4.0"
+  select: all
+notes: >-
+  Version strings are crate versions. The check builds hpke-rs with the libcrux backend and the
+  newest ML-KEM feature the release has (draft-ietf-hpke-pq, else draft-connolly-cfrg-hpke-mlkem,
+  else none), which it records. It then (1) asks the backend, through hpke-rs-crypto's
+  HpkeCrypto::kem_key_gen_derand, for the ML-KEM-768 key pair of the 64-byte seed 00..3f (in
+  HPKE-PQ the private key is that seed, d = 00..1f, z = 20..3f) and compares the SHA-256 of the
+  encapsulation key with the FIPS 203 final known answer, so a pre-final Kyber draft cannot pass;
+  and (2) through the hpke-rs API itself generates a key pair, seals and opens a message in Base
+  mode (HKDF-SHA256, AES-128-GCM) and checks the FIPS 203 sizes (encapsulation key 1184 bytes,
+  enc 1088 bytes). Releases whose KemAlgorithm has no MlKem768 fail to compile with that error
+  (the "unsupported" verdict); 0.6 has the enum value but its libcrux backend answers
+  UnknownKemAlgorithm, which the check reports as unsupported. ML-KEM is never on by default: it
+  needs the cargo feature named in the config.
+capabilities:
+  ml-kem:
+    check:
+      type: script
+      cache_key: hpke-rs
+      setup_timeout: 1800
+      setup_unsupported: "no variant, associated function, or constant named `MlKem768` found for enum `KemAlgorithm`|no variant or associated item named `MlKem768` found for enum `KemAlgorithm`"
+      files:
+        Cargo.toml.in: |
+          [package]
+          name = "pqcheck"
+          version = "0.0.0"
+          edition = "2021"
+          publish = false
+          [dependencies]
+          hpke-rs = { version = "={{version}}", features = [FEATURES] }
+          sha2 = "0.10"
+          [workspace]
+        src/main.rs: |
+          // pqstatus check for hpke-rs: HPKE with the ML-KEM-768 KEM (0x0041, draft-ietf-hpke-pq) on the
+          // libcrux backend. 1) Known answer: the backend's derandomized ML-KEM-768 key generation from the
+          // 64-byte seed 00..3f (d = 00..1f, z = 20..3f; in HPKE-PQ the private key is that seed) must give
+          // the FIPS 203 final encapsulation key, so a pre-final Kyber draft cannot pass. 2) Through the
+          // hpke-rs API itself: generate a key pair, seal and open a message in Base mode, and check the
+          // FIPS 203 sizes (encapsulation key 1184, enc = ML-KEM ciphertext 1088).
+          use hpke_rs::hpke_types::{AeadAlgorithm, KdfAlgorithm, KemAlgorithm};
+          use hpke_rs::libcrux::HpkeLibcrux;
+          use hpke_rs::{Hpke, Mode};
+          use hpke_rs_crypto::HpkeCrypto;
+          use sha2::{Digest, Sha256};
+
+          const KAT: &str = "0b7934c83125c788995e2ba6bd761e33046b3e40571be53e023309a29f398cc9";
+
+          fn main() {
+              let seed: Vec<u8> = (0u8..64).collect();
+              let (ek, _dk) = match <HpkeLibcrux as HpkeCrypto>::kem_key_gen_derand(KemAlgorithm::MlKem768, &seed) {
+                  Ok(k) => k,
+                  Err(e) => {
+                      println!("PQSTATUS:UNSUPPORTED the libcrux backend of this release does not implement the ML-KEM-768 KEM ({e:?})");
+                      return;
+                  }
+              };
+              let h: String = Sha256::digest(&ek).iter().map(|b| format!("{b:02x}")).collect();
+              println!("PQSTATUS:DETAIL ek_sha256={h}");
+
+              let mut hpke = Hpke::<HpkeLibcrux>::new(Mode::Base, KemAlgorithm::MlKem768,
+                                                      KdfAlgorithm::HkdfSha256, AeadAlgorithm::Aes128Gcm);
+              let kp = match hpke.generate_key_pair() {
+                  Ok(kp) => kp,
+                  Err(e) => {
+                      println!("PQSTATUS:UNSUPPORTED hpke-rs refuses ML-KEM-768 key generation ({e:?})");
+                      return;
+                  }
+              };
+              let (enc, ct) = hpke
+                  .seal(kp.public_key(), b"pqstatus info", b"aad", b"hello pqstatus", None, None, None)
+                  .expect("seal with ML-KEM-768 failed");
+              let pt = hpke
+                  .open(&enc, kp.private_key(), b"pqstatus info", b"aad", &ct, None, None, None)
+                  .expect("open with ML-KEM-768 failed");
+              assert_eq!(pt, b"hello pqstatus".to_vec(), "HPKE round trip returned the wrong plaintext");
+              let pk_len = kp.public_key().as_slice().len();
+              println!("PQSTATUS:DETAIL ek_len={pk_len}");
+              println!("PQSTATUS:DETAIL enc_len={}", enc.len());
+              if ek.len() != 1184 || pk_len != 1184 || enc.len() != 1088 {
+                  println!("PQSTATUS:UNSUPPORTED ML-KEM-768 sizes are ek={} enc={}, not the FIPS 203 1184/1088", pk_len, enc.len());
+                  return;
+              }
+              if h != KAT {
+                  println!("PQSTATUS:UNSUPPORTED ML-KEM-768 does not match the FIPS 203 final known-answer test (pre-final draft)");
+                  return;
+              }
+              println!("PQSTATUS:SUPPORTED");
+          }
+      setup: |
+        # Feature sets, newest first: draft-ietf-hpke-pq (0.8+) turns ML-KEM on in the libcrux backend,
+        # draft-connolly-cfrg-hpke-mlkem was the 0.7 name; older releases have neither feature.
+        for f in '"libcrux", "draft-ietf-hpke-pq"' '"libcrux", "draft-connolly-cfrg-hpke-mlkem"' '"libcrux"'; do
+          sed "s/FEATURES/$f/" Cargo.toml.in > Cargo.toml
+          if cargo generate-lockfile --quiet 2>/dev/null; then echo "features: $f"; break; fi
+        done
+        # The check calls the backend through the HpkeCrypto trait: depend on exactly the
+        # hpke-rs-crypto release this hpke-rs resolved to.
+        v=$(cargo pkgid hpke-rs-crypto | sed 's/.*[@#]//')
+        sed -i "/^\[dependencies\]/a hpke-rs-crypto = \"=$v\"" Cargo.toml
+        cargo build --quiet --release
+      timeout: 120
+      code: |
+        f=$(sed -n 's/^hpke-rs = .*features = \[\(.*\)\] }$/\1/p' Cargo.toml)
+        echo "PQSTATUS:DETAIL features=$(echo "$f" | tr -d '" ')"
+        case "$f" in
+          *draft*) echo "PQSTATUS:CONFIG=hpke-rs = { features = [$f] }; KemAlgorithm::MlKem768" ;;
+        esac
+        ./target/release/pqcheck
