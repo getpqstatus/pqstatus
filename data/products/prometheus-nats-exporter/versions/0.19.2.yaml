@@ -1,0 +1,15 @@
+product: prometheus-nats-exporter
+version: 0.19.2
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-20T14:31:10+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: natsio/prometheus-nats-exporter:0.19.2
+      digest: sha256:5387a5923572d154c9d609b3588397ca6b09b6004464cc4a80fc9e16c7b059b3
+      linked: prometheus-nats-exporter version 0.19.2
+      negotiated: X25519MLKEM768
