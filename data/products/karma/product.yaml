@@ -1,0 +1,44 @@
+id: karma
+name: karma Alertmanager dashboard (official container image)
+category: server
+homepage: https://github.com/prymitive/karma
+description: >-
+  Alert dashboard for Prometheus Alertmanager, written in Go. Its UI is served over HTTPS
+  when listen.tls.cert and listen.tls.key are set (net/http ServeTLS, crypto/tls). karma has
+  no key-exchange setting of its own, so PQ key exchange follows the Go toolchain and go.mod
+  language version of each release (X25519MLKEM768 is on by default from Go 1.24 for modules
+  that declare go 1.24 or later; builds with Go 1.24+ but an older go.mod can enable it with
+  GODEBUG=tlsmlkem=1).
+match:
+  docker: [ghcr.io/prymitive/karma, lmierzwa/karma]
+versions:
+  source: {type: oci, registry: ghcr.io, repository: prymitive/karma}
+  # Release tags (v0.NNN, one per release); latest is left out.
+  include: '^v0\.\d+$'
+  # HTTPS arrived in v0.75 (not published on ghcr.io); every release is its own "minor", so the
+  # matrix starts at v0.115 (2023, Go 1.20, long before Go had ML-KEM) to stay ~20 versions.
+  min: "v0.115"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The check starts karma with --listen.tls.cert/--listen.tls.key
+  pointing at the test certificate and an Alertmanager URI on 127.0.0.1 where nothing listens
+  (karma logs the failed collection and serves its UI anyway). The default run leaves GODEBUG
+  empty and shows the Go defaults of that build. The configured run sets GODEBUG=tlsmlkem=1,
+  Go's documented switch for X25519MLKEM768 (karma has no curve setting); builds whose Go has
+  no ML-KEM ignore it and stay classical (the "unsupported" verdict). "karma --version" is
+  recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "ghcr.io/prymitive/karma:{version}"
+      port: 8443
+      wait: 60s
+      env:
+        GODEBUG: "{{godebug}}"
+      cmd: ["--alertmanager.uri=http://127.0.0.1:9093", "--listen.address=0.0.0.0", "--listen.port=8443",
+            "--listen.tls.cert=/pq/cert.pem", "--listen.tls.key=/pq/key.pem"]
+      configured:
+        godebug: "tlsmlkem=1"
+      config_hint: "GODEBUG=tlsmlkem=1 in karma's environment (no key-exchange setting of its own)"
+      fingerprint: ["/karma", "--version"]
