@@ -1,0 +1,18 @@
+product: teamcity-server
+version: 2023.05.6
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-20T22:38:06+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: jetbrains/teamcity-server:2023.05.6
+      digest: sha256:7dc27a06ce234c3f60ac4c7dafee70792d2ca4c5d0c0d09548ef3856bacec46e
+      linked: 'openjdk version "17.0.7" 2023-04-18 LTS
+
+        OpenJDK Runtime Environment Corretto-17.0.7.7.1 (build 17.0.7+7-LTS)
+
+        BUILD_129475'

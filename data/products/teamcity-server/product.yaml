@@ -1,0 +1,71 @@
+id: teamcity-server
+name: JetBrains TeamCity server (official Docker image)
+category: server
+homepage: https://www.jetbrains.com/teamcity/
+description: >-
+  CI/CD server (jetbrains/teamcity-server). The Linux image runs TeamCity's bundled Tomcat on
+  the Amazon Corretto JDK it ships in /opt/java/openjdk (Corretto 21 in current images), with
+  no Tomcat Native, so an HTTPS connector uses the JDK's JSSE: PQ key exchange follows that
+  bundled JDK.
+match:
+  docker: [jetbrains/teamcity-server]
+versions:
+  source: {type: dockerhub, repository: jetbrains/teamcity-server}
+  # Release tags of the multi-platform image (Docker picks the Linux image); -linux,
+  # -linux-arm64, -nanoserver-* and -r0 variants and floating tags are left out.
+  include: '^\d{4}\.\d+(\.\d+)?$'
+  min: "2023.05"    # Corretto 17 era: long before hybrid ML-KEM groups in JSSE
+  select: latest-patch-per-minor
+  # Bugfix releases of several lines ship in parallel (2025.11.8 and 2026.1.7, 2026.2.4 and
+  # 2026.3.1 were pushed together).
+  since_per: minor
+notes: >-
+  Version strings are TeamCity releases (image tags). The check mounts its own
+  /opt/teamcity/conf/server.xml (the image starts bin/teamcity-server.sh run -config
+  conf/server.xml): the stock Tomcat listeners without AprLifecycleListener, one NIO
+  connector on 8443 with SSLEnabled and an SSLHostConfig whose Certificate is the test
+  certificate and key in PEM (certificateFile / certificateKeyFile, read by Tomcat's JSSE
+  implementation), and the localhost Host on webapps, so the TeamCity web application itself
+  deploys (it stays on its first-start page: no data directory or database is set up). No
+  request is made: the probe only completes the TLS handshake. teamcity-server.sh passes
+  TEAMCITY_SERVER_OPTS to the server JVM. The default run sets none (the JDK's default named
+  groups); the configured run sets
+  TEAMCITY_SERVER_OPTS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1. A JDK that does
+  not know X25519MLKEM768 ignores that name (JSSE skips unsupported groups) and refuses the
+  PQ-only handshake with an alert, which is the "unsupported" verdict. The bundled JVM version
+  is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "jetbrains/teamcity-server:{version}"
+      port: 8443
+      env:
+        TEAMCITY_SERVER_OPTS: "{{jvm}}"
+      files:
+        /opt/teamcity/conf/server.xml: |
+          <?xml version="1.0" encoding="UTF-8"?>
+          <Server port="-1" shutdown="SHUTDOWN">
+            <Listener className="org.apache.catalina.startup.VersionLoggerListener" />
+            <Listener className="org.apache.catalina.core.JreMemoryLeakPreventionListener" />
+            <Listener className="org.apache.catalina.core.ThreadLocalLeakPreventionListener" />
+            <Service name="Catalina">
+              <Connector port="8443" protocol="org.apache.coyote.http11.Http11NioProtocol"
+                         SSLEnabled="true" maxThreads="20">
+                <SSLHostConfig>
+                  <Certificate certificateFile="/pq/cert.pem"
+                               certificateKeyFile="/pq/key.pem" type="EC" />
+                </SSLHostConfig>
+              </Connector>
+              <Engine name="Catalina" defaultHost="localhost">
+                <Host name="localhost" appBase="webapps" unpackWARs="true" autoDeploy="false" />
+              </Engine>
+            </Service>
+          </Server>
+      wait: 240s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "TEAMCITY_SERVER_OPTS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      fingerprint: ["sh", "-c", "/opt/java/openjdk/bin/java -version 2>&1 | head -2; ls /opt/teamcity | grep -i '^BUILD' | head -1"]
