@@ -1,0 +1,49 @@
+id: unpoller
+name: UnPoller (ghcr.io/unpoller/unpoller image)
+category: server
+homepage: https://unpoller.com
+description: >-
+  UniFi Poller, a Go service that collects metrics from Ubiquiti UniFi controllers and exports
+  them to Prometheus, InfluxDB, Loki and others. Its Prometheus output serves /metrics over
+  HTTPS when ssl_cert_path and ssl_key_path are set (http.ListenAndServeTLS with Go's default
+  tls.Config), so PQ key exchange follows the Go toolchain and the go.mod language version of
+  each release: go 1.20 in v2.11, go 1.23 in v2.12 to v2.14, go 1.24 from v2.15 (which turns on
+  Go's default X25519MLKEM768). There is no curve setting on that listener; 5.10+ also accept
+  an exporter-toolkit web_config_file, which is not used here so that every release runs the
+  same code path.
+match:
+  docker: [ghcr.io/unpoller/unpoller, golift/unifi-poller]
+versions:
+  source: {type: oci, registry: ghcr.io, repository: unpoller/unpoller}
+  # Release tags (vX.Y.Z); latest, sha and arch tags are left out.
+  include: '^v\d+\.\d+\.\d+$'
+  # v2.11.0 (2024, go 1.20) comes before Go's default ML-KEM. There are ~60 minors after it, so
+  # the matrix keeps every minor across the go 1.20 -> 1.24 -> 1.25 transition (v2.11..v2.20)
+  # and then only the first and last minor of each later major: ~16 versions.
+  min: "v2.11.0"
+  exclude: '^v2\.(2[1-9]|3\d)\.|^v3\.[1-4]\.|^v5\.([1-9]|1[01])\.'
+  select: latest-patch-per-minor
+notes: >-
+  The image tested is ghcr.io/unpoller/unpoller:<version> (distroless, entrypoint
+  /usr/bin/unpoller, with the example up.conf in /etc/unpoller). Settings come from UP_*
+  environment variables, which override that file in every release: the Prometheus output
+  listens on 0.0.0.0:9130 with the test certificate (UP_PROMETHEUS_SSL_CERT_PATH /
+  UP_PROMETHEUS_SSL_KEY_PATH), the InfluxDB output is disabled (UP_INFLUXDB_DISABLE) and the
+  UniFi input is set to dynamic with no controllers (UP_UNIFI_DYNAMIC), so no controller or
+  database is contacted at start (an unreachable controller is only logged and retried anyway,
+  inputunifi Initialize). UnPoller has no curve or group setting on this listener, so there is
+  no configured run: the default handshake is the whole answer. "unpoller -v" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "ghcr.io/unpoller/unpoller:{version}"
+      port: 9130
+      wait: 60s
+      env:
+        UP_PROMETHEUS_HTTP_LISTEN: "0.0.0.0:9130"
+        UP_PROMETHEUS_SSL_CERT_PATH: /pq/cert.pem
+        UP_PROMETHEUS_SSL_KEY_PATH: /pq/key.pem
+        UP_INFLUXDB_DISABLE: "true"
+        UP_UNIFI_DYNAMIC: "true"
+      fingerprint: ["/usr/bin/unpoller", "-v"]
