@@ -1,0 +1,78 @@
+id: wikijs
+name: Wiki.js (official Docker image)
+category: server
+homepage: https://js.wiki
+description: >-
+  Wiki.js 2.x, the Node.js wiki engine (requarks/wiki, 120M+ pulls). With ssl.enabled and the
+  "custom" provider in config.yml it serves HTTPS (default port 3443) through Node's
+  https.createServer, passing only key/cert (or pfx), passphrase and dhparam: there is no
+  ecdhCurve or groups option. PQ key exchange therefore follows the Node.js (OpenSSL) version
+  each image was built on (X25519MLKEM768 is on by default from Node.js 24, which bundles
+  OpenSSL 3.5).
+match:
+  docker: [requarks/wiki, ghcr.io/requarks/wiki]
+versions:
+  source: {type: dockerhub, repository: requarks/wiki}
+  # Wiki.js 2.x release tags only: the canary-/beta- builds, the 3.x development tags
+  # (3.x.y and 3.x.y-dev.<sha>, not a released Wiki.js 3), the moving 2 / 2.5 tags and latest
+  # are left out.
+  include: '^2\.\d+\.\d+$'
+  # All 2.x releases since 2021 are one 2.5 line (2.5.0 .. 2.5.317). 2.5.0 ran on a Node.js
+  # long before any ML-KEM, so bisection inside 2.5 finds the first build with PQ.
+  min: "2.5.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. Wiki.js only starts its HTTPS server after the first-run
+  setup wizard has been completed: on an empty database it runs the wizard on plain HTTP
+  (server/setup.js) instead of the wiki (checked in the v2.5.315 sources: core/kernel.js
+  bootMaster, master.js, core/servers.js startHTTPS). The check therefore mounts a config.yml
+  (SQLite database in /wiki/data, ssl.enabled with provider custom, format pem, key and cert
+  pointing at the run's test certificate, port 3443) and a start script that runs the image's
+  own "node server", waits for the wizard on 3000, completes it with the wizard's POST
+  /finalize (admin e-mail and password, site URL, telemetry off), after which the same process
+  boots the wiki and starts HTTP on 3000 and HTTPS on 3443. The probe only completes the TLS
+  handshake on 3443. There is no TLS group setting, so only the default handshake is tested: a
+  release whose bundled Node.js does not offer X25519MLKEM768 by default is "unsupported". The
+  fingerprint records the Node.js and OpenSSL versions.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "requarks/wiki:{version}"
+      port: 3443
+      wait: 150s
+      files:
+        /wiki/config.yml: |
+          port: 3000
+          bindIP: 0.0.0.0
+          db:
+            type: sqlite
+            storage: /wiki/data/pqstatus.sqlite
+          ssl:
+            enabled: true
+            port: 3443
+            provider: custom
+            format: pem
+            key: /pq/key.pem
+            cert: /pq/cert.pem
+          logLevel: info
+          dataPath: ./data
+        /pqstatus/start.sh: |
+          cd /wiki
+          node --no-deprecation server &
+          pid=$!
+          i=0
+          until curl -s -o /dev/null http://127.0.0.1:3000/; do
+            i=$((i + 1))
+            if [ "$i" -gt 90 ]; then echo "pqstatus: setup wizard did not answer on 3000"; break; fi
+            sleep 1
+          done
+          echo "pqstatus: completing the setup wizard"
+          curl -s -X POST -H 'Content-Type: application/json' \
+            -d '{"adminEmail":"admin@pqstatus.test","adminPassword":"pqstatus-Test-Passw0rd","adminPasswordConfirm":"pqstatus-Test-Passw0rd","siteUrl":"https://pqstatus.test","telemetry":false}' \
+            http://127.0.0.1:3000/finalize
+          echo
+          wait "$pid"
+      entrypoint: bash
+      cmd: ["/pqstatus/start.sh"]
+      fingerprint: ["node", "-p", "process.version + ' openssl ' + process.versions.openssl"]
