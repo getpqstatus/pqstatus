@@ -1,0 +1,20 @@
+product: pgbouncer-exporter
+version: v0.11.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-20T08:32:13+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: prometheuscommunity/pgbouncer-exporter:v0.11.0
+      digest: sha256:730700ce705664583289d67c9c12613ecade788c17dc9e0e7eea376542af1ba7
+      linked: "pgbouncer_exporter, version 0.11.0 (branch: HEAD, revision: 766ca7ef118144cfe872c096af7c638ac3c769d6)\n\
+        \  build user:       root@bdaadf84e0d5\n  build date:       20250612-16:51:19"
+      note: server refused to start with the PQ group configured
+      log: 'source=tls_config.go:347 msg="Listening on" address=[::]:9127
+
+        time=2026-12-20T08:31:33.383Z level=ERROR source=pgbouncer_exporter.go:106
+        msg="Error starting server" err="unknown curve: X25519MLKEM768"'

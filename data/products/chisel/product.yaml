@@ -1,0 +1,34 @@
+id: chisel
+name: chisel (official Docker image)
+category: server
+homepage: https://github.com/jpillora/chisel
+description: >-
+  TCP/UDP tunnel over HTTP and SSH, written in Go (jpillora/chisel). "chisel server --tls-key
+  --tls-cert" serves its HTTP/WebSocket endpoint over TLS with a crypto/tls config that sets only
+  the certificate (and an optional client CA), with no group or curve setting, so PQ key
+  exchange follows the Go toolchain each release was built with (X25519MLKEM768 is on by
+  default from Go 1.24).
+match:
+  docker: [jpillora/chisel]
+versions:
+  source: {type: dockerhub, repository: jpillora/chisel}
+  # Release tags; -rc* and per-architecture tags, the moving 1, 1.x and latest tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "1.7.0"     # September 2020, the release that added --tls-key/--tls-cert; built with Go 1.15
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. Each image's entrypoint is the chisel binary (/app/chisel,
+  /app/bin or the ko-built /ko-app/chisel depending on the release, all scratch or alpine
+  based), so the check passes only arguments: "server --port 8443 --tls-key /pq/key.pem
+  --tls-cert /pq/cert.pem", the documented way to enable TLS, with the test certificate. The
+  probe only completes the TLS handshake; no tunnel is opened. chisel has no setting for TLS
+  groups, so only the stock configuration is tested: PQ is supported exactly when it is on by
+  default. The images have no shell, so no fingerprint command is run; the Go version is visible
+  in each release's build (go.mod / goreleaser).
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "jpillora/chisel:{version}"
+      port: 8443
+      cmd: ["server", "--port", "8443", "--tls-key", "/pq/key.pem", "--tls-cert", "/pq/cert.pem"]
