@@ -1,0 +1,21 @@
+product: nut-exporter
+version: 3.2.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-20T16:37:44+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: druggeri/nut_exporter:3.2.1
+      digest: sha256:3b452a9f29c50cad2909a9815ff8cf13b1f1079a641492bf7d06063725846e28
+      linked: 'OCI runtime exec failed: exec failed: unable to start container process:
+        exec: "sh": executable file not found in $PATH'
+      note: server refused to start with the PQ group configured
+      log: 'FO msg="Starting nut_exporter" version=3.2.1
+
+        time=2026-12-20T16:36:44.107Z level=INFO msg="Listening on" address=[::]:9199
+
+        time=2026-12-20T16:36:44.107Z level=ERROR msg="unknown curve: X25519MLKEM768"'
