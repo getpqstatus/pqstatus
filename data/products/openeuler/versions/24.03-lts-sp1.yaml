@@ -1,0 +1,21 @@
+product: openeuler
+version: 24.03-lts-sp1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-20T04:41:03+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: openeuler/openeuler:24.03-lts-sp1
+      digest: sha256:cb22ab5337332e283068a66c5fb9a509a6cbc844f8f1f9439a5914559a20f1a0
+      linked: 'OpenSSL 3.0.12 24 Oct 2023 (Library: OpenSSL 3.0.12 24 Oct 2023)'
+      note: server refused to start with the PQ group configured
+      log: '00b: NOKEY
+
+        Call to SSL_CONF_cmd(-groups, X25519MLKEM768:X25519) failed
+
+        80C0F8EF277F0000:error:0A080106:SSL routines:gid_cb:passed invalid argument:ssl/t1_lib.c:750:group
+        ''X25519MLKEM768'' cannot be set'

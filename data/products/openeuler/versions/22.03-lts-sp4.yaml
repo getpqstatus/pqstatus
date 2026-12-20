@@ -1,0 +1,23 @@
+product: openeuler
+version: 22.03-lts-sp4
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-20T04:45:25+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: openeuler/openeuler:22.03-lts-sp4
+      digest: sha256:3a32205b66ee48eb18d323b16ccee61abb95be342e45125c8519b36200023d80
+      linked: OpenSSL 1.1.1wa  16 Nov 2023
+      note: server refused to start with the PQ group configured
+      log: 'openEuler-22.03-LTS-SP4/update/x86_64
+
+        OpenSSL 1.1.1wa  16 Nov 2023
+
+        warning: /tmp/openssl.rpm: Header V4 RSA/SHA256 Signature, key ID b675600b:
+        NOKEY
+
+        Error with command: "-groups X25519MLKEM768:X25519"'
