@@ -1,0 +1,14 @@
+product: stackdriver-exporter
+version: v0.20.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-20T14:31:11+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: prometheuscommunity/stackdriver-exporter:v0.20.0
+      digest: sha256:607a48cac87ce6f1fca69504af76b5cf45a5eb3afbac3f196c59ab9a0a7113cd
+      negotiated: X25519MLKEM768
