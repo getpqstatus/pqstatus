@@ -1,0 +1,20 @@
+product: nut-exporter
+version: 3.2.4
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-20T16:34:38+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: druggeri/nut_exporter:3.2.4
+      digest: sha256:8f7b272991598b2e16dcb9abf2712a5d1a6748af9145f8b31c562bf139ba0f26
+      linked: testing
+      note: server refused to start with the PQ group configured
+      log: ' msg="Starting nut_exporter" version=testing
+
+        time=2026-12-20T16:33:38.539Z level=INFO msg="Listening on" address=[::]:9199
+
+        time=2026-12-20T16:33:38.539Z level=ERROR msg="unknown curve: X25519MLKEM768"'
