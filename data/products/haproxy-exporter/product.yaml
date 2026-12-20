@@ -1,0 +1,51 @@
+id: haproxy-exporter
+name: Prometheus HAProxy Exporter (official container image)
+category: server
+homepage: https://github.com/prometheus/haproxy_exporter
+description: >-
+  Prometheus exporter that scrapes HAProxy's CSV statistics page and exposes them as
+  Prometheus metrics, written in Go (prom/haproxy-exporter; the project was archived in 2023
+  after HAProxy gained a built-in Prometheus endpoint, but the image is still widely pulled).
+  Its HTTPS endpoint (--web.config.file, tls_server_config from prometheus/exporter-toolkit)
+  uses crypto/tls. With no curve_preferences the Go defaults of each build apply; every release
+  predates Go 1.24, the first Go with X25519MLKEM768 on by default.
+match:
+  docker: [prom/haproxy-exporter, quay.io/prometheus/haproxy-exporter]
+versions:
+  source: {type: dockerhub, repository: prom/haproxy-exporter}
+  # Release tags; main/master/latest and the pre-v tags (0.5.x..0.7.0) are left out.
+  include: '^v\d+\.\d+\.\d+$'
+  # v0.14.0 (2022, exporter-toolkit 0.8.2) is the first release with --web.config.file;
+  # v0.13.0 used exporter-toolkit 0.7 and the older --web.config flag. v0.15.0 (2023, Go 1.19
+  # per .promu.yml) is the last release.
+  min: "v0.14.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The check starts haproxy_exporter (the image entrypoint)
+  with its web listener on 9101 and --web.config.file pointing at a tls_server_config with the
+  test certificate and key. No HAProxy is needed: the exporter only fetches
+  --haproxy.scrape-uri when /metrics is scraped, and the probe only completes the TLS
+  handshake. The default run sets no curve_preferences, so it shows the Go defaults of that
+  build. The configured run sets curve_preferences: [X25519MLKEM768, X25519]; exporter-toolkit
+  versions that don't know the name fail with "unknown curve" and the exporter refuses to start
+  (the "unsupported" verdict). Same setup as the graphite-exporter product (same
+  exporter-toolkit flag and config). "haproxy_exporter --version" (which names the Go version)
+  is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "prom/haproxy-exporter:{version}"
+      port: 9101
+      files:
+        /etc/pq/web.yml: |
+          tls_server_config:
+            cert_file: /pq/cert.pem
+            key_file: /pq/key.pem
+            {{curves}}
+      cmd: ["--web.listen-address=:9101", "--web.config.file=/etc/pq/web.yml"]
+      configured:
+        curves: "curve_preferences: [X25519MLKEM768, X25519]"
+      config_hint: "web.yml: tls_server_config: curve_preferences: [X25519MLKEM768, X25519]"
+      config_rejected: "unknown curve"
+      fingerprint: ["sh", "-c", "/bin/haproxy_exporter --version 2>&1 | head -3"]
