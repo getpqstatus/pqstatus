@@ -1,0 +1,23 @@
+product: smokeping-prober
+version: v0.7.3
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-20T10:33:24+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: quay.io/superq/smokeping-prober:v0.7.3
+      digest: sha256:df3c0f6e7eae8a83c044e5e55ee7c776d61d0010d9aec2fb61dbac5af9319322
+      linked: "smokeping_prober, version 0.7.3 (branch: HEAD, revision: 0921c3d319f07a64a2809be227917dcd17d2d989)\n\
+        \  build user:       root@5a5d48b863e0\n  build date:       20240310-16:41:07"
+      note: server refused to start with the PQ group configured
+      log: 'rce=
+
+        ts=2026-12-20T10:32:44.921Z caller=tls_config.go:313 level=info msg="Listening
+        on" address=[::]:9374
+
+        ts=2026-12-20T10:32:44.921Z caller=main.go:234 level=error err="unknown curve:
+        X25519MLKEM768"'
