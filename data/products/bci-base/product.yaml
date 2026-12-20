@@ -1,0 +1,56 @@
+id: bci-base
+name: SUSE BCI Base (base image)
+category: os
+homepage: https://registry.suse.com/repositories/bci-bci-base
+description: >-
+  SUSE's freely redistributable SUSE Linux Enterprise base container image
+  (registry.suse.com/bci/bci-base, SLE 15 SPx and SLES 16) and its system OpenSSL: what a
+  program on this base image gets when it links the system TLS library.
+match:
+  docker: [registry.suse.com/bci/bci-base]
+versions:
+  source: {type: oci, registry: registry.suse.com, repository: bci/bci-base}
+  # Service-pack tags (15.3 ... 15.7, 16.0); per-build tags (15.7-1.23), latest and sha256-*
+  # signature tags are left out. Each tag points at the newest build of that service pack; the
+  # digest that was tested is recorded.
+  include: '^\d+\.\d+$'
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags (SLE service packs). registry.suse.com was not reachable from
+  the agent session that added this product (proxy 403, 2026-12-20), so the tag list is left
+  to discovery on GitHub's runner. If the image has no openssl CLI, the check installs the
+  distribution's default "openssl" package with zypper from the image's own SLE_BCI repository
+  (no other repository is added), so it still tests the OpenSSL that service pack ships; the
+  OpenSSL version and the installed openssl/libopenssl packages are recorded. The default run
+  starts openssl s_server without a groups setting, so it reflects the image's default
+  configuration; the configured run passes -groups X25519MLKEM768:X25519, which OpenSSL builds
+  that don't know the group refuse (s_server exits: the "unsupported" verdict).
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "registry.suse.com/bci/bci-base:{version}"
+      port: 8443
+      # Room for a zypper install when the CLI is missing; below the harness's 180s limit.
+      wait: 150s
+      files:
+        /srv/run.sh: |
+          # A TLS server on the image's own OpenSSL. If the CLI is missing and can't be
+          # installed from the image's repository, keep the container up without a listener so
+          # the check is inconclusive (retried), never a verdict. With the PQ group configured,
+          # OpenSSL builds that don't know it refuse the -groups list and s_server exits: that
+          # refusal is the "unsupported" verdict.
+          if ! command -v openssl >/dev/null 2>&1; then
+            if ! zypper --non-interactive install --no-recommends openssl >/tmp/install.log 2>&1; then
+              cat /tmp/install.log
+              echo "pqstatus: openssl install failed"
+              exec sleep 3600
+            fi
+          fi
+          openssl version
+          exec openssl s_server -accept 8443 -cert /pq/cert.pem -key /pq/key.pem -www {{groups}}
+      cmd: ["sh", "/srv/run.sh"]
+      configured:
+        groups: "-groups X25519MLKEM768:X25519"
+      config_hint: 'SSL_CTX_set1_groups_list(ctx, "X25519MLKEM768:X25519") (openssl s_server -groups X25519MLKEM768:X25519)'
+      fingerprint: ["sh", "-c", "openssl version 2>&1; rpm -qa 'openssl*' 'libopenssl*' | sort; cat /etc/os-release | grep -E '^(VERSION|PRETTY_NAME)='"]
