@@ -1,0 +1,48 @@
+id: onlyoffice-documentserver
+name: ONLYOFFICE Docs (Document Server, official Docker image)
+category: server
+homepage: https://www.onlyoffice.com/docs
+description: >-
+  ONLYOFFICE Docs, the self-hosted online office suite (onlyoffice/documentserver, 100M+
+  pulls). The all-in-one image runs the document services behind its own nginx, which
+  terminates HTTPS on 443 when a certificate is supplied. nginx comes from the image's Ubuntu
+  release and uses its system OpenSSL; the HTTPS server block is generated from the package's
+  ds-ssl.conf.tmpl, which pins its own ssl_protocols and ssl_ciphers (TLSv1.2 only in current
+  releases, and ML-KEM hybrid key exchange exists only in TLS 1.3) and has no ssl_ecdh_curve
+  setting.
+match:
+  docker: [onlyoffice/documentserver]
+versions:
+  source: {type: dockerhub, repository: onlyoffice/documentserver}
+  # Three-part release tags. The four-part build tags (9.2.1.1), the moving major.minor
+  # tags, latest and the -arm64 tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  # 7.2 (September 2022) runs on Ubuntu 22.04 with OpenSSL 3.0, long before ML-KEM.
+  min: "7.2.0"
+  select: latest-patch-per-minor
+  since_per: minor   # all 9.x tags were rebuilt in July 2026: each line has its own base
+notes: >-
+  Version strings are image tags. The image's run-document-server.sh (checked in the
+  Docker-DocumentServer sources at v7.2.0.204, v8.1.0.169 and master) takes
+  SSL_CERTIFICATE_PATH and SSL_KEY_PATH from the environment; when both files exist it copies
+  ds-ssl.conf.tmpl to /etc/onlyoffice/documentserver/nginx/ds.conf with those paths, removes
+  ssl_dhparam when no dhparam file is present, and starts nginx with 443 as the HTTPS listener.
+  The check points both variables at the run's test certificate in /pq and waits (170s, just
+  under the probe call's 180s limit) for the
+  built-in PostgreSQL, RabbitMQ and Redis to come up before nginx starts. The probe only
+  completes the TLS handshake (offering X25519MLKEM768 alone, with a classical control
+  handshake). ONLYOFFICE documents no setting for TLS groups or protocols other than editing
+  the generated nginx configuration, so only the shipped configuration is tested: a release
+  is "supported" only if its stock HTTPS server negotiates X25519MLKEM768. The fingerprint
+  records the nginx and OpenSSL packages and the generated ssl_protocols line.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "onlyoffice/documentserver:{version}"
+      port: 443
+      env:
+        SSL_CERTIFICATE_PATH: /pq/cert.pem
+        SSL_KEY_PATH: /pq/key.pem
+      wait: 170s   # the probe call itself is limited to 180s
+      fingerprint: ["sh", "-c", "dpkg-query -W -f '${Package} ${Version}\\n' nginx nginx-core libssl3 libssl1.1 2>/dev/null; grep -h 'ssl_protocols' /etc/onlyoffice/documentserver/nginx/ds.conf"]
