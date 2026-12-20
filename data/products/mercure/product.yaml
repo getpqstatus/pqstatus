@@ -1,0 +1,34 @@
+id: mercure
+name: Mercure hub (dunglas/mercure Docker image)
+category: server
+homepage: https://mercure.rocks
+description: Real-time (SSE) hub built as a Caddy module; the image ships its own Caddy build, so PQ key exchange follows the Go toolchain each release was built with.
+match:
+  docker: [dunglas/mercure]
+versions:
+  source: {type: dockerhub, repository: dunglas/mercure}
+  include: '^v\d+\.\d+\.\d+$'
+  min: "v0.14.0"
+  select: latest-patch-per-minor
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "dunglas/mercure:{version}"
+      port: 8443
+      files:
+        /etc/caddy/Caddyfile: |
+          {
+            auto_https off
+            admin off
+          }
+          https://:8443 {
+            tls /pq/cert.pem /pq/key.pem {
+              {{curves}}
+            }
+            respond "ok"
+          }
+      configured:
+        curves: "curves x25519mlkem768 x25519"
+      config_hint: "tls { curves x25519mlkem768 x25519 }"
+      fingerprint: ["caddy", "version"]
