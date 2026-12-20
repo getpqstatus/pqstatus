@@ -1,0 +1,41 @@
+id: manticoresearch
+name: Manticore Search (Docker image)
+category: server
+homepage: https://manticoresearch.com
+description: >-
+  Open-source search database (manticoresearch/manticore), a C++ fork of Sphinx. searchd serves
+  its HTTP/JSON API over TLS on a listener declared with the https protocol, using the ssl_cert
+  and ssl_key options of the searchd section (src/searchdssl.cpp, since 2019). The server context
+  is a plain SSL_CTX_new(TLS_server_method()) with no groups, curves or cipher setting, and
+  release builds link OpenSSL statically (CMakeLists.txt: OPENSSL_USE_STATIC_LIBS ON), so PQ key
+  exchange follows the OpenSSL each release was built with, not the image's system libssl.
+match:
+  docker: [manticoresearch/manticore]
+versions:
+  source: {type: dockerhub, repository: manticoresearch/manticore}
+  # Release tags are <major>.<minor>.<patch>; dev-*, dev, latest and the rolling tags are left
+  # out. The oldest release tag still on Docker Hub is 9.2.14 (March 2025), before OpenSSL 3.5
+  # (April 2025) made X25519MLKEM768 a default group, so no min is needed.
+  include: '^\d+\.\d+\.\d+$'
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The check runs the image's own entrypoint, which writes the
+  searchd configuration from searchd_* environment variables (manticore.conf.sh):
+  searchd_listen=9306:mysql41|9308:https replaces the default listeners, and searchd_ssl_cert /
+  searchd_ssl_key point at the test certificate, with otherwise default settings. The probe only
+  completes the TLS handshake on 9308. Manticore exposes no TLS group or curve setting, so only
+  the default handshake is tested: a release that does not offer X25519MLKEM768 by default is
+  "unsupported".
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "manticoresearch/manticore:{version}"
+      port: 9308
+      env:
+        searchd_listen: "9306:mysql41|9308:https"
+        searchd_ssl_cert: /pq/cert.pem
+        searchd_ssl_key: /pq/key.pem
+      # searchd starts in seconds, but it also launches Manticore Buddy (PHP) at startup.
+      wait: 90s
+      fingerprint: ["searchd", "--version"]
