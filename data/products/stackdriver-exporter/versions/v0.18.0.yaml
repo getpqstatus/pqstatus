@@ -1,0 +1,18 @@
+product: stackdriver-exporter
+version: v0.18.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-20T14:32:15+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: prometheuscommunity/stackdriver-exporter:v0.18.0
+      digest: sha256:8d792d4db6588c9665fed3badc42f60a27e0604f77d4c047ee8500d5d84fbc5f
+      note: server refused to start with the PQ group configured
+      log: 'urce=tls_config.go:347 msg="Listening on" address=[::]:9255
+
+        time=2026-12-20T14:31:15.177Z level=ERROR source=stackdriver_exporter.go:424
+        msg="Error starting server" err="unknown curve: X25519MLKEM768"'
