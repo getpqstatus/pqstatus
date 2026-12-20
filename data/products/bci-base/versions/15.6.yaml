@@ -1,0 +1,29 @@
+product: bci-base
+version: '15.6'
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-20T18:31:46+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: registry.suse.com/bci/bci-base:15.6
+      digest: sha256:c4bd6f1a43a3d80e9345e75a0e115e9a34daee55120ad4ba2f14d71bd29ba1eb
+      linked: 'OpenSSL 3.1.4 24 Oct 2023 (Library: OpenSSL 3.1.4 24 Oct 2023)
+
+        libopenssl-3-fips-provider-3.1.4-150600.5.39.1.x86_64
+
+        libopenssl3-3.1.4-150600.5.39.1.x86_64
+
+        openssl-3-3.1.4-150600.5.39.1.x86_64
+
+        openssl'
+      note: server refused to start with the PQ group configured
+      log: ' Oct 2023)
+
+        Call to SSL_CONF_cmd(-groups, X25519MLKEM768:X25519) failed
+
+        80FB52BDE27F0000:error:0A080106:SSL routines:gid_cb:passed invalid argument:ssl/t1_lib.c:752:group
+        ''X25519MLKEM768'' cannot be set'

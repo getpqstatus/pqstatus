@@ -1,0 +1,26 @@
+product: bci-base
+version: '15.5'
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-20T18:34:25+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: registry.suse.com/bci/bci-base:15.5
+      digest: sha256:b1df9c4c96fea213cf91cd12a1ec9f62427d6418b0c5dccb99a5be6b0fd59479
+      linked: 'OpenSSL 1.1.1l-fips  24 Aug 2021 SUSE release 150500.17.37.1
+
+        libopenssl1_1-1.1.1l-150500.17.37.1.x86_64
+
+        libopenssl1_1-hmac-1.1.1l-150500.17.37.1.x86_64
+
+        openssl-1_1-1.1.1l-150500.17.37.1.x86_64
+
+        VERSION'
+      note: server refused to start with the PQ group configured
+      log: 'OpenSSL 1.1.1l-fips  24 Aug 2021 SUSE release 150500.17.37.1
+
+        Error with command: "-groups X25519MLKEM768:X25519"'
