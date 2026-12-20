@@ -1,0 +1,19 @@
+product: crystal
+version: 1.22.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-20T04:41:11+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: crystallang/crystal:1.22.0
+      digest: sha256:f70c8a30b3f92cbb4841fc56c689dcf53c3283c8fda0fce654dfc786165535ef
+      linked: 'Crystal 1.22.0 [39f3f4d08] (2026-10-12)
+
+        /usr/lib/x86_64-linux-gnu/libssl.so.3
+
+        "Ubuntu 26.04.1 LTS"'
+      negotiated: X25519MLKEM768
