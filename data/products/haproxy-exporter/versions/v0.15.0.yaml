@@ -1,0 +1,20 @@
+product: haproxy-exporter
+version: v0.15.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-20T06:32:54+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: prom/haproxy-exporter:v0.15.0
+      digest: sha256:04fd28f82058920e00693208194ad5b7d91955a8ae87fa8f142e822e10ae7759
+      linked: "haproxy_exporter, version 0.15.0 (branch: HEAD, revision: d4aba878f043fd3ad0bcacd0149e7d75e67c0faa)\n\
+        \  build user:       root@d10658e4ead1\n  build date:       20230215-11:17:10"
+      note: server refused to start with the PQ group configured
+      log: 'onfig.go:232 level=info msg="Listening on" address=[::]:9101
+
+        ts=2026-12-20T06:32:14.749Z caller=haproxy_exporter.go:633 level=error msg="Error
+        starting HTTP server" err="unknown curve: X25519MLKEM768"'
