@@ -1,0 +1,53 @@
+id: pgbouncer-exporter
+name: Prometheus PgBouncer Exporter (official container image)
+category: server
+homepage: https://github.com/prometheus-community/pgbouncer_exporter
+description: >-
+  The Prometheus community exporter for PgBouncer metrics, written in Go. Its HTTPS endpoint
+  (--web.config.file, tls_server_config from prometheus/exporter-toolkit) uses crypto/tls. With
+  no curve_preferences the Go defaults apply, so PQ key exchange follows the Go toolchain and
+  go.mod language version of each release (X25519MLKEM768 is on by default from Go 1.24 for
+  modules that declare go 1.24 or later); exporter-toolkit versions that know the name accept
+  X25519MLKEM768 in curve_preferences.
+match:
+  docker: [prometheuscommunity/pgbouncer-exporter, quay.io/prometheuscommunity/pgbouncer-exporter]
+versions:
+  source: {type: dockerhub, repository: prometheuscommunity/pgbouncer-exporter}
+  # Release tags; the master/latest/v0 tags are left out.
+  include: '^v\d+\.\d+\.\d+$'
+  # v0.11.0 (go 1.23 in go.mod) is the first release that starts without a reachable PgBouncer:
+  # v0.6.0-v0.10.x (the releases with --web.config.file) run "SHOW STATS" in NewExporter and
+  # exit when it fails, so no single-container test can reach their HTTPS listener.
+  min: "v0.11.0"
+  select: all
+notes: >-
+  Version strings are image tags. The check starts pgbouncer_exporter (the image entrypoint)
+  with its web listener on 9127 and --web.config.file pointing at a tls_server_config with the
+  test certificate and key. No PgBouncer is running: from v0.11.0 the exporter only builds a
+  pq connector at start and connects when it is scraped (the default connection string,
+  localhost:6543, is left as is), so the HTTPS listener comes up on its own. Older releases
+  exit at start when PgBouncer is unreachable, hence the minimum; every release from it is
+  tested (select: all) because v0.11.0 declares go 1.23 and v0.11.1 go 1.24, which changes
+  the Go default groups. The default run sets no curve_preferences, so it shows the Go
+  defaults of that build. The configured run sets curve_preferences: [X25519MLKEM768, X25519];
+  exporter-toolkit versions that don't know the name fail with "unknown curve" and the
+  exporter refuses to start (the "unsupported" verdict). "pgbouncer_exporter --version"
+  (which names the Go version) is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "prometheuscommunity/pgbouncer-exporter:{version}"
+      port: 9127
+      files:
+        /etc/pq/web.yml: |
+          tls_server_config:
+            cert_file: /pq/cert.pem
+            key_file: /pq/key.pem
+            {{curves}}
+      cmd: ["--web.listen-address=:9127", "--web.config.file=/etc/pq/web.yml"]
+      configured:
+        curves: "curve_preferences: [X25519MLKEM768, X25519]"
+      config_hint: "web.yml: tls_server_config: curve_preferences: [X25519MLKEM768, X25519]"
+      config_rejected: "unknown curve"
+      fingerprint: ["sh", "-c", "/bin/pgbouncer_exporter --version 2>&1 | head -3"]
