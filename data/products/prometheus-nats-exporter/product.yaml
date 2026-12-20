@@ -1,0 +1,39 @@
+id: prometheus-nats-exporter
+name: Prometheus NATS Exporter (natsio/prometheus-nats-exporter image)
+category: server
+homepage: https://github.com/nats-io/prometheus-nats-exporter
+description: >-
+  The NATS project's Prometheus exporter, written in Go: it polls a NATS server's monitoring
+  endpoints (/varz, /connz, /jsz...) and serves the metrics. With -tlscert and -tlskey its
+  listener is tls.Listen over a tls.Config (exporter/exporter.go generateTLSConfig) that sets
+  only the certificate, client auth and MinVersion TLS 1.2: no release sets CurvePreferences
+  or has a curve flag, so PQ key exchange follows the Go toolchain and the go.mod language
+  version of each release (go 1.20/1.21 up to 0.16, go 1.24.1 from 0.17, which turns on Go's
+  default X25519MLKEM768).
+match:
+  docker: [natsio/prometheus-nats-exporter]
+versions:
+  source: {type: dockerhub, repository: natsio/prometheus-nats-exporter}
+  # Release tags only (no "v" on Docker Hub); latest is left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "0.11.0"   # 2023 (go 1.20): before Go's default ML-KEM applies
+  select: latest-patch-per-minor
+notes: >-
+  The image tested is natsio/prometheus-nats-exporter:<version> (scratch, entrypoint
+  /prometheus-nats-exporter). The check starts it with -varz, the test certificate via
+  -tlscert/-tlskey, port 7777, and a NATS monitoring URL on 127.0.0.1:8222 where nothing
+  listens: building the varz collector asks that URL once and silently ignores "connection
+  refused" (collector.initMetricsFromServers, the same in every release in range), so the
+  HTTPS listener comes up without a NATS server. The exporter has no curve or group setting, so
+  there is no configured run: the default handshake is the whole answer. "-version" is
+  recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "natsio/prometheus-nats-exporter:{version}"
+      port: 7777
+      wait: 60s
+      cmd: ["-varz", "-port", "7777", "-tlscert", "/pq/cert.pem", "-tlskey", "/pq/key.pem",
+            "http://127.0.0.1:8222"]
+      fingerprint: ["/prometheus-nats-exporter", "-version"]
