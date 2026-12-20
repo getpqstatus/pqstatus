@@ -1,0 +1,23 @@
+product: systemd-exporter
+version: v0.5.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-20T18:31:57+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: prometheuscommunity/systemd-exporter:v0.5.0
+      digest: sha256:d8726d2a2027166fda7fad8abb4588accc8674e8f560ed978c58ad2ff897181e
+      linked: "systemd_exporter, version 0.5.0 (branch: HEAD, revision: 46a98612ae97d0da72d85cef3d52cede8f18c432)\n\
+        \  build user:       root@dbf333bc716d\n  build date:       20220720-17:20:46"
+      note: server refused to start with the PQ group configured
+      log: '720-17:20:46)"
+
+        ts=2026-12-20T18:30:57.387Z caller=main.go:108 level=info msg="Listening on"
+        address=:9558
+
+        ts=2026-12-20T18:30:57.388Z caller=main.go:111 level=error err="unknown curve:
+        X25519MLKEM768"'
