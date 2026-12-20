@@ -14,9 +14,15 @@ match:
 versions:
   source: {type: dockerhub, repository: manticoresearch/manticore}
   # Release tags are <major>.<minor>.<patch>; dev-*, dev, latest and the rolling tags are left
-  # out. The oldest release tag still on Docker Hub is 9.2.14 (March 2025), before OpenSSL 3.5
-  # (April 2025) made X25519MLKEM768 a default group, so no min is needed.
+  # out. Release tags on Docker Hub go back to 2.6.4, but on GitHub's runner some images never
+  # brought up the https listener on 9308 with this setup, so they can never give a definitive
+  # answer: 2.6-3.4 (the connection was closed without a TLS handshake) and 5.0-6.2 (searchd shut
+  # down after the entrypoint's first start, port refused). 3.5, 3.6, 4.x and 6.3 onwards did
+  # complete handshakes there. Up to 17.5 they were certified "unsupported" and 25.0.0 on
+  # "supported", so min is still well before support began.
   include: '^\d+\.\d+\.\d+$'
+  exclude: '^(5\.|6\.[0-2]\.)'
+  min: "3.5.0"
   select: latest-patch-per-minor
 notes: >-
   Version strings are image tags. The check runs the image's own entrypoint, which writes the
