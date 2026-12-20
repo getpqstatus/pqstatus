@@ -1,0 +1,14 @@
+product: wikijs
+version: 2.5.305
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-20T06:35:21+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: requarks/wiki:2.5.305
+      digest: sha256:707fa8f0c739d098346eff46af4ef3e71f10df88b0b49785c70b4cf0075274d5
+      linked: v20.18.0 openssl 3.0.13+quic
