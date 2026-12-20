@@ -1,0 +1,67 @@
+id: prestodb
+name: Presto (prestodb/presto Docker image)
+category: server
+homepage: https://prestodb.io
+description: >-
+  Distributed SQL query engine (prestodb/presto, the Presto Foundation project; Trino is the
+  separate trino product). Presto's HTTP server is its Airlift fork's embedded Jetty, so HTTPS
+  (http-server.https.*) is terminated by the JDK's JSSE from the OpenJDK package the image
+  installs on CentOS Stream (java-11-openjdk, then java-17-openjdk). Presto has no
+  named-group setting of its own; the group list is the JDK's jdk.tls.namedGroups system
+  property (etc/jvm.config, or JAVA_TOOL_OPTIONS).
+match:
+  docker: [prestodb/presto]
+versions:
+  source: {type: dockerhub, repository: prestodb/presto}
+  # Release tags are 0.<release>[.<patch>]; -edgeN snapshots, -amd64/-arm64, latest and
+  # nightly tags are left out.
+  include: '^0\.\d+(\.\d+)?$'
+  # 0.282 (June 2023) ran on JDK 11, long before JSSE's hybrid ML-KEM groups.
+  min: "0.282"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are Presto releases (image tags). Presto reads its HTTPS key only from a Java
+  keystore (http-server.https.keystore.path / .key, as in the Presto TLS docs), so the check
+  starts a small script instead of the image entrypoint: keytool -genkeypair makes a
+  self-signed EC key in a JKS keystore under /tmp, then the script execs the image's
+  /opt/entrypoint.sh (bin/launcher run). The check replaces etc/config.properties with the
+  image's single-node coordinator settings plus http-server.https.enabled=true,
+  http-server.https.port=8443 and that keystore. No query is run and no request is made: the
+  probe only completes the TLS handshake, offering only X25519MLKEM768. The default run sets
+  no JVM option (the JDK's default named groups); the configured run sets
+  JAVA_TOOL_OPTIONS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1. A JDK that does not
+  know X25519MLKEM768 ignores that name and refuses the PQ-only handshake with an alert, which
+  is the "unsupported" verdict. The JDK version is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "prestodb/presto:{version}"
+      port: 8443
+      entrypoint: /bin/bash
+      cmd: ["/etc/presto-pq/start.sh"]
+      env:
+        JAVA_TOOL_OPTIONS: "{{jvm}}"
+      files:
+        /etc/presto-pq/start.sh: |
+          set -e
+          keytool -genkeypair -alias pqstatus -keyalg EC -keysize 256 -dname CN=pqstatus.test \
+            -validity 7 -keystore /tmp/presto-pq.jks -storetype JKS -storepass pqstatus -keypass pqstatus
+          exec /opt/entrypoint.sh
+        /opt/presto-server/etc/config.properties: |
+          coordinator=true
+          node-scheduler.include-coordinator=true
+          http-server.http.port=8080
+          discovery-server.enabled=true
+          discovery.uri=http://localhost:8080
+          http-server.https.enabled=true
+          http-server.https.port=8443
+          http-server.https.keystore.path=/tmp/presto-pq.jks
+          http-server.https.keystore.key=pqstatus
+      wait: 180s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1 (etc/jvm.config)"
+      fingerprint: ["sh", "-c", "java -version 2>&1 | grep -v Picked | sed -n 2p; ls /opt/presto-server/lib | grep -m1 -o 'presto-main-[0-9.]*'"]
