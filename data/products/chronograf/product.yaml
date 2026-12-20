@@ -1,0 +1,42 @@
+id: chronograf
+name: Chronograf (official Docker image)
+category: server
+homepage: https://github.com/influxdata/chronograf
+description: >-
+  The web UI and administration console of the InfluxData 1.x TICK stack, written in Go. Its
+  HTTP server on port 8888 serves HTTPS through crypto/tls when a certificate and key are given
+  (--cert/--key, TLS_CERTIFICATE/TLS_PRIVATE_KEY), with options for cipher suites and the
+  minimum and maximum TLS version but no curve or group setting, so PQ key exchange follows the
+  Go toolchain and go.mod language version each release was built with (go 1.18 in 1.10.0, 1.21
+  to 1.23 in 1.10.5 to 1.10.8, 1.25 in 1.10.9, 1.24 to 1.26 in 1.11.x; X25519MLKEM768 is on by
+  default from Go 1.24 for modules that declare go 1.24 or later).
+match:
+  docker: [chronograf]
+versions:
+  source: {type: dockerhub, repository: library/chronograf}
+  # Release tags of the default (Debian) image; the -alpine variants (same Go binary), the
+  # 4-part 1.5.0.1 rebuild and the moving <major.minor>, alpine and latest tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "1.6.0"       # 2018 (Go 1.10): long before Go's ML-KEM; 1.6 has the TLS_* settings
+  select: latest-patch-per-minor
+  since_per: minor   # 1.10.x and 1.11.x receive patch releases in parallel (1.10.9 moved to go 1.25)
+notes: >-
+  Version strings are image tags. The check starts the stock image (entrypoint.sh, which drops to
+  the chronograf user and sets BOLT_PATH) with TLS_CERTIFICATE and TLS_PRIVATE_KEY pointing at
+  the mounted test certificate and key; Chronograf starts without an InfluxDB source (sources
+  are added later in the UI), so nothing else is needed for the handshake. Chronograf has no
+  curve or group setting (TLS_CIPHERS, TLS_MIN_VERSION and TLS_MAX_VERSION only), so there is
+  no configured run: the default handshake is the whole answer. "chronograf --version" is
+  recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "chronograf:{version}"
+      port: 8888
+      env:
+        TLS_CERTIFICATE: /pq/cert.pem
+        TLS_PRIVATE_KEY: /pq/key.pem
+        REPORTING_DISABLED: "true"
+      wait: 60s
+      fingerprint: ["sh", "-c", "chronograf --version 2>&1 | head -1"]

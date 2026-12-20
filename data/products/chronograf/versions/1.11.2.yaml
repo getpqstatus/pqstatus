@@ -1,0 +1,15 @@
+product: chronograf
+version: 1.11.2
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-20T20:30:03+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: chronograf:1.11.2
+      digest: sha256:7a203c8b1cdaf5071265da3f76f09fdc921f243f5b8ed14dd437becc72f3543c
+      linked: 'Chronograf 1.11.2 (git: 9f76dffd814062ceb3cd80df9fa2227850c2b8e0)'
+      negotiated: X25519MLKEM768
