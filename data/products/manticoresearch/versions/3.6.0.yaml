@@ -1,0 +1,19 @@
+product: manticoresearch
+version: 3.6.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-20T00:40:55+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: manticoresearch/manticore:3.6.0
+      digest: sha256:16d577bba5b83546e79e82a12791b2d636e6e650f5278666f71a4e749decaaa9
+      linked: '[Sun Dec 20 00:40:55.029 2026] [48] FATAL: malformed or unknown option
+        near ''--version''; use ''-h'' or ''--help'' to see available options.
+
+        Manticore 3.6.0 96d61d8bf@210504 release
+
+        Copyright (c) 2001-2016'

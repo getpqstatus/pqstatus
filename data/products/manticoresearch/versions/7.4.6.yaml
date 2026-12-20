@@ -1,0 +1,19 @@
+product: manticoresearch
+version: 7.4.6
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-20T00:35:31+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: manticoresearch/manticore:7.4.6
+      digest: sha256:9fb96a2bfeec4b81b84aad7d55db396c6389e135cc3be32d856c3f91e01a56e9
+      linked: 'Manticore 7.4.6 b2ff82920@25022808 (columnar 4.1.1 25f4706@25022806)
+        (secondary 4.1.1 25f4706@25022806) (knn 4.1.1 25f4706@25022806)
+
+        Copyright (c) 2001-2016, Andrew Aksyonoff
+
+        Copyright (c) 2008-2016, '
