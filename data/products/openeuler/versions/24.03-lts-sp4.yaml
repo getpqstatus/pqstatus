@@ -1,0 +1,15 @@
+product: openeuler
+version: 24.03-lts-sp4
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-20T04:34:31+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: openeuler/openeuler:24.03-lts-sp4
+      digest: sha256:913aa262771e1ce94b759d4e0e13e7b8e99972baa02ea02ec2c19f29f8117606
+      linked: 'OpenSSL 3.5.6 7 Apr 2026 (Library: OpenSSL 3.5.6 7 Apr 2026)'
+      negotiated: X25519MLKEM768

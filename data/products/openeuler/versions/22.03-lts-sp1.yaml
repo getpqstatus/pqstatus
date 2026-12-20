@@ -1,0 +1,20 @@
+product: openeuler
+version: 22.03-lts-sp1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-20T04:52:13+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: openeuler/openeuler:22.03-lts-sp1
+      digest: sha256:5ca7c44ceb709ce01f8a7ce498a6f0664e0b126b6fdbed0e9e05e9a301d90c2c
+      linked: OpenSSL 1.1.1m  14 Dec 2021
+      note: server refused to start with the PQ group configured
+      log: 'pqstatus: installed openssl-1.1.1m-39.oe2203sp1 from https://repo.openeuler.org/openEuler-22.03-LTS-SP1/update/x86_64
+
+        OpenSSL 1.1.1m  14 Dec 2021
+
+        Error with command: "-groups X25519MLKEM768:X25519"'
