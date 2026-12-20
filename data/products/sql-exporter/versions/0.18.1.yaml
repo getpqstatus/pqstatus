@@ -1,0 +1,20 @@
+product: sql-exporter
+version: 0.18.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-20T12:38:47+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: burningalchemist/sql_exporter:0.18.1
+      digest: sha256:36f75bb35ccd5a5ff4ef1be42925fec47918dabe9f9d0acecdd1965710914092
+      linked: "sql_exporter, version 0.18.1 (branch: HEAD, revision: 6e73ff71a8976939c28ce9a0ddbeefe0801d0a37)\n\
+        \  build user:       root@buildkitsandbox\n  build date:       20250716-13:42:09"
+      note: server refused to start with the PQ group configured
+      log: 'el=INFO source=tls_config.go:347 msg="Listening on" address=[::]:9399
+
+        time=2026-12-20T12:38:07.258Z level=ERROR source=main.go:126 msg="Error starting
+        web server" error="unknown curve: X25519MLKEM768"'

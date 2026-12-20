@@ -1,0 +1,21 @@
+product: sql-exporter
+version: 0.9.3
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-20T12:38:00+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: burningalchemist/sql_exporter:0.9.3
+      digest: sha256:1115824fdc7e2e25b1659f7e6275c6e476f7026668cae5da8b84f9b45ddc00f8
+      linked: "sql_exporter, version 0.9.3 (branch: HEAD, revision: a522dd8ca9868ca5fa79cb7ebd5c3d3577ffac28)\n\
+        \  build user:       root@buildkitsandbox\n  build date:       20230129-16:25:40"
+      note: server refused to start with the PQ group configured
+      log: '6-12-20T12:37:20.915Z caller=tls_config.go:232 level=info msg="Listening
+        on" address=[::]:9399
+
+        ts=2026-12-20T12:37:20.916Z caller=klog.go:128 level=error func=Fatal msg="unknown
+        curve: X25519MLKEM768"'
