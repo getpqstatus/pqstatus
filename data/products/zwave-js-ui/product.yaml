@@ -1,0 +1,39 @@
+id: zwave-js-ui
+name: Z-Wave JS UI (official Docker image)
+category: server
+homepage: https://github.com/zwave-js/zwave-js-ui
+description: >-
+  Z-Wave control panel and MQTT gateway on Node.js. With HTTPS=true it serves its web UI and
+  Socket.IO API on 8091 through Node's https.createServer with only the key and certificate
+  (no group or ecdhCurve option), so PQ key exchange follows the Node.js (OpenSSL) version
+  bundled in each image (node 18 Alpine images in 9.x, node 24 in current 11.x).
+match:
+  docker: [zwavejs/zwave-js-ui]
+versions:
+  source: {type: dockerhub, repository: zwavejs/zwave-js-ui}
+  # Release tags; the moving major/minor tags (11, 11.28), latest, master and sha-* builds are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "9.0.0"     # HTTPS, SSL_CERTIFICATE and SSL_KEY exist from 9.0.0 (app.ts); the oldest release tag on Docker Hub is 9.6.2
+  select: latest-per-major
+notes: >-
+  Version strings are image tags. Releases are frequent (about 70 minors since 9.0), so only
+  the newest release of each major is in the matrix and bisection narrows down where support
+  starts. HTTPS is enabled with the documented HTTPS=true and SSL_CERTIFICATE / SSL_KEY
+  pointing at the test certificate and key (app.ts loadCertKey; from 11.x a custom pair that
+  cannot be read fails closed instead of falling back to a generated certificate). No Z-Wave
+  controller or MQTT broker is attached: with no serial port configured in a fresh store the
+  gateway does not open a driver, and the web server listens on its own. Z-Wave JS UI has no
+  TLS group setting, so the default handshake is the whole answer. "node --version" is
+  recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "zwavejs/zwave-js-ui:{version}"
+      port: 8091
+      wait: 120s
+      env:
+        HTTPS: "true"
+        SSL_CERTIFICATE: /pq/cert.pem
+        SSL_KEY: /pq/key.pem
+      fingerprint: ["node", "--version"]
