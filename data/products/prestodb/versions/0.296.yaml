@@ -1,0 +1,16 @@
+product: prestodb
+version: '0.296'
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-20T22:35:50+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: prestodb/presto:0.296
+      digest: sha256:f7965db9c5659202d8d29c46bb2b6f56a233c08987378ba42d3f09c232fdd3d8
+      linked: 'OpenJDK Runtime Environment (Red_Hat-17.0.17.0.10-1) (build 17.0.17+10-LTS)
+
+        presto-main-0.296.'
