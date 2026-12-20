@@ -1,0 +1,19 @@
+product: manticoresearch
+version: 28.6.6
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-20T02:28:52+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: manticoresearch/manticore:28.6.6
+      digest: sha256:341f333906fb2183fe585ad66de3486f372b2bbdd39e0e001d280a54f06d893a
+      linked: 'Manticore 28.6.6 e5feb9932@26073104 (columnar 13.8.3 7925d71@26072122)
+        (secondary 13.8.3 7925d71@26072122) (knn 13.8.3 7925d71@26072122) (embeddings
+        1.1.1 7925d71@26072122)
+
+        Copyright (c) 2001-2016, An'
+      negotiated: X25519MLKEM768
