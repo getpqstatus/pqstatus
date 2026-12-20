@@ -1,0 +1,23 @@
+product: x509-certificate-exporter
+version: 4.0.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-20T16:31:44+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: enix/x509-certificate-exporter:4.0.0
+      digest: sha256:78e37b5ee427d8e14fd8413fa5672ee337ae8ebc01f50a502cab595a2ab7ea2b
+      linked: 'Version:    4.0.0
+
+        Build time: 2026-05-06T12:49:58Z
+
+        Git commit: 91cd1543c5c5fd56163b3fe44117d62bc1f95b60
+
+        Runtime:    go1.26.2
+
+        Platform:   linux/amd64'
+      negotiated: X25519MLKEM768

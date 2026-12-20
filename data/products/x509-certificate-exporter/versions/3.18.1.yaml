@@ -1,0 +1,20 @@
+product: x509-certificate-exporter
+version: 3.18.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-20T16:32:57+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: enix/x509-certificate-exporter:3.18.1
+      digest: sha256:195ced0f809b2b1e1d6df84e2a47c91a23ab98a4dceee2d098c49f16d45f1b89
+      note: server refused to start with the PQ group configured
+      log: '1 failures=0
+
+        time=2026-12-20T16:31:57.762Z level=INFO msg="Listening on" address=[::]:9793
+
+        time=2026-12-20T16:31:57.762Z level=ERROR msg="Failed to start server" reason="unknown
+        curve: X25519MLKEM768"'

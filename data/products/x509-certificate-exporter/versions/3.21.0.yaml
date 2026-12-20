@@ -1,0 +1,14 @@
+product: x509-certificate-exporter
+version: 3.21.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-20T16:31:48+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: enix/x509-certificate-exporter:3.21.0
+      digest: sha256:c323ce25d37bfdff18f37c7f62e0dc5a1eeec76c0381b18897f8bb88d5dd53d7
+      negotiated: X25519MLKEM768

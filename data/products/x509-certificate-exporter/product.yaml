@@ -1,0 +1,51 @@
+id: x509-certificate-exporter
+name: x509 Certificate Exporter (enix/x509-certificate-exporter image)
+category: server
+homepage: https://github.com/enix/x509-certificate-exporter
+description: >-
+  Prometheus exporter for certificate expiration (PEM files, kubeconfigs and Kubernetes
+  secrets), written in Go. Its HTTPS endpoint (--web.config.file, tls_server_config from
+  prometheus/exporter-toolkit, since v3.7.0) uses crypto/tls. With no curve_preferences the Go
+  defaults apply, so PQ key exchange follows the Go toolchain and go.mod language version of
+  each release (go 1.19 in v3.7, 1.21 in v3.13, 1.23 in v3.17, 1.26 from v3.21; X25519MLKEM768
+  is on by default for modules that declare go 1.24 or later); exporter-toolkit versions that
+  know the name accept X25519MLKEM768 in curve_preferences.
+match:
+  docker: [enix/x509-certificate-exporter]
+versions:
+  source: {type: dockerhub, repository: enix/x509-certificate-exporter}
+  # Release tags (Docker Hub tags have no "v"); the -busybox/-alpine/-scratch variants,
+  # pre-releases and the latest/busybox aliases are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "3.7.0"      # 2023 (go 1.19), the first release with --web.config.file
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The image runs /x509-certificate-exporter as nobody (65534).
+  It needs at least one certificate source to start and needs no Kubernetes cluster when it
+  only watches files: --watch-file points at the test certificate itself (/pq/cert.pem), which
+  every release (v3 getopt flags and the v4 kong CLI) accepts in the --name=value form.
+  --web.config.file points at a tls_server_config with the test certificate and key. The
+  default run sets no curve_preferences, so it shows the Go defaults of that build. The
+  configured run sets curve_preferences: [X25519MLKEM768, X25519]; exporter-toolkit versions
+  that don't know the name fail with "unknown curve" and the exporter refuses to start (the
+  "unsupported" verdict). "x509-certificate-exporter --version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "enix/x509-certificate-exporter:{version}"
+      port: 9793
+      wait: 60s
+      files:
+        /etc/pq/web.yml: |
+          tls_server_config:
+            cert_file: /pq/cert.pem
+            key_file: /pq/key.pem
+            {{curves}}
+      cmd: ["--listen-address=:9793", "--web.config.file=/etc/pq/web.yml",
+            "--watch-file=/pq/cert.pem"]
+      configured:
+        curves: "curve_preferences: [X25519MLKEM768, X25519]"
+      config_hint: "web.yml: tls_server_config: curve_preferences: [X25519MLKEM768, X25519]"
+      config_rejected: "unknown curve"
+      fingerprint: ["/x509-certificate-exporter", "--version"]
