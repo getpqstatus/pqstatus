@@ -1,0 +1,47 @@
+id: manticoresearch
+name: Manticore Search (Docker image)
+category: server
+homepage: https://manticoresearch.com
+description: >-
+  Open-source search database (manticoresearch/manticore), a C++ fork of Sphinx. searchd serves
+  its HTTP/JSON API over TLS on a listener declared with the https protocol, using the ssl_cert
+  and ssl_key options of the searchd section (src/searchdssl.cpp, since 2019). The server context
+  is a plain SSL_CTX_new(TLS_server_method()) with no groups, curves or cipher setting, and
+  release builds link OpenSSL statically (CMakeLists.txt: OPENSSL_USE_STATIC_LIBS ON), so PQ key
+  exchange follows the OpenSSL each release was built with, not the image's system libssl.
+match:
+  docker: [manticoresearch/manticore]
+versions:
+  source: {type: dockerhub, repository: manticoresearch/manticore}
+  # Release tags are <major>.<minor>.<patch>; dev-*, dev, latest and the rolling tags are left
+  # out. Release tags on Docker Hub go back to 2.6.4, but on GitHub's runner some images never
+  # brought up the https listener on 9308 with this setup, so they can never give a definitive
+  # answer: 2.6-3.4 (the connection was closed without a TLS handshake) and 5.0-6.2 (searchd shut
+  # down after the entrypoint's first start, port refused). 3.5, 3.6, 4.x and 6.3 onwards did
+  # complete handshakes there. Up to 17.5 they were certified "unsupported" and 25.0.0 on
+  # "supported", so min is still well before support began.
+  include: '^\d+\.\d+\.\d+$'
+  exclude: '^(5\.|6\.[0-2]\.)'
+  min: "3.5.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The check runs the image's own entrypoint, which writes the
+  searchd configuration from searchd_* environment variables (manticore.conf.sh):
+  searchd_listen=9306:mysql41|9308:https replaces the default listeners, and searchd_ssl_cert /
+  searchd_ssl_key point at the test certificate, with otherwise default settings. The probe only
+  completes the TLS handshake on 9308. Manticore exposes no TLS group or curve setting, so only
+  the default handshake is tested: a release that does not offer X25519MLKEM768 by default is
+  "unsupported".
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "manticoresearch/manticore:{version}"
+      port: 9308
+      env:
+        searchd_listen: "9306:mysql41|9308:https"
+        searchd_ssl_cert: /pq/cert.pem
+        searchd_ssl_key: /pq/key.pem
+      # searchd starts in seconds, but it also launches Manticore Buddy (PHP) at startup.
+      wait: 90s
+      fingerprint: ["searchd", "--version"]
