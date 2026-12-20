@@ -1,0 +1,16 @@
+product: pgbouncer-exporter
+version: v0.12.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-20T08:31:31+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: prometheuscommunity/pgbouncer-exporter:v0.12.0
+      digest: sha256:68cb622d030a14c98de30b97ec86ce28e7a6b57c9b75a91553e9153b264afb78
+      linked: "pgbouncer_exporter, version 0.12.0 (branch: HEAD, revision: 6d546512ddab698296d574b4912a6b28bb101c76)\n\
+        \  build user:       root@99b11be9d87a\n  build date:       20260304-15:30:00"
+      negotiated: X25519MLKEM768
