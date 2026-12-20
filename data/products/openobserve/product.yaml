@@ -1,0 +1,50 @@
+id: openobserve
+name: OpenObserve (Docker image)
+category: server
+homepage: https://openobserve.ai
+description: >-
+  Observability platform for logs, metrics and traces, written in Rust (openobserve/openobserve).
+  With ZO_HTTP_TLS_ENABLED and ZO_HTTP_TLS_CERT_PATH / ZO_HTTP_TLS_KEY_PATH, actix-web serves the
+  UI and API over TLS with rustls 0.23 (bind_rustls_0_23). The server config is built with
+  rustls::ServerConfig::builder_with_protocol_versions on the process default crypto provider and
+  has no key-exchange group setting (ZO_HTTP_TLS_MIN_VERSION only picks TLS 1.2 or 1.3). That
+  provider is ring: the only one in Cargo.lock up to 0.16, and installed explicitly in main.rs
+  ("install ring as the default crypto provider if TLS is enabled") from 0.20 on.
+match:
+  docker: [openobserve/openobserve, public.ecr.aws/zinclabs/openobserve]
+versions:
+  source:
+    type: dockerhub
+    repository: openobserve/openobserve
+    # Release tags are v<version>; -amd64/-arm64, -simd, latest and the per-commit tags are
+    # dropped by the rewrite.
+    rewrite: [['^v(\d+\.\d+\.\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  # The oldest release tag on Docker Hub is v0.15.0 (checked 2026-12-20), and HTTP TLS
+  # (ZO_HTTP_TLS_ENABLED, src/config/src/config.rs) already exists there (first in v0.14.1), so
+  # every listed release has a TLS listener to test and no min is needed.
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are OpenObserve releases; the image tested is openobserve/openobserve:v<version>
+  (the same release images are also on public.ecr.aws/zinclabs/openobserve, which the oci
+  discovery cannot list). The check runs the stock image (a distroless image running
+  /openobserve) as a single node with local storage in /data, the root user that first start
+  requires (ZO_ROOT_USER_EMAIL / ZO_ROOT_USER_PASSWORD), and HTTP TLS on 5080 with the test
+  certificate; everything else is default. The probe only completes the TLS handshake on 5080.
+  OpenObserve exposes no TLS group or curve setting, so only the default handshake is tested: a
+  release that does not offer X25519MLKEM768 by default is "unsupported".
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "openobserve/openobserve:v{version}"
+      port: 5080
+      env:
+        ZO_DATA_DIR: /data
+        ZO_ROOT_USER_EMAIL: pqstatus@example.com
+        ZO_ROOT_USER_PASSWORD: "Pqstatus#Check1"
+        ZO_HTTP_TLS_ENABLED: "true"
+        ZO_HTTP_TLS_CERT_PATH: /pq/cert.pem
+        ZO_HTTP_TLS_KEY_PATH: /pq/key.pem
+      wait: 90s
