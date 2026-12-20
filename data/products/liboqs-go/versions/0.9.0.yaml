@@ -1,0 +1,31 @@
+product: liboqs-go
+version: 0.9.0
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-20T04:35:48+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      liboqs: 0.9.0
+      reason: ML-DSA-65 is not an enabled signature algorithm in this release
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-20T04:35:48+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      liboqs: 0.9.0
+      reason: ML-KEM-768 is not an enabled KEM in this release
+  slh-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-20T04:35:48+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      liboqs: 0.9.0
+      reason: SLH_DSA_PURE_SHAKE_128S is not an enabled signature algorithm in this
+        release
