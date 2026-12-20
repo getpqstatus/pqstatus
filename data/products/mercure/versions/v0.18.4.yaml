@@ -1,0 +1,19 @@
+product: mercure
+version: v0.18.4
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-20T22:28:04+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: dunglas/mercure:v0.18.4
+      digest: sha256:39f809705671c2f70dbd0f5aeb2dee1e26fc6338e1a0ae50581b51eb6e5ab2a2
+      linked: Mercure.rocks 0.18.4 Caddy v2.9.1 h1:OEYiZ7DbCzAWVb6TNEkjRcSCRGHVoZsJinoDR/n9oaY=
+      note: server refused to start with the PQ group configured
+      log: 'om file","file":"/etc/caddy/Caddyfile"}
+
+        Error: adapting config using caddyfile: parsing caddyfile tokens for ''tls'':
+        Wrong curve name or curve not supported: ''x25519mlkem768'', at /etc/caddy/Caddyfile:7'

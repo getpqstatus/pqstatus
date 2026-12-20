@@ -1,0 +1,15 @@
+product: mercure
+version: v0.19.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-20T22:31:01+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: dunglas/mercure:v0.19.0
+      digest: sha256:9f892f398e35e0fee066b31362af7390fe18535dfcca09264fc007cfdc816b56
+      linked: Mercure.rocks 0.19.0 Caddy v2.10.0 h1:fonubSaQKF1YANl8TXqGcn4IbIRUDdfAkpcsfI/vX5U=
+      negotiated: X25519MLKEM768
