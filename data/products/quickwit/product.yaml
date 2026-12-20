@@ -1,0 +1,49 @@
+id: quickwit
+name: Quickwit (Docker image)
+category: server
+homepage: https://quickwit.io
+description: >-
+  Cloud-native log and trace search engine written in Rust (quickwit/quickwit). Since 0.9.0 the
+  rest.tls section of the node config (cert_path, key_path) makes the REST API on 7280 terminate
+  TLS itself with rustls 0.23 (quickwit-transport make_tls_server_config). The server config is
+  built with ServerConfig::builder() on the process-wide default crypto provider, which the CLI
+  installs as rustls' ring provider (quickwit-cli install_default_crypto_ring_provider), and
+  there is no key-exchange group setting.
+match:
+  docker: [quickwit/quickwit]
+versions:
+  source: {type: dockerhub, repository: quickwit/quickwit}
+  # Release tags are <major>.<minor>.<patch> (each is also pushed as v<version> and
+  # <version>-slim-bookworm/-bullseye/-noble, left out like edge, latest and the qw-* builds).
+  include: '^\d+\.\d+\.\d+$'
+  # rest.tls first appears in v0.9.0 (config/quickwit.yaml and RestConfig.tls_config are absent
+  # from v0.8.2), so 0.8.x and older have no TLS listener at all to test.
+  min: "0.9.0"
+  # Only four releases have TLS (0.9.0 to 0.9.3), so each is tested.
+  select: all
+notes: >-
+  Version strings are image tags. The check runs "quickwit run" (the image's entrypoint) as a
+  single node with the default file-backed metastore in /quickwit/qwdata, with QW_CONFIG pointing
+  at a config that only adds rest.tls (cert_path /pq/cert.pem, key_path /pq/key.pem, no client
+  certificate verification). The probe only completes the TLS handshake on 7280. Quickwit exposes
+  no TLS group or curve setting, so only the default handshake is tested: a release that does
+  not offer X25519MLKEM768 by default is "unsupported".
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "quickwit/quickwit:{version}"
+      port: 7280
+      files:
+        /srv/quickwit.yaml: |
+          version: 0.8
+          rest:
+            listen_port: 7280
+            tls:
+              cert_path: /pq/cert.pem
+              key_path: /pq/key.pem
+      env:
+        QW_CONFIG: /srv/quickwit.yaml
+      cmd: ["run"]
+      wait: 90s
+      fingerprint: ["quickwit", "--version"]
