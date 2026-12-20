@@ -1,0 +1,47 @@
+id: kapacitor
+name: Kapacitor (official Docker image)
+category: server
+homepage: https://github.com/influxdata/kapacitor
+description: >-
+  The stream and batch processing and alerting engine of the InfluxData 1.x TICK stack, written
+  in Go. Its HTTP API on port 9092 serves HTTPS through crypto/tls when [http] https-enabled is
+  set with a certificate and key; the [tls] section sets cipher suites and the minimum and
+  maximum TLS version but there is no curve or group setting, so PQ key exchange follows the
+  Go toolchain and go.mod language version each release was built with (go 1.15 in 1.5.9, 1.19
+  to 1.22 in 1.6/1.7, 1.23 in 1.8.0, 1.24 to 1.26 from 1.8.1; X25519MLKEM768 is on by default
+  from Go 1.24 for modules that declare go 1.24 or later).
+match:
+  docker: [kapacitor]
+versions:
+  source: {type: dockerhub, repository: library/kapacitor}
+  # Release tags of the default (Debian) image; the -alpine variants (same Go binary) and the
+  # moving <major.minor>, alpine and latest tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "1.5.0"       # 2018 (Go 1.10/1.11): long before Go's ML-KEM
+  select: latest-patch-per-minor
+  since_per: minor   # 1.7.x and 1.8.x receive patch releases in parallel
+notes: >-
+  Version strings are image tags. The check starts the stock image (entrypoint.sh, which drops
+  to the kapacitor user) with HTTPS turned on through Kapacitor's environment overrides of
+  kapacitor.conf: KAPACITOR_HTTP_HTTPS_ENABLED, KAPACITOR_HTTP_HTTPS_CERTIFICATE and
+  KAPACITOR_HTTP_HTTPS_PRIVATE_KEY ([http] https-enabled, https-certificate,
+  https-private-key) point at the mounted test certificate and key. Kapacitor's built-in
+  default enables one InfluxDB connection to http://localhost:8086 and aborts startup when it
+  stays unreachable past startup-timeout (5m), so KAPACITOR_INFLUXDB_0_ENABLED=false turns
+  that connection off; the HTTP API serves without it, which is enough for the handshake.
+  Kapacitor has no curve or group setting, so there is no configured run: the default
+  handshake is the whole answer. "kapacitord version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "kapacitor:{version}"
+      port: 9092
+      env:
+        KAPACITOR_HTTP_HTTPS_ENABLED: "true"
+        KAPACITOR_HTTP_HTTPS_CERTIFICATE: /pq/cert.pem
+        KAPACITOR_HTTP_HTTPS_PRIVATE_KEY: /pq/key.pem
+        KAPACITOR_INFLUXDB_0_ENABLED: "false"
+        KAPACITOR_REPORTING_ENABLED: "false"
+      wait: 60s
+      fingerprint: ["sh", "-c", "kapacitord version 2>&1 | head -1"]
