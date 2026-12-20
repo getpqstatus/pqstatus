@@ -1,0 +1,57 @@
+id: stirling-pdf
+name: Stirling-PDF (official Docker image)
+category: server
+homepage: https://www.stirlingpdf.com
+description: >-
+  Self-hosted PDF toolkit (stirlingtools/stirling-pdf), a Spring Boot application (embedded
+  Jetty) on the Eclipse Temurin JRE the image bundles (25 from 2.7 on). With Spring Boot's
+  server.ssl.* settings its embedded server serves the web UI and API on 8080 over TLS through
+  the JDK's JSSE provider, so PQ key exchange follows that JDK build. Stirling-PDF has no group
+  setting of its own; the group list is the JDK's jdk.tls.namedGroups system property, passed
+  with JAVA_CUSTOM_OPTS (the image's init script folds it into JAVA_TOOL_OPTIONS).
+match:
+  docker: [stirlingtools/stirling-pdf, frooodle/s-pdf]
+versions:
+  source: {type: dockerhub, repository: stirlingtools/stirling-pdf}
+  # Release tags only; the -fat / -ultra-lite variants, latest, alpha and the sha256-*.sig
+  # signature tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  # 2.7 is the first release built from docker/embedded/Dockerfile (Spring Boot serving the
+  # bundled frontend on 8080, Temurin 25 JRE), the layout this check is written for. Earlier
+  # 2.x images came from other Dockerfiles. 2.7 (2026) predates JSSE's hybrid ML-KEM groups in
+  # any Temurin release it ships, so it is a release before support could have begun.
+  min: "2.7.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are the image tags; the image tested is stirlingtools/stirling-pdf:<version>
+  with its own entrypoint (tini + /scripts/init.sh, which starts java -jar /app.jar). TLS is
+  enabled with Spring Boot's documented environment variables: SERVER_SSL_ENABLED=true,
+  SERVER_SSL_CERTIFICATE and SERVER_SSL_CERTIFICATEPRIVATEKEY (server.ssl.certificate-private-key)
+  pointing at the PEM test certificate and (PKCS#8 P-256) key in /pq, so port 8080 serves HTTPS.
+  No document is processed: the probe only completes the TLS handshake. The default run passes
+  no JVM option (the JDK's default named groups); the configured run sets
+  JAVA_CUSTOM_OPTS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1 (init.sh exports
+  JAVA_TOOL_OPTIONS="$JAVA_BASE_OPTS $JAVA_CUSTOM_OPTS", so a JAVA_TOOL_OPTIONS set directly
+  would be overwritten). A JDK that does not know X25519MLKEM768 ignores that name (JSSE skips
+  unsupported groups) and refuses the PQ-only handshake with an alert, which is the
+  "unsupported" verdict. The JRE version is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "stirlingtools/stirling-pdf:{version}"
+      port: 8080
+      env:
+        JAVA_CUSTOM_OPTS: "{{jvm}}"
+        SERVER_SSL_ENABLED: "true"
+        SERVER_SSL_CERTIFICATE: /pq/cert.pem
+        SERVER_SSL_CERTIFICATEPRIVATEKEY: /pq/key.pem
+      # The image's own healthcheck allows a 120s start period (LibreOffice, unoserver and the
+      # Spring context); below the harness's 180s limit on the probe.
+      wait: 150s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "JAVA_CUSTOM_OPTS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      fingerprint: ["sh", "-c", "java -version 2>&1 | sed -n 2p"]
