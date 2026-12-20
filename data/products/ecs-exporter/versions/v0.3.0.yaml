@@ -1,0 +1,20 @@
+product: ecs-exporter
+version: v0.3.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-20T18:31:07+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: prometheuscommunity/ecs-exporter:v0.3.0
+      digest: sha256:f7039b1c8770ff7a6c6c2bb90c9f714e1df604830c07f4786b536ac2867b784a
+      linked: "ecs_exporter, version 0.3.0 (branch: HEAD, revision: 39ad80968d207e3380b493d61e96bafe90d786ec)\n\
+        \  build user:       root@4a2ed973292a\n  build date:       20241013-11:38:26"
+      note: server refused to start with the PQ group configured
+      log: 'lkit@v0.13.0/web/tls_config.go:347 msg="Listening on" address=[::]:9779
+
+        time=2026-12-20T18:30:07.293Z level=ERROR source=/app/main.go:87 msg="Error
+        starting server" err="unknown curve: X25519MLKEM768"'

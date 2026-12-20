@@ -1,0 +1,16 @@
+product: ecs-exporter
+version: v0.7.1
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-20T18:28:55+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: prometheuscommunity/ecs-exporter:v0.7.1
+      digest: sha256:cee0ce808176cd9fa940309d39e4a9f41de6ca4b31022cefe740f0cfe964ebaa
+      linked: "ecs_exporter, version 0.7.1 (branch: HEAD, revision: 41b4999d1f2fd284886e13f87db7211fdd3b69d3)\n\
+        \  build user:       root@50ad540c4586\n  build date:       20261216-05:07:24"
+      negotiated: X25519MLKEM768
