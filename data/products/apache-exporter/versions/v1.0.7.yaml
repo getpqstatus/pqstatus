@@ -1,0 +1,21 @@
+product: apache-exporter
+version: v1.0.7
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-20T16:37:01+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: lusotycoon/apache-exporter:v1.0.7
+      digest: sha256:4da5c45c0dfa2a0b12b58066173920fef6bdbdb15dce44a3bcffce973a8d2489
+      linked: "apache_exporter, version 1.0.7 (branch: HEAD, revision: a02575d31aba0ddad410e2bb573956b1c4b016b5)\n\
+        \  build user:       root@072f9979debc\n  build date:       20240313-22:15:49"
+      note: server refused to start with the PQ group configured
+      log: '6-12-20T16:36:00.894Z caller=tls_config.go:313 level=info msg="Listening
+        on" address=[::]:9117
+
+        ts=2026-12-20T16:36:00.894Z caller=apache_exporter.go:100 level=error err="unknown
+        curve: X25519MLKEM768"'
