@@ -1,0 +1,16 @@
+product: smokeping-prober
+version: v0.12.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-20T10:30:26+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: quay.io/superq/smokeping-prober:v0.12.0
+      digest: sha256:2524b895bdae244984e937ecb8fdd755baedbf2bb108204bd1a1dc6732706303
+      linked: "smokeping_prober, version 0.12.0 (branch: HEAD, revision: d560be20354e982bb44a8f6de6ae158b58c56cb6)\n\
+        \  build user:       root@1eb74ca43f6d\n  build date:       20260626-07:12:00"
+      negotiated: X25519MLKEM768

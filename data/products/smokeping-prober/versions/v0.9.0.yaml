@@ -1,0 +1,20 @@
+product: smokeping-prober
+version: v0.9.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-20T10:31:54+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: quay.io/superq/smokeping-prober:v0.9.0
+      digest: sha256:2229397de5fc9adab26ad5315c746f7e0a9eee4b3e209570a335e7c220568606
+      linked: "smokeping_prober, version 0.9.0 (branch: HEAD, revision: 1c1bd4704bfa7254e898025907a7582c6df284e1)\n\
+        \  build user:       root@c3ae5db9db58\n  build date:       20250121-16:38:33"
+      note: server refused to start with the PQ group configured
+      log: 'level=INFO source=tls_config.go:347 msg="Listening on" address=[::]:9374
+
+        time=2026-12-20T10:31:15.223Z level=ERROR source=main.go:360 msg="Failed to
+        run web server" err="unknown curve: X25519MLKEM768"'
