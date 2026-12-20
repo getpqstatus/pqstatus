@@ -1,0 +1,36 @@
+id: dockge
+name: Dockge (official Docker image)
+category: server
+homepage: https://github.com/louislam/dockge
+description: >-
+  Self-hosted Docker Compose stack manager on Node.js. With DOCKGE_SSL_KEY and DOCKGE_SSL_CERT
+  it serves its UI and Socket.IO API through Node's https.createServer with only the key and
+  certificate (no group or ecdhCurve option), so PQ key exchange follows the Node.js (OpenSSL)
+  version bundled in each image.
+match:
+  docker: [louislam/dockge]
+versions:
+  source: {type: dockerhub, repository: louislam/dockge}
+  # Release tags; the moving 1/latest/beta/nightly/base tags and -beta.N prereleases are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "1.0.0"     # the first release; DOCKGE_SSL_KEY / DOCKGE_SSL_CERT exist from it
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. HTTPS is enabled with the documented DOCKGE_SSL_KEY /
+  DOCKGE_SSL_CERT variables (backend/dockge-server.ts) on the default port 5001. No Docker
+  socket is mounted: startup only creates /app/data and the stacks directory and opens its
+  SQLite database before listening; the Docker CLI is called later by a cron job and on UI
+  requests, which do not affect the listener. Dockge has no TLS group setting, so the default
+  handshake is the whole answer. The backend is TypeScript run through tsx at start, hence the
+  longer wait. "node --version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "louislam/dockge:{version}"
+      port: 5001
+      wait: 120s
+      env:
+        DOCKGE_SSL_KEY: /pq/key.pem
+        DOCKGE_SSL_CERT: /pq/cert.pem
+      fingerprint: ["node", "--version"]
