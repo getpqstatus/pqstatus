@@ -1,0 +1,30 @@
+product: liboqs-go
+version: 0.17.0
+capabilities:
+  ml-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-20T04:35:01+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      liboqs: 0.17.0
+      conformance: FIPS 204 known-answer test
+  ml-kem:
+    status: supported
+    method: certified
+    checked_at: '2026-12-20T04:35:01+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      liboqs: 0.17.0
+      conformance: FIPS 203 known-answer test
+  slh-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-20T04:35:02+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      liboqs: 0.17.0
+      conformance: sign/verify round trip (FIPS 205 sizes)

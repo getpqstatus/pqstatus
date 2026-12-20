@@ -1,0 +1,22 @@
+product: crystal
+version: 1.14.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-20T04:02:27+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: crystallang/crystal:1.14.1
+      digest: sha256:e1356b557c098ae5b7956ed58edb6d0c081c3c4d588c56cec11f6bbb7caeea2c
+      linked: 'Crystal 1.14.1 [db6128a37] (2025-01-08)
+
+        /usr/lib/x86_64-linux-gnu/libssl.so.3
+
+        "Ubuntu 24.04.1 LTS"'
+      note: server refused to start with the PQ group configured
+      log: 'Crystal 1.14.1 [db6128a37] (2025-01-08)
+
+        pqstatus: OpenSSL refused SSL_CTX_set1_groups_list(X25519MLKEM768:X25519)'

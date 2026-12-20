@@ -1,0 +1,94 @@
+id: crystal
+name: Crystal (official Docker image)
+category: runtime
+homepage: https://crystal-lang.org
+description: >-
+  The Crystal language's official compiler image (crystallang/crystal). Crystal's standard
+  library OpenSSL binding (OpenSSL::SSL::Context, src/openssl) links the system libssl of the
+  image it is built in, so TLS key exchange in a Crystal program follows that OpenSSL. The
+  plain tags are Ubuntu based (distribution-scripts docker/ubuntu.Dockerfile; ubuntu:26.04 on
+  master, older Ubuntu LTS releases with OpenSSL 1.1 or 3.0 before).
+  The stdlib Context sets protocol options and modes but no key-exchange groups, so a Crystal
+  server or client gets OpenSSL's default group list; it has no groups setter, and the way to
+  change the list is SSL_CTX_set1_groups_list through the LibSSL binding (SSL_CTX_ctrl with
+  SSL_CTRL_SET_GROUPS_LIST).
+match:
+  docker: [crystallang/crystal]
+versions:
+  source: {type: dockerhub, repository: crystallang/crystal}
+  # Plain release tags are the Ubuntu-based images; -alpine, -build, -dev, nightly, the v1.x
+  # duplicates and the moving major/minor tags are left out. 0.x images predate Crystal 1.0
+  # (2021) and are not tested; 1.0 (Ubuntu 20.04 base, OpenSSL 1.1.1) is long before ML-KEM.
+  include: '^\d+\.\d+\.\d+$'
+  min: "1.0.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are Crystal releases (image tags); the image tested is
+  crystallang/crystal:<version>, which carries the compiler and libssl-dev. The check compiles a
+  minimal Crystal TLS server inside the image (crystal build, no --release) and runs it on 8443
+  with the test certificate: OpenSSL::SSL::Context::Server.new with certificate_chain and
+  private_key, then OpenSSL::SSL::Socket::Server for each connection. The probe only completes
+  the TLS handshake. The default run leaves the stdlib context as it is (OpenSSL's default
+  groups); the configured run first calls SSL_CTX_set1_groups_list(ctx,
+  "X25519MLKEM768:X25519") through LibSSL.ssl_ctx_ctrl (cmd 92, SSL_CTRL_SET_GROUPS_LIST). An
+  OpenSSL that does not know the group refuses the list, and the server exits before listening:
+  the "unsupported" verdict. The same program must first have served the default run, so a
+  compile problem is never mistaken for that. The fingerprint records the Crystal version, the
+  libssl the image has and the base OS.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "crystallang/crystal:{version}"
+      port: 8443
+      # Compiling the server takes a few tens of seconds; stays below the harness's 180s
+      # limit on the probe.
+      wait: 150s
+      env:
+        PQ_GROUPS: "{{groups}}"
+      files:
+        /srv/server.cr: |
+          # pqstatus: a minimal TLS server on Crystal's stdlib OpenSSL binding.
+          require "openssl"
+          require "socket"
+
+          ctx = OpenSSL::SSL::Context::Server.new
+          ctx.certificate_chain = "/pq/cert.pem"
+          ctx.private_key = "/pq/key.pem"
+          groups = ENV["PQ_GROUPS"]? || ""
+          unless groups.empty?
+            # SSL_CTX_set1_groups_list(ctx, groups) == SSL_CTX_ctrl(ctx, SSL_CTRL_SET_GROUPS_LIST = 92, 0, groups)
+            if LibSSL.ssl_ctx_ctrl(ctx.to_unsafe, 92, 0, groups.to_unsafe.as(Void*)) != 1
+              STDERR.puts "pqstatus: OpenSSL refused SSL_CTX_set1_groups_list(#{groups})"
+              exit 3
+            end
+            puts "pqstatus: groups #{groups}"
+          end
+          server = TCPServer.new("0.0.0.0", 8443)
+          puts "pqstatus: listening on 8443"
+          STDOUT.flush
+          loop do
+            client = server.accept?
+            next unless client
+            spawn do
+              begin
+                ssl = OpenSSL::SSL::Socket::Server.new(client, ctx)
+                ssl.print "HTTP/1.0 200 OK\r\n\r\nok\n"
+                ssl.close
+              rescue ex
+                STDERR.puts "pqstatus: #{ex.message}"
+              ensure
+                client.close rescue nil
+              end
+            end
+          end
+        /srv/run.sh: |
+          set -e
+          crystal --version | head -1
+          crystal build /srv/server.cr -o /tmp/pqserver
+          exec /tmp/pqserver
+      cmd: ["sh", "/srv/run.sh"]
+      configured:
+        groups: "X25519MLKEM768:X25519"
+      config_hint: 'LibSSL.ssl_ctx_ctrl(context.to_unsafe, 92, 0, "X25519MLKEM768:X25519".to_unsafe.as(Void*)) (SSL_CTX_set1_groups_list)'
+      fingerprint: ["sh", "-c", "crystal --version | head -1; ls /usr/lib/*/libssl.so.* 2>/dev/null | head -1; sed -n 's/^PRETTY_NAME=//p' /etc/os-release"]
