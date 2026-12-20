@@ -1,0 +1,16 @@
+product: apache-exporter
+version: v1.1.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-20T16:31:43+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: lusotycoon/apache-exporter:v1.1.0
+      digest: sha256:7482dd4d3c0f1450b40080a065f630ccb9f7df386ffe6305688b8d27077d133f
+      linked: "apache_exporter, version 1.1.0 (branch: HEAD, revision: 11d02b767d915a43f0cbd2eea10509c7d6e883a9)\n\
+        \  build user:       root@63100c2f2a31\n  build date:       20260615-19:54:30"
+      negotiated: X25519MLKEM768
