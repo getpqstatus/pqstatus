@@ -1,0 +1,13 @@
+product: hpke-rs
+version: 0.5.1
+released: '2026-02-02'
+capabilities:
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-20T02:41:55+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: 'error[E0599]: no variant, associated function, or constant named `MlKem768`
+        found for enum `KemAlgorithm` in the current scope'
