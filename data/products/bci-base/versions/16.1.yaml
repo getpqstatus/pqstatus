@@ -1,0 +1,23 @@
+product: bci-base
+version: '16.1'
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-20T18:28:59+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: registry.suse.com/bci/bci-base:16.1
+      digest: sha256:fed23011e595418cdaeec77d697a04d738905eb8703d4eea5ad2d265c9da4755
+      linked: 'OpenSSL 3.5.0 8 Apr 2025 (Library: OpenSSL 3.5.0 8 Apr 2025)
+
+        libopenssl-3-fips-provider-3.5.0-160100.4.1.x86_64
+
+        libopenssl3-3.5.0-160100.4.1.x86_64
+
+        openssl-3-3.5.0-160100.4.1.x86_64
+
+        openssl-3.5.0-1601'
+      negotiated: X25519MLKEM768
