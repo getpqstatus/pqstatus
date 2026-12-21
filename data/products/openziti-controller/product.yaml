@@ -1,0 +1,46 @@
+id: openziti-controller
+name: OpenZiti Controller (official Docker image)
+category: server
+homepage: https://openziti.io
+description: >-
+  Controller of the OpenZiti zero-trust overlay network (openziti/ziti-controller), written in
+  Go. Its edge client/management API listener (port 1280) is Go crypto/tls configured by the
+  openziti/identity package, which sets the minimum TLS version and cipher suites but no
+  curve preferences, so PQ key exchange follows the Go toolchain each release was built with
+  (X25519MLKEM768 is on by default from Go 1.24).
+match:
+  docker: [openziti/ziti-controller]
+versions:
+  source: {type: dockerhub, repository: openziti/ziti-controller}
+  # Release tags; latest/main, -pre/-fp pre-releases and the sha256-* signature tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  # 1.1 (2024) is built with a Go release older than 1.24 and already ships the
+  # bootstrap.bash entrypoint the check relies on (dist/docker-images/ziti-controller).
+  min: "1.1.0"
+  select: latest-patch-per-minor
+  since_per: minor
+notes: >-
+  Version strings are OpenZiti releases (image tags). The check runs the image's own
+  entrypoint (entrypoint.bash run config.yml), letting its bootstrap generate the PKI, the
+  controller config and the database exactly as the upstream compose.yml does
+  (ZITI_CTRL_ADVERTISED_ADDRESS=localhost, an admin password, and for 2.x the cluster
+  variables, which 1.x ignores). It then completes a TLS handshake on the edge API port 1280
+  offering only X25519MLKEM768 (followed by a classical control handshake). OpenZiti has no TLS
+  group setting, so only the default is tested. The Go version embedded in the ziti binary
+  is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "openziti/ziti-controller:{version}"
+      port: 1280
+      env:
+        ZITI_CTRL_ADVERTISED_ADDRESS: localhost
+        ZITI_CTRL_ADVERTISED_PORT: "1280"
+        ZITI_PWD: pqstatus-test-admin
+        ZITI_BOOTSTRAP_CLUSTER: "true"
+        ZITI_CLUSTER_NODE_NAME: ctrl1
+        ZITI_CLUSTER_TRUST_DOMAIN: pqstatus.test
+      cmd: ["run", "config.yml"]
+      wait: 120s
+      fingerprint: ["sh", "-c", "ziti version 2>/dev/null | head -1; grep -a -o -m1 'go1\\.[0-9]*\\.[0-9]*' \"$(command -v ziti)\" | head -1"]
