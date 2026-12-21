@@ -1,0 +1,15 @@
+product: jellyfin
+version: 10.11.1
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-21T04:39:13+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: jellyfin/jellyfin:10.11.1
+      digest: sha256:c7dd335d455c95ad3fe7550824d93ceb911914bf4210e7899e11f9611ae53a92
+      linked: "libssl3\t libssl3t64:amd64\t3.5.1-1+deb13u1 Microsoft.NETCore.App.Runtime.linux-x64/9.0.10"
+      negotiated: X25519MLKEM768
