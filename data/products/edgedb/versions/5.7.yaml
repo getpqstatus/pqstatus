@@ -1,0 +1,14 @@
+product: edgedb
+version: '5.7'
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-21T08:39:29+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: edgedb/edgedb:5.7
+      digest: sha256:be6b1d2f3369f4c84905ee890d0aa39322b7d9444a6f0be51727c871182bee54
+      linked: python 3.12.2 OpenSSL 3.0.15 3 Sep 2024
