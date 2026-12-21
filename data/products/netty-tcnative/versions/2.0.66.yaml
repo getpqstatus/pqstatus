@@ -1,0 +1,10 @@
+product: netty-tcnative
+version: 2.0.66
+capabilities:
+  tls-hybrid-kex:
+    status: unknown
+    checked_at: '2026-12-21T22:55:18+00:00'
+    attempts: 1
+    last_error: "no verdict (exit 1): io.netty.handler.ssl.SslContext.newServerContextInternal(SslContext.java:484)\n\
+      \tat io.netty.handler.ssl.SslContextBuilder.build(SslContextBuilder.java:643)\n\
+      \tat Check.server(Check.java:26)\n\tat Check.main(Check.java:17)\n\tat java.base/jdk.internal.reflect.DirectMethodHandleAccessor."

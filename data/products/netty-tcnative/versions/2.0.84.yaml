@@ -1,0 +1,14 @@
+product: netty-tcnative
+version: 2.0.84
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: -Djdk.tls.namedGroups=X25519MLKEM768,x25519
+    checked_at: '2026-12-21T22:52:56+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      netty-handler: 4.1.139.Final
+      negotiated: X25519MLKEM768
