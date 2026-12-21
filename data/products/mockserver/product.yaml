@@ -1,0 +1,47 @@
+id: mockserver
+name: MockServer (mockserver/mockserver Docker image)
+category: server
+homepage: https://www.mock-server.com
+description: >-
+  HTTP(S) mock server and proxy on Netty (mockserver/mockserver). It serves HTTP and HTTPS on the
+  same port (1080), detecting TLS per connection, with a certificate it generates at start and
+  signs with its own CA. The published images use Netty's JDK TLS provider (the image docs:
+  "tcnative is absent (JDK TLS provider)"), so the handshake is the JSSE of the JDK bundled in
+  each image (a jlink-trimmed Temurin 25/27 on distroless from 6.0, an older JRE in the 5.x
+  line). MockServer has no key-exchange group setting of its own; the group list is the JDK's
+  jdk.tls.namedGroups system property.
+match:
+  docker: [mockserver/mockserver]
+versions:
+  source: {type: dockerhub, repository: mockserver/mockserver}
+  # Plain release tags (9.4.1); the mockserver-<ver> duplicates, -aot, -graaljs, -http3 and
+  # clustered- variants, snapshot and latest are left out.
+  include: '^\d+\.\d+\.\d+$'
+  # 5.11 (2021-2022) ran on an old JRE, long before JSSE's hybrid ML-KEM groups.
+  min: "5.11.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are MockServer releases (image tags). The check starts the stock image (its
+  entrypoint runs org.mockserver.cli.Main on port 1080), and the probe only completes the TLS
+  handshake on 1080, offering only X25519MLKEM768; no expectation is loaded and no request is
+  made. The default run leaves JDK_JAVA_OPTIONS empty (the JDK's default named groups; the
+  image's own JAVA_TOOL_OPTIONS GC setting is left untouched). The configured run sets
+  JDK_JAVA_OPTIONS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1, which the java launcher
+  (JDK 9+) appends to the entrypoint's options. A JDK that does not know X25519MLKEM768 ignores
+  that name and refuses the PQ-only handshake, which is the "unsupported" verdict. The
+  fingerprint records the image's JDK version ("java --version" prints to stdout).
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "mockserver/mockserver:{version}"
+      port: 1080
+      env:
+        JDK_JAVA_OPTIONS: "{{jvm}}"
+      wait: 90s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "JDK_JAVA_OPTIONS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      fingerprint: ["java", "--version"]
