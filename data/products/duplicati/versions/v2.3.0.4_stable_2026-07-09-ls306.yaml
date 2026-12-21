@@ -1,0 +1,14 @@
+product: duplicati
+version: v2.3.0.4_stable_2026-07-09-ls306
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-21T04:34:00+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/duplicati:v2.3.0.4_stable_2026-07-09-ls306
+      digest: sha256:04de62478b16d7dc587c750272fb74424fb31ea9e0697473ac9273b6c5e0a7ad
+      linked: "libssl3\t libssl3t64:amd64\t3.0.13-0ubuntu3.15 /app/duplicati/Duplicati.CommandLine.AutoUpdater.deps.json:Microsoft.NETCore.App.Runtime.linux-x64/10.0.1"
