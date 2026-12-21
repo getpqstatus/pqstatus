@@ -1,0 +1,64 @@
+id: crate
+name: CrateDB (official Docker image)
+category: server
+homepage: https://cratedb.com
+description: >-
+  Distributed SQL database (library/crate). With ssl.http.enabled its HTTP endpoint (port
+  4200) terminates TLS through Netty with an SslContext built on the JDK provider
+  (SslProvider.JDK in io.crate.protocols.ssl.SslContextProvider), so PQ key exchange follows
+  the OpenJDK that CrateDB bundles in /crate/jdk. CrateDB has no TLS group setting of its own;
+  the group list is the JDK's jdk.tls.namedGroups system property, passed with
+  CRATE_JAVA_OPTS.
+match:
+  docker: [crate, crate/crate]
+versions:
+  source: {type: dockerhub, repository: library/crate}
+  # Release tags (<major>.<minor>.<patch>); floating (6.5, latest) tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  # 5.2 (2023): long before JSSE's hybrid ML-KEM groups. 5.0 and 5.1 are
+  # left out: on GitHub's runner (cgroup v2) their bundled JDK threw from
+  # ManagementFactory.getOperatingSystemMXBean while CrateDB started its OS monitor, so the
+  # server never listened (PR #601). 5.2 to 6.1 were certified unsupported there.
+  min: "5.2.0"
+  select: latest-patch-per-minor
+  # The previous minor keeps getting patch releases (and newer bundled JDKs) in parallel.
+  since_per: minor
+notes: >-
+  Version strings are CrateDB releases (image tags). The check runs the image's own
+  entrypoint (which drops to the crate user) as a single node (-Cdiscovery.type=single-node,
+  which also skips the production bootstrap checks) with ssl.http.enabled=true, so port 4200
+  serves HTTPS. The key store is a PKCS12 file made at startup with the bundled JDK's keytool (a
+  fresh self-signed P-256 key for pqstatus.test), given with ssl.keystore_filepath and its
+  passwords. No request is made: the probe only completes the TLS handshake, offering only
+  X25519MLKEM768. The default run passes no JVM option (the JDK's default named groups); the
+  configured run sets CRATE_JAVA_OPTS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1.
+  A JDK that does not know X25519MLKEM768 skips that name and refuses the PQ-only handshake
+  with an alert, which is the "unsupported" verdict. The bundled JDK version is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "crate:{version}"
+      port: 4200
+      entrypoint: /bin/sh
+      cmd: ["/etc/crate-pq/start.sh"]
+      env:
+        CRATE_HEAP_SIZE: "512M"
+        CRATE_JAVA_OPTS: "{{jvm}}"
+      files:
+        /etc/crate-pq/start.sh: |
+          set -e
+          /crate/jdk/bin/keytool -genkeypair -alias pqstatus -keyalg EC -groupname secp256r1 \
+            -dname CN=pqstatus.test -validity 7 -keystore /tmp/crate-pq.p12 -storetype PKCS12 \
+            -storepass pqstatus -keypass pqstatus
+          chmod 644 /tmp/crate-pq.p12
+          exec /docker-entrypoint.sh crate -Cdiscovery.type=single-node -Cssl.http.enabled=true \
+            -Cssl.keystore_filepath=/tmp/crate-pq.p12 -Cssl.keystore_password=pqstatus \
+            -Cssl.keystore_key_password=pqstatus
+      wait: 150s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "CRATE_JAVA_OPTS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      fingerprint: ["sh", "-c", "/crate/jdk/bin/java -version 2>&1 | head -2"]
