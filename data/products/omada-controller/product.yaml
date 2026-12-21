@@ -1,0 +1,39 @@
+id: omada-controller
+name: TP-Link Omada Software Controller (mbentley/omada-controller image)
+category: server
+homepage: https://github.com/mbentley/docker-omada-controller
+description: >-
+  TP-Link's Omada SDN software controller for Omada access points, switches and gateways, in
+  the widely used community image mbentley/omada-controller (50M+ pulls; Ubuntu base with the
+  controller's bundled MongoDB). The management web UI and API on 8043 are HTTPS served by the
+  controller's embedded Jetty (per the image README), i.e. JSSE on the image's Java runtime (Ubuntu
+  openjdk-17-jre-headless for 5.4 and later in the default, non-OpenJ9 tags). Neither the
+  controller nor the image has a TLS key-exchange group setting, so PQ key exchange is on
+  exactly when that Java runtime enables it by default.
+match:
+  docker: [mbentley/omada-controller]
+versions:
+  source: {type: dockerhub, repository: mbentley/omada-controller}
+  # Immutable 4-part controller version tags; the moving tags (5.15, 6, latest, beta-*), the
+  # -openj9 variants (a different Java runtime) and per-arch tags are left out.
+  include: '^\d+\.\d+\.\d+\.\d+$'
+  min: "5.13.0.0"
+  select: latest-patch-per-minor
+  since_per: minor   # each controller line is rebuilt on the base image of its time
+notes: >-
+  Version strings are Omada controller versions (image tags). The image's own entrypoint and
+  command run unchanged: it starts the bundled MongoDB and the controller, which serves the
+  management UI on 8043 with the self-signed certificate it generates itself (the image's
+  /cert import is optional and not used; the probe does not verify certificates). First start
+  initialises the database and takes one to three minutes, so the probe waits up to 170s. The
+  probe offers X25519MLKEM768 only and completes the handshake on 8043 without a request. There
+  is no group setting in the controller or the image, so there is no configured run: the HTTPS
+  handshake as shipped is the whole answer. The Java runtime version is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "mbentley/omada-controller:{version}"
+      port: 8043
+      wait: 170s
+      fingerprint: ["sh", "-c", "java -version 2>&1 | head -2 | tr '\\n' ' '"]
