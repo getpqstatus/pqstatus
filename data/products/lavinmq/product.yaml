@@ -1,0 +1,39 @@
+id: lavinmq
+name: LavinMQ (official Docker image)
+category: server
+homepage: https://lavinmq.com
+description: >-
+  AMQP 0-9-1 and MQTT message broker written in Crystal (cloudamqp/lavinmq, 1.3M+ pulls). Its
+  AMQPS listener is a Crystal OpenSSL::SSL::Context::Server (launcher.cr configure_tls_context)
+  on the system libssl of the image: it sets the certificate, key, minimum TLS version and
+  ciphers, but there is no key-exchange group setting. PQ key exchange therefore follows the
+  OpenSSL of each image's base (Ubuntu 24.04 with OpenSSL 3.0 for the 2.x releases; the main
+  branch moved to Debian 13, whose OpenSSL 3.5 offers X25519MLKEM768 by default).
+match:
+  docker: [cloudamqp/lavinmq]
+versions:
+  source: {type: dockerhub, repository: cloudamqp/lavinmq}
+  # Release tags; the moving <major>.<minor> tags, latest/main, pr-* builds and -rc/-beta
+  # pre-releases are left out.
+  include: '^\d+\.\d+\.\d+$'
+  # 2.0 (2024, Ubuntu 24.04 base) already has --cert/--key/--amqps-port, long before any
+  # LavinMQ image shipped an OpenSSL with ML-KEM.
+  min: "2.0.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are LavinMQ releases (image tags). The check runs the image's own entrypoint
+  (lavinmq -b 0.0.0.0 ...) with --cert/--key pointing at the test certificate and key and
+  --amqps-port=5671, then completes a TLS handshake on 5671 offering only X25519MLKEM768
+  (followed by a classical control handshake). LavinMQ has no TLS group option, so only the
+  default is tested. The image's libssl package version is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "cloudamqp/lavinmq:{version}"
+      port: 5671
+      # Appended to the image's ENTRYPOINT ["/usr/bin/lavinmq", "-b", "0.0.0.0", ...]; the
+      # same three flags exist from 2.0 (config.cr) to 2.12 (config/options.cr).
+      cmd: ["--cert", "/pq/cert.pem", "--key", "/pq/key.pem", "--amqps-port=5671"]
+      wait: 60s
+      fingerprint: ["sh", "-c", "dpkg-query -W -f '${Package} ${Version} ' 'libssl3*' 2>/dev/null"]
