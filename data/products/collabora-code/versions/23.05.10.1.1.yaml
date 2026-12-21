@@ -1,0 +1,14 @@
+product: collabora-code
+version: 23.05.10.1.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-21T18:38:09+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: collabora/code:23.05.10.1.1
+      digest: sha256:05299b452f7f177bcad7654ac665ef7fe8cd69f151061e252575464ecfb5d4b3
+      linked: coolwsd 23.05.10.1-1 libssl3 3.0.11-1~deb12u2
