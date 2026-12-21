@@ -1,0 +1,14 @@
+product: gotenberg
+version: 8.22.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-19T20:49:48+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: gotenberg/gotenberg:8.22.0
+      digest: sha256:91035c5041e7f986ae89d0e9f1783233dbae4254b19a33f954288466de5d150f
+      negotiated: X25519MLKEM768
