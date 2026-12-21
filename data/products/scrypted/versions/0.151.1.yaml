@@ -1,0 +1,15 @@
+product: scrypted
+version: 0.151.1
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-21T06:37:03+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: koush/scrypted:v0.151.1-noble-lite
+      digest: sha256:7818feecca7782f0ee1361679163ce08d792e2b775933f58331e328a0c96da7a
+      linked: v22.23.4 openssl 3.5.9
+      negotiated: X25519MLKEM768
