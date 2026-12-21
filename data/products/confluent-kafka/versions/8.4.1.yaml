@@ -1,0 +1,15 @@
+product: confluent-kafka
+version: 8.4.1
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-21T02:33:04+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: confluentinc/cp-kafka:8.4.1
+      digest: sha256:aacc720b6b59b90ca1e27676dc4524e45e1cf60ae23fe6a149c7958eac2af3f5
+      linked: OpenJDK Runtime Environment Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS)
+      negotiated: X25519MLKEM768
