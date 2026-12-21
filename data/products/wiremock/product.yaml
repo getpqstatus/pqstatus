@@ -1,0 +1,50 @@
+id: wiremock
+name: WireMock (wiremock/wiremock Docker image)
+category: server
+homepage: https://wiremock.org
+description: >-
+  HTTP API mock server (wiremock/wiremock-standalone on the JDK). "--https-port" opens an HTTPS
+  listener on its embedded Jetty, terminated by the JDK's JSSE from the eclipse-temurin base
+  image the wiremock-docker image is built on (JRE 11 for the 3.x images up to 3.9, later 17).
+  When no keystore is given, WireMock serves its bundled self-signed certificate. WireMock has
+  no key-exchange group setting of its own; the group list is the JDK's jdk.tls.namedGroups
+  system property, which the image's entrypoint takes from JAVA_OPTS.
+match:
+  docker: [wiremock/wiremock]
+versions:
+  source: {type: dockerhub, repository: wiremock/wiremock}
+  # Image build tags <wiremock version>-<build> (3.0.0-1, 3.13.2-3...): each pins one build,
+  # while the plain <x.y.z> tag moves to the newest rebuild. Only the 3.x line (wiremock.Run
+  # entrypoint); -alpine variants, 4.0.0-beta.N, 3x, nightly and latest are left out. The
+  # build number is ignored for grouping, so the newest build of the newest patch is kept.
+  include: '^3\.\d+\.\d+-\d+$'
+  variant_strip: '^-\d+$'
+  # 3.0.0 (August 2023) ran on JRE 11, long before JSSE's hybrid ML-KEM groups.
+  min: "3.0.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image build tags (<wiremock version>-<build>). The check starts the
+  stock image with "--https-port 8443" (the entrypoint turns arguments starting with "-" into
+  "java $JAVA_OPTS ... wiremock.Run <args>"), so WireMock serves HTTPS with its bundled
+  self-signed certificate; no mapping is loaded and no request is made: the probe only
+  completes the TLS handshake on 8443, offering only X25519MLKEM768. The default run leaves
+  JAVA_OPTS empty (the JDK's default named groups); the configured run sets
+  JAVA_OPTS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1. A JDK that does not know
+  X25519MLKEM768 ignores that name and refuses the PQ-only handshake, which is the
+  "unsupported" verdict. The JDK version is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "wiremock/wiremock:{version}"
+      port: 8443
+      cmd: ["--https-port", "8443"]
+      env:
+        JAVA_OPTS: "{{jvm}}"
+      wait: 90s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "JAVA_OPTS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      fingerprint: ["sh", "-c", "java -version 2>&1 | grep -v Picked | sed -n 2p"]
