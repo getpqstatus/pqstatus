@@ -1,0 +1,14 @@
+product: onedev
+version: 13.1.4
+capabilities:
+  ssh-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-21T18:33:12+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: 1dev/server:13.1.4
+      digest: sha256:6abd0abd3ea370582485c573e232d4687fbf5470b6dd3771e493663622f8aedd
+      negotiated: mlkem768x25519-sha256
