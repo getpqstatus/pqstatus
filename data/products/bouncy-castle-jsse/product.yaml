@@ -1,0 +1,135 @@
+id: bouncy-castle-jsse
+name: Bouncy Castle JSSE (BCJSSE, bctls)
+category: library
+homepage: https://www.bouncycastle.org/
+description: >-
+  Bouncy Castle's TLS stack and JSSE provider (bctls-jdk18on on Maven Central), used where Java
+  applications need TLS outside the JDK's SunJSSE, notably for FIPS deployments with bc-fips.
+  Each release is tested as a TLS 1.3 server built with the standard JSSE API from the BCJSSE
+  provider, first with its default named groups, then with the documented
+  jdk.tls.namedGroups system property.
+versions:
+  source: {type: maven, group: org.bouncycastle, artifact: bctls-jdk18on}
+  include: '^\d+\.\d+(\.\d+)?$'
+  min: "1.71"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are bctls-jdk18on releases. Since 1.86.x bctls point releases pin an older
+  bcutil (1.86.2 depends on bcutil 1.86), so the check installs the bcutil and bcprov versions
+  each bctls pom names, not the same number. The server's P-256 ECDSA certificate needs
+  secp256r1 among the named groups, so the configured run keeps it in the list.
+  A release that does not know the group logs "'jdk.tls.namedGroups' contains unrecognised
+  NamedGroup: X25519MLKEM768": that log line is the "unsupported" verdict.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: script
+      cache_key: bouncy-castle-jsse
+      setup_timeout: 600
+      setup: |
+        m=https://repo1.maven.org/maven2/org/bouncycastle
+        get() {  # $1 artifact, $2 version -> $1.jar, sha1-checked
+          jar="$m/$1-jdk18on/$2/$1-jdk18on-$2.jar"
+          curl -fsSL --retry 5 --retry-delay 10 -o "$1.jar" "$jar"
+          echo "$(curl -fsSL --retry 5 --retry-delay 10 "$jar.sha1" | cut -c1-40)  $1.jar" | sha1sum -c - >/dev/null
+        }
+        dep() {  # $1 pom URL, $2 artifact -> the version of that dependency
+          curl -fsSL --retry 5 --retry-delay 10 "$1" | tr -d ' \n\r\t' \
+            | grep -o "<artifactId>$2-jdk18on</artifactId><version>[^<]*" | sed 's/.*<version>//'
+        }
+        get bctls "$VERSION"
+        util=$(dep "$m/bctls-jdk18on/$VERSION/bctls-jdk18on-$VERSION.pom" bcutil)
+        [ -n "$util" ] || { echo "no bcutil dependency in the bctls pom"; exit 1; }
+        get bcutil "$util"
+        prov=$(dep "$m/bcutil-jdk18on/$util/bcutil-jdk18on-$util.pom" bcprov)
+        [ -n "$prov" ] || { echo "no bcprov dependency in the bcutil pom"; exit 1; }
+        get bcprov "$prov"
+        printf 'PQSTATUS:DETAIL bcutil=%s\nPQSTATUS:DETAIL bcprov=%s\n' "$util" "$prov" > deps.txt
+        # GitHub runners set JAVA_HOME_21_X64, elsewhere use java on PATH (11+ for Files.readString).
+        j="${JAVA_HOME_21_X64:+$JAVA_HOME_21_X64/bin/}java"
+        jv=$("$j" -version 2>&1)
+        echo "$jv" | grep ' version ' | grep -qE '"(1[1-9]|[2-9][0-9])' || { echo "need Java 11+: $jv"; exit 1; }
+        printf '#!/bin/sh\nexec %s "$@"\n' "$j" > jrun; chmod +x jrun
+      files:
+        Server.java: |
+          // pqstatus check for BCJSSE (bctls): a TLS 1.3 server socket from the BCJSSE provider (on the BC provider).
+          // java -cp bcprov.jar:bctls.jar:bcutil.jar Server.java <certDir> <port>
+          // Groups follow the documented jdk.tls.namedGroups system property (set by the caller, or not).
+          import java.io.*;
+          import java.nio.file.*;
+          import java.security.*;
+          import java.security.cert.*;
+          import java.security.spec.*;
+          import java.util.*;
+          import javax.net.ssl.*;
+
+          public class Server {
+            public static void main(String[] a) throws Exception {
+              Provider bc = new org.bouncycastle.jce.provider.BouncyCastleProvider();
+              Provider jsse = new org.bouncycastle.jsse.provider.BouncyCastleJsseProvider(bc);
+              Security.insertProviderAt(bc, 1);
+              Security.insertProviderAt(jsse, 2);
+              System.out.println("PQSTATUS:DETAIL provider=" + jsse.getName() + " " + jsse.getVersionStr());
+              String pem = Files.readString(Path.of(a[0], "key.pem"));
+              byte[] der = Base64.getMimeDecoder().decode(pem.replaceAll("-----[A-Z ]+-----", ""));
+              PrivateKey key = KeyFactory.getInstance("EC", bc).generatePrivate(new PKCS8EncodedKeySpec(der));
+              java.security.cert.Certificate cert;
+              try (InputStream in = Files.newInputStream(Path.of(a[0], "cert.pem"))) {
+                cert = CertificateFactory.getInstance("X.509", bc).generateCertificate(in);
+              }
+              KeyStore ks = KeyStore.getInstance("PKCS12", bc);
+              ks.load(null, null);
+              ks.setKeyEntry("k", key, "x".toCharArray(), new java.security.cert.Certificate[] {cert});
+              KeyManagerFactory kmf = KeyManagerFactory.getInstance("PKIX", jsse);
+              kmf.init(ks, "x".toCharArray());
+              SSLContext ctx = SSLContext.getInstance("TLSv1.3", jsse);
+              ctx.init(kmf.getKeyManagers(), null, null);
+              try (SSLServerSocket ss = (SSLServerSocket) ctx.getServerSocketFactory().createServerSocket(Integer.parseInt(a[1]))) {
+                // Hybrid key exchange is TLS 1.3 only; older BCJSSE releases leave it off for servers by default.
+              ss.setEnabledProtocols(new String[] {"TLSv1.3"});
+              System.out.println("listening"); System.out.flush();
+                while (true) {
+                  try (SSLSocket c = (SSLSocket) ss.accept()) {
+                    c.setSoTimeout(10000);
+                    c.startHandshake();
+                    c.getOutputStream().write("HTTP/1.0 200 OK\r\n\r\nok\n".getBytes());
+                  } catch (Exception e) {
+                    System.out.println("connection: " + e); System.out.flush();
+                  }
+                }
+              }
+            }
+          }
+      code: |
+        cp=bcprov.jar:bctls.jar:bcutil.jar
+        cat deps.txt
+        # $1: extra JVM option (optional). Prints the pq-only probe's JSON line, then the mixed one.
+        serve() {
+          ./jrun ${1:+"$1"} -cp $cp Server.java "$PQ_CERTS" "$PQ_PORT" >srv.log 2>&1 &
+          pid=$!
+          "$PQPROBE" tls -addr "127.0.0.1:$PQ_PORT" -wait 90s
+          "$PQPROBE" tls -mode mixed -addr "127.0.0.1:$PQ_PORT" -wait 10s
+          kill $pid 2>/dev/null; wait $pid 2>/dev/null
+        }
+        neg() { echo "$1" | head -1 | sed -n 's/.*"group":"\([^"]*\)".*/\1/p'; }
+        r=$(serve)
+        grep -m1 'PQSTATUS:DETAIL provider=' srv.log
+        if echo "$r" | head -1 | grep -q '"result":"supported"'; then
+          echo "PQSTATUS:DETAIL negotiated=$(neg "$r")"; echo "PQSTATUS:DEFAULT=true"; echo "PQSTATUS:SUPPORTED"; exit 0
+        fi
+        # Not negotiated by default: the server must still complete a classical handshake,
+        # otherwise the check itself is broken and nothing may be concluded.
+        if ! echo "$r" | head -1 | grep -q '"result":"unsupported"' || ! echo "$r" | tail -1 | grep -q '"group":"'; then
+          echo "unexpected (default): $r"; tail -40 srv.log; exit 1
+        fi
+        r=$(serve -Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1)
+        if echo "$r" | head -1 | grep -q '"result":"supported"'; then
+          echo "PQSTATUS:DETAIL negotiated=$(neg "$r")"; echo "PQSTATUS:DEFAULT=false"
+          echo "PQSTATUS:CONFIG=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+          echo "PQSTATUS:SUPPORTED"; exit 0
+        fi
+        if grep -q "contains unrecognised NamedGroup: X25519MLKEM768" srv.log; then
+          echo "PQSTATUS:UNSUPPORTED BCJSSE does not know X25519MLKEM768 (jdk.tls.namedGroups: unrecognised NamedGroup)"
+          exit 0
+        fi
+        echo "unexpected (configured): $r"; tail -40 srv.log; exit 1
