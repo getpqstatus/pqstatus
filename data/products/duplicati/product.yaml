@@ -1,0 +1,53 @@
+id: duplicati
+name: Duplicati (linuxserver.io image)
+category: server
+homepage: https://duplicati.com
+description: >-
+  linuxserver/duplicati (180M+ pulls): Duplicati 2, the encrypted backup client with a web UI,
+  on the linuxserver.io Ubuntu base image. Since 2.1 (2025) Duplicati is a self-contained .NET
+  application whose web server is ASP.NET Core Kestrel; with a PKCS#12 certificate
+  (--webservice-sslcertificatefile / --webservice-sslcertificatepassword) the UI and API on
+  8200 are served over HTTPS. Kestrel terminates TLS with .NET's SslStream, which on Linux runs
+  on the image's system OpenSSL (Ubuntu libssl3). Duplicati has no TLS key-exchange group
+  setting, so PQ key exchange is on exactly when that OpenSSL offers it by default.
+match:
+  docker: [linuxserver/duplicati]
+versions:
+  source: {type: dockerhub, repository: linuxserver/duplicati}
+  # Immutable stable build tags v<4-part Duplicati version>_stable_<release date>-ls<build>.
+  # Moving tags (latest, <x.y.z>, version-*), development/beta builds and per-arch tags are
+  # left out.
+  include: '^v\d+\.\d+\.\d+\.\d+_stable_\d{4}-\d{2}-\d{2}-ls\d+$'
+  variant_strip: '_stable_\d{4}-\d{2}-\d{2}-ls\d+$'
+  # 2.1 (March 2025) is the first stable release on .NET/Kestrel (2.0.x ran on Mono with its
+  # own TLS stack); its image was Ubuntu noble with OpenSSL 3.0, before ML-KEM in OpenSSL.
+  min: "2.1.0.0"
+  select: latest-patch-per-minor
+  since_per: minor   # each minor is rebuilt weekly on the base image of its time
+notes: >-
+  Version strings are image build tags (linuxserver/duplicati:<tag>). The image's own /init
+  runs unchanged with SETTINGS_ENCRYPTION_KEY set (a new install halts without it) and
+  CLI_ARGS (which the image's service script passes to duplicati-server) naming a PKCS#12 file
+  and its password. The check writes that file into /config before /init (which hands /config
+  to the abc user). The image has no openssl binary to convert the run's test certificate, so
+  the check ships the same fixed self-signed test-only PKCS#12 as the sonarr and radarr
+  products (EC P-256, CN pqstatus.test, password "pqstatus", PBES2/AES-256) as base64 and
+  decodes it with coreutils base64. The probe offers X25519MLKEM768 only and completes the
+  handshake on 8200 without a request. There is no group setting, so there is no configured
+  run: the HTTPS handshake as shipped is the whole answer. Ubuntu's libssl package and the
+  bundled .NET runtime version are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/duplicati:{version}"
+      port: 8200
+      env:
+        SETTINGS_ENCRYPTION_KEY: pqstatus-test-only
+        CLI_ARGS: "--webservice-sslcertificatefile=/config/pqtest.pfx --webservice-sslcertificatepassword=pqstatus"
+      files:
+        /pqfiles/test.pfx.b64: "MIIERwIBAzCCA/0GCSqGSIb3DQEHAaCCA+4EggPqMIID5jCCAmoGCSqGSIb3DQEHBqCCAlswggJXAgEAMIICUAYJKoZIhvcNAQcBMF8GCSqGSIb3DQEFDTBSMDEGCSqGSIb3DQEFDDAkBBAKH5az50iAQQ9dXPmF7X0vAgIIADAMBggqhkiG9w0CCQUAMB0GCWCGSAFlAwQBKgQQqVe+xDGEzjAVaAsSjEmwL4CCAeCt13GhOOkBRGbxR/tQ/0iyWCdr7cyqyaz8HoLc1iQg1xPfQHiG+Qcf6oHXuhoxjnu+mlVFmQmomzWdDv6uoeO+MNyf040gLvCH0DNrOLV1MoJi65aqI+1DXc27Js2nS/9PjtrWqXcVGpK79wzZ0bs0zl7Gs6I5MkYqifp9iZl+Lomx6PbqwW5PTs2aakdjdrk4sEPGBpLnMspeL1Ay7z2cA/huiZj2GrRYmDQJk+IwmgX73UI8pWrNshhuS4oMC+3br7nFIcsSnkEivHcHDb4frjMMVgsFOmKP6pThjJzFacuC8LTYvUkGZ4z7Zldh/8PBBpNSF92dZvIqWIjXvI4Ci8fGpn9uBR1HLwsQEo35jUnLqXBrHTrBLj7BQBo1nkh+a3z9421T8FTUHR/8DmK3eb4OP9Pg0gMEA8rRwJF9vV+eF0rRiemb2SemaarhHXSxjax1ormJPElIeBu/pvJ6fUzX7f1YTe+Oq7Lq8jRAHI1U9rW/ilQQ5KT55tNbGiPr1NQZtCNKd115C54BcBs+83mCJB1tMEVIxyXdlGyL3RvgDRf3XhQ9RlBYbo9Ujfnu1bUvsbWf6UGx5aXmBLtvu1tSDj4/T07q6eB0E2qSCfM8koaOknjof7WjvpBMiC8wggF0BgkqhkiG9w0BBwGgggFlBIIBYTCCAV0wggFZBgsqhkiG9w0BDAoBAqCB9zCB9DBfBgkqhkiG9w0BBQ0wUjAxBgkqhkiG9w0BBQwwJAQQeFB7lKG8ccfR0Sc35nt45wICCAAwDAYIKoZIhvcNAgkFADAdBglghkgBZQMEASoEEIgisIAOb9I+rM83mUTSun4EgZAfe3JAs34a7nqSpqYTeELgoxf3rZifLLdX2Ibst0bXogxZjzddKKVAkuOTLhdqoBx5ZTkB0uwvhDUk4L+C1II+KK6mFJOcqCBiv4XJ4UBbW/WVwKvuZMxNiJw3rhGBeFLG+d+1m+tb3Yb1bKS8essA32O+rMlb7KJqL7BricmqbYw5Q/F+A+Vdn5HSYaVOnacxUDAjBgkqhkiG9w0BCRUxFgQUdgYcMSss+eOEBAvXx3z+Kl2sY5EwKQYJKoZIhvcNAQkUMRweGgBwAHEAcwB0AGEAdAB1AHMALQB0AGUAcwB0MEEwMTANBglghkgBZQMEAgEFAAQgnD7SRKG1jCa4+KROyWi6emvxWEa/9zYcVh2AA/j+RtYECP5wWXqetRuyAgIIAA=="
+      entrypoint: /bin/sh
+      cmd: ["-c", "mkdir -p /config && base64 -d /pqfiles/test.pfx.b64 > /config/pqtest.pfx && exec /init"]
+      wait: 120s
+      fingerprint: ["sh", "-c", "dpkg-query -W 'libssl3*' 2>/dev/null | tr '\\n' ' '; grep -aoE 'Microsoft.NETCore.App.Runtime.linux-x64/[0-9.]+' /app/duplicati/*.deps.json 2>/dev/null | head -1"]
