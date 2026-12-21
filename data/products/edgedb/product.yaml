@@ -1,0 +1,48 @@
+id: edgedb
+name: EdgeDB server (edgedb/edgedb Docker image)
+category: server
+homepage: https://www.geldata.com
+description: >-
+  Graph-relational database on PostgreSQL (edgedb/edgedb; renamed Gel in 2025, whose images
+  moved to geldata/gel). The server always speaks TLS on its single port 5656 (binary protocol
+  and HTTP share it, told apart by ALPN). The TLS layer is Python's ssl module in the server's
+  own bundled Python (edb/server/server.py builds an ssl.SSLContext(PROTOCOL_TLS_SERVER) with
+  the certificate and ALPN protocols only), so the key exchange groups are the defaults of the
+  OpenSSL that Python is linked with. EdgeDB has no setting for TLS groups.
+match:
+  docker: [edgedb/edgedb]
+versions:
+  source: {type: dockerhub, repository: edgedb/edgedb}
+  # Release tags are <major>.<minor> (minor = bug-fix release); floating major tags (4, 5,
+  # latest), nightlies and pre-releases are left out. Every release from 4.0 is tested (19
+  # tags, the last being 6.2: later releases are published as geldata/gel).
+  include: '^\d+\.\d+$'
+  min: "4.0"    # 2023: long before OpenSSL's hybrid ML-KEM groups (3.5, 2025)
+  select: all
+notes: >-
+  Version strings are EdgeDB server releases (image tags). The check runs the image's own
+  entrypoint with EDGEDB_SERVER_SECURITY=insecure_dev_mode (no password needed) and
+  EDGEDB_SERVER_TLS_CERT_MODE=generate_self_signed, so on first start the server bootstraps an
+  empty instance on its bundled PostgreSQL and generates its own self-signed certificate.
+  No query is made: the probe only completes the TLS handshake on 5656, offering only
+  X25519MLKEM768 (and no ALPN, which Python's server-side ALPN accepts). There is no setting
+  for TLS groups, so only the default configuration is tested; a server whose OpenSSL lacks
+  the hybrid group refuses the PQ-only handshake, which is the "unsupported" verdict. The
+  server's Python and OpenSSL versions are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "edgedb/edgedb:{version}"
+      port: 5656
+      env:
+        EDGEDB_SERVER_SECURITY: insecure_dev_mode
+        EDGEDB_SERVER_TLS_CERT_MODE: generate_self_signed
+      wait: 150s
+      fingerprint:
+        - sh
+        - -c
+        - >-
+          for p in /usr/lib/*/edgedb-server-*/bin/python3; do [ -x "$p" ] &&
+          "$p" -c "import ssl,sys; print('python', sys.version.split()[0], ssl.OPENSSL_VERSION)"
+          && break; done
