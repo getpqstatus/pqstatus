@@ -40,7 +40,10 @@ capabilities:
       type: docker-tls-server
       image: "koush/scrypted:v{version}-noble-lite"
       port: 10443
-      wait: 180s
+      # Below the harness's 180s limit on the probe call itself: with 180s the probe was killed
+      # before it could report a server that never listens (the configured run on a Node.js
+      # whose OpenSSL refuses the group), so the container log was never read.
+      wait: 150s
       env:
         SCRYPTED_HTTPS_OPTIONS_FILE: "{{optionsfile}}"
       files:
