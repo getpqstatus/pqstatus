@@ -1,0 +1,16 @@
+product: openlitespeed
+version: 1.9.6
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-21T11:06:11+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: litespeedtech/openlitespeed:1.9.6-lsphp82
+      digest: sha256:234035119df002bae7fbcf3b743341f28303b9a3feb18342d2c3541ce686e3ca
+      linked: "LiteSpeed/1.9.6 Open (BUILD built: Fri Dec 18 16:32:44 UTC 2026) \n\
+        \tmodule versions:"
+      negotiated: X25519MLKEM768
