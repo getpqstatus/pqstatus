@@ -1,0 +1,46 @@
+id: onedev
+name: OneDev Git server SSH (official Docker image)
+category: server
+homepage: https://onedev.io
+description: >-
+  Self-hosted Git server with CI/CD and issue tracking (1dev/server, 1.4M+ pulls). Its built-in
+  SSH server (port 6611: git over SSH) is the Apache MINA SSHD bundled in each release, set up by
+  OneDev itself (server-core io/onedev/server/ssh/DefaultSshService.java): it starts from MINA's
+  default server key exchanges (SshServer.setUpDefaultServer) and removes the NIST ECDH ones.
+  MINA lists mlkem768x25519-sha256 among its defaults from 2.15.0; OneDev bundled MINA 2.12.1
+  up to 13.x and 2.16.0 from 14.0. OneDev has no key-exchange setting, so PQ key exchange is on
+  exactly when its bundled MINA offers it by default.
+match:
+  docker: [1dev/server]
+versions:
+  source: {type: dockerhub, repository: 1dev/server}
+  # Release tags <major>.<minor>.<patch>; latest and the agent/arch tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  # 11.0 (2024) bundles MINA SSHD 2.12.1, before MINA had an ML-KEM key exchange, and already
+  # has the unattended-setup environment variables (initial_user, ...) the check relies on.
+  min: "11.0.0"
+  select: latest-per-major
+notes: >-
+  Version strings are OneDev releases (image tags). The image's own entrypoint runs unchanged.
+  A fresh OneDev waits in its web setup wizard (and starts no SSH server) until an administrator
+  account and the server URL exist, so the check uses OneDev's unattended setup environment
+  variables (initial_user, initial_password, initial_email, initial_server_url; read in
+  DefaultDataService/DefaultDataManager checkData) to complete setup with the embedded
+  database. OneDev then generates its SSH host key and, on SystemStarted, starts the SSH server
+  on 6611. The pqprobe SSH client (Go x/crypto/ssh) offers only mlkem768x25519-sha256: a
+  completed key exchange followed by an authentication failure is a pass, "no common algorithm
+  for key exchange" the unsupported verdict. There is no key-exchange setting in OneDev, so only
+  the default is tested. The bundled sshd-core and bcprov jars are recorded.
+capabilities:
+  ssh-hybrid-kex:
+    check:
+      type: docker-ssh-server
+      image: "1dev/server:{version}"
+      port: 6611
+      env:
+        initial_user: pqadmin
+        initial_password: "PqStatus-Test-Only-2026!"
+        initial_email: "pqadmin@example.com"
+        initial_server_url: "http://localhost:6610"
+      wait: 170s
+      fingerprint: ["sh", "-c", "find /opt/onedev -name 'sshd-core-*.jar' -o -name 'bcprov-*.jar' | xargs -n1 basename | sort -u | tr '\\n' ' '"]
