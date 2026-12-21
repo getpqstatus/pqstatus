@@ -1,0 +1,56 @@
+id: mihomo
+name: mihomo (Clash.Meta core, metacubex/mihomo Docker image)
+category: server
+homepage: https://wiki.metacubex.one
+description: >-
+  Rule-based proxy core written in Go (MetaCubeX/mihomo, formerly Clash.Meta). Its RESTful API
+  can listen over HTTPS (external-controller-tls with the top-level tls certificate and
+  private-key); hub/route/server.go builds that listener's tls.Config with only the
+  certificate, ALPN and client-auth settings, on github.com/metacubex/tls (mihomo's fork of
+  Go's crypto/tls) in recent releases. No curve preferences are set and there is no setting
+  for them, so PQ key exchange follows the TLS defaults of the Go toolchain / fork each release
+  was built with (Go's crypto/tls offers X25519MLKEM768 by default from Go 1.24).
+match:
+  docker: [metacubex/mihomo]
+versions:
+  source:
+    type: dockerhub
+    repository: metacubex/mihomo
+    # Release tags are v<version>; Alpha, latest and pr-<n> tags are dropped by the rewrite.
+    rewrite: [['^v(\d+\.\d+\.\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  # The image's release tags start at v1.18.0 (Jan 2024, built with Go 1.21/1.22: before
+  # Go's default ML-KEM). Bisection finds the first 1.19.x release that offers it.
+  min: "1.18.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are mihomo releases (image tags without the "v"). The image entrypoint is
+  the mihomo binary; the check runs it with -d /etc/mihomo-pq, whose config.yaml enables only
+  external-controller-tls on 0.0.0.0:9443 with the test certificate and key (tls.certificate
+  / tls.private-key). Releases that restrict file paths to the home directory are allowed /pq
+  with SAFE_PATHS (older releases ignore it). No API request is made: the probe only completes
+  the TLS handshake, offering only X25519MLKEM768. There is no setting for TLS groups, so
+  only the default configuration is tested; a build whose TLS stack lacks the hybrid group
+  refuses the PQ-only handshake, which is the "unsupported" verdict. The fingerprint records
+  "mihomo -v", which names the Go version.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "metacubex/mihomo:v{version}"
+      port: 9443
+      cmd: ["-d", "/etc/mihomo-pq"]
+      env:
+        SAFE_PATHS: /pq
+      files:
+        /etc/mihomo-pq/config.yaml: |
+          mode: direct
+          log-level: info
+          ipv6: false
+          external-controller-tls: 0.0.0.0:9443
+          tls:
+            certificate: /pq/cert.pem
+            private-key: /pq/key.pem
+      wait: 60s
+      fingerprint: ["/mihomo", "-v"]

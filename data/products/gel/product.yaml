@@ -1,0 +1,49 @@
+id: gel
+name: Gel server (geldata/gel Docker image)
+category: server
+homepage: https://www.geldata.com
+description: >-
+  Graph-relational database on PostgreSQL (geldata/gel): EdgeDB renamed Gel in 2025, and
+  releases from 6.5 are only published here (the edgedb product covers edgedb/edgedb up to
+  6.2). The server always speaks TLS on its single port 5656 (binary protocol and HTTP share
+  it, told apart by ALPN). The TLS layer is Python's ssl module in the server's own bundled
+  Python (an ssl.SSLContext(PROTOCOL_TLS_SERVER) with the certificate and ALPN protocols
+  only), so the key exchange groups are the defaults of the OpenSSL that Python is linked
+  with. Gel has no setting for TLS groups.
+match:
+  docker: [geldata/gel]
+versions:
+  source: {type: dockerhub, repository: geldata/gel}
+  # Release tags are <major>.<minor> (minor = bug-fix release); floating major tags (6, 7,
+  # latest), nightlies and alpha/beta/rc pre-releases are left out. Every release is tested
+  # (6.5 to 7.1 as of 2026-12-21: 9 tags).
+  include: '^\d+\.\d+$'
+  min: "6.5"    # the first release on geldata/gel; edgedb/edgedb 6.2 was certified unsupported
+  select: all
+notes: >-
+  Version strings are Gel server releases (image tags). The check runs the image's own
+  entrypoint with GEL_SERVER_SECURITY=insecure_dev_mode (no password needed) and
+  GEL_SERVER_TLS_CERT_MODE=generate_self_signed, so on first start the server bootstraps an
+  empty instance on its bundled PostgreSQL and generates its own self-signed certificate.
+  No query is made: the probe only completes the TLS handshake on 5656, offering only
+  X25519MLKEM768. There is no setting for TLS groups, so only the default configuration is
+  tested; a server whose OpenSSL lacks the hybrid group refuses the PQ-only handshake, which
+  is the "unsupported" verdict. The server's Python and OpenSSL versions are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "geldata/gel:{version}"
+      port: 5656
+      env:
+        GEL_SERVER_SECURITY: insecure_dev_mode
+        GEL_SERVER_TLS_CERT_MODE: generate_self_signed
+      wait: 150s
+      fingerprint:
+        - sh
+        - -c
+        - >-
+          for p in /usr/lib/*/gel-server-*/bin/python3 /usr/lib/*/edgedb-server-*/bin/python3;
+          do [ -x "$p" ] &&
+          "$p" -c "import ssl,sys; print('python', sys.version.split()[0], ssl.OPENSSL_VERSION)"
+          && break; done
