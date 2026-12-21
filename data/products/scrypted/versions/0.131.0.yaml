@@ -1,0 +1,24 @@
+product: scrypted
+version: 0.131.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-21T08:56:45+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: koush/scrypted:v0.131.0-noble-lite
+      digest: sha256:b01f1a07801d94929c5d4f669b74e7a4b7fe1aadfb05e4608d64ba0d092051e7
+      linked: v20.18.1 openssl 3.0.15+quic
+      note: server refused to start with the PQ group configured
+      log: 'ice
+
+        npm notice New major version of npm available! 10.8.2 -> 12.2.3
+
+        npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+
+        npm notice To update run: npm install -g npm@12.2.3
+
+        npm notice'
