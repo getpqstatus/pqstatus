@@ -1,0 +1,143 @@
+id: amazon-corretto-crypto-provider
+name: Amazon Corretto Crypto Provider (ACCP, Java)
+category: library
+homepage: https://github.com/corretto/amazon-corretto-crypto-provider
+description: >-
+  Amazon's JCA provider backed by AWS-LC (AmazonCorrettoCryptoProvider on Maven Central),
+  used to speed up crypto in AWS Java services and SDK clients. Each release's linux-x86_64 jar
+  (bundled native AWS-LC) is tested on Java 21 through the standard JCA APIs: ML-KEM with
+  javax.crypto.KEM, ML-DSA with Signature, both with FIPS known-answer tests from fixed seeds.
+versions:
+  source: {type: maven, group: software.amazon.cryptools, artifact: AmazonCorrettoCryptoProvider}
+  include: '^\d+\.\d+\.\d+$'
+  min: "2.0.0"
+  select: latest-patch-per-minor
+_check: &check
+  type: script
+  cache_key: amazon-corretto-crypto-provider
+  setup_timeout: 600
+  setup: |
+    base="https://repo1.maven.org/maven2/software/amazon/cryptools/AmazonCorrettoCryptoProvider/$VERSION/AmazonCorrettoCryptoProvider-$VERSION-linux-x86_64.jar"
+    curl -fsSL --retry 5 --retry-delay 10 -o accp.jar "$base"
+    curl -fsSL --retry 5 --retry-delay 10 -o accp.jar.sha1 "$base.sha1"
+    echo "$(cut -c1-40 accp.jar.sha1)  accp.jar" | sha1sum -c - >/dev/null
+    # javax.crypto.KEM needs Java 21: GitHub runners set JAVA_HOME_21_X64, elsewhere use java on PATH.
+    j="${JAVA_HOME_21_X64:+$JAVA_HOME_21_X64/bin/}java"
+    "$j" -version 2>&1 | head -1 | grep -qE '"(2[1-9]|[3-9][0-9])' || { echo "need Java 21+"; exit 1; }
+    printf '#!/bin/sh\nexec %s -cp accp.jar "$@"\n' "$j" > jrun; chmod +x jrun
+    # The bundled AWS-LC must load on this machine (assertHealthy), or every check would look like a crash.
+    ./jrun Check.java load
+  files:
+    Check.java: |
+      // pqstatus check for ACCP: java -cp accp.jar Check.java load|ml-kem|ml-dsa
+      import java.security.*;
+      import java.security.spec.*;
+      import java.util.*;
+
+      public class Check {
+        static Provider p;
+
+        public static void main(String[] a) throws Exception {
+          p = (Provider) Class.forName("com.amazon.corretto.crypto.provider.AmazonCorrettoCryptoProvider")
+              .getField("INSTANCE").get(null);
+          // ACCP loads its bundled AWS-LC lazily: a native-load failure must look like a crash, never "unsupported".
+          p.getClass().getMethod("assertHealthy").invoke(p);
+          System.out.println("PQSTATUS:DETAIL provider=" + p.getName() + " " + p.getVersionStr());
+          switch (a[0]) {
+            case "load" -> System.out.println("loaded");
+            case "ml-kem" -> mlkem();
+            case "ml-dsa" -> mldsa();
+            default -> throw new IllegalArgumentException(a[0]);
+          }
+        }
+
+        static String sha256(byte[] b, int from, int to) throws Exception {
+          StringBuilder s = new StringBuilder();
+          for (byte x : MessageDigest.getInstance("SHA-256").digest(Arrays.copyOfRange(b, from, to))) s.append(String.format("%02x", x));
+          return s.toString();
+        }
+
+        static byte[] counting(int n) { byte[] b = new byte[n]; for (int i = 0; i < n; i++) b[i] = (byte) i; return b; }
+
+        // PKCS#8 with the RFC 9881/9935 "seed" private key: [0] IMPLICIT OCTET STRING.
+        static byte[] seedPkcs8(byte oidLast, byte arc, byte[] seed) {
+          byte[] head = {0x02, 0x01, 0x00, 0x30, 0x0b, 0x06, 0x09, 0x60, (byte) 0x86, 0x48, 0x01, 0x65, 0x03, 0x04, arc, oidLast,
+                         0x04, (byte) (seed.length + 2), (byte) 0x80, (byte) seed.length};
+          byte[] out = new byte[2 + head.length + seed.length];
+          out[0] = 0x30; out[1] = (byte) (head.length + seed.length);
+          System.arraycopy(head, 0, out, 2, head.length);
+          System.arraycopy(seed, 0, out, 2 + head.length, seed.length);
+          return out;
+        }
+
+        // The utils return the expanded key PKCS#8-encoded: the raw FIPS key is its last n bytes.
+        static byte[] raw(byte[] enc, int n) {
+          if (enc.length < n || enc[0] != 0x30) throw new IllegalStateException("unexpected expanded key encoding (" + enc.length + " bytes)");
+          return Arrays.copyOfRange(enc, enc.length - n, enc.length);
+        }
+
+        static Object util(String cls, String method, PrivateKey k) throws Exception {
+          return Class.forName("com.amazon.corretto.crypto.utils." + cls).getMethod(method, PrivateKey.class).invoke(null, k);
+        }
+
+        static void mlkem() throws Exception {
+          KeyPair kp;
+          try {
+            kp = KeyPairGenerator.getInstance("ML-KEM-768", p).generateKeyPair();
+          } catch (NoSuchAlgorithmException e) {
+            System.out.println("PQSTATUS:UNSUPPORTED no ML-KEM-768 KeyPairGenerator in the provider"); return;
+          }
+          javax.crypto.KEM kem = javax.crypto.KEM.getInstance("ML-KEM-768", p);
+          javax.crypto.KEM.Encapsulated enc = kem.newEncapsulator(kp.getPublic()).encapsulate();
+          byte[] ss = kem.newDecapsulator(kp.getPrivate()).decapsulate(enc.encapsulation()).getEncoded();
+          if (enc.encapsulation().length != 1088 || !Arrays.equals(ss, enc.key().getEncoded()))
+            throw new IllegalStateException("ML-KEM-768 encapsulate/decapsulate round trip failed");
+          // Known answer (FIPS 203 final): seed d||z = 00..3f. The expanded decapsulation key is
+          // dk_PKE (1152) || ek (1184) || H(ek) || z, so ek is read from it and hashed.
+          PrivateKey sk = KeyFactory.getInstance("ML-KEM", p).generatePrivate(new PKCS8EncodedKeySpec(seedPkcs8((byte) 0x02, (byte) 0x04, counting(64))));
+          byte[] dk = raw((byte[]) util("MlKemUtils", "expandPrivateKey", sk), 2400);
+          String got = sha256(dk, 1152, 2336);
+          if (!got.equals("0b7934c83125c788995e2ba6bd761e33046b3e40571be53e023309a29f398cc9")) {
+            System.out.println("PQSTATUS:UNSUPPORTED ML-KEM-768 key from seed 00..3f does not match the FIPS 203 known answer (sha256 " + got + ")"); return;
+          }
+          System.out.println("PQSTATUS:DETAIL api=javax.crypto.KEM");
+          System.out.println("PQSTATUS:DETAIL conformance=FIPS 203 known answer (seed 00..3f via KeyFactory + MlKemUtils) and round trip");
+          System.out.println("PQSTATUS:SUPPORTED");
+        }
+
+        static void mldsa() throws Exception {
+          KeyPair kp;
+          try {
+            kp = KeyPairGenerator.getInstance("ML-DSA-65", p).generateKeyPair();
+          } catch (NoSuchAlgorithmException e) {
+            System.out.println("PQSTATUS:UNSUPPORTED no ML-DSA-65 KeyPairGenerator in the provider"); return;
+          }
+          byte[] msg = "pqstatus".getBytes();
+          Signature s = Signature.getInstance("ML-DSA", p);
+          s.initSign(kp.getPrivate()); s.update(msg);
+          byte[] sig = s.sign();
+          Signature v = Signature.getInstance("ML-DSA", p);
+          v.initVerify(kp.getPublic()); v.update(msg);
+          if (!v.verify(sig) || sig.length != 3309) throw new IllegalStateException("ML-DSA-65 sign/verify failed (" + sig.length + " bytes)");
+          // Known answer (FIPS 204 final): seed 00..1f. The expanded 4032-byte private key is fully
+          // determined by the seed; its SHA-256 and tr (= SHAKE256 of the public key whose SHA-256 is
+          // d666806e...38c9) were computed with an independent FIPS 204 implementation.
+          PrivateKey sk = KeyFactory.getInstance("ML-DSA", p).generatePrivate(new PKCS8EncodedKeySpec(seedPkcs8((byte) 0x12, (byte) 0x03, counting(32))));
+          byte[] esk = raw((byte[]) util("MlDsaUtils", "expandPrivateKey", sk), 4032);
+          String got = sha256(esk, 0, esk.length);
+          if (!got.equals("9f1e24f47795fe50040384e3d6183988047170fa2d866406b70fe0a3f8216063")) {
+            System.out.println("PQSTATUS:UNSUPPORTED ML-DSA-65 key from seed 00..1f does not match the FIPS 204 known answer (" + esk.length + " bytes, sha256 " + got + ")"); return;
+          }
+          System.out.println("PQSTATUS:DETAIL conformance=FIPS 204 known answer (seed 00..1f via KeyFactory + MlDsaUtils) and sign/verify (3309-byte signature)");
+          System.out.println("PQSTATUS:SUPPORTED");
+        }
+      }
+capabilities:
+  ml-kem:
+    check:
+      <<: *check
+      code: ./jrun Check.java ml-kem
+  ml-dsa:
+    check:
+      <<: *check
+      code: ./jrun Check.java ml-dsa
