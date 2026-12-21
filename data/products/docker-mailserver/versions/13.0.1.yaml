@@ -1,0 +1,19 @@
+product: docker-mailserver
+version: 13.0.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-21T05:06:52+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: mailserver/docker-mailserver:13.0.1
+      digest: sha256:b7ca099b2a527e03b0c2c71a6b6f3bc090ea9e1d378c5e1c4506bf9b6341e6d2
+      linked: 'dovecot 2.3.21 (47349e2482)
+
+        OpenSSL 1.1.1w  11 Sep 2023'
+      note: server rejected the PQ group setting
+      log: 'SL server context: Can''t set curve list to ''X25519MLKEM768:X25519''
+        (ssl_curve_list setting): user=<>, rip=172.17.0.1, lip=172.17.0.2, session=<doJo0h1jWM6sEQAB>'

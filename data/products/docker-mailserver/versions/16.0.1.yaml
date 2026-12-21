@@ -1,0 +1,17 @@
+product: docker-mailserver
+version: 16.0.1
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-21T04:30:12+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: mailserver/docker-mailserver:16.0.1
+      digest: sha256:fe5a0253c546142076eb390d3575341c57f34a10aa9118764ffa882dac1db720
+      linked: 'dovecot 2.4.1-4 (7d8c0e5759)
+
+        OpenSSL 3.5.10 1 Dec 2026 (Library: OpenSSL 3.5.10 1 Dec 2026)'
+      negotiated: X25519MLKEM768

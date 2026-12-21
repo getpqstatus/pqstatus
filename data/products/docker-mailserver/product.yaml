@@ -1,0 +1,55 @@
+id: docker-mailserver
+name: docker-mailserver (mailserver/docker-mailserver image)
+category: server
+homepage: https://docker-mailserver.github.io/docker-mailserver/latest/
+description: >-
+  Full mail server in one container (Postfix, Dovecot, Rspamd/Amavis, Fail2ban...), built on
+  Debian: v13 on bullseye, v14/v15 on bookworm (Dovecot 2.3.19), v16+ on trixie (Dovecot 2.4).
+  IMAPS is Dovecot on the image's Debian OpenSSL; ssl_curve_list hands its value to
+  SSL_CTX_set1_curves_list and is not set by DMS, so the Debian OpenSSL each release was built on
+  decides the default.
+match:
+  docker: [mailserver/docker-mailserver]
+versions:
+  source: {type: dockerhub, repository: mailserver/docker-mailserver}
+  # Release tags are <major>.<minor>.<patch>; -rN image rebuilds, rolling <major>(.<minor>)
+  # tags, latest and edge are left out.
+  include: '^\d+\.\d+\.\d+$'
+  # v13 (2023) is built on Debian 11 (OpenSSL 1.1.1), before any ML-KEM in the base image.
+  min: "13.0.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are DMS releases (image tags). The image's own startup runs with
+  SSL_TYPE=manual pointing at the test certificate and key, OVERRIDE_HOSTNAME set to an FQDN
+  (startup refuses a bare hostname) and one test account in postfix-accounts.cf (Dovecot is not
+  started without an account). Dovecot's imaps listener on 993 is probed; no IMAP command is
+  sent. The default run adds an empty dovecot.cf (DMS copies it to /etc/dovecot/local.conf, read
+  last); the configured run puts "ssl_curve_list = X25519MLKEM768:X25519" there. An OpenSSL
+  without X25519MLKEM768 makes imap-login log "Can't set curve list to ...", which DMS's own
+  log tail (mail.log on stdout) shows: that is the "unsupported" verdict (config_rejected).
+  Dovecot and OpenSSL versions are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "mailserver/docker-mailserver:{version}"
+      port: 993
+      env:
+        OVERRIDE_HOSTNAME: mail.pqstatus.test
+        SSL_TYPE: manual
+        SSL_CERT_PATH: /pq/cert.pem
+        SSL_KEY_PATH: /pq/key.pem
+      files:
+        # Test-only account (password "pqstatus-test-only", SHA512-CRYPT); never used to log in.
+        /tmp/docker-mailserver/postfix-accounts.cf: |
+          test@pqstatus.test|{SHA512-CRYPT}$6$pqstatustestsalt$UcTGQpQAYDgnKZV6o.45FKc1frn76MpyIE9gnNay247HBqy0t27w9/80m9Rmq1KA55aZgOogvp6xaO5pZYRpR1
+        /tmp/docker-mailserver/dovecot.cf: |
+          {{curves}}
+      default:
+        curves: ""
+      configured:
+        curves: "ssl_curve_list = X25519MLKEM768:X25519"
+      config_hint: "dovecot.cf: ssl_curve_list = X25519MLKEM768:X25519"
+      config_rejected: "Can't set curve list to"
+      wait: 150s
+      fingerprint: ["sh", "-c", "echo dovecot $(dovecot --version); openssl version"]
