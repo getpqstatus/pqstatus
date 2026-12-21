@@ -1,0 +1,16 @@
+product: openziti-controller
+version: 1.1.10
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-21T20:36:48+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: openziti/ziti-controller:1.1.10
+      digest: sha256:5db19594c8f52de581e18f69594993c9f3ed2fbe15264d804ba651a7c2e2b360
+      linked: 'v1.1.10
+
+        go1.13.5'
