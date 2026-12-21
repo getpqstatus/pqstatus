@@ -1,0 +1,46 @@
+id: openspeedtest
+name: OpenSpeedTest (openspeedtest/latest Docker image)
+category: server
+homepage: https://openspeedtest.com
+description: >-
+  Self-hosted HTML5 network speed test (openspeedtest/latest). The image is
+  nginx-unprivileged:stable-alpine with OpenSpeedTest's own server config, which serves HTTP
+  on 3000 and HTTPS on 3001 with a bundled self-signed certificate and sets ssl_protocols and
+  ssl_ciphers but no ssl_ecdh_curve, so PQ key exchange follows the nginx stable and Alpine
+  OpenSSL each tag was built on.
+match:
+  docker: [openspeedtest/latest]
+versions:
+  source: {type: dockerhub, repository: openspeedtest/latest}
+  # Release tags v2.0.0 ... v2.0.x; latest and the stray v0.0.1 tag are left out. All releases
+  # share one minor, and each tag is a rebuild on the nginx stable-alpine of its day, so every
+  # release is tested (about 10).
+  include: '^v2\.\d+\.\d+$'
+  select: all
+notes: >-
+  Version strings are the image tags. The check runs the stock image with its own entrypoint
+  (/entrypoint.sh starts nginx in the background, then keeps the container alive) and its own
+  config and bundled certificate; the probe only completes the TLS handshake on 3001, offering
+  only X25519MLKEM768. The default run changes nothing. The configured run first adds
+  ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1; after the ssl_certificate_key line of
+  /etc/nginx/conf.d/OpenSpeedTest-Server.conf (the file the image's docs tell users to edit;
+  the entrypoint edits it in place too). Because the container stays up even when nginx
+  refuses its config, the "unsupported" verdict for the configured run comes from nginx's own
+  startup error naming the rejected group list (config_rejected). The OpenSSL nginx was
+  built with is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "openspeedtest/latest:{version}"
+      port: 3001
+      entrypoint: /bin/sh
+      cmd: ["-c", "{{edit}}exec /entrypoint.sh"]
+      wait: 60s
+      default:
+        edit: ""
+      configured:
+        edit: "sed -i '/ssl_certificate_key/a ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;' \"$CONFIG\" && "
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1; (OpenSpeedTest-Server.conf)"
+      config_rejected: 'SSL_CTX_set1_(curves|groups)_list\(.*\) failed'
+      fingerprint: ["sh", "-c", "nginx -V 2>&1 | grep -io 'built with openssl [0-9.a-z]*'"]
