@@ -1,0 +1,15 @@
+product: http-https-echo
+version: '42'
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-21T02:30:14+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: mendhak/http-https-echo:42
+      digest: sha256:a265f55c86cb3baead76fdf379dc8e9e6440ed121874e101e60b833e05bce8d4
+      linked: v22.23.2 openssl 3.5.7
+      negotiated: X25519MLKEM768
