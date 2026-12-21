@@ -1,0 +1,16 @@
+product: omada-controller
+version: 6.4.0.53
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-21T14:39:19+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: mbentley/omada-controller:6.4.0.53
+      digest: sha256:6225b6dc49c674ad004dd844aed1ed3087288805c16a121dd0e24bf017849550
+      linked: openjdk version "25.0.5.1" 2026-11-17 OpenJDK Runtime Environment (build
+        25.0.5.1+2-1-24.04.1-Ubuntu)
+      negotiated: X25519MLKEM768
