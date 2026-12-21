@@ -1,0 +1,17 @@
+product: ipmi-exporter
+version: v1.11.1
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-21T11:07:52+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: prometheuscommunity/ipmi-exporter:v1.11.1
+      digest: sha256:a3df9a512f88d24bc77fc5fbbc8de6c8fb63fc52ad18b3cd9589285ab411b415
+      linked: "ipmi_exporter, version 1.11.1 (branch: HEAD, revision: d344cf3acd79366484101398e78b70fbc7e79d36)\n\
+        \  build user:       root@10c619e4fa9c\n  build date:       20261215-15:46:12\n\
+        \  go version:       go1.27."
+      negotiated: X25519MLKEM768

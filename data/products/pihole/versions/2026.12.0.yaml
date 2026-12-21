@@ -1,0 +1,17 @@
+product: pihole
+version: 2026.12.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-21T11:13:32+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: pihole/pihole:2026.12.0
+      digest: sha256:dfc42061ef48df869b8ac128ff7a5d4af021d113419ac1458995f100f870d026
+      linked: 'Version: v6.9.1 GLIBC version: - Version: pi-hole-v2.93+73 Version:
+        3.54.1'
+      note: closes the connection when offered only post-quantum key exchange, while
+        a classical handshake (X25519) succeeds
