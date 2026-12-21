@@ -3,48 +3,41 @@ name: The Lounge (thelounge/thelounge Docker image)
 category: server
 homepage: https://thelounge.chat
 description: >-
-  Self-hosted web IRC client (thelounge/thelounge). With https.enable in config.js its web UI
-  is served by Node's https.createServer with only the key, certificate and CA set
-  (server/server.ts), so PQ key exchange follows the Node.js and OpenSSL bundled in each image
-  (node:12 for 4.0, up to node:22-alpine for 4.5). The Lounge has no setting for TLS groups.
+  Self-hosted web IRC client on Node.js (thelounge/thelounge). With https.enable in config.js
+  it serves its web UI through Node's https.createServer with only the key, certificate and
+  optional CA from the config (no ecdhCurve or other group option), so PQ key exchange follows
+  the Node.js and OpenSSL of the node:<major>-alpine base each image was built on.
 match:
   docker: [thelounge/thelounge]
 versions:
   source: {type: dockerhub, repository: thelounge/thelounge}
-  # Release tags <major>.<minor>.<patch>; -alpine variants (dropped after 4.3), pre-releases
-  # and floating tags (4, latest) are left out. Each release image pins its own Node.js base,
-  # so every release from 4.0.0 is tested (about 10).
+  # Release tags (the default image); -alpine variants (3.x-4.3), -pre/-rc tags, the floating
+  # major tag "4" and latest are left out.
   include: '^\d+\.\d+\.\d+$'
-  min: "4.0.0"    # 2020, Node.js 12 with OpenSSL 1.1.1: long before hybrid ML-KEM groups
-  select: all
+  # 4.0.0 (January 2020) was built on a Node.js with OpenSSL 1.1.1, long before any ML-KEM.
+  min: "4.0.0"
+  select: latest-patch-per-minor
 notes: >-
-  Version strings are The Lounge releases (image tags). The check copies a minimal config.js
-  (public mode, so no user is needed; https.enable with the test certificate and key from
-  /pq) into THELOUNGE_HOME and then starts the image's own way: docker-entrypoint.sh
-  thelounge start (older images drop to the node user there; newer ones already run as node
-  and the Node.js base image's entrypoint just runs the command). The Lounge merges config.js
-  over its defaults, so it serves HTTPS on 9000. No request is made: the probe only
-  completes the TLS handshake, offering only X25519MLKEM768. There is no setting for TLS
-  groups, so only the default configuration is tested; a Node.js whose OpenSSL lacks the
-  hybrid group refuses the PQ-only handshake, which is the "unsupported" verdict. The Node.js
-  and OpenSSL versions are recorded.
+  Version strings are The Lounge releases (image tags). The check starts the stock image
+  (ENTRYPOINT thelounge, CMD start, as the node user) with config.js replaced in
+  THELOUNGE_HOME (/var/opt/thelounge): The Lounge merges that file over its defaults, and it
+  sets only https.enable with the test key and certificate from /pq. No IRC network or user is
+  needed for the web server to listen; the probe only completes the TLS handshake on 9000,
+  offering only X25519MLKEM768. The Lounge has no TLS group or curve setting (the https object
+  takes only enable, key, certificate and ca), so there is no configured run: the default
+  handshake is the whole answer. The fingerprint records the Node.js and OpenSSL versions.
 capabilities:
   tls-hybrid-kex:
     check:
       type: docker-tls-server
       image: "thelounge/thelounge:{version}"
       port: 9000
-      entrypoint: /bin/sh
-      cmd:
-        - -c
-        - >-
-          cp /etc/pqstatus/config.js "$THELOUNGE_HOME/config.js" &&
-          exec docker-entrypoint.sh thelounge start
+      wait: 90s
       files:
-        /etc/pqstatus/config.js: |
+        /var/opt/thelounge/config.js: |
           "use strict";
           module.exports = {
-            public: true,
+            public: false,
             port: 9000,
             https: {
               enable: true,
@@ -53,5 +46,4 @@ capabilities:
               ca: "",
             },
           };
-      wait: 90s
       fingerprint: ["node", "-p", "process.version + ' openssl ' + process.versions.openssl"]
