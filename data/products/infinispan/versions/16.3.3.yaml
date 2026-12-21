@@ -1,0 +1,15 @@
+product: infinispan
+version: 16.3.3
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-21T00:34:51+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: quay.io/infinispan/server:16.3.3
+      digest: sha256:fa558bab7c2f83d9a6bcc0ed88281f45850d4bf66b4aa5fa1051dbd12e23c52c
+      linked: OpenJDK Runtime Environment Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS)
+      negotiated: X25519MLKEM768
