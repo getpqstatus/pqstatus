@@ -1,0 +1,14 @@
+product: confluent-kafka
+version: 7.7.13
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-21T02:35:37+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: confluentinc/cp-kafka:7.7.13
+      digest: sha256:3890841bce1a732ecc6874fac8c96d3be4da17731da6f73b6536eab809983ace
+      linked: OpenJDK Runtime Environment Zulu17.70+201-CA (build 17.0.21.1+2-LTS)
