@@ -1,0 +1,83 @@
+id: infinispan
+name: Infinispan Server (quay.io/infinispan/server image)
+category: server
+homepage: https://infinispan.org
+description: >-
+  In-memory distributed data grid and cache (Red Hat Data Grid upstream). The server's single
+  port 11222 multiplexes Hot Rod, REST, RESP and Memcached; when the endpoint's security realm
+  has an <ssl> server identity, that port is TLS through the JDK's JSSE (the WildFly OpenSSL
+  provider is optional and not in the image). Infinispan has no key-exchange group setting of
+  its own, so the groups are the JDK's jdk.tls.namedGroups system property.
+match:
+  docker: [quay.io/infinispan/server, infinispan/server]
+versions:
+  source: {type: oci, registry: quay.io, repository: infinispan/server}
+  # Release tags are <x.y.z>.Final up to 15.x and plain <x.y.z> from 16.0; the image rebuild
+  # tags (-1, -2), floating minor tags (16.3), .DevNN/.devNN snapshots and latest are left out.
+  # Versions keep the raw tag (the image is pulled by it), with ".Final" ignored for grouping.
+  include: '^(1[45]\.\d+\.\d+\.Final|1[6-9]\.\d+\.\d+)$'
+  variant_strip: '^\.Final$'
+  # 14.0 (2022) runs on JDK 17, long before JSSE's hybrid ML-KEM groups.
+  min: "14.0.0"
+  select: latest-patch-per-minor
+  since_per: minor   # 15.x and 16.x receive patch releases in parallel
+notes: >-
+  Version strings are image tags. The check bypasses the image's launch.sh and runs
+  bin/server.sh -c with its own small server configuration (schema 14.0, which later servers
+  still parse): a local cache container, the default socket binding on 11222 bound to 0.0.0.0
+  (-b), and a "default" security realm whose <ssl> server identity is a PKCS#12 keystore under
+  /tmp that the server generates itself on first start (generate-self-signed-certificate-host,
+  present since 14.0), plus the stock properties realm. No client connects: the probe only
+  completes the TLS handshake on 11222, offering only X25519MLKEM768. server.sh passes -D
+  arguments to the JVM; the default run passes only a marker property (the JDK's default
+  named groups), the configured run passes
+  -Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1. A JDK that does not know
+  X25519MLKEM768 ignores that name and refuses the PQ-only handshake, which is the
+  "unsupported" verdict. The JDK version is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "quay.io/infinispan/server:{version}"
+      port: 11222
+      entrypoint: /opt/infinispan/bin/server.sh
+      cmd: ["-c", "/etc/pq-infinispan/infinispan-pq.xml", "-b", "0.0.0.0", "{{jvm}}"]
+      files:
+        /etc/pq-infinispan/infinispan-pq.xml: |
+          <infinispan xmlns="urn:infinispan:config:14.0" xmlns:server="urn:infinispan:server:14.0">
+             <cache-container name="default" statistics="true"/>
+             <server xmlns="urn:infinispan:server:14.0">
+                <interfaces>
+                   <interface name="public">
+                      <inet-address value="${infinispan.bind.address:127.0.0.1}"/>
+                   </interface>
+                </interfaces>
+                <socket-bindings default-interface="public" port-offset="0">
+                   <socket-binding name="default" port="11222"/>
+                </socket-bindings>
+                <security>
+                   <security-realms>
+                      <security-realm name="default">
+                         <server-identities>
+                            <ssl>
+                               <keystore path="/tmp/pq-infinispan.pfx" password="pqstatus" alias="server"
+                                         generate-self-signed-certificate-host="localhost"/>
+                            </ssl>
+                         </server-identities>
+                         <properties-realm groups-attribute="Roles">
+                            <user-properties path="users.properties"/>
+                            <group-properties path="groups.properties"/>
+                         </properties-realm>
+                      </security-realm>
+                   </security-realms>
+                </security>
+                <endpoints socket-binding="default" security-realm="default"/>
+             </server>
+          </infinispan>
+      wait: 150s
+      default:
+        jvm: "-Dpqstatus.run=default"
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1 (bin/server.sh argument)"
+      fingerprint: ["sh", "-c", "${JAVA_HOME:-/usr}/bin/java -version 2>&1 | grep -v Picked | sed -n 2p"]
