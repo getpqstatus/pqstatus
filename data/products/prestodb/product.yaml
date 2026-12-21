@@ -16,8 +16,11 @@ versions:
   # Release tags are 0.<release>[.<patch>]; -edgeN snapshots, -amd64/-arm64, latest and
   # nightly tags are left out.
   include: '^0\.\d+(\.\d+)?$'
-  # 0.282 (June 2023) ran on JDK 11, long before JSSE's hybrid ML-KEM groups.
-  min: "0.282"
+  # Starts at 0.286 (March 2024): the 0.282-0.285.1 images (CentOS Stream 8, JDK 11, ~4 GB)
+  # never answered the TLS handshake within the wait on GitHub's runner, so they gave no
+  # verdict at all. JDK 11 predates JSSE's hybrid ML-KEM groups, and 0.286 onwards is already
+  # certified unsupported, so no "supported since" claim depends on them.
+  min: "0.286"
   select: latest-patch-per-minor
 notes: >-
   Version strings are Presto releases (image tags). Presto reads its HTTPS key only from a Java
