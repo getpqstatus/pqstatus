@@ -1,0 +1,14 @@
+product: localstack
+version: 3.7.2
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-21T20:39:42+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: localstack/localstack:3.7.2
+      digest: sha256:811d4cd67e6cc833cd5849ddaac454abd90c0d0fc00d402f8f82ee47926c5e10
+      linked: ssl=OpenSSL 3.0.14 4 Jun 2024 pyopenssl=OpenSSL 3.2.2 4 Jun 2024

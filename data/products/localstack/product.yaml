@@ -1,0 +1,38 @@
+id: localstack
+name: LocalStack (localstack/localstack image)
+category: server
+homepage: https://www.localstack.cloud
+description: >-
+  Local AWS cloud emulator (localstack/localstack, 670M+ pulls). Its gateway on port 4566
+  serves HTTP and HTTPS on the same port, with a certificate LocalStack downloads or generates
+  at start; LocalStack has no setting for TLS key-exchange groups, so PQ key exchange follows
+  the OpenSSL its Python gateway uses in each image.
+match:
+  docker: [localstack/localstack]
+versions:
+  source: {type: dockerhub, repository: localstack/localstack}
+  # Semantic-version release tags (2.x stays below min to keep the matrix small). From
+  # 2026.03.0 (CalVer tags) the single LocalStack image refuses to start without a
+  # LOCALSTACK_AUTH_TOKEN (LocalStack blog, "LocalStack for AWS Is Moving to a Single Image",
+  # March 2026), so those releases cannot be run by an automated check without an account.
+  # Moving <major>.<minor> tags and latest are left out.
+  include: '^[234]\.\d+\.\d+$'
+  min: "3.0.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are LocalStack releases (image tags). The check starts the image unchanged
+  (SKIP_SSL_CERT_DOWNLOAD=1 so the gateway uses its self-generated certificate instead of
+  fetching one from the network) and completes a TLS handshake on 4566 offering only
+  X25519MLKEM768 (followed by a classical control handshake). There is no TLS group option,
+  so only the default is tested. The OpenSSL versions seen by the image's Python (ssl module
+  and, where installed, pyOpenSSL/cryptography's bundled OpenSSL) are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "localstack/localstack:{version}"
+      port: 4566
+      env:
+        SKIP_SSL_CERT_DOWNLOAD: "1"
+      wait: 120s
+      fingerprint: ["sh", "-c", "for p in /opt/code/localstack/.venv/bin/python python3; do $p -c \"import ssl; s='ssl='+ssl.OPENSSL_VERSION\ntry:\n from OpenSSL import SSL; s+=' pyopenssl='+SSL.SSLeay_version(SSL.SSLEAY_VERSION).decode()\nexcept Exception: pass\nprint(s)\" 2>/dev/null && break; done"]
