@@ -1,0 +1,35 @@
+id: http-https-echo
+name: http-https-echo (mendhak/http-https-echo Docker image)
+category: server
+homepage: https://github.com/mendhak/docker-http-https-echo
+description: >-
+  Echo server for debugging proxies and clients (mendhak/http-https-echo): it answers every
+  request with the request as JSON, on HTTP 8080 and HTTPS 8443. index.js serves HTTPS through
+  Node's TLS (httpolyglot.createServer with a key and cert, by default a self-signed pair
+  generated at image build), passing no ecdhCurve or other group option, so PQ key exchange
+  follows the Node.js and OpenSSL of the node:<major>-alpine base each release was built on.
+match:
+  docker: [mendhak/http-https-echo]
+versions:
+  source: {type: dockerhub, repository: mendhak/http-https-echo}
+  # Releases are plain integers (30, 31 ... 44); latest, ghcr and the feature-branch tags
+  # (http2testing, envstuff, disablelogging...) are left out.
+  include: '^\d+$'
+  # 30 (June 2023) was built on a Node.js with OpenSSL 3.0, before any ML-KEM.
+  min: "30"
+  select: latest-per-major
+notes: >-
+  Version strings are the image's release numbers (tags). The check starts the stock image
+  (CMD node ./index.js) and the probe only completes the TLS handshake on 8443 with the image's
+  built-in certificate, offering only X25519MLKEM768. http-https-echo has no TLS group or curve
+  setting (index.js reads only the key/cert paths, the ports and MTLS_ENABLE), so there is no
+  configured run: the default handshake is the whole answer. The fingerprint records the
+  Node.js and OpenSSL versions.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "mendhak/http-https-echo:{version}"
+      port: 8443
+      wait: 60s
+      fingerprint: ["node", "-p", "process.version + ' openssl ' + process.versions.openssl"]
