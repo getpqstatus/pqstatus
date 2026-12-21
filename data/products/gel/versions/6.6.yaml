@@ -1,0 +1,14 @@
+product: gel
+version: '6.6'
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-21T10:30:38+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: geldata/gel:6.6
+      digest: sha256:465699b8bb587559b9f35cf319015c76f7db3d53aab07621c9beba5719c93dd7
+      linked: python 3.12.2 OpenSSL 3.0.15 3 Sep 2024
