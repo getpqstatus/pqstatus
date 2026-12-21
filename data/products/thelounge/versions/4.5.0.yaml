@@ -1,0 +1,15 @@
+product: thelounge
+version: 4.5.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-21T06:30:17+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: thelounge/thelounge:4.5.0
+      digest: sha256:d13e17cabb4e777eef5f8e31f78ef7ea1d75329a26f0998066f4e00f739a5433
+      linked: v22.23.1 openssl 3.5.7
+      negotiated: X25519MLKEM768
