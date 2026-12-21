@@ -1,0 +1,15 @@
+product: localstack
+version: 4.12.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-21T20:35:52+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: localstack/localstack:4.12.0
+      digest: sha256:0df3a97da57de03a588c05d9b8f390f15c7033fc7c4512f94619d344bc3cd317
+      linked: ssl=OpenSSL 3.5.4 30 Sep 2025 pyopenssl=OpenSSL 3.5.4 30 Sep 2025
+      negotiated: X25519MLKEM768
