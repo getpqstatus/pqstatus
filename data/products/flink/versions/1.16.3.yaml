@@ -1,0 +1,14 @@
+product: flink
+version: 1.16.3
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-21T16:34:37+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: flink:1.16.3
+      digest: sha256:0f38e36ee8143e67535a0d84e732dc591f3ed7561701cb5814c12a3b856867e6
+      linked: OpenJDK Runtime Environment Temurin-11.0.22+7 (build 11.0.22+7)

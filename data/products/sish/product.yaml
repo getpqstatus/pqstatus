@@ -1,0 +1,41 @@
+id: sish
+name: sish SSH tunnel server (official Docker image)
+category: server
+homepage: https://docs.ssi.sh
+description: >-
+  Open-source ngrok/serveo alternative: an SSH server for HTTP(S), WebSocket and TCP tunnels
+  (antoniomika/sish). Its SSH server is golang.org/x/crypto/ssh, configured in
+  utils/utils.go GetSSHConfig from ssh.Config.SetDefaults() (recent releases only drop
+  diffie-hellman-group14-sha1), so PQ key exchange follows the x/crypto release each sish
+  version is built with: x/crypto offers mlkem768x25519-sha256 by default from v0.38
+  (v2.16.1 ships v0.32, v2.20.0 v0.39). sish has no key-exchange setting.
+match:
+  docker: [antoniomika/sish]
+versions:
+  source:
+    type: dockerhub
+    repository: antoniomika/sish
+    # Release tags are v<version>; commit-SHA, pr-N, main and latest tags are dropped.
+    rewrite: [['^v(\d+\.\d+\.\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  # 2.16 (early 2025): Go 1.23 and x/crypto v0.32, before x/crypto had ML-KEM key exchange.
+  min: "2.16.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are sish releases (image tags v<version>). The image is FROM scratch with
+  /app/app as its entrypoint, so the check only passes flags: --ssh-address=:2222 (the default
+  binds localhost only), --http-address=:8080, and authentication left on with no password or
+  keys configured. sish generates its host key at start. The pqprobe SSH client (Go
+  x/crypto/ssh) offers only mlkem768x25519-sha256: a completed key exchange followed by an
+  authentication failure is a pass, "no common algorithm for key exchange" the unsupported
+  verdict. There is no key-exchange setting, so only the default is tested. The image has no
+  shell, so no fingerprint is recorded beyond the image digest.
+capabilities:
+  ssh-hybrid-kex:
+    check:
+      type: docker-ssh-server
+      image: "antoniomika/sish:v{version}"
+      port: 2222
+      cmd: ["--ssh-address=:2222", "--http-address=:8080", "--authentication=true"]
+      wait: 60s
