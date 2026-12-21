@@ -1,0 +1,14 @@
+product: infinispan
+version: 15.1.7.Final
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-21T00:37:54+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: quay.io/infinispan/server:15.1.7.Final
+      digest: sha256:aade46ebad7527564ede4de1629de367749fa40e733045731f1947f1a29a8466
+      linked: OpenJDK Runtime Environment (Red_Hat-21.0.6.0.7-1) (build 21.0.6+7-LTS)

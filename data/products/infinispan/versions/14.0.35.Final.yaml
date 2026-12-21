@@ -1,0 +1,16 @@
+product: infinispan
+version: 14.0.35.Final
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-21T00:43:32+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: quay.io/infinispan/server:14.0.35.Final
+      digest: sha256:1bdfc5a3c7d5516b5fe3f7b6c4acf2850030df75b5bb1d6b417d8341b7e75c15
+      linked: OpenJDK Runtime Environment (Red_Hat-17.0.16.0.8-1) (build 17.0.16+8-LTS)
+      note: closes the connection when offered only post-quantum key exchange, while
+        a classical handshake (X25519) succeeds
