@@ -1,0 +1,52 @@
+id: etherpad
+name: Etherpad (official Docker image)
+category: server
+homepage: https://etherpad.org
+description: >-
+  Real-time collaborative text editor on Node.js (etherpad/etherpad, 16M+ pulls). With an ssl
+  section in settings.json it serves HTTPS through Node's https.createServer with only the key,
+  certificate and optional CA files from that section (src/node/hooks/express.ts) and no curve
+  or group option, so PQ key exchange follows the Node.js (OpenSSL) version bundled in each
+  image.
+match:
+  docker: [etherpad/etherpad]
+versions:
+  source: {type: dockerhub, repository: etherpad/etherpad}
+  # Release tags <major>.<minor>.<patch>; floating major/minor tags, latest, develop and branch
+  # tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  # 1.9.0 (2023, built FROM node:lts-alpine, Node 18/20 with OpenSSL 3.0) is a release before
+  # hybrid ML-KEM groups existed in OpenSSL; 1.8.x images came from an older Dockerfile.
+  min: "1.9.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are Etherpad releases (image tags). The image's own entrypoint and command run
+  unchanged (as the etherpad user). The check mounts its own /opt/etherpad-lite/settings.json
+  (the file the image's Dockerfile copies from settings.json.docker): listen on 0.0.0.0:9001,
+  the bundled "dirty" file database in var/, and an ssl section with the test key and
+  certificate in /pq, so nothing outside the container is needed. The probe only completes the
+  TLS handshake on 9001. Etherpad has no group or curve setting, so the default handshake is the
+  whole answer. Node and its OpenSSL versions are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "etherpad/etherpad:{version}"
+      port: 9001
+      wait: 150s
+      files:
+        /opt/etherpad-lite/settings.json: |
+          {
+            "title": "Etherpad",
+            "ip": "0.0.0.0",
+            "port": 9001,
+            "ssl": {
+              "key": "/pq/key.pem",
+              "cert": "/pq/cert.pem"
+            },
+            "dbType": "dirty",
+            "dbSettings": {
+              "filename": "var/dirty.db"
+            }
+          }
+      fingerprint: ["sh", "-c", "echo node $(node --version) openssl $(node -p process.versions.openssl)"]

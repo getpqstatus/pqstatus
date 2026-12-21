@@ -1,0 +1,15 @@
+product: etherpad
+version: 3.1.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-21T16:34:44+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: etherpad/etherpad:3.1.0
+      digest: sha256:7bae8bdb87559debbbb17a45eb72f8ae776af4088b1dba5620face5085f14b99
+      linked: node v24.15.0 openssl 3.5.5
+      negotiated: X25519MLKEM768
