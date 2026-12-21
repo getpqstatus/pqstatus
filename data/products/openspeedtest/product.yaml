@@ -16,6 +16,10 @@ versions:
   # share one minor, and each tag is a rebuild on the nginx stable-alpine of its day, so every
   # release is tested (about 10).
   include: '^v2\.\d+\.\d+$'
+  # v2.0.7 shipped entrypoint.sh with CRLF line endings, so the stock image cannot start at all
+  # ("/entrypoint.sh: not found"); upstream fixed it in v2.0.8 four hours later (commit 293b8d7
+  # "Fix CRLF line endings in entrypoint.sh"). There is no working image to test for it.
+  exclude: '^v2\.0\.7$'
   select: all
 notes: >-
   Version strings are the image tags. The check runs the stock image with its own entrypoint
