@@ -1,0 +1,14 @@
+product: influxdb3-core
+version: 3.2.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-21T00:31:10+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: influxdb:3.2.1-core
+      digest: sha256:314a558015355c4933f8b2e8060c30a462cdb9764fd13d3268850e3bfbb665fe
+      linked: influxdb3 3.2.1, revision c52337c3bcb47e202c61dc18d5f2ba1b21654d61
