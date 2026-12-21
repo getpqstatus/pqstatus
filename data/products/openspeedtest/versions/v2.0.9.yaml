@@ -1,0 +1,15 @@
+product: openspeedtest
+version: v2.0.9
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-21T08:27:31+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: openspeedtest/latest:v2.0.9
+      digest: sha256:ba63bc8396e5ea334b58b96d925cd173957649935abb88efc9d8ada112cc45f8
+      linked: built with OpenSSL 3.5.9
+      negotiated: X25519MLKEM768
