@@ -1,0 +1,19 @@
+product: mockserver
+version: 6.1.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-21T02:29:38+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: mockserver/mockserver:6.1.0
+      digest: sha256:900b7d4c13cc7c5b229de87435278807efb5eb13a1699b681e367c6c96c8b38d
+      linked: 'openjdk 17.0.19 2026-04-21
+
+        OpenJDK Runtime Environment Temurin-17.0.19+10 (build 17.0.19+10)
+
+        OpenJDK 64-Bit Server VM Temurin-17.0.19+10 (build 17.0.19+10, mixed mode,
+        sharing)'

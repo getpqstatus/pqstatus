@@ -1,0 +1,20 @@
+product: mockserver
+version: 9.4.1
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-21T02:28:10+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: mockserver/mockserver:9.4.1
+      digest: sha256:26fbb78c1b86815981867bcf202f5c9d35ab4b6aa8102e7a786f8ba21b6799f2
+      linked: 'openjdk 27.0.1.1 2026-11-17
+
+        OpenJDK Runtime Environment Temurin-27.0.1.1+4 (build 27.0.1.1+4)
+
+        OpenJDK 64-Bit Server VM Temurin-27.0.1.1+4 (build 27.0.1.1+4, mixed mode,
+        sharing)'
+      negotiated: X25519MLKEM768

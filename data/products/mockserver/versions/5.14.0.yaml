@@ -1,0 +1,18 @@
+product: mockserver
+version: 5.14.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-21T02:29:56+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: mockserver/mockserver:5.14.0
+      digest: sha256:59bf7fc611dc212f9fe07d316641bceec758f5db06df3d1ba9ac65e3569c805b
+      linked: 'openjdk 17.0.4 2022-07-19
+
+        OpenJDK Runtime Environment (build 17.0.4+8-Debian-1deb11u1)
+
+        OpenJDK 64-Bit Server VM (build 17.0.4+8-Debian-1deb11u1, mixed mode, sharing)'
