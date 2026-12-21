@@ -21,7 +21,7 @@ versions:
   min: "11.0.0"
   select: latest-per-major
 notes: >-
-  Version strings are OneDev releases (image tags). The image's own entrypoint runs unchanged.
+  Version strings are OneDev releases (image tags). The image's own entrypoint script runs unchanged once /opt/onedev exists.
   A fresh OneDev waits in its web setup wizard (and starts no SSH server) until an administrator
   account and the server URL exist, so the check uses OneDev's unattended setup environment
   variables (initial_user, initial_password, initial_email, initial_server_url; read in
@@ -37,6 +37,12 @@ capabilities:
       type: docker-ssh-server
       image: "1dev/server:{version}"
       port: 6611
+      # The image's entrypoint script runs `upgrade /opt/onedev` and fails with "Unable to
+      # find directory: /opt/onedev" unless that directory exists: OneDev's docs always mount
+      # a volume there. The check creates the empty directory and then execs the image's own
+      # entrypoint (CMD /root/bin/entrypoint.sh) unchanged, which installs OneDev into it.
+      entrypoint: /bin/bash
+      cmd: ["-c", "mkdir -p /opt/onedev && exec /root/bin/entrypoint.sh"]
       env:
         initial_user: pqadmin
         initial_password: "PqStatus-Test-Only-2026!"
