@@ -1,0 +1,17 @@
+product: crate
+version: 6.4.7
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-21T08:51:43+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: crate:6.4.7
+      digest: sha256:b8bcfbdceb423c95551bc5928c330f1dbfeab4f62c224260f8a8b92a2d985054
+      linked: 'openjdk version "25.0.5" 2026-10-20 LTS
+
+        OpenJDK Runtime Environment Temurin-25.0.5+8 (build 25.0.5+8-LTS)'
+      negotiated: X25519MLKEM768
