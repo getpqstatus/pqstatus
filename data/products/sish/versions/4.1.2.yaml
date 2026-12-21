@@ -1,0 +1,14 @@
+product: sish
+version: 4.1.2
+capabilities:
+  ssh-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-21T16:35:51+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: antoniomika/sish:v4.1.2
+      digest: sha256:3121e473387d01f9dbd1fc72d5012f79fc1ab5ec970a79b0b494e8d4d03d0b6e
+      negotiated: mlkem768x25519-sha256
