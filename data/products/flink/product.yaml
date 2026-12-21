@@ -1,0 +1,68 @@
+id: flink
+name: Apache Flink REST endpoint (official Docker image)
+category: server
+homepage: https://flink.apache.org
+description: >-
+  Stream-processing framework, in the official flink image (library/flink, 98M+ pulls). With
+  security.ssl.rest.enabled the JobManager's REST endpoint (web UI and REST API, port 8081)
+  serves HTTPS through Netty on the JDK's JSSE, so PQ key exchange follows the JRE the image
+  ships
+  (an Eclipse Temurin JRE, 11 or 17 depending on the release; recorded per version). Flink has no TLS
+  group setting of its own (security.ssl.protocol and security.ssl.algorithms only); the group
+  list is the JDK's jdk.tls.namedGroups system property, passed with env.java.opts.jobmanager.
+match:
+  docker: [flink]
+versions:
+  source: {type: dockerhub, repository: library/flink}
+  # Release tags of the default image (scala_2.12 on the image's default JDK); the per-JDK,
+  # per-Scala, floating (2.2, latest) and preview tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "1.15.0"    # 2022, JRE 11: long before JSSE's hybrid ML-KEM groups
+  select: latest-patch-per-minor
+  # 1.20 (LTS) is maintained alongside 2.x (1.20.6 was pushed after 2.3.0).
+  since_per: minor
+notes: >-
+  Version strings are Flink releases (image tags). The check runs a start script that makes a
+  PKCS12 key store with the JRE's own keytool (a fresh self-signed P-256 key for
+  pqstatus.test) and then execs the image's own /docker-entrypoint.sh jobmanager, which applies
+  FLINK_PROPERTIES to the Flink configuration: security.ssl.rest.enabled with that key store
+  (also given as the trust store) and REST bound to 0.0.0.0:8081. A JobManager starts its REST
+  endpoint without any TaskManager. No request is made: the probe only completes the TLS
+  handshake. The default run sets no JVM option (the JDK's default named groups); the
+  configured run adds env.java.opts.jobmanager: -Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1.
+  A JDK that does not know X25519MLKEM768 ignores that name (JSSE skips unsupported groups) and
+  refuses the PQ-only handshake, which is the "unsupported" verdict. The JRE version is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "flink:{version}"
+      port: 8081
+      entrypoint: /bin/bash
+      cmd: ["/etc/flink-pq/start.sh"]
+      env:
+        FLINK_PROPERTIES: |
+          rest.address: 0.0.0.0
+          rest.bind-address: 0.0.0.0
+          rest.port: 8081
+          security.ssl.rest.enabled: true
+          security.ssl.rest.keystore: /tmp/flink-pq.p12
+          security.ssl.rest.keystore-password: pqstatus
+          security.ssl.rest.key-password: pqstatus
+          security.ssl.rest.truststore: /tmp/flink-pq.p12
+          security.ssl.rest.truststore-password: pqstatus
+          {{jvm}}
+      files:
+        /etc/flink-pq/start.sh: |
+          set -e
+          keytool -genkeypair -alias pqstatus -keyalg EC -groupname secp256r1 -dname CN=pqstatus.test \
+            -validity 7 -keystore /tmp/flink-pq.p12 -storetype PKCS12 -storepass pqstatus -keypass pqstatus
+          chmod 644 /tmp/flink-pq.p12
+          exec /docker-entrypoint.sh jobmanager
+      wait: 120s
+      default:
+        jvm: ""
+      configured:
+        jvm: "env.java.opts.jobmanager: -Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "env.java.opts.jobmanager: -Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      fingerprint: ["sh", "-c", "java -version 2>&1 | sed -n 2p"]
