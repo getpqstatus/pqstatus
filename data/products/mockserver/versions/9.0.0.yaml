@@ -1,0 +1,15 @@
+product: mockserver
+version: 9.0.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-21T02:28:40+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: mockserver/mockserver:9.0.0
+      digest: sha256:3b9e91077598e2278af1edd5c417813b344212bd267631bb77298193a49981f5
+      linked: 'OCI runtime exec failed: exec failed: unable to start container process:
+        exec: "java": executable file not found in $PATH'
