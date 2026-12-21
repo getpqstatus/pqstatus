@@ -1,0 +1,56 @@
+id: srs
+name: SRS (Simple Realtime Server, official Docker image)
+category: server
+homepage: https://ossrs.io
+description: >-
+  Open-source RTMP/WebRTC/HLS/HTTP-FLV media server written in C++ (ossrs/srs, 2.2M+ pulls).
+  Its HTTPS API and HTTPS streaming listeners (http_api.https / http_server.https, since
+  4.0.46/4.0.47) use the OpenSSL that SRS builds from its own 3rdparty tree (openssl-1.1-fit)
+  and links statically; the configuration has only key and cert, no key-exchange group
+  setting. PQ key exchange therefore follows that bundled OpenSSL.
+match:
+  docker: [ossrs/srs]
+versions:
+  source: {type: dockerhub, repository: ossrs/srs}
+  # Release tags (<major>.<minor>.<build>); the v-prefixed duplicates, moving major/release
+  # tags (5, v6, 6.0-r4, 8.0-d4...), latest and the ubuntu20* build images are left out.
+  # The oldest such tag is 5.0.30, already long after HTTPS support (4.0.47, 2020).
+  include: '^\d+\.\d+\.\d+$'
+  select: latest-patch-per-minor
+  since_per: minor
+notes: >-
+  Version strings are SRS image tags. The check starts the image's own binary
+  (./objs/srs -c conf/pqstatus.conf) with a minimal config that enables http_server with its
+  https section on 8088 using the test certificate and key, then completes a TLS handshake on
+  8088 offering only X25519MLKEM768 (followed by a classical control handshake). SRS has no
+  TLS group option, so only the default is tested. The OpenSSL version string embedded in the
+  statically linked srs binary is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "ossrs/srs:{version}"
+      port: 8088
+      files:
+        /usr/local/srs/conf/pqstatus.conf: |
+          listen              1935;
+          max_connections     100;
+          srs_log_tank        console;
+          daemon              off;
+          http_server {
+              enabled         on;
+              listen          8080;
+              dir             ./objs/nginx/html;
+              https {
+                  enabled     on;
+                  listen      8088;
+                  key         /pq/key.pem;
+                  cert        /pq/cert.pem;
+              }
+          }
+          vhost __defaultVhost__ {
+          }
+      # WORKDIR is /usr/local/srs in every image (Dockerfile), and SRS_DAEMON=off is set there.
+      cmd: ["./objs/srs", "-c", "conf/pqstatus.conf"]
+      wait: 60s
+      fingerprint: ["sh", "-c", "grep -a -o 'OpenSSL [0-9][0-9a-z.]* *[0-9]* [A-Z][a-z]* [0-9]*' objs/srs | head -1"]
