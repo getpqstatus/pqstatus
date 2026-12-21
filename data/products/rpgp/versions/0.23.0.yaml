@@ -1,0 +1,28 @@
+product: rpgp
+version: 0.23.0
+released: '2026-12-19'
+capabilities:
+  ml-dsa:
+    status: unknown
+    checked_at: '2026-12-21T11:19:42+00:00'
+    attempts: 1
+    last_error: "setup failed (exit 101): ed by a bound in `MessageBuilder::<'a, R>::seipd_v1`\n\
+      \   --> /home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pgp-0.23.0/src/composed/message/builder.rs:318:15\n\
+      \    |\n310 | impl<'a, R: Read> Builder<'a, R, NoEncryption> {\n311 |     ///\
+      \ Encrypt this message usi"
+  ml-kem:
+    status: unknown
+    checked_at: '2026-12-21T11:19:42+00:00'
+    attempts: 1
+    last_error: "setup failed (exit 101): ed by a bound in `MessageBuilder::<'a, R>::seipd_v1`\n\
+      \   --> /home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pgp-0.23.0/src/composed/message/builder.rs:318:15\n\
+      \    |\n310 | impl<'a, R: Read> Builder<'a, R, NoEncryption> {\n311 |     ///\
+      \ Encrypt this message usi"
+  slh-dsa:
+    status: unknown
+    checked_at: '2026-12-21T11:19:42+00:00'
+    attempts: 1
+    last_error: "setup failed (exit 101): ed by a bound in `MessageBuilder::<'a, R>::seipd_v1`\n\
+      \   --> /home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pgp-0.23.0/src/composed/message/builder.rs:318:15\n\
+      \    |\n310 | impl<'a, R: Read> Builder<'a, R, NoEncryption> {\n311 |     ///\
+      \ Encrypt this message usi"

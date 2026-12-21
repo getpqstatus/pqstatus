@@ -1,0 +1,22 @@
+product: amazon-corretto-crypto-provider
+version: 2.5.0
+capabilities:
+  ml-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-21T12:33:54+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      provider: AmazonCorrettoCryptoProvider 2.5.0
+      conformance: FIPS 204 known answer (seed 00..1f via KeyFactory + MlDsaUtils)
+        and sign/verify (3309-byte signature)
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-21T12:33:53+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      provider: AmazonCorrettoCryptoProvider 2.5.0
+      reason: no ML-KEM-768 KeyPairGenerator in the provider

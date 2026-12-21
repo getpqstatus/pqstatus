@@ -1,0 +1,21 @@
+product: amazon-corretto-crypto-provider
+version: 2.2.0
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-21T12:34:05+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      provider: AmazonCorrettoCryptoProvider 2.2.0
+      reason: no ML-DSA-65 KeyPairGenerator in the provider
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-21T12:34:04+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      provider: AmazonCorrettoCryptoProvider 2.2.0
+      reason: no ML-KEM-768 KeyPairGenerator in the provider
