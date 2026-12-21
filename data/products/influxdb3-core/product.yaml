@@ -1,0 +1,44 @@
+id: influxdb3-core
+name: InfluxDB 3 Core (official Docker image)
+category: server
+homepage: https://www.influxdata.com/products/influxdb3/
+description: >-
+  Time-series database, InfluxDB 3 Core: the Rust rewrite (influxdata/influxdb, influxdb3
+  binary), shipped as the <version>-core tags of the official influxdb image (the influxdb
+  product covers the Go 1.x and 2.x lines). Since 3.0.0, "influxdb3 serve --tls-cert --tls-key"
+  serves the HTTP API on 8181 over HTTPS through tokio-rustls, with rustls built on the ring
+  crypto provider (Cargo.toml: rustls features ["ring", ...]); the only TLS setting is
+  --tls-minimum-version, with no key-exchange group setting.
+match:
+  docker: [influxdb]
+versions:
+  source:
+    type: dockerhub
+    repository: library/influxdb
+    # Release tags are <major>.<minor>.<patch>-core; the moving 3-core, 3.x-core and core tags,
+    # the -enterprise tags and the 1.x/2.x tags are dropped by the rewrite.
+    rewrite: [['^(3\.\d+\.\d+)-core$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  # 3.0.0 (April 2025) is the first InfluxDB 3 Core release and already has --tls-cert/--tls-key.
+  min: "3.0.0"
+  select: latest-patch-per-minor
+  since_per: minor   # 3.9-3.12 receive patch releases in parallel
+notes: >-
+  Version strings are the image's -core tags without the suffix. The check runs the image's own
+  entrypoint with "influxdb3 serve --node-id pqstatus --object-store memory --tls-cert
+  /pq/cert.pem --tls-key /pq/key.pem" (flags present unchanged from 3.0.0), so the server needs
+  no disk, no database and no token to start; the probe only completes the TLS handshake on
+  8181. InfluxDB 3 has no TLS group setting, so there is no configured run: the default
+  handshake is the whole answer, and a release whose rustls/ring stack does not offer
+  X25519MLKEM768 is "unsupported". "influxdb3 --version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "influxdb:{version}-core"
+      port: 8181
+      cmd: ["influxdb3", "serve", "--node-id", "pqstatus", "--object-store", "memory",
+            "--tls-cert", "/pq/cert.pem", "--tls-key", "/pq/key.pem"]
+      wait: 90s
+      fingerprint: ["influxdb3", "--version"]
