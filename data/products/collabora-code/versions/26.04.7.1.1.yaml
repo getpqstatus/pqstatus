@@ -1,0 +1,16 @@
+product: collabora-code
+version: 26.04.7.1.1
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-21T18:36:44+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: collabora/code:26.04.7.1.1
+      digest: sha256:4bd55e0ce1d019bd491c661136c69eac51d8e2d0b273ce3d3da33f54f2fc798d
+      linked: 'OCI runtime exec failed: exec failed: unable to start container process:
+        exec: "sh": executable file not found in $PATH'
+      negotiated: X25519MLKEM768
