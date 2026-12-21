@@ -1,0 +1,14 @@
+product: lavinmq
+version: 2.11.3
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-21T18:31:49+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: cloudamqp/lavinmq:2.11.3
+      digest: sha256:3301475b32ce27169fc01ced603b0c2dd7928d2ed85666bfbc33a87c780e7c3c
+      linked: libssl3  libssl3t64 3.0.13-0ubuntu3.17
