@@ -1,0 +1,58 @@
+id: scrypted
+name: Scrypted (koush/scrypted Docker image)
+category: server
+homepage: https://www.scrypted.app
+description: >-
+  Home video integration platform on Node.js (koush/scrypted). Its management UI is served
+  over HTTPS on 10443 by Node's https.createServer with a self-signed certificate Scrypted
+  generates and stores on first start. The TLS options are Node's defaults unless the JSON file
+  named by SCRYPTED_HTTPS_OPTIONS_FILE is set, which Scrypted merges into the
+  https.createServer options (tls.createSecureContext options), so PQ key exchange follows
+  the Node.js and OpenSSL bundled in each image unless ecdhCurve is set there.
+match:
+  docker: [koush/scrypted]
+versions:
+  source:
+    type: dockerhub
+    repository: koush/scrypted
+    # Release tags are v<version>-<distro>-<flavor>; only the Ubuntu noble "lite" flavor (no
+    # GPU or ML extras, first published for 0.123.x) is tested. jammy, full, nvidia, intel,
+    # amd, router variants, floating tags (latest, beta, lite...) are dropped by the rewrite.
+    rewrite: [['^v(\d+\.\d+\.\d+)-noble-lite$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  min: "0.126.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are Scrypted server releases; the image tested is
+  koush/scrypted:v<version>-noble-lite with its own command (npm exec scrypted-serve). On first
+  start Scrypted generates its self-signed certificate and listens on 10443 without any user,
+  plugin or camera; the probe only completes the TLS handshake there, offering only
+  X25519MLKEM768. The default run sets nothing. The configured run sets
+  SCRYPTED_HTTPS_OPTIONS_FILE to a JSON file with {"ecdhCurve": "X25519MLKEM768:X25519:P-256"}
+  (the option Scrypted's startup log documents for custom HTTPS options). A Node.js whose
+  OpenSSL does not know the group refuses it with "Failed to set ECDH curve", which is the
+  "unsupported" verdict (config_rejected, or the server not starting). The fingerprint records
+  the Node.js and OpenSSL versions.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "koush/scrypted:v{version}-noble-lite"
+      port: 10443
+      # Below the harness's 180s limit on the probe call itself: with 180s the probe was killed
+      # before it could report a server that never listens (the configured run on a Node.js
+      # whose OpenSSL refuses the group), so the container log was never read.
+      wait: 150s
+      env:
+        SCRYPTED_HTTPS_OPTIONS_FILE: "{{optionsfile}}"
+      files:
+        /etc/pqstatus/https-options.json: |
+          {"ecdhCurve": "X25519MLKEM768:X25519:P-256"}
+      default:
+        optionsfile: ""
+      configured:
+        optionsfile: /etc/pqstatus/https-options.json
+      config_hint: 'SCRYPTED_HTTPS_OPTIONS_FILE pointing to {"ecdhCurve": "X25519MLKEM768:X25519:P-256"}'
+      config_rejected: 'Failed to set ECDH curve'
+      fingerprint: ["node", "-p", "process.version + ' openssl ' + process.versions.openssl"]
