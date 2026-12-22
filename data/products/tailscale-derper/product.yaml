@@ -1,0 +1,74 @@
+id: tailscale-derper
+name: Tailscale derper (DERP relay server)
+category: server
+homepage: https://tailscale.com/kb/1118/custom-derp-servers
+description: >-
+  Tailscale's DERP relay server (tailscale.com/cmd/derper), the program self-hosters run to
+  relay Tailscale and Headscale traffic when direct connections fail. It serves its DERP and
+  HTTPS endpoints with Go's crypto/tls and has no key-exchange group setting, so post-quantum
+  key exchange follows the Go toolchain and the go.mod go version of each release (Go 1.24+
+  prefers X25519MLKEM768 unless GODEBUG tlsmlkem=0, the default for main modules that declare
+  an older go version). Tailscale publishes no derper binaries or images: its documentation
+  says to build it with go install tailscale.com/cmd/derper@latest.
+versions:
+  source: {type: github-tags, repo: tailscale/tailscale, strip_prefix: "v"}
+  # Stable releases are even minors (v1.<even>.<patch>); odd minors are unstable builds that
+  # get no plain tags (only -pre). The matrix starts at 1.70.0 (2024, go 1.22.0 in go.mod),
+  # before go.mod reached go 1.24, to stay near 20 versions.
+  include: '^1\.\d*[02468]\.\d+$'
+  min: "1.70.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are tailscale.com release tags. The setup reads the release's go.mod and
+  builds tailscale.com/cmd/derper@v<version> with go install under exactly the Go toolchain
+  that go.mod declares (its toolchain line, else its go line; GOTOOLCHAIN=go<that>), so the
+  build matches the release's own minimum rather than whatever Go the runner has; the Go
+  version embedded in the binary is recorded. derper then runs with -certmode manual
+  -hostname pqstatus.test (the test certificate copied to <certdir>/pqstatus.test.crt/.key),
+  -a 127.0.0.1:<port>, -http-port -1 and -stun=false, and the probe offers only
+  X25519MLKEM768 with SNI pqstatus.test: first with the release's defaults, then with
+  GODEBUG=tlsmlkem=1, Go's documented switch, since derper has no groups flag. A build whose
+  Go is older than 1.24 has no ML-KEM at all and stays unsupported either way.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: script
+      cache_key: tailscale-derper
+      setup_timeout: 1200
+      timeout: 300
+      setup: |
+        curl -fsSL --retry 3 -o release-go.mod "https://raw.githubusercontent.com/tailscale/tailscale/v$VERSION/go.mod"
+        gov=$(awk '$1=="toolchain"{sub(/^go/,"",$2); print $2; exit}' release-go.mod)
+        [ -n "$gov" ] || gov=$(awk '$1=="go"{print $2; exit}' release-go.mod)
+        case "$gov" in *.*.*) ;; *) gov="$gov.0" ;; esac
+        echo "go.mod toolchain: go$gov"
+        GOTOOLCHAIN="go$gov" GOBIN="$PWD/bin" GOFLAGS= go install "tailscale.com/cmd/derper@v$VERSION"
+        test -x bin/derper
+        go version bin/derper | tee go-version.txt
+        grep -q "go$gov\$" go-version.txt
+      code: |
+        echo "PQSTATUS:DETAIL build=go install tailscale.com/cmd/derper@v$VERSION, $(awk '{print $2}' go-version.txt)"
+        mkdir -p certs && cp "$PQ_CERTS/cert.pem" certs/pqstatus.test.crt && cp "$PQ_CERTS/key.pem" certs/pqstatus.test.key
+        serve() {  # $1: GODEBUG value ("" for the defaults); prints the probe's JSON line
+          GODEBUG="$1" bin/derper -c "$PWD/derper.key" -a "127.0.0.1:$PQ_PORT" -http-port -1 -stun=false \
+            -certmode manual -certdir "$PWD/certs" -hostname pqstatus.test >srv.log 2>&1 &
+          pid=$!
+          "$PQPROBE" tls -addr "127.0.0.1:$PQ_PORT" -sni pqstatus.test -wait 60s; kill $pid 2>/dev/null; wait $pid 2>/dev/null
+        }
+        neg() { echo "$1" | sed -n 's/.*"group":"\([^"]*\)".*/\1/p'; }
+        r=$(serve "")
+        if echo "$r" | grep -q '"result":"supported"'; then
+          echo "PQSTATUS:DETAIL negotiated=$(neg "$r")"; echo "PQSTATUS:DEFAULT=true"; echo "PQSTATUS:SUPPORTED"; exit 0
+        fi
+        echo "$r" | grep -q '"result":"unsupported"' || { echo "unexpected (default): $r"; cat srv.log; exit 1; }
+        r=$(serve tlsmlkem=1)
+        if echo "$r" | grep -q '"result":"supported"'; then
+          echo "PQSTATUS:DETAIL negotiated=$(neg "$r")"; echo "PQSTATUS:DEFAULT=false"
+          echo "PQSTATUS:CONFIG=GODEBUG=tlsmlkem=1 in derper's environment (no groups flag of its own)"
+          echo "PQSTATUS:SUPPORTED"; exit 0
+        fi
+        if echo "$r" | grep -q '"result":"unsupported"'; then
+          echo "PQSTATUS:UNSUPPORTED not negotiated by default, nor with GODEBUG=tlsmlkem=1 (the release's Go has no ML-KEM)"
+          exit 0
+        fi
+        echo "unexpected (GODEBUG=tlsmlkem=1): $r"; cat srv.log; exit 1

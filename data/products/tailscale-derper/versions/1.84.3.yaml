@@ -1,0 +1,13 @@
+product: tailscale-derper
+version: 1.84.3
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-22T14:40:08+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      build: go install tailscale.com/cmd/derper@v1.84.3, go1.24.0
+      negotiated: X25519MLKEM768
