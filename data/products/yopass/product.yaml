@@ -1,0 +1,42 @@
+id: yopass
+name: Yopass (official Docker image)
+category: server
+homepage: https://yopass.se
+description: >-
+  Self-hosted service for sharing one-time encrypted secrets (jhaals/yopass, 6.9M+ pulls). With
+  --tls-cert and --tls-key the server serves the web UI and API over HTTPS. Up to 16.1.0 the
+  server is written in Go (cmd/yopass-server: http.Server with TLSConfig{MinVersion: TLS 1.2}
+  only, so the groups follow the Go toolchain and the go.mod language version of each release);
+  from 16.2.0 the image ships the Rust server (server/src/serve.rs: rustls ServerConfig::builder()
+  with the default aws-lc-rs provider and no group list, so the groups are rustls' defaults).
+  Neither server has a TLS group setting.
+match:
+  docker: [jhaals/yopass]
+versions:
+  source: {type: dockerhub, repository: jhaals/yopass}
+  # Release tags <major>.<minor>.<patch>. go-<ver>/go-<sha> (the Go server rebuilt after the
+  # switch to Rust), next-*, master and latest are left out.
+  include: '^\d+\.\d+\.\d+$'
+  # 11.0.0 (2022, go.mod go 1.16, built on golang:buster) is long before ML-KEM in Go.
+  min: "11.0.0"
+  select: latest-per-major
+notes: >-
+  Version strings are image tags (Yopass releases). The images are distroless (no shell), so
+  the check runs the image's own entrypoint (/yopass-server) with --tls-cert/--tls-key pointing
+  at the test certificate and key and --port 1337. The default database is memcached at
+  localhost:11211; both servers only dial it when a secret is stored or read (gomemcache in Go,
+  a lazily filled pool in db/memcached.rs in Rust), so the server starts and the probe completes
+  the TLS handshake on 1337 without a database. There is no group setting in either
+  implementation, so only the default handshake is tested: a release that does not offer
+  X25519MLKEM768 by default is "unsupported". Release 16.2.0 switched the image from the Go
+  server to the Rust server (same flags); the go-<ver> tags of the Go server after that switch
+  are not tracked. No fingerprint is recorded: the distroless images have no shell and the
+  servers have no --version flag.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "jhaals/yopass:{version}"
+      port: 1337
+      cmd: ["--port", "1337", "--tls-cert", "/pq/cert.pem", "--tls-key", "/pq/key.pem"]
+      wait: 60s
