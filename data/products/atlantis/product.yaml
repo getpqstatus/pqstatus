@@ -1,0 +1,53 @@
+id: atlantis
+name: Atlantis (official container image)
+category: server
+homepage: https://www.runatlantis.io
+description: >-
+  Terraform pull-request automation server (runatlantis/atlantis, written in Go). With
+  --ssl-cert-file and --ssl-key-file it serves its UI, API and VCS webhooks over HTTPS through
+  Go's crypto/tls (a tls.Config with only GetCertificate and MinVersion TLS 1.2, no curve
+  setting), so post-quantum key exchange follows the Go toolchain of each image and the go
+  version declared in go.mod (Go 1.24+ prefers X25519MLKEM768 unless GODEBUG tlsmlkem=0, the
+  default for main modules that declare an older go version).
+match:
+  docker: [ghcr.io/runatlantis/atlantis, runatlantis/atlantis]
+versions:
+  source: {type: oci, registry: ghcr.io, repository: runatlantis/atlantis}
+  # Release tags v<major>.<minor>.<patch> (the default Alpine image); the -debian variants,
+  # prereleases, dev/sha tags and latest are left out.
+  include: '^v\d+\.\d+\.\d+$'
+  # go.mod declared go 1.23 up to v0.33 and go 1.24 from v0.34 (2025). The matrix starts at
+  # v0.30.0 (go 1.23), before support, and stays near 20 versions.
+  min: "v0.30.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags (ghcr.io/runatlantis/atlantis). The check runs the image's own
+  entrypoint with `server`, --ssl-cert-file/--ssl-key-file pointing at the test certificate,
+  dummy GitHub user credentials (--gh-user/--gh-token: user credentials only build a client
+  and make no API call at startup, so the server starts without network) and
+  --repo-allowlist='*', --default-tf-version=1.9.8 and --tf-download=false, and probes port 4141
+  with X25519MLKEM768 only. Since v0.49.0 the images ship no Terraform binary and Atlantis refuses
+  to start ("terraform not found in $PATH. Set --default-tf-version") unless a default version is
+  named; with downloads off it only logs that this version could not be fetched and serves
+  anyway (images up to v0.48 keep their bundled Terraform and log the same). Neither flag
+  touches TLS. The default run leaves
+  GODEBUG empty and shows the Go defaults of that build. The configured run sets
+  GODEBUG=tlsmlkem=1, Go's documented switch for X25519MLKEM768 (Atlantis has no curve
+  setting); builds whose Go has no ML-KEM ignore it and stay classical (the "unsupported"
+  verdict). "atlantis version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "ghcr.io/runatlantis/atlantis:{version}"
+      port: 4141
+      wait: 90s
+      env:
+        GODEBUG: "{{godebug}}"
+      cmd: ["server", "--port=4141", "--gh-user=pqstatus-test", "--gh-token=not-a-real-token",
+            "--repo-allowlist=*", "--default-tf-version=1.9.8", "--tf-download=false",
+            "--ssl-cert-file=/pq/cert.pem", "--ssl-key-file=/pq/key.pem"]
+      configured:
+        godebug: "tlsmlkem=1"
+      config_hint: "GODEBUG=tlsmlkem=1 in the Atlantis server's environment (no key-exchange setting of its own)"
+      fingerprint: ["atlantis", "version"]
