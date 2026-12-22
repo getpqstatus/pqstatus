@@ -1,0 +1,15 @@
+product: actual-server
+version: 26.12.0-alpine
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-22T16:33:13+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: actualbudget/actual-server:26.12.0-alpine
+      digest: sha256:a846c0e2696fb80ef7778def4997bdc906a85356148d4a38f62293b16d01b8bd
+      linked: v24.22.3 openssl 3.5.9
+      negotiated: X25519MLKEM768
