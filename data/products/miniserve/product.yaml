@@ -1,0 +1,36 @@
+id: miniserve
+name: miniserve (official Docker image)
+category: server
+homepage: https://github.com/svenstaro/miniserve
+description: >-
+  Single-binary file server written in Rust on actix-web (svenstaro/miniserve, 1.4M+ pulls).
+  With --tls-cert and --tls-key it serves HTTPS through actix-web's rustls integration: rustls
+  0.20 up to v0.27, rustls 0.23 with only the ring crypto provider enabled from v0.28.
+  miniserve has no setting for TLS key-exchange groups, so PQ key exchange is whatever the
+  rustls version and provider each release was built with offer by default.
+match:
+  docker: [svenstaro/miniserve]
+versions:
+  source: {type: dockerhub, repository: svenstaro/miniserve}
+  # Release tags of the default image (debian:testing-slim base, /app/miniserve); the
+  # -alpine twins (same binary), latest and alpine are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "0.24.0"   # June 2023, rustls 0.20: long before rustls offered X25519MLKEM768
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are the image tags; the image tested is svenstaro/miniserve:<version>, whose
+  entrypoint is /app/miniserve. The check runs "miniserve --tls-cert /pq/cert.pem --tls-key
+  /pq/key.pem -i 0.0.0.0 -p 8443 /app" (the same flags since v0.11; every tested release accepts
+  a PKCS#8 EC key) and the probe only completes the TLS handshake on 8443, offering only
+  X25519MLKEM768 and then a classical control handshake. miniserve has no group or curve
+  setting, so there is no configured run: the default handshake is the whole answer.
+  "miniserve --version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "svenstaro/miniserve:{version}"
+      port: 8443
+      cmd: ["--tls-cert", "/pq/cert.pem", "--tls-key", "/pq/key.pem", "-i", "0.0.0.0", "-p", "8443", "/app"]
+      wait: 30s
+      fingerprint: ["/app/miniserve", "--version"]
