@@ -1,0 +1,15 @@
+product: hugo
+version: 0.146.7
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: GODEBUG=tlsmlkem=1 in hugo server's environment (no groups flag of its
+      own)
+    checked_at: '2026-12-22T14:39:58+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      build: official linux-amd64 release binary, go1.24.0
+      negotiated: X25519MLKEM768
