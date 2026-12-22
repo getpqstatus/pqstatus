@@ -1,0 +1,15 @@
+product: cloudbeaver
+version: 26.3.1
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-22T20:32:37+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: dbeaver/cloudbeaver:26.3.1
+      digest: sha256:d4d5e3c34fe7760625ee8f6915ba74eb0503011bcc915a828b7e6f4a41505e57
+      linked: openjdk version "25.0.5.1" 2026-11-17 LTS
+      negotiated: X25519MLKEM768

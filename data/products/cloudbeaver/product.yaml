@@ -1,0 +1,118 @@
+id: cloudbeaver
+name: CloudBeaver Community (dbeaver/cloudbeaver image)
+category: server
+homepage: https://github.com/dbeaver/cloudbeaver
+description: >-
+  Web-based database manager from the DBeaver team (dbeaver/cloudbeaver, the Community
+  Edition image). It is a Java application whose embedded Jetty 12 serves the web UI and API on
+  8978; with a Jetty XML file at workspace/.data/ssl-config.xml (server.sslConfigurationPath,
+  CLOUDBEAVER_SSL_CONF_PATH) it serves HTTPS instead, through the JDK's JSSE provider of the
+  Eclipse Temurin JDK the image bundles (17 in 24.3, 21 in 25.x, 25 from 26.x). CloudBeaver has
+  no group setting of its own, so post-quantum key exchange follows that JDK build; the group
+  list is the JDK's jdk.tls.namedGroups system property.
+match:
+  docker: [dbeaver/cloudbeaver]
+versions:
+  source: {type: dockerhub, repository: dbeaver/cloudbeaver}
+  # Release tags <year>.<minor>.<patch>; the floating tags (latest, ea, 26.3, 25...) and the
+  # 4-part hotfix rebuilds (26.2.5.1) are left out.
+  include: '^\d+\.\d+\.\d+$'
+  # 25.0 (March 2025) bundles Temurin 21, long before JSSE's hybrid ML-KEM groups; the
+  # sslConfigurationPath default (workspace/.data/ssl-config.xml) exists since 24.3.
+  min: "25.0.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are the image tags; the image tested is dbeaver/cloudbeaver:<version> with its
+  default configuration and empty workspace. Before handing over to the image's own entrypoint
+  (launch-product.sh, which drops to the dbeaver user; run-server.sh in images without it), the
+  container generates a P-256 test key and self-signed certificate with the bundled JDK's keytool
+  into workspace/.data/pqstatus.p12 (PKCS12) and copies in an ssl-config.xml following
+  CloudBeaver's "Configuring HTTPS for Jetty server" wiki page: an SslContextFactory$Server on
+  that keystore and an SSL ServerConnector on 8978. Unlike the wiki's example it does not pin
+  IncludeProtocols/IncludeCipherSuites, so the JDK's default protocols (TLS 1.3 and 1.2) and
+  groups apply. No database connection or user is set up and no request is made: the probe only
+  completes the TLS handshake. The default run passes no JVM option (the JDK's default named
+  groups); the configured run sets
+  JAVA_TOOL_OPTIONS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1, which the launcher
+  keeps across its su to the dbeaver user. A JDK that does not know X25519MLKEM768 ignores that
+  name (JSSE skips unsupported groups) and refuses the PQ-only handshake with an alert, which is
+  the "unsupported" verdict. The JDK version is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "dbeaver/cloudbeaver:{version}"
+      port: 8978
+      env:
+        JAVA_TOOL_OPTIONS: "{{jvm}}"
+      files:
+        /srv/pqstatus/ssl-config.xml: |
+          <?xml version="1.0"?>
+          <!DOCTYPE Configure PUBLIC "-//Jetty//Configure//EN" "http://www.eclipse.org/jetty/configure_10_0.dtd">
+          <Configure id="Server" class="org.eclipse.jetty.server.Server">
+            <New id="httpConfig" class="org.eclipse.jetty.server.HttpConfiguration">
+              <Set name="sendServerVersion">false</Set>
+              <Set name="sendDateHeader">false</Set>
+            </New>
+            <New id="tlsHttpConfig" class="org.eclipse.jetty.server.HttpConfiguration">
+              <Arg><Ref refid="httpConfig"/></Arg>
+              <Call name="addCustomizer">
+                <Arg>
+                  <New class="org.eclipse.jetty.server.SecureRequestCustomizer">
+                    <Set name="sniHostCheck">false</Set>
+                  </New>
+                </Arg>
+              </Call>
+            </New>
+            <Call name="addBean">
+              <Arg>
+                <New id="sslContextFactory" class="org.eclipse.jetty.util.ssl.SslContextFactory$Server">
+                  <Set name="keyStorePath">/opt/cloudbeaver/workspace/.data/pqstatus.p12</Set>
+                  <Set name="keyStoreType">PKCS12</Set>
+                  <Set name="keyStorePassword">pqstatus</Set>
+                  <Set name="keyManagerPassword">pqstatus</Set>
+                </New>
+              </Arg>
+            </Call>
+            <Call id="sslConnector" name="addConnector">
+              <Arg>
+                <New class="org.eclipse.jetty.server.ServerConnector">
+                  <Arg name="server"><Ref refid="Server"/></Arg>
+                  <Arg name="factories">
+                    <Array type="org.eclipse.jetty.server.ConnectionFactory">
+                      <Item>
+                        <New class="org.eclipse.jetty.server.SslConnectionFactory">
+                          <Arg name="next">http/1.1</Arg>
+                          <Arg name="sslContextFactory"><Ref refid="sslContextFactory"/></Arg>
+                        </New>
+                      </Item>
+                      <Item>
+                        <New class="org.eclipse.jetty.server.HttpConnectionFactory">
+                          <Arg name="config"><Ref refid="tlsHttpConfig"/></Arg>
+                        </New>
+                      </Item>
+                    </Array>
+                  </Arg>
+                  <Set name="port">8978</Set>
+                </New>
+              </Arg>
+            </Call>
+          </Configure>
+      entrypoint: sh
+      cmd:
+        - "-c"
+        - >-
+          mkdir -p workspace/.data &&
+          keytool -genkeypair -alias pqstatus -keyalg EC -keysize 256 -validity 7
+          -dname CN=pqstatus.test -ext SAN=dns:pqstatus.test,dns:localhost
+          -storetype PKCS12 -keystore workspace/.data/pqstatus.p12 -storepass pqstatus -keypass pqstatus &&
+          cp /srv/pqstatus/ssl-config.xml workspace/.data/ssl-config.xml &&
+          chmod 644 workspace/.data/pqstatus.p12 workspace/.data/ssl-config.xml &&
+          if [ -x ./launch-product.sh ]; then exec ./launch-product.sh; else exec ./run-server.sh; fi
+      wait: 150s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "JAVA_TOOL_OPTIONS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      fingerprint: ["sh", "-c", "java -version 2>&1 | sed -n 2p"]
