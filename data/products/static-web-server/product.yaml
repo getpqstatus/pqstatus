@@ -21,9 +21,9 @@ versions:
 notes: >-
   Version strings are the image tags; the image tested is joseluisq/static-web-server:<version>
   (a scratch image holding /static-web-server, its entrypoint, and /public). The check runs
-  "static-web-server --host 0.0.0.0 --port 8443 --root /public --http2 true --http2-tls-cert
-  /pq/cert.pem --http2-tls-key /pq/key.pem" (the same flags since v2.0; every tested release
-  accepts a PKCS#8 key) and the probe only completes the TLS handshake on 8443, offering only
+  "static-web-server --host 0.0.0.0 --port 8443 --root /public --http2=true --http2-tls-cert
+  /pq/cert.pem --http2-tls-key /pq/key.pem" (the "=" form because up to v2.31 the --http2 option
+  has require_equals; every tested release accepts a PKCS#8 key) and the probe only completes the TLS handshake on 8443, offering only
   X25519MLKEM768 and then a classical control handshake. SWS has no group or curve setting, so
   there is no configured run: the default handshake is the whole answer, for the ring build and
   for the -fips (aws-lc-rs FIPS provider) build separately. "static-web-server --version" is
@@ -34,7 +34,6 @@ capabilities:
       type: docker-tls-server
       image: "joseluisq/static-web-server:{version}"
       port: 8443
-      cmd: ["--host", "0.0.0.0", "--port", "8443", "--root", "/public", "--http2", "true",
-            "--http2-tls-cert", "/pq/cert.pem", "--http2-tls-key", "/pq/key.pem"]
+      cmd: ["--host", "0.0.0.0", "--port", "8443", "--root", "/public", "--http2=true", "--http2-tls-cert", "/pq/cert.pem", "--http2-tls-key", "/pq/key.pem"]
       wait: 30s
       fingerprint: ["/static-web-server", "--version"]
