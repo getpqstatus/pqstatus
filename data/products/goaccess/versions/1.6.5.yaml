@@ -1,0 +1,20 @@
+product: goaccess
+version: 1.6.5
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-22T04:41:40+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: allinurl/goaccess:1.6.5
+      digest: sha256:7b4d58a5496366d5cc38cf796034c798da21021936d099caaa6346f146233de6
+      linked: 'GoAccess - 1.6.5.
+
+        For more details visit: https://goaccess.io/
+
+        Copyright (C) 2009-2022 by Gerardo Orellana'
+      note: closes the connection when offered only post-quantum key exchange, while
+        a classical handshake (X25519) succeeds
