@@ -1,0 +1,54 @@
+id: coder
+name: Coder (official container image)
+category: server
+homepage: https://coder.com
+description: >-
+  Self-hosted cloud development environment server (coder/coder, written in Go). With
+  CODER_TLS_ENABLE it serves its dashboard, API and workspace agent connections over HTTPS
+  through Go's crypto/tls: configureServerTLS (cli/server.go) sets MinVersion, optional cipher
+  suites and client auth, but no curve preferences, so post-quantum key exchange follows the Go
+  toolchain of each image and the go version declared in go.mod (Go 1.24+ prefers
+  X25519MLKEM768 unless GODEBUG tlsmlkem=0, the default for main modules that declare an older
+  go version).
+match:
+  docker: [ghcr.io/coder/coder]
+versions:
+  source: {type: oci, registry: ghcr.io, repository: coder/coder}
+  # Release tags v<major>.<minor>.<patch>; the per-architecture tags (-amd64, -arm64, -armv7),
+  # prereleases and latest are left out.
+  include: '^v\d+\.\d+\.\d+$'
+  # go.mod declared go 1.22 up to v2.21 and go 1.24 from v2.22 (2025). The matrix starts at
+  # v2.18.0 (go 1.22), before support, and keeps the latest patch of each minor (~23 versions;
+  # older minors such as v2.29 keep getting patch releases, which this also covers).
+  min: "v2.18.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags (ghcr.io/coder/coder). The check runs the image's own
+  entrypoint ("/opt/coder server") as its non-root user with CODER_TLS_ENABLE=true, the test
+  certificate and key (CODER_TLS_CERT_FILE / CODER_TLS_KEY_FILE) and CODER_TLS_ADDRESS on
+  0.0.0.0:3443, a fixed CODER_ACCESS_URL (so Coder opens no dev tunnel) and telemetry off.
+  With no CODER_PG_CONNECTION_URL Coder starts its built-in PostgreSQL (it fetches the
+  embedded-postgres binaries on first start). The probe then offers X25519MLKEM768 only on
+  3443. The default run leaves GODEBUG empty and shows the Go defaults of that build. The
+  configured run sets GODEBUG=tlsmlkem=1, Go's documented switch for X25519MLKEM768 (Coder has
+  no curve setting); builds whose Go has no ML-KEM ignore it and stay classical (the
+  "unsupported" verdict). "coder version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "ghcr.io/coder/coder:{version}"
+      port: 3443
+      wait: 240s
+      env:
+        GODEBUG: "{{godebug}}"
+        CODER_TLS_ENABLE: "true"
+        CODER_TLS_ADDRESS: "0.0.0.0:3443"
+        CODER_TLS_CERT_FILE: /pq/cert.pem
+        CODER_TLS_KEY_FILE: /pq/key.pem
+        CODER_ACCESS_URL: "https://pqstatus.test"
+        CODER_TELEMETRY_ENABLE: "false"
+      configured:
+        godebug: "tlsmlkem=1"
+      config_hint: "GODEBUG=tlsmlkem=1 in the Coder server's environment (no key-exchange setting of its own)"
+      fingerprint: ["/opt/coder", "version"]
