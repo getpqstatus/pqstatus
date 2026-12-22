@@ -107,6 +107,9 @@ capabilities:
             public static void main(String[] a) throws Exception {
               if (!OpenSsl.isAvailable()) {
                 System.out.println("netty-tcnative did not load: " + OpenSsl.unavailabilityCause());
+                // The full cause chain, with the suppressed per-library load errors (the reason
+                // each candidate library name failed), so a load failure can be diagnosed.
+                OpenSsl.unavailabilityCause().printStackTrace(System.out);
                 System.exit(2);
               }
               System.out.println("loaded " + OpenSsl.versionString());
