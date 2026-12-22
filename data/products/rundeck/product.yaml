@@ -1,0 +1,72 @@
+id: rundeck
+name: Rundeck (rundeck/rundeck image)
+category: server
+homepage: https://github.com/rundeck/rundeck
+description: >-
+  Runbook automation and job scheduler (rundeck/rundeck, the open-source Community image). It is
+  a Spring Boot application whose embedded server serves the web UI and API; with the documented
+  -Drundeck.ssl.config=<ssl.properties> (keystore, keystore.password, key.password, truststore,
+  truststore.password) it serves HTTPS on server.https.port (4443) instead, through the JDK's JSSE
+  provider of the JRE the image installs on Ubuntu 22.04 (OpenJDK 17; Azul Zulu 17 in late 6.x).
+  Rundeck has no key-exchange group setting of its own, so post-quantum key exchange follows that
+  JRE; the group list is the JDK's jdk.tls.namedGroups system property.
+match:
+  docker: [rundeck/rundeck]
+versions:
+  source: {type: dockerhub, repository: rundeck/rundeck}
+  # Release tags <major>.<minor>.<patch>; the dated rebuild tags (6.4.1-20261221), -rc/-alpha
+  # tags and SNAPSHOT are left out.
+  include: '^\d+\.\d+\.\d+$'
+  # 7.0.1 (pushed 2026-04-09, before 6.0.0) has no v7.0.1 release or git tag in rundeck/rundeck:
+  # a stray tag, not a release.
+  exclude: '^7\.0\.1$'
+  # 5.12 (May 2025) runs OpenJDK 17, long before JSSE's hybrid ML-KEM groups; one release per
+  # minor from there keeps the matrix at about 14 versions.
+  min: "5.12.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are the image tags; the image tested is rundeck/rundeck:<version> with its
+  default configuration (embedded H2 database). Before handing over to the image's own
+  entrypoint (/tini -- docker-lib/entry.sh, which passes its arguments to java), the container
+  generates a P-256 test key and self-signed certificate with the image's keytool into
+  /home/rundeck/etc/pqstatus.p12 (PKCS12). The entrypoint then gets
+  -Drundeck.ssl.config=/srv/pqstatus/ssl.properties (keystore and truststore both that file) and
+  -Dserver.https.port=4443, Rundeck's documented way to serve HTTPS, so port 4443 is the only
+  listener. No project, job or user is set up and no request is made: the probe only completes
+  the TLS handshake. The default run passes no JVM option (the JDK's default named groups); the
+  configured run sets JAVA_TOOL_OPTIONS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1. A
+  JDK that does not know X25519MLKEM768 ignores that name (JSSE skips unsupported groups) and
+  refuses the PQ-only handshake with an alert, which is the "unsupported" verdict. The JRE version
+  is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "rundeck/rundeck:{version}"
+      port: 4443
+      env:
+        JAVA_TOOL_OPTIONS: "{{jvm}}"
+      files:
+        /srv/pqstatus/ssl.properties: |
+          keystore=/home/rundeck/etc/pqstatus.p12
+          keystore.password=pqstatus
+          key.password=pqstatus
+          truststore=/home/rundeck/etc/pqstatus.p12
+          truststore.password=pqstatus
+      entrypoint: sh
+      cmd:
+        - "-c"
+        - >-
+          cd /home/rundeck &&
+          keytool -genkeypair -alias pqstatus -keyalg EC -keysize 256 -validity 7
+          -dname CN=pqstatus.test -ext SAN=dns:pqstatus.test,dns:localhost
+          -storetype PKCS12 -keystore etc/pqstatus.p12 -storepass pqstatus -keypass pqstatus &&
+          exec /tini -- docker-lib/entry.sh
+          -Drundeck.ssl.config=/srv/pqstatus/ssl.properties -Dserver.https.port=4443
+      wait: 150s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "JAVA_TOOL_OPTIONS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      fingerprint: ["sh", "-c", "java -version 2>&1 | sed -n 2p"]
