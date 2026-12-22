@@ -110,7 +110,20 @@ capabilities:
                 System.exit(2);
               }
               System.out.println("loaded " + OpenSsl.versionString());
-              if (a[0].equals("server")) server(a[1], Integer.parseInt(a[2]));
+              if (a[0].equals("server")) {
+                // Build and serve on a fresh thread. When -Djdk.tls.namedGroups names a group the
+                // bundled BoringSSL lacks, Netty's OpenSsl static init (run above, on this thread)
+                // probes it and older Netty 4.1 releases leave BoringSSL's error
+                // (UNSUPPORTED_ELLIPTIC_CURVE) on this thread's error queue; the next native call
+                // here (parsing the certificate) then misreports it as "Certificate type not
+                // supported" before any handshake. The handshake, not this init, decides.
+                Throwable[] err = new Throwable[1];
+                Thread t = new Thread(() -> {
+                  try { server(a[1], Integer.parseInt(a[2])); } catch (Throwable e) { err[0] = e; }
+                });
+                t.start(); t.join();
+                if (err[0] != null) throw new RuntimeException(err[0]);
+              }
             }
 
             // The groups come from Netty: its default list, or -Djdk.tls.namedGroups (set by the
