@@ -1,0 +1,19 @@
+product: squid-exporter
+version: v1.12.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-22T12:37:24+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: boynux/squid-exporter:v1.12.0
+      digest: sha256:44d1ea754687cf10fc7746121de573e9a996a6452ba0791a734269bc2c29c820
+      note: server refused to start with the PQ group configured
+      log: '2026/12/22 12:36:24 Scraping metrics from localhost:3128
+
+        2026/12/22 12:36:24 level=info msg="Listening on" address=[::]:9301
+
+        2026/12/22 12:36:24 unknown curve: X25519MLKEM768'
