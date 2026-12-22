@@ -1,0 +1,13 @@
+product: gotty
+version: 1.4.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-22T16:39:40+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      build: official linux_amd64 release binary, go1.18
+      reason: not negotiated by default, nor with GODEBUG=tlsmlkem=1 (the build's
+        Go has no ML-KEM)
