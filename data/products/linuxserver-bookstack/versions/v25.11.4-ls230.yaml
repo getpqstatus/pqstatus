@@ -1,0 +1,18 @@
+product: linuxserver-bookstack
+version: v25.11.4-ls230
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in /config/nginx/ssl.conf
+    checked_at: '2026-12-22T12:58:58+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/bookstack:v25.11.4-ls230
+      digest: sha256:f40d0fd5e11eaba3133e234612914c8d4c863338b91b3074513abcfab42560a8
+      linked: 'built with OpenSSL 3.5.0
+
+        OpenSSL 3.5.4 30 Sep 2025 (Library: OpenSSL 3.5.4 30 Sep 2025)'
+      negotiated: X25519MLKEM768
