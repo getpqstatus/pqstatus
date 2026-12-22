@@ -1,0 +1,16 @@
+product: emby
+version: 4.10.0.9
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-22T06:52:35+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: emby/embyserver:4.10.0.9
+      digest: sha256:3dd1d65d96ef4905ae26e85f6174b9ed5126894121e4d6a2726cc39626b17636
+      linked: 'OpenSSL 3.2.1 30 Jan 2024
+
+        "version": "8.0.25"'
