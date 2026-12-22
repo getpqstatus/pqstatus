@@ -1,0 +1,66 @@
+id: linuxserver-bookstack
+name: BookStack (linuxserver.io image)
+category: server
+homepage: https://docs.linuxserver.io/images/docker-bookstack/
+description: >-
+  linuxserver/bookstack (75M+ pulls): the BookStack wiki (PHP/Laravel, MySQL/MariaDB) served
+  by Alpine's nginx on the linuxserver.io baseimage-alpine-nginx, linked against Alpine's
+  system OpenSSL. At first start it generates a self-signed certificate in /config/keys and
+  serves the app on 443 over TLS through the default site, which includes the base image's
+  ssl.conf (copied from /defaults/nginx/ssl.conf.sample). That file's ssl_ecdh_curve decides
+  the groups: X25519:prime256v1:secp384r1 from the Mozilla guideline for years, and
+  X25519MLKEM768:X25519:prime256v1:secp384r1 in base images since May 2026.
+match:
+  docker: [linuxserver/bookstack, lscr.io/linuxserver/bookstack, ghcr.io/linuxserver/bookstack]
+versions:
+  source: {type: dockerhub, repository: linuxserver/bookstack}
+  # Immutable build tags v<bookstack>-ls<build>; BookStack names its feature releases
+  # v<YY.MM> and their patches v<YY.MM>.<n>, hence the optional third part. The moving
+  # <ver>, version-*, date-stamped (26.12.20261215) and latest tags, and the per-architecture
+  # tags, are left out. Images are rebuilt with Alpine's current packages (OpenSSL included),
+  # so the newest build per BookStack release line is tracked.
+  include: '^v\d+\.\d+(\.\d+)?-ls\d+$'
+  variant_strip: '-ls\d+$'
+  # 23.02 (Alpine 3.17, OpenSSL 3.0) is long before ML-KEM; its last builds (ls74+, April 2023)
+  # are the first whose site conf includes the shared ssl.conf the configured run edits
+  # (docker-bookstack d97fc18, "Move ssl.conf include to default.conf").
+  min: "v23.02.0"
+  select: latest-patch-per-minor
+  since_per: minor   # each line's last builds carry the Alpine base of their time
+notes: >-
+  Version strings are image build tags (linuxserver/bookstack:<version>). The default run
+  starts the image unchanged (its entrypoint /init, run through sh with nothing before it)
+  and probes the BookStack web app on 443 with X25519MLKEM768 only, so it reflects the
+  image's shipped ssl.conf. Both runs set APP_URL=https://localhost (older inits otherwise
+  look up the public IP) and a fixed throwaway APP_KEY (current inits halt without one), and
+  attach no database: the init's "artisan migrate" fails without MySQL, but it is not the
+  init script's last command, so s6 carries on and nginx serves TLS regardless; the probe
+  only needs the handshake. The configured run makes the documented change before /init
+  copies the sample into /config: ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1
+  in the default ssl.conf (replacing the image's ssl_ecdh_curve line, or adding one when it
+  has none). When Alpine's OpenSSL does not know the group, nginx refuses the configuration
+  at startup (SSL_CTX_set1_curves_list failed) while s6 keeps the container up: the
+  "unsupported" verdict. nginx's OpenSSL and the system openssl version are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/bookstack:{version}"
+      port: 443
+      env:
+        APP_URL: "https://localhost"
+        # Not a secret: a fixed test key so the init does not halt waiting for one.
+        APP_KEY: "base64:cHFzdGF0dXMtdGVzdC1rZXktbm90LWEtc2VjcmV0ISE="
+      entrypoint: /bin/sh
+      cmd: ["-c", "{{setup}} exec /init"]
+      configured:
+        setup: >-
+          f=/defaults/nginx/ssl.conf.sample;
+          c='ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;';
+          if grep -q '^ssl_ecdh_curve' $f; then sed -i "s/^ssl_ecdh_curve .*/$c/" $f; else echo "$c" >> $f; fi;
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in /config/nginx/ssl.conf"
+      config_rejected: 'SSL_CTX_set1_curves_list\(.*\) failed'
+      # First start copies the defaults, generates the certificate and tries the migration
+      # (failing without a database) before nginx comes up.
+      wait: 120s
+      fingerprint: ["sh", "-c", "nginx -V 2>&1 | grep -io 'built with openssl [0-9.a-z]*'; openssl version"]

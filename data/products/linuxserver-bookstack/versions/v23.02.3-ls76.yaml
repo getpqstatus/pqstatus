@@ -1,0 +1,20 @@
+product: linuxserver-bookstack
+version: v23.02.3-ls76
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-22T12:56:21+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/bookstack:v23.02.3-ls76
+      digest: sha256:b7a0d820285366e1dc63a389b38ab7ff7a307832d2b4ace026c0fb1ba8da18ab
+      linked: 'built with OpenSSL 3.0.5
+
+        OpenSSL 3.0.8 7 Feb 2023 (Library: OpenSSL 3.0.8 7 Feb 2023)'
+      note: server rejected the PQ group setting
+      log: 'nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed (SSL: error:0A080106:SSL routines::passed invalid argument:group ''X25519MLKEM768''
+        cannot be set)'
