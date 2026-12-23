@@ -1,0 +1,107 @@
+id: apache-ignite
+name: Apache Ignite 2.x (official Docker image)
+category: server
+homepage: https://ignite.apache.org
+description: >-
+  Distributed in-memory database and compute grid (apacheignite/ignite). With SSL enabled on
+  its client connector, the thin-client/JDBC/ODBC port (10800) terminates TLS through
+  Ignite's own NIO SSL handler on an SSLContext from org.apache.ignite.ssl.SslContextFactory,
+  i.e. the JDK's JSSE provider, so post-quantum key exchange follows the Eclipse Temurin JRE
+  the image is built on (Temurin 8 up to 2.16, Temurin 11 from 2.17). Ignite has no TLS group
+  setting of its own; the group list is the JDK's jdk.tls.namedGroups system property, passed
+  in JVM_OPTS.
+match:
+  docker: [apacheignite/ignite]
+versions:
+  source: {type: dockerhub, repository: apacheignite/ignite}
+  # Ignite 2 release tags only: -jdk11/-arm64/-s390x variants and latest are left out, and
+  # Ignite 3 (3.x tags) is a different server with a different configuration.
+  include: '^2\.\d+\.\d+$'
+  # 2.17 (2025) is the first image on Temurin 11. The 2.14-2.16 images run a Temurin 8 JRE
+  # without the SunEC provider ("EC KeyPairGenerator not available"), so their TLS server
+  # aborts every ECDHE handshake and the TLS 1.3 probe can never get an answer from them;
+  # 2.13 and older run on openjdk:8-jre-alpine (8u212), which has no TLS 1.3 at all. All of
+  # these predate JSSE's hybrid ML-KEM groups, and 2.17/2.18 do not support them either, so
+  # starting at 2.17 does not hide a first supported release.
+  min: "2.17.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are Ignite releases (image tags; the plain tags, not the -jdk11 variants).
+  The check starts a single node with the image's own run.sh and a Spring XML configuration
+  (CONFIG_URI) that only differs from the defaults in two places: discovery uses a static
+  127.0.0.1 IP finder instead of multicast, and the client connector has sslEnabled=true with
+  its own SslContextFactory (useIgniteSslContextFactory=false, so discovery and communication
+  stay plain). The key store is a PKCS12 file made at startup with the bundled JRE's keytool
+  (a fresh self-signed RSA-2048 key for pqstatus.test; the certificate key type does not
+  affect the key-exchange group being tested); client certificates are not requested.
+  No Ignite request is made: the probe only completes the TLS handshake on 10800, offering
+  only X25519MLKEM768. The default run passes no TLS option (the JDK's default named groups);
+  the configured run adds -Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1 to
+  JVM_OPTS. A JDK that does not know X25519MLKEM768 skips that name and refuses the PQ-only
+  handshake with an alert, which is the "unsupported" verdict. The bundled JRE version is
+  recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "apacheignite/ignite:{version}"
+      port: 10800
+      entrypoint: /bin/sh
+      cmd: ["/etc/ignite-pq/start.sh"]
+      env:
+        CONFIG_URI: /etc/ignite-pq/ignite-pq.xml
+        # run.sh uses JVM_OPTS as given (its default is -Xms1g -Xmx1g) and adds its own
+        # --add-exports/--add-opens on JDK 11+.
+        JVM_OPTS: "-Xms512m -Xmx512m -XX:MaxMetaspaceSize=256m {{jvm}}"
+      files:
+        /etc/ignite-pq/start.sh: |
+          set -e
+          "$JAVA_HOME/bin/keytool" -genkeypair -alias pqstatus -keyalg RSA -keysize 2048 \
+            -dname CN=pqstatus.test -validity 7 -keystore /tmp/ignite-pq.p12 -storetype PKCS12 \
+            -storepass pqstatus -keypass pqstatus
+          exec /opt/ignite/apache-ignite/run.sh
+        /etc/ignite-pq/ignite-pq.xml: |
+          <?xml version="1.0" encoding="UTF-8"?>
+          <beans xmlns="http://www.springframework.org/schema/beans"
+                 xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                 xsi:schemaLocation="http://www.springframework.org/schema/beans
+                                     http://www.springframework.org/schema/beans/spring-beans.xsd">
+            <bean class="org.apache.ignite.configuration.IgniteConfiguration">
+              <property name="discoverySpi">
+                <bean class="org.apache.ignite.spi.discovery.tcp.TcpDiscoverySpi">
+                  <property name="ipFinder">
+                    <bean class="org.apache.ignite.spi.discovery.tcp.ipfinder.vm.TcpDiscoveryVmIpFinder">
+                      <property name="addresses">
+                        <list><value>127.0.0.1:47500..47509</value></list>
+                      </property>
+                    </bean>
+                  </property>
+                </bean>
+              </property>
+              <property name="clientConnectorConfiguration">
+                <bean class="org.apache.ignite.configuration.ClientConnectorConfiguration">
+                  <property name="port" value="10800"/>
+                  <property name="sslEnabled" value="true"/>
+                  <property name="useIgniteSslContextFactory" value="false"/>
+                  <property name="sslContextFactory">
+                    <bean class="org.apache.ignite.ssl.SslContextFactory">
+                      <property name="keyStoreFilePath" value="/tmp/ignite-pq.p12"/>
+                      <property name="keyStorePassword" value="pqstatus"/>
+                      <property name="keyStoreType" value="PKCS12"/>
+                      <!-- client certificates are not requested (sslClientAuth defaults to false) -->
+                      <property name="trustManagers">
+                        <bean class="org.apache.ignite.ssl.SslContextFactory" factory-method="getDisabledTrustManager"/>
+                      </property>
+                    </bean>
+                  </property>
+                </bean>
+              </property>
+            </bean>
+          </beans>
+      wait: 120s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "JVM_OPTS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      fingerprint: ["sh", "-c", "\"$JAVA_HOME/bin/java\" -version 2>&1 | head -2"]
