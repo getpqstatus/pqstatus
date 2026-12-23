@@ -1,0 +1,19 @@
+product: redpanda-connect
+version: 4.50.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: GODEBUG=tlsmlkem=1 in Redpanda Connect's environment (no key-exchange
+      setting of its own)
+    checked_at: '2026-12-23T02:30:39+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: redpandadata/connect:4.50.0
+      digest: sha256:f24cb03f4ec874387681754d572456b024c11a94da06b61a9b4b03bd763d220f
+      linked: 'Version: v4.50.0
+
+        Date: 2025-03-18T09:35:21Z'
+      negotiated: X25519MLKEM768
