@@ -1,0 +1,19 @@
+product: linuxserver-cops
+version: 3.6.5-ls260
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-23T19:09:19+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/cops:3.6.5-ls260
+      digest: sha256:0846203086e0f2b9e0c69d590ff72027c361e1f8cfdce40e7d4f27df2aeca4a3
+      linked: 'built with OpenSSL 3.3.3
+
+        OpenSSL 3.3.3 11 Feb 2025 (Library: OpenSSL 3.3.3 11 Feb 2025)'
+      note: server rejected the PQ group setting
+      log: 'rg] 552#552: SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed'

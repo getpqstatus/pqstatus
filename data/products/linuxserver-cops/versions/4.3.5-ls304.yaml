@@ -1,0 +1,18 @@
+product: linuxserver-cops
+version: 4.3.5-ls304
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in /config/nginx/ssl.conf
+    checked_at: '2026-12-23T18:44:53+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/cops:4.3.5-ls304
+      digest: sha256:3a4f39adc808533593dc790a0e934f5fc9312d28987f129d44e1e55dfa4d0425
+      linked: 'built with OpenSSL 3.5.6
+
+        OpenSSL 3.5.7 9 Jun 2026 (Library: OpenSSL 3.5.7 9 Jun 2026)'
+      negotiated: X25519MLKEM768
