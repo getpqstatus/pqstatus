@@ -1,0 +1,16 @@
+product: greenmail
+version: 2.0.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-23T06:35:38+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: greenmail/standalone:2.0.1
+      digest: sha256:e14c7aa40d6a74c48d6445e221d23d799c7ad10ebdc0043ebafba0fb98a79ff0
+      linked: 'openjdk version "11.0.21" 2023-10-17 LTS
+
+        OpenJDK Runtime Environment Zulu11.68+17-CA (build 11.0.21+9-LTS)'
