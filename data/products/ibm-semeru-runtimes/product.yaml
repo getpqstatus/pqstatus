@@ -1,0 +1,109 @@
+id: ibm-semeru-runtimes
+name: Java (IBM Semeru Runtimes, OpenJ9)
+category: runtime
+homepage: https://developer.ibm.com/languages/java/semeru-runtimes/
+description: >-
+  IBM's OpenJDK distribution built with the Eclipse OpenJ9 JVM instead of HotSpot; JDK security
+  providers (JCA), tested in the official ibm-semeru-runtimes image (Ubuntu base). The class
+  library and its SUN/SunJCE providers come from OpenJDK, so ML-KEM and ML-DSA (JEP 496/497,
+  JDK 24) depend on the JDK feature release, but OpenJ9 builds are packaged and patched by IBM
+  on their own schedule.
+match:
+  docker:
+  - ibm-semeru-runtimes
+versions:
+  source:
+    type: dockerhub
+    repository: library/ibm-semeru-runtimes
+    # open-<jdk version>[_<build>]-jdk -> <jdk version>[_<build>]-jdk. Every other tag is dropped:
+    # the -jre, -ubi*/-jammy/-noble/-resolute variants, the moving open-<major>-jdk tags, the
+    # open-8uNNN tags and the certified- edition. JDK 24 and 25 are only published as
+    # open-jdk-<version>-jdk, a different prefix that this image template cannot reach, so those
+    # two feature releases are not tested here (17-23 and 26+ are).
+    rewrite: [['^open-(\d+\.\d+\.\d+(\.\d+)?(_\d+(\.\d+)?)?-jdk)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+(\.\d+)?(_\d+(\.\d+)?)?-jdk$'
+  # 17..23 are older than the JDK ML-KEM/ML-DSA (JEP 496/497, JDK 24), so the matrix shows
+  # where support starts.
+  min: '17'
+  select: latest-per-major
+  # Old tags carry the build number (21.0.5_11-jdk), newer ones a fourth version part
+  # (21.0.13.10-jdk): both group under the same major.
+  variant_strip: ^_\d+(\.\d+)?
+  since_per: major   # LTS lines receive updates in parallel
+notes: >-
+  Version strings are the image tags without the "open-" prefix (<jdk version>[_<build>]-jdk;
+  the image is ibm-semeru-runtimes:open-<version>). The check runs a single-file Java program
+  with the JDK source launcher (java Main.java) on the image's OpenJ9 JVM. javax.crypto.KEM is
+  reached by reflection so that JDK 17-20, which lack that API, report its absence instead of
+  failing to compile. The JCA has no seeded key generation, so instead of a known-answer test
+  the checks verify a round trip plus the FIPS 203/204 sizes (ML-KEM-768 ciphertext 1088 bytes,
+  ML-DSA-65 signature 3309 bytes).
+capabilities:
+  ml-kem:
+    check:
+      type: docker-run
+      image: ibm-semeru-runtimes:open-{version}
+      files:
+        /src/Main.java: |
+          import java.lang.reflect.Method;
+          import java.security.*;
+          import java.util.Arrays;
+          import javax.crypto.SecretKey;
+
+          // javax.crypto.KEM (JEP 452) only exists from JDK 21 (and in backports), so it is
+          // reached by reflection: on older JDKs its absence is the verdict, not a compile error.
+          public class Main {
+            public static void main(String[] a) throws Exception {
+              KeyPair kp;
+              try { kp = KeyPairGenerator.getInstance("ML-KEM-768").generateKeyPair(); }
+              catch (NoSuchAlgorithmException e) { System.out.println("PQSTATUS:UNSUPPORTED " + e.getMessage()); return; }
+              Class<?> kemC;
+              try { kemC = Class.forName("javax.crypto.KEM"); }
+              catch (ClassNotFoundException e) { System.out.println("PQSTATUS:UNSUPPORTED no javax.crypto.KEM API"); return; }
+              Object kem = kemC.getMethod("getInstance", String.class).invoke(null, "ML-KEM");
+              Object encr = kemC.getMethod("newEncapsulator", PublicKey.class).invoke(kem, kp.getPublic());
+              Object enc = encr.getClass().getMethod("encapsulate").invoke(encr);
+              Method key = enc.getClass().getMethod("key"), ct = enc.getClass().getMethod("encapsulation");
+              key.setAccessible(true); ct.setAccessible(true);
+              byte[] shared = ((SecretKey) key.invoke(enc)).getEncoded();
+              byte[] ctBytes = (byte[]) ct.invoke(enc);
+              Object decr = kemC.getMethod("newDecapsulator", PrivateKey.class).invoke(kem, kp.getPrivate());
+              Method dec = decr.getClass().getMethod("decapsulate", byte[].class);
+              dec.setAccessible(true);
+              byte[] back = ((SecretKey) dec.invoke(decr, (Object) ctBytes)).getEncoded();
+              if (ctBytes.length != 1088 || !Arrays.equals(shared, back)) throw new RuntimeException("round-trip failed");
+              System.out.println("PQSTATUS:DETAIL conformance=round-trip+fips-sizes (no seeded keygen in the JCA)");
+              System.out.println("PQSTATUS:SUPPORTED");
+            }
+          }
+      cmd:
+      - java
+      - /src/Main.java
+  ml-dsa:
+    check:
+      type: docker-run
+      image: ibm-semeru-runtimes:open-{version}
+      files:
+        /src/Main.java: |
+          import java.security.*;
+
+          public class Main {
+            public static void main(String[] a) throws Exception {
+              KeyPair kp;
+              try { kp = KeyPairGenerator.getInstance("ML-DSA-65").generateKeyPair(); }
+              catch (NoSuchAlgorithmException e) { System.out.println("PQSTATUS:UNSUPPORTED " + e.getMessage()); return; }
+              Signature s = Signature.getInstance("ML-DSA");
+              s.initSign(kp.getPrivate()); s.update("pqstatus".getBytes()); byte[] sig = s.sign();
+              s.initVerify(kp.getPublic()); s.update("pqstatus".getBytes());
+              if (!s.verify(sig)) throw new RuntimeException("verify failed");
+              // No seeded keygen in the JCA, so the known-answer test is not possible: check the
+              // FIPS 204 ML-DSA-65 signature size instead.
+              if (sig.length != 3309) throw new RuntimeException("signature is " + sig.length + " bytes, not 3309");
+              System.out.println("PQSTATUS:DETAIL conformance=round-trip+fips-sizes (no seeded keygen in the JCA)");
+              System.out.println("PQSTATUS:SUPPORTED");
+            }
+          }
+      cmd:
+      - java
+      - /src/Main.java

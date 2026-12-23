@@ -1,0 +1,23 @@
+product: ibm-semeru-runtimes
+version: 21.0.13.10-jdk
+capabilities:
+  ml-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-23T10:34:45+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: round-trip+fips-sizes (no seeded keygen in the JCA)
+      image: ibm-semeru-runtimes:open-21.0.13.10-jdk
+      digest: sha256:18ed6e31022461d4d74b2e9d4d429538d0abc094f8351355031666073cae3fef
+  ml-kem:
+    status: supported
+    method: certified
+    checked_at: '2026-12-23T10:34:44+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: round-trip+fips-sizes (no seeded keygen in the JCA)
+      image: ibm-semeru-runtimes:open-21.0.13.10-jdk
+      digest: sha256:18ed6e31022461d4d74b2e9d4d429538d0abc094f8351355031666073cae3fef
