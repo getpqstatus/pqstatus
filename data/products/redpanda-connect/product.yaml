@@ -1,0 +1,63 @@
+id: redpanda-connect
+name: Redpanda Connect (redpandadata/connect image)
+category: server
+homepage: https://github.com/redpanda-data/connect
+description: >-
+  Declarative stream processor written in Go (formerly Benthos; redpandadata/connect, 1.7M+
+  Docker Hub pulls). Its global HTTP server (API, health and metrics endpoints) serves TLS when
+  http.cert_file and http.key_file are set, through net/http ListenAndServeTLS (crypto/tls,
+  benthos internal/api) with no key-exchange setting of its own, so post-quantum key exchange
+  follows the Go toolchain and go.mod language version of each release (X25519MLKEM768 is on by
+  default from Go 1.24 for modules that declare go 1.24 or later; builds with Go 1.24+ but an
+  older go.mod can enable it with GODEBUG=tlsmlkem=1).
+match:
+  docker: [redpandadata/connect]
+versions:
+  source: {type: dockerhub, repository: redpandadata/connect}
+  # Release tags (<x.y.z>) only; the -ai/-cloud/-cgo variants, floating <x.y>/<x> tags, edge and
+  # latest are left out. Redpanda Connect ships a new minor every week (4.53 to 4.124 in 20
+  # months), so only every fifth minor is tested, plus 4.45, 4.53 and 4.54: 4.45.1 (January
+  # 2025) predates Go 1.24 (the first Go with ML-KEM) and is the pre-support baseline, 4.53.0
+  # (April 2025) still declares go 1.23.4 in go.mod and 4.54.0 moved to go 1.24.1.
+  include: '^4\.(45|53|54|[5-9][05]|1[0-9][05])\.\d+$'
+  min: "4.45.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags (Redpanda Connect releases; every fifth minor). The check
+  replaces the image's /connect.yaml with a minimal pipeline (generate input, drop output) whose
+  http section keeps the default address 0.0.0.0:4195 and adds cert_file and key_file pointing
+  at the test certificate, and runs the image's own command (redpanda-connect run
+  /connect.yaml). The probe only performs the handshake on 4195. The default run leaves GODEBUG
+  empty and shows the Go defaults of that build; the configured run sets GODEBUG=tlsmlkem=1,
+  Go's documented switch for X25519MLKEM768 (Redpanda Connect has no group setting); builds
+  whose Go has no ML-KEM ignore it and stay classical (the "unsupported" verdict).
+  "redpanda-connect --version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "redpandadata/connect:{version}"
+      port: 4195
+      wait: 60s
+      files:
+        /connect.yaml: |
+          http:
+            enabled: true
+            address: 0.0.0.0:4195
+            cert_file: /pq/cert.pem
+            key_file: /pq/key.pem
+          input:
+            generate:
+              mapping: 'root = "pqstatus"'
+              interval: 10s
+          output:
+            drop: {}
+          logger:
+            level: INFO
+      env:
+        GODEBUG: "{{godebug}}"
+      cmd: ["run", "/connect.yaml"]
+      configured:
+        godebug: "tlsmlkem=1"
+      config_hint: "GODEBUG=tlsmlkem=1 in Redpanda Connect's environment (no key-exchange setting of its own)"
+      fingerprint: ["/redpanda-connect", "--version"]
