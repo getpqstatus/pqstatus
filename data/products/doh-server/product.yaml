@@ -1,0 +1,68 @@
+id: doh-server
+name: DNS-over-HTTPS server (m13253/dns-over-https, satishweb image)
+category: server
+homepage: https://github.com/m13253/dns-over-https
+description: >-
+  The doh-server of m13253/dns-over-https, a DNS-over-HTTPS (RFC 8484) to DNS gateway written in
+  Go, as packaged in the satishweb/doh-server image (5M+ pulls; each image builds an upstream
+  release with the golang image current at build time, so rebuilds of the same release can
+  ship a newer Go). With cert and key set in doh-server.conf it serves HTTPS itself with Go's
+  crypto/tls (net/http ListenAndServeTLS). It has no setting for key-exchange groups, so
+  post-quantum key exchange is whatever the Go toolchain and go.mod of each build offer (Go
+  1.24+ prefers X25519MLKEM768, unless GODEBUG tlsmlkem=0, which is the default for main
+  modules that declare an older go version).
+match:
+  docker: [satishweb/doh-server]
+versions:
+  source:
+    type: dockerhub
+    repository: satishweb/doh-server
+    # Immutable Alpine build tags v<release>-alpine and rebuilds v<release>-<n>-alpine map to
+    # <release> and <release>-<n>. The plain v2.2.x tags, the -ubuntu twins (same release and
+    # Go build), alpine/ubuntu/latest and token-check-* are dropped by the rewrite.
+    rewrite: [['^v(\d+\.\d+\.\d+(?:-\d+)?)-alpine$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+(-\d+)?$'
+  # Every build is tracked (about 18 since 2.2.4 in 2021): rebuilds of 2.3.10 between 2025 and
+  # 2026 changed the Go toolchain without changing the release, and 2.2.4 (2021) was built with
+  # a Go long before ML-KEM.
+  min: "2.2.4"
+  select: all
+notes: >-
+  Version strings are the image's Alpine build tags without the v prefix and -alpine suffix
+  (2.3.10-6 is satishweb's sixth rebuild of upstream 2.3.10). The check bypasses the image's
+  entrypoint (which generates the configuration from environment variables, differently across
+  image releases) and starts /server/doh-server -conf with a minimal configuration: one HTTPS
+  listener on 8053 with the test certificate and key, path /dns-query and one plain upstream at
+  127.0.0.1:53 that is never queried. The probe only completes the TLS handshake, offering
+  X25519MLKEM768: first with the build's defaults, then with GODEBUG=tlsmlkem=1, Go's documented
+  switch, since doh-server itself has no groups setting. A binary built with a Go older than
+  1.24 has no ML-KEM at all and stays unsupported either way. "doh-server -version" is
+  recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "satishweb/doh-server:v{version}-alpine"
+      port: 8053
+      entrypoint: /server/doh-server
+      cmd: ["-conf", "/etc/doh-pq/doh-server.conf"]
+      env:
+        GODEBUG: "{{godebug}}"
+      files:
+        /etc/doh-pq/doh-server.conf: |
+          listen = [":8053"]
+          cert = "/pq/cert.pem"
+          key = "/pq/key.pem"
+          path = "/dns-query"
+          # Never queried: the probe only completes the TLS handshake.
+          upstream = ["udp:127.0.0.1:53"]
+          timeout = 10
+          tries = 3
+          verbose = false
+      default:
+        godebug: ""
+      configured:
+        godebug: "tlsmlkem=1"
+      config_hint: "GODEBUG=tlsmlkem=1 in doh-server's environment (no groups setting of its own)"
+      fingerprint: ["/server/doh-server", "-version"]
