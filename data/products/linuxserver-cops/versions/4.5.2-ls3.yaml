@@ -1,0 +1,17 @@
+product: linuxserver-cops
+version: 4.5.2-ls3
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-23T19:11:28+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/cops:4.5.2-ls3
+      digest: sha256:1c522b562fd97723689030fd934526dce0e3d0d2aa097c1991bd04e7dbc16e7a
+      linked: 'built with OpenSSL 3.5.7
+
+        OpenSSL 3.5.7 9 Jun 2026 (Library: OpenSSL 3.5.7 9 Jun 2026)'
+      negotiated: X25519MLKEM768
