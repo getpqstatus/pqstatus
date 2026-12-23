@@ -1,0 +1,18 @@
+product: linuxserver-librespeed
+version: 5.4.1-ls254
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in /config/nginx/ssl.conf
+    checked_at: '2026-12-23T20:36:32+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/librespeed:5.4.1-ls254
+      digest: sha256:dc1a90b13ae247a4921b58b91bb0138761f165b202112a0e1f3af9ff29e34d67
+      linked: 'built with OpenSSL 3.5.0
+
+        OpenSSL 3.5.4 30 Sep 2025 (Library: OpenSSL 3.5.4 30 Sep 2025)'
+      negotiated: X25519MLKEM768

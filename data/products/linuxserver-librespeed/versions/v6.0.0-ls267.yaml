@@ -1,0 +1,18 @@
+product: linuxserver-librespeed
+version: v6.0.0-ls267
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in /config/nginx/ssl.conf
+    checked_at: '2026-12-23T20:40:28+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/librespeed:v6.0.0-ls267
+      digest: sha256:d1f397ba36f0b9ff11353a5ba92f945f9ca22be3f135145422dd6c0300f90cdd
+      linked: 'built with OpenSSL 3.5.5
+
+        OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)'
+      negotiated: X25519MLKEM768
