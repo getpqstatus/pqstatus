@@ -1,0 +1,42 @@
+id: jupyterhub
+name: JupyterHub (official Docker image)
+category: server
+homepage: https://jupyter.org/hub
+description: >-
+  Multi-user server for Jupyter notebooks (jupyterhub/jupyterhub on Docker Hub, 7.5M+ pulls;
+  also quay.io/jupyterhub/jupyterhub). With JupyterHub.ssl_key / ssl_cert set, the public port
+  is served over HTTPS by configurable-http-proxy, a Node.js process the hub starts and hands
+  the key and certificate to. Since 5.3 the images (jupyterhub-container-images) install the
+  official Node.js binary build, whose bundled OpenSSL terminates TLS. Neither JupyterHub nor
+  configurable-http-proxy has a TLS group or curve setting, so PQ key exchange is on exactly
+  when that Node.js/OpenSSL offers it by default.
+match:
+  docker: [jupyterhub/jupyterhub, quay.io/jupyterhub/jupyterhub]
+versions:
+  source: {type: dockerhub, repository: jupyterhub/jupyterhub}
+  # Release tags <major>.<minor>.<patch>. The pinned rebuild tags (<ver>-<n>), the floating
+  # major/minor tags (5, 6.3...) and latest are left out; plain release tags receive the
+  # rebuilds, so the tested digest is recorded.
+  include: '^\d+\.\d+\.\d+$'
+  # 4.0 (May 2023) ran on Node.js 18-era OpenSSL 3.0, before ML-KEM in OpenSSL.
+  min: "4.0.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are JupyterHub releases (image tags). The check runs the image's own
+  jupyterhub command with --JupyterHub.ssl_key=/pq/key.pem and --JupyterHub.ssl_cert=/pq/cert.pem
+  and the default authenticator and spawner: nobody logs in, the hub only has to start
+  configurable-http-proxy, which listens with TLS on 8000. The probe completes the TLS
+  handshake on 8000 offering only X25519MLKEM768. There is no group setting in JupyterHub or
+  configurable-http-proxy (its ssl options are key, cert, ca, protocol, ciphers and dhparam),
+  so there is no configured run: the default handshake is the whole answer. The fingerprint
+  records the JupyterHub, Node.js and OpenSSL versions.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "jupyterhub/jupyterhub:{version}"
+      port: 8000
+      cmd: ["jupyterhub", "--JupyterHub.ip=0.0.0.0", "--JupyterHub.port=8000",
+            "--JupyterHub.ssl_key=/pq/key.pem", "--JupyterHub.ssl_cert=/pq/cert.pem"]
+      wait: 90s
+      fingerprint: ["sh", "-c", "echo jupyterhub $(jupyterhub --version 2>/dev/null); node -p \"'node ' + process.version + ' openssl ' + process.versions.openssl\""]

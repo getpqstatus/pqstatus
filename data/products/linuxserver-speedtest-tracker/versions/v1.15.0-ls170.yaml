@@ -1,0 +1,17 @@
+product: linuxserver-speedtest-tracker
+version: v1.15.0-ls170
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-23T19:13:08+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/speedtest-tracker:v1.15.0-ls170
+      digest: sha256:1193562c4ab4fe29cffd5e6ad4c042a2ed02e218999bedc7c801c96e032d9f9b
+      linked: 'built with OpenSSL 3.5.7
+
+        OpenSSL 3.5.8 25 Aug 2026 (Library: OpenSSL 3.5.8 25 Aug 2026)'
+      negotiated: X25519MLKEM768

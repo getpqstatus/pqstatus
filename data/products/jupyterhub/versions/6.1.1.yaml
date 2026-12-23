@@ -1,0 +1,17 @@
+product: jupyterhub
+version: 6.1.1
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-21T22:48:08+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: jupyterhub/jupyterhub:6.1.1
+      digest: sha256:48973496688583afca1c29571c7e69849ed9b9ffb74874af29b2c87e787aa8c6
+      linked: 'jupyterhub 6.1.1
+
+        node v24.22.1 openssl 3.5.9'
+      negotiated: X25519MLKEM768

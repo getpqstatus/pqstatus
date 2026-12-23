@@ -1,0 +1,52 @@
+id: radicale
+name: Radicale CalDAV/CardDAV server (tomsquest/docker-radicale image)
+category: server
+homepage: https://radicale.org
+description: >-
+  Small CalDAV/CardDAV server written in Python (Kozea/Radicale), most often run from the
+  tomsquest/docker-radicale image (24M+ Docker Hub pulls). With [server] ssl = True, Radicale
+  wraps its listening socket with Python's ssl module (ssl.create_default_context, then
+  load_cert_chain; radicale/server.py). Radicale only offers protocol and cipher-suite settings,
+  no key-exchange group setting, so post-quantum key exchange follows the OpenSSL that the
+  image's Alpine Python links (X25519MLKEM768 is in OpenSSL's default groups from 3.5, Alpine
+  3.22). Each image tag pins a Radicale release and the Alpine release it was built on.
+match:
+  docker: [tomsquest/docker-radicale]
+versions:
+  source: {type: dockerhub, repository: tomsquest/docker-radicale}
+  # Image tags are <Radicale version>.<image revision> (e.g. 3.9.4.0); the floating 3, 3.9,
+  # latest and next tags and the per-arch tags are left out. One image per Radicale minor.
+  include: '^\d+\.\d+\.\d+\.\d+$'
+  # 3.0.6.0 (alpine:3.12, OpenSSL 1.1.1) is long before any Alpine OpenSSL with ML-KEM.
+  min: "3.0.0.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags (Radicale release plus the image revision). The check mounts
+  a minimal /config/config over the image's own (listen on 0.0.0.0:5232, ssl = True with the
+  test certificate and key, auth type none, collections under /data/collections) and runs the
+  image's own entrypoint and command, which starts radicale --config /config/config as the
+  radicale user. The probe only performs the handshake on 5232. Only the default handshake is
+  tested because Radicale has no key-exchange setting; a release whose image OpenSSL does not
+  offer X25519MLKEM768 by default is "unsupported". The Radicale and OpenSSL versions are
+  recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "tomsquest/docker-radicale:{version}"
+      port: 5232
+      wait: 60s
+      files:
+        /config/config: |
+          [server]
+          hosts = 0.0.0.0:5232
+          ssl = True
+          certificate = /pq/cert.pem
+          key = /pq/key.pem
+
+          [auth]
+          type = none
+
+          [storage]
+          filesystem_folder = /data/collections
+      fingerprint: ["sh", "-c", "echo radicale $(/venv/bin/radicale --version 2>/dev/null || radicale --version) $(python3 -c 'import ssl; print(ssl.OPENSSL_VERSION)')"]

@@ -1,0 +1,14 @@
+product: actual-server
+version: 25.8.0-alpine
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-22T16:34:59+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: actualbudget/actual-server:25.8.0-alpine
+      digest: sha256:cb837e06bce4909d01af9c155da850f6aa9bb62819e4aa372f129882a1509c9f
+      linked: v18.20.1 openssl 3.1.4

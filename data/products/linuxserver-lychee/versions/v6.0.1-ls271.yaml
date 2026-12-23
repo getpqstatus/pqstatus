@@ -1,0 +1,19 @@
+product: linuxserver-lychee
+version: v6.0.1-ls271
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-23T20:59:59+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/lychee:v6.0.1-ls271
+      digest: sha256:e79ad886c5f004881cf7193feee8602442cbcb1d78ac739846ad0886d733695c
+      linked: 'built with OpenSSL 3.3.1
+
+        OpenSSL 3.3.2 3 Sep 2024 (Library: OpenSSL 3.3.2 3 Sep 2024)'
+      note: server rejected the PQ group setting
+      log: 'nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed'

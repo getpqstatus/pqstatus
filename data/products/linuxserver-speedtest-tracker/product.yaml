@@ -1,0 +1,62 @@
+id: linuxserver-speedtest-tracker
+name: Speedtest Tracker (linuxserver.io image)
+category: server
+homepage: https://docs.linuxserver.io/images/docker-speedtest-tracker/
+description: >-
+  linuxserver/speedtest-tracker (3M+ pulls): Speedtest Tracker, a Laravel (PHP) app that
+  records internet speed tests, served by Alpine's nginx on the linuxserver.io
+  baseimage-alpine-nginx, linked against Alpine's system OpenSSL. After its init (SQLite by
+  default) it serves the app on 443 over TLS with a self-signed certificate generated in
+  /config/keys: through the base image's default site up to v1.8, and the image's own
+  default site (listen 443 ssl, include /config/nginx/ssl.conf) from v1.9. Both include
+  /config/nginx/ssl.conf, copied from the base image's /defaults/nginx/ssl.conf.sample, whose
+  ssl_ecdh_curve (when present) decides the groups; X25519MLKEM768 was added to it in base
+  images in May 2026, and without the line nginx uses the OpenSSL defaults.
+match:
+  docker: [linuxserver/speedtest-tracker, lscr.io/linuxserver/speedtest-tracker, ghcr.io/linuxserver/speedtest-tracker]
+versions:
+  source: {type: dockerhub, repository: linuxserver/speedtest-tracker}
+  # Immutable build tags v<version>-ls<build>; the moving <ver>, version-*, latest and
+  # per-architecture tags are left out. Images are rebuilt with Alpine's current packages
+  # (OpenSSL included), so the newest build per minor is tracked.
+  include: '^v\d+\.\d+\.\d+-ls\d+$'
+  variant_strip: '-ls\d+$'
+  # v1.0 (January 2025, baseimage-alpine-nginx 3.21 with OpenSSL 3.3) is before ML-KEM; the
+  # 0.x line is left out. About 16 versions.
+  min: "v1.0.0"
+  select: latest-patch-per-minor
+  since_per: minor   # each line's last builds carry the Alpine base of their time
+notes: >-
+  Version strings are image build tags (linuxserver/speedtest-tracker:<version>). The app's
+  init halts (sleep infinity, before nginx is started) unless APP_KEY is set, so the check
+  sets APP_KEY to a fixed throwaway Laravel key (base64 of 32 zero bytes) and keeps the
+  default SQLite database; nothing else is configured and no speed test is needed for the
+  handshake. The default run starts the image otherwise unchanged (its entrypoint /init, run
+  through sh with nothing before it) and probes 443 with X25519MLKEM768 only, so it reflects
+  the image's shipped ssl.conf. The configured run makes the documented change before /init
+  copies the sample into /config: ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1
+  in the default ssl.conf (replacing the image's ssl_ecdh_curve line, or adding one when it
+  has none). When Alpine's OpenSSL does not know the group, nginx refuses the configuration
+  at startup (SSL_CTX_set1_curves_list failed) while s6 keeps the container up: the
+  "unsupported" verdict. nginx's OpenSSL and the system openssl version are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/speedtest-tracker:{version}"
+      port: 443
+      env:
+        APP_KEY: "base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+      entrypoint: /bin/sh
+      cmd: ["-c", "{{setup}} exec /init"]
+      configured:
+        setup: >-
+          f=/defaults/nginx/ssl.conf.sample;
+          c='ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;';
+          if grep -q '^ssl_ecdh_curve' $f; then sed -i "s/^ssl_ecdh_curve .*/$c/" $f; else echo "$c" >> $f; fi;
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in /config/nginx/ssl.conf"
+      config_rejected: 'SSL_CTX_set1_curves_list\(.*\) failed'
+      # First start copies the defaults, generates the certificate and runs the app init
+      # (artisan optimize and SQLite migrations) before nginx comes up.
+      wait: 150s
+      fingerprint: ["sh", "-c", "nginx -V 2>&1 | grep -io 'built with openssl [0-9.a-z]*'; openssl version"]

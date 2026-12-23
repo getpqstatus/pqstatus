@@ -1,0 +1,19 @@
+product: linuxserver-cops
+version: 2.7.5-ls219
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-23T18:56:39+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/cops:2.7.5-ls219
+      digest: sha256:d275625f04e2491f52bd30ad5395c04fa47d06fbd6df8b89fe620c32855e1529
+      linked: 'built with OpenSSL 3.3.1
+
+        OpenSSL 3.3.1 4 Jun 2024 (Library: OpenSSL 3.3.1 4 Jun 2024)'
+      note: server rejected the PQ group setting
+      log: 'nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed'

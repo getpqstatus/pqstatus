@@ -1,0 +1,39 @@
+id: static-web-server
+name: Static Web Server (official Docker image)
+category: server
+homepage: https://static-web-server.net
+description: >-
+  Static file server written in Rust (joseluisq/static-web-server, 7.7M+ pulls). With --http2
+  and a certificate it serves HTTPS through tokio-rustls: rustls 0.22 up to v2.31, rustls 0.23
+  from v2.32. Standard builds use rustls' ring crypto provider; the -fips images (from v2.43)
+  are built with the http2-fips feature, rustls' aws-lc-rs FIPS provider. SWS has no setting
+  for TLS key-exchange groups, so PQ key exchange is whatever that provider offers by default.
+match:
+  docker: [joseluisq/static-web-server]
+versions:
+  source: {type: dockerhub, repository: joseluisq/static-web-server}
+  # Release tags of the default (scratch) image and of its -fips twin; the -alpine/-debian
+  # variants (same binary on another base), major/minor moving tags, latest, devel and the
+  # 3.0.0 betas are left out. Each suffix is its own line, so "" and "-fips" are tracked apart.
+  include: '^\d+\.\d+\.\d+(-fips)?$'
+  min: "2.30.0"   # June 2024, rustls 0.22: before rustls had X25519MLKEM768 at all
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are the image tags; the image tested is joseluisq/static-web-server:<version>
+  (a scratch image holding /static-web-server, its entrypoint, and /public). The check runs
+  "static-web-server --host 0.0.0.0 --port 8443 --root /public --http2=true --http2-tls-cert
+  /pq/cert.pem --http2-tls-key /pq/key.pem" (the "=" form because up to v2.31 the --http2 option
+  has require_equals; every tested release accepts a PKCS#8 key) and the probe only completes the TLS handshake on 8443, offering only
+  X25519MLKEM768 and then a classical control handshake. SWS has no group or curve setting, so
+  there is no configured run: the default handshake is the whole answer, for the ring build and
+  for the -fips (aws-lc-rs FIPS provider) build separately. "static-web-server --version" is
+  recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "joseluisq/static-web-server:{version}"
+      port: 8443
+      cmd: ["--host", "0.0.0.0", "--port", "8443", "--root", "/public", "--http2=true", "--http2-tls-cert", "/pq/cert.pem", "--http2-tls-key", "/pq/key.pem"]
+      wait: 30s
+      fingerprint: ["/static-web-server", "--version"]

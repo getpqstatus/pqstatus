@@ -1,0 +1,15 @@
+product: linuxserver-emby
+version: 4.8.11.0-ls254
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-22T08:31:31+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/emby:4.8.11.0-ls254
+      digest: sha256:c88ae9693e4ed26d1f41088a551466f3bbb67e5819655402c9a9b8e55bd9ad45
+      linked: "OpenSSL 1.1.1s  1 Nov 2022\nOpenSSL 1.1.1s  1 Nov 2022\nlibssl3\t libssl3t64:amd64\t\
+        3.0.13-0ubuntu3.5 \"version\": \"6.0.36\""

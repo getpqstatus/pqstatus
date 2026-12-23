@@ -1,0 +1,43 @@
+id: actual-budget
+name: Actual Budget sync server (actualbudget/actual-server image)
+category: server
+homepage: https://actualbudget.org
+description: >-
+  Self-hosted personal finance app (actualbudget/actual-server, 46M+ Docker Hub pulls). Its
+  sync server serves the web app and API over HTTPS when ACTUAL_HTTPS_KEY and ACTUAL_HTTPS_CERT
+  are set, through Node's https.createServer with only the key and certificate (no ecdhCurve or
+  other group setting), so PQ key exchange follows the Node.js and OpenSSL of the node base
+  image each release was built on (node:16 in 2023, node:24 in 2026).
+match:
+  docker: [actualbudget/actual-server]
+versions:
+  source: {type: dockerhub, repository: actualbudget/actual-server}
+  # Release tags (YY.M.P, the default Debian image); -alpine variants, sha-*, edge, nightly and
+  # latest are left out. Actual ships a release every month, so only the quarterly releases
+  # (March, June, September, December) are tested.
+  include: '^\d+\.(3|6|9|12)\.\d+$'
+  # 23.9.0 (September 2023) runs on node:16, whose OpenSSL has no ML-KEM.
+  min: "23.9.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are Actual releases (image tags). The check starts the stock image
+  (ENTRYPOINT tini, CMD node app.js or node build/app.js) with ACTUAL_HTTPS_KEY and
+  ACTUAL_HTTPS_CERT pointing at the test key and certificate in /pq (every tested release
+  reads a file path there: parseHTTPSConfig reads the file unless the value is inline PEM),
+  ACTUAL_PORT=5006 and ACTUAL_HOSTNAME=0.0.0.0. No budget or user is needed for the server to
+  listen; the probe only completes the TLS handshake on 5006. Actual has no TLS group or curve
+  setting, so there is no configured run: the default handshake is the whole answer. The
+  fingerprint records the Node.js and OpenSSL versions.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "actualbudget/actual-server:{version}"
+      port: 5006
+      wait: 90s
+      env:
+        ACTUAL_HTTPS_KEY: "/pq/key.pem"
+        ACTUAL_HTTPS_CERT: "/pq/cert.pem"
+        ACTUAL_PORT: "5006"
+        ACTUAL_HOSTNAME: "0.0.0.0"
+      fingerprint: ["node", "-p", "process.version + ' openssl ' + process.versions.openssl"]

@@ -1,0 +1,51 @@
+id: fabio
+name: fabio load balancer (fabiolb/fabio image)
+category: server
+homepage: https://github.com/fabiolb/fabio
+description: >-
+  Zero-conf HTTP(S) and TCP router/load balancer written in Go, usually fed routes from Consul
+  (fabiolb/fabio, 17M+ Docker Hub pulls). HTTPS listeners (proxy.addr with a certificate source,
+  proxy.cs) use Go's crypto/tls; fabio's listener options cover TLS versions and cipher suites
+  (tlsmin, tlsmax, tlsciphers) but not key-exchange groups, so post-quantum key exchange follows
+  the Go toolchain and go.mod language version of each release (X25519MLKEM768 is on by default
+  from Go 1.24 for modules that declare go 1.24 or later; builds with Go 1.24+ but an older
+  go.mod can enable it with GODEBUG=tlsmlkem=1).
+match:
+  docker: [fabiolb/fabio]
+versions:
+  source: {type: dockerhub, repository: fabiolb/fabio}
+  # Plain release tags (1.6.0 onward); the per-arch (-amd64, -arm64v8, -armv7), -test and
+  # latest tags, and the pre-1.6 <ver>-go<ver> tags, are left out.
+  include: '^\d+\.\d+\.\d+$'
+  # 1.6.0 (2022, built with Go 1.18, go.mod go 1.13) is long before Go had ML-KEM. Every patch
+  # is kept: go.mod moved from go 1.16 (1.6.1-1.6.3) to 1.23 (1.6.4), 1.24 (1.6.5) and later
+  # within the 1.6 line, so the latest patch of each minor alone would hide where support began.
+  min: "1.6.0"
+  select: all
+notes: >-
+  Version strings are image tags (fabio releases). The check overrides the image's command
+  (-cfg /etc/fabio/fabio.properties) with flags only: the static registry backend (no Consul
+  needed) with one route to 127.0.0.1:9 where nothing listens, a file certificate source
+  (proxy.cs cs=pq;type=file) holding the test certificate and key, and one listener
+  :9999;proto=https;cs=pq. The probe only performs the TLS handshake. The default run leaves
+  GODEBUG empty and shows the Go defaults of that build; the configured run sets
+  GODEBUG=tlsmlkem=1, Go's documented switch for X25519MLKEM768 (fabio has no group setting);
+  builds whose Go has no ML-KEM ignore it and stay classical (the "unsupported" verdict).
+  "fabio -version" (fabio and Go versions) is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "fabiolb/fabio:{version}"
+      port: 9999
+      wait: 60s
+      env:
+        GODEBUG: "{{godebug}}"
+      cmd: ["-registry.backend", "static",
+            "-registry.static.routes", "route add pq / http://127.0.0.1:9/",
+            "-proxy.cs", "cs=pq;type=file;cert=/pq/cert.pem;key=/pq/key.pem",
+            "-proxy.addr", ":9999;proto=https;cs=pq"]
+      configured:
+        godebug: "tlsmlkem=1"
+      config_hint: "GODEBUG=tlsmlkem=1 in fabio's environment (no key-exchange setting of its own)"
+      fingerprint: ["/usr/bin/fabio", "-version"]

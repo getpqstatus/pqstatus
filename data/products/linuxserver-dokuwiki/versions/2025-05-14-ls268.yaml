@@ -1,0 +1,19 @@
+product: linuxserver-dokuwiki
+version: 2025-05-14-ls268
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-23T20:50:51+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/dokuwiki:2025-05-14-ls268
+      digest: sha256:3c62090707870ae0bbbffa2922846567b20bb68b18a7a0cc4db4e0c0c8b93e6a
+      linked: 'built with OpenSSL 3.3.3
+
+        OpenSSL 3.3.3 11 Feb 2025 (Library: OpenSSL 3.3.3 11 Feb 2025)'
+      note: server rejected the PQ group setting
+      log: 'rg] 614#614: SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed'

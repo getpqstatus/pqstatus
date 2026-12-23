@@ -1,0 +1,17 @@
+product: linuxserver-ngircd
+version: 27-r1-ls165
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-23T02:35:14+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/ngircd:27-r1-ls165
+      digest: sha256:8aacdea6927b2dc54046b67527dd63d686c5aee96c272b165e05fb0478249a94
+      linked: 'ngIRCd 27-IPv6+IRCPLUS+PAM+SSL+SYSLOG+ZLIB-x86_64/alpine/linux-musl
+
+        libssl3-3.5.6-r0'
+      negotiated: X25519MLKEM768

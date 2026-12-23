@@ -1,0 +1,17 @@
+product: linuxserver-bookstack
+version: v26.05.1-ls269
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-22T13:01:12+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/bookstack:v26.05.1-ls269
+      digest: sha256:c5a0776c82447503112acaa9fab254c76705d2b0fd2a588ca9070eb8e177cf54
+      linked: 'built with OpenSSL 3.5.7
+
+        OpenSSL 3.5.7 9 Jun 2026 (Library: OpenSSL 3.5.7 9 Jun 2026)'
+      negotiated: X25519MLKEM768

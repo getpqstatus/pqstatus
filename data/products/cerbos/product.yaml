@@ -1,0 +1,39 @@
+id: cerbos
+name: Cerbos policy decision point (ghcr.io/cerbos/cerbos image)
+category: server
+homepage: https://github.com/cerbos/cerbos
+description: >-
+  Self-hosted authorization (policy decision point) service written in Go (cerbos/cerbos, 4k+
+  GitHub stars), queried by applications over HTTP and gRPC. With server.tls.cert and
+  server.tls.key set, both APIs serve TLS from crypto/tls using Cerbos's own
+  util.DefaultTLSConfig, which fixes CurvePreferences to P-256 and X25519 (after Mozilla's
+  server-side TLS guidance). Because the list is set explicitly and Cerbos has no setting to
+  change it, the Go toolchain's ML-KEM default (and GODEBUG=tlsmlkem) does not apply: whether
+  X25519MLKEM768 can be negotiated is decided by that list in each release.
+match:
+  docker: [ghcr.io/cerbos/cerbos, cerbos/cerbos]
+versions:
+  source: {type: oci, registry: ghcr.io, repository: cerbos/cerbos}
+  # Release tags (<x.y.z>); the dev/prerelease, sha and latest tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  # 0.40.0 (November 2024) has go.mod go 1.23, before Go had ML-KEM; 0.41.0 moved to go 1.24.
+  min: "0.40.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags (Cerbos releases). The check runs the image's own command
+  (cerbos server with the built-in default configuration: disk storage in the empty /policies
+  directory, HTTP API on 3592, gRPC on 3593) and adds two config overrides,
+  --set=server.tls.cert=/pq/cert.pem and --set=server.tls.key=/pq/key.pem, so the HTTP API on
+  3592 serves TLS with the test certificate. The probe only performs the handshake. There is no
+  configured run: Cerbos has no key-exchange setting and its fixed CurvePreferences list
+  overrides Go's defaults and GODEBUG, so the default handshake is the whole answer.
+  "cerbos --version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "ghcr.io/cerbos/cerbos:{version}"
+      port: 3592
+      wait: 60s
+      cmd: ["server", "--set=server.tls.cert=/pq/cert.pem", "--set=server.tls.key=/pq/key.pem"]
+      fingerprint: ["/cerbos", "--version"]

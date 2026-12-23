@@ -1,0 +1,15 @@
+product: mosdns
+version: 5.3.4
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-23T16:38:32+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: irinesistiana/mosdns:v5.3.4
+      digest: sha256:26bd5326578f6b1121dc8a503b30fd4edeedb41a409442b20e6f186e4386c4a4
+      linked: v5.3.4
+      negotiated: X25519MLKEM768

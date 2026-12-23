@@ -1,0 +1,90 @@
+id: kafka-native
+name: Apache Kafka native (apache/kafka-native Docker image)
+category: server
+homepage: https://kafka.apache.org
+description: >-
+  Apache Kafka compiled ahead of time to a GraalVM native image (apache/kafka-native, published
+  from 3.8.0 on, Alpine base). There is no JRE in the image: JSSE is compiled into the
+  kafka.Kafka binary, so an SSL listener's PQ key exchange follows the GraalVM/JDK release the
+  image was built with (GraalVM Community 21 up to 4.3, 25 from 4.4; docker/native/Dockerfile).
+  Kafka has no TLS group setting of its own; the group list is the JDK's jdk.tls.namedGroups
+  system property, which the image's launcher passes to the native binary through KAFKA_OPTS.
+match:
+  docker: [apache/kafka-native]
+versions:
+  source: {type: dockerhub, repository: apache/kafka-native}
+  # Release tags only: release candidates (-rcN, -rc) and latest are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "3.8.0"    # the first apache/kafka-native image (2024, GraalVM 21: before JSSE's hybrid ML-KEM groups)
+  select: latest-patch-per-minor
+  # 3.9 is maintained alongside 4.x (3.9.2 was released after 4.1.0).
+  since_per: minor
+notes: >-
+  Version strings are Kafka releases (image tags). The check runs the image's own launcher
+  (/etc/kafka/docker/launch: "kafka.Kafka setup" formats the storage from the server.properties
+  mounted at /mnt/shared/config, then "kafka.Kafka start") and skips the env-to-properties
+  "configure" step of /etc/kafka/docker/run, which insists on a key store password that a PEM
+  key store may not have. The single KRaft node (broker and controller) has PLAINTEXT listeners
+  for controller and inter-broker traffic and an SSL listener on 9094 with ssl.client.auth=none.
+  There is no keytool or openssl CLI in the image, so the key store is a fixed PEM file in this
+  check: a throwaway self-signed P-256 certificate for pqstatus.test and its PKCS#8 key
+  encrypted with PBEWithSHA1AndDESede (Kafka's PEM key store needs ssl.key.password, and the
+  native image is built with all security services). No Kafka request is made: the probe only
+  completes the TLS handshake. The default run passes no JVM option (the JDK's default named
+  groups); the configured run sets KAFKA_OPTS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1.
+  A JDK that does not know X25519MLKEM768 ignores that name and refuses the PQ-only handshake,
+  which is the "unsupported" verdict.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "apache/kafka-native:{version}"
+      port: 9094
+      entrypoint: /bin/bash
+      cmd: ["/etc/kafka/docker/launch"]
+      env:
+        CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+        KAFKA_OPTS: "{{jvm}}"
+      files:
+        /mnt/shared/config/server.properties: |
+          process.roles=broker,controller
+          node.id=1
+          controller.quorum.voters=1@localhost:9093
+          controller.listener.names=CONTROLLER
+          listeners=PLAINTEXT://localhost:9092,CONTROLLER://localhost:9093,SSL://0.0.0.0:9094
+          advertised.listeners=PLAINTEXT://localhost:9092,SSL://localhost:9094
+          listener.security.protocol.map=PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT,SSL:SSL
+          inter.broker.listener.name=PLAINTEXT
+          log.dirs=/tmp/kafka-pq-logs
+          offsets.topic.replication.factor=1
+          transaction.state.log.replication.factor=1
+          transaction.state.log.min.isr=1
+          ssl.keystore.type=PEM
+          ssl.keystore.location=/etc/kafka-pq/keystore.pem
+          ssl.key.password=pqstatus
+          ssl.client.auth=none
+        # Test-only key (pqstatus.test, self-signed): the probe skips certificate verification.
+        /etc/kafka-pq/keystore.pem: |
+          -----BEGIN ENCRYPTED PRIVATE KEY-----
+          MIGxMBwGCiqGSIb3DQEMAQMwDgQI4HTLlWvzNBMCAggABIGQaldp7KsgvhbVTxDm
+          z7/h1iLOAISMYapJWThEadUjLYqmbjNw+Lz4JuiBZedPYTURU3bZO10od4GUa2u+
+          gERztWc7zz4+XFFGfbDMTbw95QwEdbMV6ZUuj1oEOlz2B5nPNSscrLlYUI4OjKt6
+          zZvJbnOjz0YhVEUb2DPF2nI6LC+JryNMypxVwIaGu5ffkq/8
+          -----END ENCRYPTED PRIVATE KEY-----
+          -----BEGIN CERTIFICATE-----
+          MIIBWzCCAQGgAwIBAgIUdPTfJMsod6k8WiTYLdOPLyZsatwwCgYIKoZIzj0EAwIw
+          GDEWMBQGA1UEAwwNcHFzdGF0dXMudGVzdDAgFw0yNjEyMDEwMDAwMDBaGA8yMDU2
+          MTEyMzAwMDAwMFowGDEWMBQGA1UEAwwNcHFzdGF0dXMudGVzdDBZMBMGByqGSM49
+          AgEGCCqGSM49AwEHA0IABEChbrls/dp8uR/09fQWfOXkqmxMGWjYU1v1AhkBIvJD
+          Plmry+vdXUcXS2pOlyG1NRRs9dMJNtn8RSUjiqxHAqmjJzAlMCMGA1UdEQQcMBqC
+          DXBxc3RhdHVzLnRlc3SCCWxvY2FsaG9zdDAKBggqhkjOPQQDAgNIADBFAiEAhobx
+          fA0oOrK5ZJ6W8p+C2J3m/esdCYKkpC6AzRV8xlICIGqTMSvhnnznfNrYWENTWQic
+          L0z9Uw2eo7CBl4N/uSgV
+          -----END CERTIFICATE-----
+      wait: 90s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "KAFKA_OPTS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      fingerprint: ["sh", "-c", "grep -a -o -m1 'GraalVM [A-Za-z]* *[0-9][0-9.]*' /opt/kafka/kafka.Kafka | head -1"]
