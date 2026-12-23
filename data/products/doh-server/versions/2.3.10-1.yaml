@@ -1,0 +1,19 @@
+product: doh-server
+version: 2.3.10-1
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: GODEBUG=tlsmlkem=1 in doh-server's environment (no groups setting of its
+      own)
+    checked_at: '2026-12-23T12:36:34+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: satishweb/doh-server:v2.3.10-1-alpine
+      digest: sha256:aee643a5c67e1a62fff0974fbb6c5240d8c9fc10ff6c84e908e77865457f01e3
+      linked: 'doh-server 2.3.10
+
+        Homepage: https://github.com/m13253/dns-over-https'
+      negotiated: X25519MLKEM768
