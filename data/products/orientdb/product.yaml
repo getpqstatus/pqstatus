@@ -1,0 +1,68 @@
+id: orientdb
+name: OrientDB (official Docker image)
+category: server
+homepage: https://orientdb.dev
+description: >-
+  Multi-model (graph/document) database written in Java (library/orientdb, 16M+ pulls). With
+  its HTTP listener bound to the "https" socket, the REST/Studio port 2480 terminates TLS
+  through OServerTLSSocketFactory, an SSLServerSocketFactory from the JDK's JSSE
+  (SSLContext.getInstance("TLS")), so PQ key exchange follows the JDK the image runs on
+  (eclipse-temurin:8-jdk in every 3.x image). OrientDB has no TLS group setting of its own;
+  the group list is the JDK's jdk.tls.namedGroups system property, passed in ORIENTDB_SETTINGS
+  (server.sh appends it to the java command line).
+match:
+  docker: [orientdb]
+versions:
+  source: {type: dockerhub, repository: library/orientdb}
+  # Release tags only: the -tp3 (TinkerPop 3) and -spatial variants and the moving 3.2/3.1/latest
+  # tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  # 2.2.37 is left out: its server configuration and scripts differ from 3.x and the check was
+  # written against the 3.x orientdb-server-config.xml.
+  min: "3.0.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are OrientDB releases (image tags). The check starts the image's own
+  server.sh after two changes made by a start script: a JKS key store at
+  config/cert/orientdb.ks (the path and password the shipped "https" socket definition
+  expects) made with the bundled JDK's keytool (a fresh self-signed RSA-2048 key for
+  pqstatus.test), and the shipped orientdb-server-config.xml edited so the HTTP listener
+  (2480) uses socket="https" instead of "default", OrientDB's documented way to enable HTTPS.
+  ORIENTDB_ROOT_PASSWORD is set because the server refuses to start without a root password.
+  Client certificates are not requested (network.ssl.clientAuth=false in the shipped socket).
+  No OrientDB request is made: the probe only completes the TLS handshake on 2480, offering
+  only X25519MLKEM768. The default run passes no TLS option (the JDK's default named groups);
+  the configured run sets ORIENTDB_SETTINGS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1.
+  A JDK that does not know X25519MLKEM768 skips that name and refuses the PQ-only handshake
+  with an alert, which is the "unsupported" verdict. The JDK version is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "orientdb:{version}"
+      port: 2480
+      entrypoint: /bin/bash
+      cmd: ["/etc/orientdb-pq/start.sh"]
+      env:
+        ORIENTDB_ROOT_PASSWORD: pqstatus
+        ORIENTDB_OPTS_MEMORY: "-Xms512m -Xmx512m"
+        ORIENTDB_SETTINGS: "{{jvm}}"
+      files:
+        /etc/orientdb-pq/start.sh: |
+          set -e
+          conf=/orientdb/config/orientdb-server-config.xml
+          mkdir -p /orientdb/config/cert
+          keytool -genkeypair -alias pqstatus -keyalg RSA -keysize 2048 -dname CN=pqstatus.test \
+            -validity 7 -keystore /orientdb/config/cert/orientdb.ks -storetype JKS \
+            -storepass password -keypass password
+          sed -i 's|port-range="2480-2490" socket="default"|port-range="2480-2490" socket="https"|' "$conf"
+          # Fail loudly (inconclusive) instead of serving plain HTTP if the config layout differs.
+          grep -q 'port-range="2480-2490" socket="https"' "$conf"
+          exec /orientdb/bin/server.sh
+      wait: 120s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "ORIENTDB_SETTINGS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      fingerprint: ["sh", "-c", "java -version 2>&1 | sed -n 2p"]
