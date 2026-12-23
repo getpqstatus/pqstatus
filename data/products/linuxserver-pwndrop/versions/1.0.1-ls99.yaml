@@ -1,0 +1,14 @@
+product: linuxserver-pwndrop
+version: 1.0.1-ls99
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-23T22:38:00+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/pwndrop:1.0.1-ls99
+      digest: sha256:f2f32377c4a5cbdbc1c63354df760ab296bc91c31de8607a43d7d31b102e9acf
+      linked: go1.21.8
