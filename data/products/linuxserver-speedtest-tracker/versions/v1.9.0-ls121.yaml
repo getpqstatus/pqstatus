@@ -1,0 +1,18 @@
+product: linuxserver-speedtest-tracker
+version: v1.9.0-ls121
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in /config/nginx/ssl.conf
+    checked_at: '2026-12-23T18:46:15+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/speedtest-tracker:v1.9.0-ls121
+      digest: sha256:cfdb348daea9fa2e191a8589914d7f4fb86f4051c1a9b376113d45a3c979c5b2
+      linked: 'built with OpenSSL 3.5.0
+
+        OpenSSL 3.5.4 30 Sep 2025 (Library: OpenSSL 3.5.4 30 Sep 2025)'
+      negotiated: X25519MLKEM768

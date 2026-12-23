@@ -1,0 +1,19 @@
+product: linuxserver-speedtest-tracker
+version: v1.0.3-ls71
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-23T19:03:21+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/speedtest-tracker:v1.0.3-ls71
+      digest: sha256:4e092c11812cf22ff75500965e77203bc5c04530f97ac4ee107da824681b480c
+      linked: 'built with OpenSSL 3.3.2
+
+        OpenSSL 3.3.2 3 Sep 2024 (Library: OpenSSL 3.3.2 3 Sep 2024)'
+      note: server rejected the PQ group setting
+      log: SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed
