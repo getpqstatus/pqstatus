@@ -1,0 +1,163 @@
+id: boring
+name: boring (Rust crate, Cloudflare's BoringSSL bindings)
+category: library
+homepage: https://github.com/cloudflare/boring
+description: >-
+  Cloudflare's Rust bindings to BoringSSL (crates boring and boring-sys, used by Pingora, by
+  HTTP clients that mimic browser TLS and by many tokio-boring services). boring-sys builds a
+  BoringSSL that it pins and vendors itself, and 4.x can patch it with Cloudflare's
+  post-quantum patch (Cargo feature pq-experimental), so the TLS key-exchange groups a program
+  gets follow the boring release rather than a system library. Each release is built from
+  crates.io and tested as a TLS server and as a TLS client.
+match:
+  crates: [boring, boring-sys]
+versions:
+  source: {type: crates, package: boring}
+  # 4.9 (2024-08) vendors a BoringSSL without ML-KEM (its pq-experimental patch has only the
+  # Kyber drafts): the "before" releases. 4.x is still maintained next to 5.x.
+  min: "4.9.0"
+  select: latest-patch-per-minor
+  since_per: major
+notes: >-
+  Version strings are crate versions. The check builds a small program against
+  boring/boring-sys =<version> with default features (and, for 4.x, a second time with the
+  pq-experimental feature, Cloudflare's documented switch for post-quantum key exchange in
+  4.x; in 5.x the feature is a no-op). The program serves TLS on a local port with
+  SslAcceptor::mozilla_intermediate_v5 (TLS 1.2 and 1.3, no group setting) and the test certificate (pqprobe then offers only
+  X25519MLKEM768), and connects as a client with SslConnector (pqprobe's reverse server
+  accepts only X25519MLKEM768). The groups are set, when they are, through BoringSSL's
+  SSL_CTX_set1_curves_list from boring-sys, the call behind SslContextBuilder::set_curves_list,
+  which only became public in boring 4.13. Default run: no group setting, default features;
+  both directions must negotiate X25519MLKEM768 for "on by default". Configured run:
+  "X25519MLKEM768:X25519" in the curves list, first with default features, then (4.x) with
+  pq-experimental. A BoringSSL that does not know the group rejects that list: that refusal,
+  in every available build, is the "unsupported" verdict. Anything else stays inconclusive.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: script
+      cache_key: boring
+      setup_timeout: 3000
+      files:
+        Cargo.toml: |
+          [package]
+          name = "pqcheck"
+          version = "0.0.0"
+          edition = "2021"
+          publish = false
+          [dependencies]
+          boring = "={{version}}"
+          boring-sys = { version = "={{version}}", default-features = false }
+          [features]
+          pq = ["boring/pq-experimental"]
+          [workspace]
+        src/main.rs: |
+          // pqstatus check for the boring crate. Modes: {server,client}-{default,pq}, and
+          // check-pq (exit 0 if BoringSSL accepts the post-quantum curves list, 3 if not).
+          use boring::ssl::{SslAcceptor, SslConnector, SslFiletype, SslMethod, SslVerifyMode};
+          use std::ffi::CString;
+          use std::io::{Read, Write};
+          use std::net::{TcpListener, TcpStream};
+
+          const PQ_LIST: &str = "X25519MLKEM768:X25519";
+
+          // SslContextBuilder::set_curves_list is public only from boring 4.13; this is the
+          // same BoringSSL call through boring-sys, so every release is tested the same way.
+          fn set_groups(ctx: *mut boring_sys::SSL_CTX) {
+              let l = CString::new(PQ_LIST).unwrap();
+              let rc = unsafe { boring_sys::SSL_CTX_set1_curves_list(ctx, l.as_ptr()) };
+              if rc != 1 {
+                  println!("pqcheck: BoringSSL rejected the curves list {PQ_LIST}");
+                  std::process::exit(3);
+              }
+          }
+
+          fn main() {
+              let mode = std::env::args().nth(1).expect("mode");
+              let pq = mode.ends_with("-pq");
+              let port = std::env::var("PQ_PORT").unwrap_or_default();
+              let certs = std::env::var("PQ_CERTS").unwrap_or_default();
+              if mode == "check-pq" {
+                  let b = SslConnector::builder(SslMethod::tls()).unwrap();
+                  set_groups(b.as_ptr());
+                  println!("pqcheck: curves list {PQ_LIST} accepted");
+                  return;
+              }
+              if mode.starts_with("client") {
+                  let mut b = SslConnector::builder(SslMethod::tls()).unwrap();
+                  b.set_verify(SslVerifyMode::NONE);
+                  if pq { set_groups(b.as_ptr()); }
+                  let c = b.build();
+                  let tcp = TcpStream::connect(format!("127.0.0.1:{port}")).unwrap();
+                  match c.configure().unwrap().verify_hostname(false).connect("pqstatus.test", tcp) {
+                      Ok(mut s) => {
+                          let _ = s.write_all(b"GET / HTTP/1.0\r\n\r\n");
+                          let mut buf = Vec::new();
+                          let _ = s.read_to_end(&mut buf);
+                      }
+                      Err(e) => println!("pqcheck: client handshake failed: {e}"),
+                  }
+              } else {
+                  let mut b = SslAcceptor::mozilla_intermediate_v5(SslMethod::tls()).unwrap();
+                  b.set_certificate_chain_file(format!("{certs}/cert.pem")).unwrap();
+                  b.set_private_key_file(format!("{certs}/key.pem"), SslFiletype::PEM).unwrap();
+                  if pq { set_groups(b.as_ptr()); }
+                  let acc = b.build();
+                  let ln = TcpListener::bind(format!("127.0.0.1:{port}")).unwrap();
+                  println!("listening");
+                  for tcp in ln.incoming().flatten() {
+                      if let Ok(mut s) = acc.accept(tcp) {
+                          let mut buf = [0u8; 64];
+                          if s.read(&mut buf).is_ok() {
+                              let _ = s.write_all(b"HTTP/1.0 200 OK\r\n\r\nok\n");
+                          }
+                      }
+                  }
+              }
+          }
+      setup: |
+        cargo build --quiet --release
+        cp target/release/pqcheck pqcheck-default
+        case "$VERSION" in
+          4.*)
+            cargo build --quiet --release --features pq
+            cp target/release/pqcheck pqcheck-pqexp ;;
+        esac
+        cargo tree --quiet -e normal --depth 1 | head -10 > deps.txt || true
+      timeout: 300
+      code: |
+        client() {  # $1 = binary, $2 = client-default|client-pq; prints the reverse probe's JSON
+          "$PQPROBE" tls-serve -addr "127.0.0.1:$PQ_PORT" -cert "$PQ_CERTS/cert.pem" -key "$PQ_CERTS/key.pem" -wait 30s > serve.json &
+          sp=$!; sleep 0.5; timeout 30 "$1" "$2" >/dev/null 2>&1; wait $sp; cat serve.json
+        }
+        server() {  # $1 = binary, $2 = server-default|server-pq; prints the probe's JSON
+          timeout 60 "$1" "$2" > srv.log 2>&1 & bp=$!
+          "$PQPROBE" tls -addr "127.0.0.1:$PQ_PORT" -sni pqstatus.test -wait 20s; kill $bp 2>/dev/null; wait $bp 2>/dev/null
+        }
+        ok() { echo "$1" | grep -q '"result":"supported"'; }
+        res() { echo "$1" | sed -n 's/.*"result":"\([a-z]*\)".*/\1/p'; }
+        echo "PQSTATUS:DETAIL boring=$VERSION"
+        c=$(client ./pqcheck-default client-default); s=$(server ./pqcheck-default server-default)
+        echo "PQSTATUS:DETAIL client_default=$(res "$c")"; echo "PQSTATUS:DETAIL server_default=$(res "$s")"
+        echo "PQSTATUS:DETAIL client_offered=$(echo "$c" | sed -n 's/.*"offered":\[\([^]]*\)\].*/\1/p' | tr -d '"')"
+        if ok "$c" && ok "$s"; then
+          echo "PQSTATUS:DETAIL negotiated=X25519MLKEM768"; echo "PQSTATUS:DEFAULT=true"; echo "PQSTATUS:SUPPORTED"; exit 0
+        fi
+        for b in ./pqcheck-default ./pqcheck-pqexp; do
+          [ -x "$b" ] || continue
+          "$b" check-pq; rc=$?
+          [ "$rc" -eq 3 ] && continue
+          [ "$rc" -eq 0 ] || { echo "unexpected: $b check-pq exited $rc"; exit 1; }
+          c2=$(client "$b" client-pq); s2=$(server "$b" server-pq)
+          if ok "$c2" && ok "$s2"; then
+            echo "PQSTATUS:DEFAULT=false"
+            if [ "$b" = ./pqcheck-pqexp ]; then
+              echo "PQSTATUS:CONFIG=Cargo feature pq-experimental, then set_curves_list(\"X25519MLKEM768:X25519\") (SSL_CTX_set1_curves_list)"
+            else
+              echo "PQSTATUS:CONFIG=SslContextBuilder::set_curves_list(\"X25519MLKEM768:X25519\") (SSL_CTX_set1_curves_list)"
+            fi
+            echo "PQSTATUS:DETAIL negotiated=X25519MLKEM768"; echo "PQSTATUS:SUPPORTED"; exit 0
+          fi
+          echo "unexpected ($b): curves list accepted but c=$c2 s=$s2"; cat srv.log; exit 1
+        done
+        echo "PQSTATUS:UNSUPPORTED the BoringSSL that boring builds rejects X25519MLKEM768 in the curves list (default features$( [ -x ./pqcheck-pqexp ] && echo ' and pq-experimental'))"
