@@ -1,0 +1,12 @@
+product: boring
+version: 4.16.0
+released: '2025-04-03'
+capabilities:
+  tls-hybrid-kex:
+    status: unknown
+    checked_at: '2026-12-23T17:06:22+00:00'
+    attempts: 1
+    last_error: "setup failed (exit 101): es_len` on type `&ssl_early_callback_ctx`\n\
+      \    --> /home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/boring-4.16.0/src/ssl/mod.rs:2373:69\n\
+      \     |\n2373 |         unsafe { slice::from_raw_parts(self.0.cipher_suites,\
+      \ self.0.cipher_suites_len) }\n     |             "
