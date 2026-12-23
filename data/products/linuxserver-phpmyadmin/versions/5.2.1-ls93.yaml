@@ -1,0 +1,20 @@
+product: linuxserver-phpmyadmin
+version: 5.2.1-ls93
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-23T22:33:14+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/phpmyadmin:5.2.1-ls93
+      digest: sha256:1deef856e646516f0f56fd7aded2b22fd8f1fc7ba3e1b4b310bf10fc248fdb80
+      linked: 'built with OpenSSL 3.0.5
+
+        OpenSSL 3.0.8 7 Feb 2023 (Library: OpenSSL 3.0.8 7 Feb 2023)'
+      note: server rejected the PQ group setting
+      log: 'nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed (SSL: error:0A080106:SSL routines::passed invalid argument:group ''X25519MLKEM768''
+        cannot be set)'

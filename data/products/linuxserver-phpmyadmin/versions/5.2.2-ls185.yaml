@@ -1,0 +1,19 @@
+product: linuxserver-phpmyadmin
+version: 5.2.2-ls185
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-23T22:35:05+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/phpmyadmin:5.2.2-ls185
+      digest: sha256:d8743aa2ac4c825f14c88b11f7d82c5c6456adce87e08333f3fbae0dcb5b0400
+      linked: 'built with OpenSSL 3.3.2
+
+        OpenSSL 3.3.3 11 Feb 2025 (Library: OpenSSL 3.3.3 11 Feb 2025)'
+      note: server rejected the PQ group setting
+      log: 'rg] 546#546: SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed'
