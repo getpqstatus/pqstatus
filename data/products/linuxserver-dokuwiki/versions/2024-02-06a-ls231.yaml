@@ -1,0 +1,19 @@
+product: linuxserver-dokuwiki
+version: 2024-02-06a-ls231
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-23T20:54:06+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/dokuwiki:2024-02-06a-ls231
+      digest: sha256:a77c6b6520ae0ff986abe4a14a44f4cf9281d272ca26f840c9fe4b23b1c0360f
+      linked: 'built with OpenSSL 3.3.0
+
+        OpenSSL 3.3.1 4 Jun 2024 (Library: OpenSSL 3.3.1 4 Jun 2024)'
+      note: server rejected the PQ group setting
+      log: 'nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed'

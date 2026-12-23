@@ -1,0 +1,59 @@
+id: linuxserver-librespeed
+name: LibreSpeed (linuxserver.io image)
+category: server
+homepage: https://docs.linuxserver.io/images/docker-librespeed/
+description: >-
+  linuxserver/librespeed (23M+ pulls): LibreSpeed, the self-hosted HTML5 speed test (PHP
+  backend), served by Alpine's nginx on the linuxserver.io baseimage-alpine-nginx, linked
+  against Alpine's system OpenSSL. The image has no site configuration of its own: the base
+  image's default site (/defaults/nginx/site-confs/default.conf.sample) listens on 443 ssl,
+  serves /app/www/public and includes /config/nginx/ssl.conf, which /init copies from the
+  base image's /defaults/nginx/ssl.conf.sample together with a self-signed certificate it
+  generates in /config/keys at first start. That file's ssl_ecdh_curve decides the groups:
+  X25519:prime256v1:secp384r1 from the Mozilla guideline for years, and
+  X25519MLKEM768:X25519:prime256v1:secp384r1 in base images since May 2026.
+match:
+  docker: [linuxserver/librespeed, lscr.io/linuxserver/librespeed, ghcr.io/linuxserver/librespeed]
+versions:
+  source: {type: dockerhub, repository: linuxserver/librespeed}
+  # Immutable build tags: <librespeed>-ls<build> up to 5.5.0-ls256 (January 2026), then
+  # v<librespeed>-ls<build> from v5.5.1-ls257 on (version ordering ignores the "v"). The moving
+  # <ver>, version-*, latest and per-architecture tags are left out. Images are rebuilt weekly
+  # with Alpine's current packages (OpenSSL included), so the newest build per minor is tracked.
+  include: '^v?\d+\.\d+\.\d+-ls\d+$'
+  variant_strip: '-ls\d+$'
+  # 5.3 (November 2023 on) is built on baseimage-alpine-nginx, which provides the shared
+  # /defaults/nginx/ssl.conf.sample the configured run edits, and is long before ML-KEM; the
+  # 5.2 line (2020-2023) is left out. 7 lines, plus the builds bisection needs.
+  min: "5.3.0"
+  select: latest-patch-per-minor
+  since_per: minor   # each line's last builds carry the Alpine base of their time
+notes: >-
+  Version strings are image build tags (linuxserver/librespeed:<version>). The default run
+  starts the image unchanged (its entrypoint /init, run through sh with nothing before it) and
+  probes the default site on 443 with X25519MLKEM768 only, so it reflects the image's shipped
+  ssl.conf; the speed test itself needs no database (it is optional, for telemetry), and
+  nothing is mounted. The configured run makes the documented change before /init copies the
+  sample into /config: ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1 in the
+  default ssl.conf (replacing the image's ssl_ecdh_curve line, or adding one when it has
+  none). When Alpine's OpenSSL does not know the group, nginx refuses the configuration at
+  startup (SSL_CTX_set1_curves_list failed) while s6 keeps the container up: the
+  "unsupported" verdict. nginx's OpenSSL and the system openssl version are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/librespeed:{version}"
+      port: 443
+      entrypoint: /bin/sh
+      cmd: ["-c", "{{setup}} exec /init"]
+      configured:
+        setup: >-
+          f=/defaults/nginx/ssl.conf.sample;
+          c='ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;';
+          if grep -q '^ssl_ecdh_curve' $f; then sed -i "s/^ssl_ecdh_curve .*/$c/" $f; else echo "$c" >> $f; fi;
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in /config/nginx/ssl.conf"
+      config_rejected: 'SSL_CTX_set1_curves_list\(.*\) failed'
+      # First start copies the defaults and generates the certificate before nginx comes up.
+      wait: 90s
+      fingerprint: ["sh", "-c", "nginx -V 2>&1 | grep -io 'built with openssl [0-9.a-z]*'; openssl version"]

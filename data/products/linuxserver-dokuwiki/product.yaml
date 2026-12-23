@@ -1,0 +1,58 @@
+id: linuxserver-dokuwiki
+name: DokuWiki (linuxserver.io image)
+category: server
+homepage: https://docs.linuxserver.io/images/docker-dokuwiki/
+description: >-
+  linuxserver/dokuwiki (24M+ pulls): DokuWiki, the flat-file PHP wiki (no database), served
+  by Alpine's nginx on the linuxserver.io baseimage-alpine-nginx, linked against Alpine's
+  system OpenSSL. At first start it generates a self-signed certificate in /config/keys and
+  serves the wiki on 443 over TLS (the image's default site listens on 443 ssl and, since
+  April 2023, includes /config/nginx/ssl.conf, copied from the base image's
+  /defaults/nginx/ssl.conf.sample). That file's ssl_ecdh_curve decides the groups:
+  X25519:prime256v1:secp384r1 from the Mozilla guideline for years, and
+  X25519MLKEM768:X25519:prime256v1:secp384r1 in base images since May 2026.
+match:
+  docker: [linuxserver/dokuwiki, lscr.io/linuxserver/dokuwiki, ghcr.io/linuxserver/dokuwiki]
+versions:
+  source: {type: dockerhub, repository: linuxserver/dokuwiki}
+  # Immutable build tags <DokuWiki release>-ls<build>, where DokuWiki releases are dates with
+  # an optional hotfix letter (2024-02-06b-ls265). Version parsing reads the year as the only
+  # number and keeps the rest of the date as the variant, so with the build number stripped
+  # every DokuWiki release (hotfixes included) is its own group and only its newest build is
+  # tracked. The moving <release>, version-*, latest and per-architecture tags are left out.
+  include: '^\d{4}-\d\d-\d\d[a-z]?-ls\d+$'
+  variant_strip: '-ls\d+$'
+  # Releases from 2024-02-06 on (8 releases): long before ML-KEM, and built on
+  # baseimage-alpine-nginx with the default site including the shared ssl.conf the configured
+  # run edits. Images are rebuilt weekly with Alpine's current packages (OpenSSL included).
+  min: "2024"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image build tags (linuxserver/dokuwiki:<version>). The default run
+  starts the image unchanged (its entrypoint /init, run through sh with nothing before it) and
+  probes the wiki on 443 with X25519MLKEM768 only, so it reflects the image's shipped ssl.conf;
+  nothing is mounted (DokuWiki needs no database). The configured run makes the documented
+  change before /init copies the sample into /config: ssl_ecdh_curve
+  X25519MLKEM768:X25519:prime256v1:secp384r1 in the default ssl.conf (replacing the image's
+  ssl_ecdh_curve line, or adding one when it has none). When Alpine's OpenSSL does not know
+  the group, nginx refuses the configuration at startup (SSL_CTX_set1_curves_list failed)
+  while s6 keeps the container up: the "unsupported" verdict. nginx's OpenSSL and the system
+  openssl version are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/dokuwiki:{version}"
+      port: 443
+      entrypoint: /bin/sh
+      cmd: ["-c", "{{setup}} exec /init"]
+      configured:
+        setup: >-
+          f=/defaults/nginx/ssl.conf.sample;
+          c='ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;';
+          if grep -q '^ssl_ecdh_curve' $f; then sed -i "s/^ssl_ecdh_curve .*/$c/" $f; else echo "$c" >> $f; fi;
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in /config/nginx/ssl.conf"
+      config_rejected: 'SSL_CTX_set1_curves_list\(.*\) failed'
+      # First start copies the defaults and generates the certificate before nginx comes up.
+      wait: 90s
+      fingerprint: ["sh", "-c", "nginx -V 2>&1 | grep -io 'built with openssl [0-9.a-z]*'; openssl version"]
