@@ -1,0 +1,71 @@
+id: apache-james
+name: Apache James (memory Docker image)
+category: server
+homepage: https://james.apache.org
+description: >-
+  Java mail server (SMTP, IMAP, JMAP) from the Apache Software Foundation, in the official
+  apache/james image's in-memory flavour (memory-<version> tags: no database needed). Its
+  SMTPS listener (465, socketTLS="true" in the shipped smtpserver.xml) terminates TLS with a
+  Netty SslHandler on an SSLContext from the JDK's JSSE, so PQ key exchange follows the
+  Eclipse Temurin JRE the image is built on (11 up to 3.8, 21 from 3.9). James has no TLS group
+  setting of its own; the group list is the JDK's jdk.tls.namedGroups system property, passed
+  in JAVA_TOOL_OPTIONS.
+match:
+  docker: [apache/james]
+versions:
+  source:
+    type: dockerhub
+    repository: apache/james
+    # Only the memory-<version> tags; demo-, jpa-, distributed-, postgres- and the other
+    # flavours, and memory-latest, are dropped by the rewrite.
+    rewrite: [['^memory-(\d+\.\d+\.\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  # 3.7.0 (2022, Temurin 11) is the first memory image whose shipped configuration this check
+  # was verified against (SMTPS on 465 with socketTLS="true"); long before JSSE's ML-KEM groups.
+  min: "3.7.0"
+  select: latest-patch-per-minor
+  # 3.8.x got patch releases after 3.9.0.
+  since_per: minor
+notes: >-
+  Version strings are James releases (the memory-<version> image tags). The images ship
+  TLS-enabled IMAP/SMTP listeners that expect a PKCS12 key store at /root/conf/keystore with
+  the password from the shipped configuration (james72laBalle), which users mount themselves.
+  The check's start script makes that key store with the JRE's keytool (a fresh self-signed
+  RSA-2048 key for pqstatus.test) and then execs the image's own jib entrypoint command (the
+  same java flags and main class; the class path is @/root/jib-classpath-file from 3.9 on, the
+  /root/resources:/root/classes:/root/libs/* list before). The configuration is otherwise the
+  stock one. No mail is sent: the probe only completes the TLS handshake on the SMTPS port 465,
+  offering only X25519MLKEM768. The default run passes no TLS option (the JDK's default named
+  groups); the configured run sets
+  JAVA_TOOL_OPTIONS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1. A JDK that does not
+  know X25519MLKEM768 skips that name and refuses the PQ-only handshake with an alert, which is
+  the "unsupported" verdict. The JRE version is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "apache/james:memory-{version}"
+      port: 465
+      entrypoint: /bin/sh
+      cmd: ["/etc/james-pq/start.sh"]
+      env:
+        JAVA_TOOL_OPTIONS: "{{jvm}}"
+      files:
+        /etc/james-pq/start.sh: |
+          set -e
+          keytool -genkeypair -alias james -keyalg RSA -keysize 2048 -dname CN=pqstatus.test \
+            -validity 7 -keystore /root/conf/keystore -storetype PKCS12 \
+            -storepass james72laBalle -keypass james72laBalle
+          if [ -f /root/jib-classpath-file ]; then cp='@/root/jib-classpath-file'
+          else cp='/root/resources:/root/classes:/root/libs/*'; fi
+          exec java -Dlogback.configurationFile=/root/conf/logback.xml -Dworking.directory=/root/ \
+            -Djdk.tls.ephemeralDHKeySize=2048 -Dextra.props=/root/conf/jvm.properties \
+            -cp "$cp" org.apache.james.MemoryJamesServerMain
+      wait: 120s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "JAVA_TOOL_OPTIONS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      fingerprint: ["sh", "-c", "java -version 2>&1 | grep -v JAVA_TOOL_OPTIONS | sed -n 2p"]
