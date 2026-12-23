@@ -1,0 +1,14 @@
+product: radicale
+version: 3.5.4.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-23T00:44:25+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: tomsquest/docker-radicale:3.5.4.0
+      digest: sha256:99a1145aafab55f211389a303a553109d06ff2c00f634847a52b8561bd01f172
+      linked: radicale 3.5.4 OpenSSL 3.3.3 11 Feb 2025
