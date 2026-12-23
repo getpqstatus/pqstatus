@@ -1,0 +1,14 @@
+product: julia
+version: 1.13.5
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-23T12:30:16+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      julia: 1.13.5 libcurl=libcurl/8.23.0;OpenSSL/3.5.10;zlib/1.4;zstd/1.6.0;libssh2/1.11.1;nghttp2/1.70.0
+      image: julia:1.13.5
+      digest: sha256:5bf17f4ddabeb003c4b0405137052fe203daac400cf7b8591f3a4a700936343e
