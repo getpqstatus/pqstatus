@@ -1,0 +1,18 @@
+product: linuxserver-dokuwiki
+version: 2025-05-14a-ls272
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in /config/nginx/ssl.conf
+    checked_at: '2026-12-23T20:55:51+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/dokuwiki:2025-05-14a-ls272
+      digest: sha256:d7cd39ecddf5b2429f659ff44b3410caacbf3f3210f8493517569045167155f0
+      linked: 'built with OpenSSL 3.5.0
+
+        OpenSSL 3.5.1 1 Jul 2025 (Library: OpenSSL 3.5.1 1 Jul 2025)'
+      negotiated: X25519MLKEM768
