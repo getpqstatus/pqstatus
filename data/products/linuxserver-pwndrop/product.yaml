@@ -1,0 +1,51 @@
+id: linuxserver-pwndrop
+name: pwndrop (linuxserver.io image)
+category: server
+homepage: https://docs.linuxserver.io/images/docker-pwndrop/
+description: >-
+  linuxserver/pwndrop (2.8M+ pulls): pwndrop, a self-hosted file-drop and file-sharing server
+  written in Go (kgretzky/pwndrop), built from source with Alpine's go package in each image
+  build. It serves its admin panel and shared files over HTTPS on 4443 through Go's
+  crypto/tls with a tls.Config that sets only the certificate (no curve preferences, no
+  groups setting), so post-quantum key exchange follows the Go toolchain of each image build
+  and the go version declared in pwndrop's go.mod (go 1.12: Go 1.24+ then keeps
+  X25519MLKEM768 off unless GODEBUG tlsmlkem=1, the default for main modules that declare a
+  go version older than 1.24).
+match:
+  docker: [linuxserver/pwndrop, lscr.io/linuxserver/pwndrop, ghcr.io/linuxserver/pwndrop]
+versions:
+  source: {type: dockerhub, repository: linuxserver/pwndrop}
+  # Immutable build tags <pwndrop>-ls<build> (1.0.0-ls1, April 2020, to 1.0.1-ls175, December
+  # 2026); the moving <ver>, version-*, latest and per-architecture tags are left out.
+  # pwndrop itself has not changed since 1.0.1 (2020), but every weekly build recompiles it
+  # with the Go of its Alpine base (Alpine 3.20's Go 1.22 until the July 2026 rebase to 3.24),
+  # so the newest build per minor is tracked and bisection walks the 1.0 builds. The oldest
+  # builds (Go 1.13/1.14) are long before ML-KEM.
+  include: '^v?\d+\.\d+\.\d+-ls\d+$'
+  variant_strip: '-ls\d+$'
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image build tags (linuxserver/pwndrop:<version>). Both runs start the
+  image unchanged (its /init, with pwndrop's s6 service running /app/pwndrop/pwndrop -debug
+  -no-autocert -no-dns -config /defaults/pwndrop.ini): with no certificate in
+  /config/data, pwndrop generates a self-signed one at start, as in a stock deployment. The
+  probe then offers only X25519MLKEM768 on 4443: first with the build's defaults, then with
+  GODEBUG=tlsmlkem=1 in the container environment (passed to the service by with-contenv),
+  Go's documented switch, since pwndrop has no groups setting. A build whose Go is older than
+  1.24 has no ML-KEM at all and stays unsupported either way. The Go version embedded in the
+  pwndrop binary is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/pwndrop:{version}"
+      port: 4443
+      env:
+        GODEBUG: "{{godebug}}"
+      default:
+        godebug: ""
+      configured:
+        godebug: "tlsmlkem=1"
+      config_hint: "GODEBUG=tlsmlkem=1 in the container environment (pwndrop has no groups setting of its own)"
+      wait: 60s
+      fingerprint: ["sh", "-c", "grep -a -o -m1 'go1\\.[0-9]*\\(\\.[0-9]*\\)\\?' /app/pwndrop/pwndrop | head -1"]
