@@ -1,0 +1,49 @@
+id: openfire
+name: Openfire (official container image)
+category: server
+homepage: https://www.igniterealtime.org/projects/openfire/
+description: >-
+  XMPP server from Ignite Realtime, written in Java. Since 5.0 its client and server
+  listeners run on Netty with an SslContext from SslContextBuilder.forServer and no explicit
+  provider; Openfire ships no netty-tcnative, so Netty uses the JDK (JSSE) and PQ key
+  exchange follows the Eclipse Temurin 17 JRE of the official image
+  (ghcr.io/igniterealtime/openfire). Openfire's own TLS settings cover protocols and cipher
+  suites, not key-exchange groups; the group list is the JDK's jdk.tls.namedGroups system
+  property, which openfire.sh passes through from OPENFIRE_OPTS.
+match:
+  docker: [ghcr.io/igniterealtime/openfire, igniterealtime/openfire]
+versions:
+  source: {type: oci, registry: ghcr.io, repository: igniterealtime/openfire}
+  # Release tags v<major>.<minor>.<patch>; the floating 5.1, main, latest and sha256-* tags
+  # are left out. The registry starts at v5.0.1 (2025).
+  include: '^v\d+\.\d+\.\d+$'
+  select: all
+notes: >-
+  Version strings are image tags. The check starts the image's own entrypoint with
+  openfire.sh's documented -demoboot option, which copies the shipped
+  openfire-demoboot.xml into place: autosetup with the embedded database, domain
+  example.org and demo accounts, no setup wizard. Finishing that setup generates a
+  self-signed certificate for the domain, and autosetup leaves the legacy direct-TLS client
+  port 5223 enabled (its default), so the probe can complete a TLS handshake there,
+  offering only X25519MLKEM768; no XMPP stanza is sent. Openfire's enabled protocols default
+  to the JDK's, so TLS 1.3 is on. The default run passes no JVM option (the JDK's default
+  named groups); the configured run sets
+  OPENFIRE_OPTS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1. A JDK that does not
+  know X25519MLKEM768 skips that name and refuses the PQ-only handshake with an alert, which
+  is the "unsupported" verdict. The bundled JRE version is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "ghcr.io/igniterealtime/openfire:{version}"
+      port: 5223
+      cmd: ["-demoboot"]
+      env:
+        OPENFIRE_OPTS: "{{jvm}}"
+      wait: 150s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "OPENFIRE_OPTS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      fingerprint: ["sh", "-c", "java -version 2>&1 | head -2"]
