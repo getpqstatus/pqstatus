@@ -1,0 +1,14 @@
+product: apache-james
+version: 3.9.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-23T08:40:52+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: apache/james:memory-3.9.1
+      digest: sha256:093b35e8e11ab63b379799d42cf4a1b095ba43f49da28de5c729c9e848b52e8e
+      linked: OpenJDK Runtime Environment Temurin-21.0.12.1+1 (build 21.0.12.1+1-LTS)
