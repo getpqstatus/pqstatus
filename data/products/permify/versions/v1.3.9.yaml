@@ -1,0 +1,15 @@
+product: permify
+version: v1.3.9
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-23T00:43:18+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: ghcr.io/permify/permify:v1.3.9
+      digest: sha256:4bbfea5de0fb485253240947ef8bad05a2fee3d0c4089813575608bd340d55af
+      linked: v1.3.9
+      negotiated: X25519MLKEM768
