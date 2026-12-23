@@ -1,0 +1,16 @@
+product: linuxserver-ngircd
+version: 26.1-r0-ls69
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-23T02:35:11+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/ngircd:26.1-r0-ls69
+      digest: sha256:55e266301c34481d412e595111f94fd62982c61ab6f7714d2f6264342cf67b7e
+      linked: 'ngIRCd 26.1-IPv6+IRCPLUS+PAM+SSL+SYSLOG+ZLIB-x86_64/alpine/linux-musl
+
+        libssl1.1-1.1.1q-r0'
