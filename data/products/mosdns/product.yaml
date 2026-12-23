@@ -1,0 +1,70 @@
+id: mosdns
+name: mosdns (Docker image)
+category: server
+homepage: https://github.com/IrineSistiana/mosdns
+description: >-
+  Plugin-based DNS forwarder written in Go (IrineSistiana/mosdns, widely used on OpenWrt
+  routers for split DNS), published as irinesistiana/mosdns. Its tcp_server plugin serves
+  DNS-over-TLS when given a cert and key; the server tls.Config sets only the certificate (no
+  CurvePreferences, checked in v5.0.0 and v5.3.4), so post-quantum key exchange is whatever the
+  Go toolchain of each image build and the go.mod go version give: Go 1.24+ prefers
+  X25519MLKEM768 unless GODEBUG tlsmlkem=0, the default for main modules declaring go 1.23 or
+  older. The images are built with golang:latest at release time (v5.3.3 in 2024-08, before
+  Go 1.24; v5.3.4 in 2026-01 with go.mod go 1.24.9).
+match:
+  docker: [irinesistiana/mosdns]
+versions:
+  source:
+    type: dockerhub
+    repository: irinesistiana/mosdns
+    # Release tags are v<version>; latest is dropped by the rewrite.
+    rewrite: [['^v(\d+\.\d+\.\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  # v5 changed the configuration format (plugins with tcp_server/forward); the check is
+  # written for it. v5.0.0 (2023-01, go 1.18) is long before Go had ML-KEM.
+  min: "5.0.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are mosdns releases; the image tested is irinesistiana/mosdns:v<version>.
+  The check mounts a minimal v5 config: a forward plugin with one plain upstream at
+  udp://127.0.0.1:9 that is never queried (the probe only completes the TLS handshake) and a
+  tcp_server plugin with that entry listening on 0.0.0.0:8853 with the test certificate and
+  key (DNS-over-TLS), and runs "mosdns start -c /etc/mosdns/config.yaml -d /etc/mosdns" (the
+  image has no entrypoint of its own). mosdns has no key-exchange group setting, so the
+  default run uses the release's defaults and the configured run sets GODEBUG=tlsmlkem=1,
+  Go's documented switch: a binary built with a Go older than 1.24 has no ML-KEM at all and
+  stays unsupported either way. "mosdns version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "irinesistiana/mosdns:v{version}"
+      port: 8853
+      cmd: ["/usr/bin/mosdns", "start", "-c", "/etc/mosdns/config.yaml", "-d", "/etc/mosdns"]
+      files:
+        /etc/mosdns/config.yaml: |
+          log:
+            level: info
+          plugins:
+            - tag: forward_local
+              type: forward
+              args:
+                upstreams:
+                  - addr: "udp://127.0.0.1:9"
+            - tag: dot_server
+              type: tcp_server
+              args:
+                entry: forward_local
+                listen: "0.0.0.0:8853"
+                cert: /pq/cert.pem
+                key: /pq/key.pem
+      env:
+        GODEBUG: "{{godebug}}"
+      default:
+        godebug: ""
+      configured:
+        godebug: "tlsmlkem=1"
+      config_hint: "GODEBUG=tlsmlkem=1 in mosdns's environment (no groups setting of its own)"
+      wait: 60s
+      fingerprint: ["/usr/bin/mosdns", "version"]
