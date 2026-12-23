@@ -16,10 +16,11 @@ versions:
   source: {type: dockerhub, repository: redpandadata/connect}
   # Release tags (<x.y.z>) only; the -ai/-cloud/-cgo variants, floating <x.y>/<x> tags, edge and
   # latest are left out. Redpanda Connect ships a new minor every week (4.53 to 4.124 in 20
-  # months), so only every fifth minor is tested, plus 4.53 and 4.54: 4.53.0 (April 2025) still
-  # declares go 1.23.4 in go.mod and 4.54.0 moved to go 1.24.1.
-  include: '^4\.(53|54|[5-9][05]|1[0-9][05])\.\d+$'
-  min: "4.53.0"
+  # months), so only every fifth minor is tested, plus 4.45, 4.53 and 4.54: 4.45.1 (January
+  # 2025) predates Go 1.24 (the first Go with ML-KEM) and is the pre-support baseline, 4.53.0
+  # (April 2025) still declares go 1.23.4 in go.mod and 4.54.0 moved to go 1.24.1.
+  include: '^4\.(45|53|54|[5-9][05]|1[0-9][05])\.\d+$'
+  min: "4.45.0"
   select: latest-patch-per-minor
 notes: >-
   Version strings are image tags (Redpanda Connect releases; every fifth minor). The check
