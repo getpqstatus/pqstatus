@@ -1,0 +1,18 @@
+product: linuxserver-lychee
+version: v6.7.0-ls14
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in /config/nginx/ssl.conf
+    checked_at: '2026-12-23T21:00:16+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/lychee:v6.7.0-ls14
+      digest: sha256:47140da32f7d1bb8279326b6ad2534cafd0d89fd2681bbe1db3bce6d5649c858
+      linked: 'built with OpenSSL 3.5.0
+
+        OpenSSL 3.5.1 1 Jul 2025 (Library: OpenSSL 3.5.1 1 Jul 2025)'
+      negotiated: X25519MLKEM768

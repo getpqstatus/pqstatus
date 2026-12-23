@@ -1,0 +1,15 @@
+product: linuxserver-jellyfin
+version: 12.0ubu2604-ls48
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-22T08:30:20+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/jellyfin:12.0ubu2604-ls48
+      digest: sha256:0f42497a69fa0441bfd5f9d6bba8694f2a656ec984e571d0ac04c6dd91250039
+      linked: "libssl3\t libssl3t64:amd64\t3.5.5-1ubuntu3.5 Microsoft.NETCore.App.Runtime.linux-x64/10.0.11"
+      negotiated: X25519MLKEM768

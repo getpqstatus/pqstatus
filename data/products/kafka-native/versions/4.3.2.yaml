@@ -1,0 +1,14 @@
+product: kafka-native
+version: 4.3.2
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-23T08:40:47+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: apache/kafka-native:4.3.2
+      digest: sha256:7c4fd2ffcbd9b468a7c672c772d355b8d5138bc76697ae5dd71c18f6bcffad10
+      linked: GraalVM CE 21.0.2

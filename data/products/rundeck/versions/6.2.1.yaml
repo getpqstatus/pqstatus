@@ -1,0 +1,14 @@
+product: rundeck
+version: 6.2.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-22T20:55:35+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: rundeck/rundeck:6.2.1
+      digest: sha256:63d12aefbbd129a121d2af7d97abfaa64c3cbd7756063f74dbf3ab3377d136bd
+      linked: openjdk version "17.0.20" 2026-07-21

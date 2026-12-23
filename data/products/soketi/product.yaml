@@ -1,0 +1,46 @@
+id: soketi
+name: soketi (official Docker image)
+category: server
+homepage: https://soketi.app
+description: >-
+  Pusher-protocol compatible WebSocket server (quay.io/soketi/soketi), written in TypeScript on
+  Node.js. With SOKETI_SSL_CERT / SOKETI_SSL_KEY set it serves HTTPS and WSS on its main port
+  (6001) through uWebSockets.js uWS.SSLApp, whose native addon statically links its own
+  BoringSSL (uSockets/boringssl) instead of using node's OpenSSL. soketi passes only the key,
+  certificate, passphrase and CA file to uWS.SSLApp and has no key-exchange group setting, so
+  PQ key exchange follows the BoringSSL snapshot inside the uWebSockets.js release each soketi
+  release pins (v20.6.0 up to 1.3, v20.10.0 from 1.4).
+match:
+  docker: [quay.io/soketi/soketi]
+versions:
+  source:
+    type: oci
+    registry: quay.io
+    repository: soketi/soketi
+    # Release images are tagged <version>-<node major>-<flavour>; every release is built on
+    # node 16 and the Debian (bullseye) flavour is tested. The moving <major>.<minor>-16-*
+    # tags, the pr-*, commit-hash, alpine and distroless tags are left out by the rewrite.
+    rewrite: [['^(\d+\.\d+\.\d+)-16-debian$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  # 0.34.0 (2022) is the oldest release image kept; the last release, 1.6.1, is from 2024-03,
+  # i.e. every release predates BoringSSL's X25519MLKEM768.
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are soketi releases; the image tested is
+  quay.io/soketi/soketi:<version>-16-debian (ENTRYPOINT node /app/bin/server.js start). The
+  check sets SOKETI_SSL_CERT and SOKETI_SSL_KEY to the test certificate and key (read with the
+  SOKETI_ prefix by every tested release, src/cli/cli.ts), which makes soketi start uWS.SSLApp
+  on 0.0.0.0:6001, and then completes a TLS handshake on 6001 offering only X25519MLKEM768
+  (followed by a classical control handshake). soketi has no TLS group option, so only the
+  default is tested. The uWebSockets.js version found in the image is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "quay.io/soketi/soketi:{version}-16-debian"
+      port: 6001
+      env:
+        SOKETI_SSL_CERT: /pq/cert.pem
+        SOKETI_SSL_KEY: /pq/key.pem
+      fingerprint: ["sh", "-c", "grep -h '\"version\"' /app/node_modules/uWebSockets.js/package.json | head -1; node --version"]

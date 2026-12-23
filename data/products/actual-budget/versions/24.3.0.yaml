@@ -1,0 +1,14 @@
+product: actual-budget
+version: 24.3.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-23T02:38:41+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: actualbudget/actual-server:24.3.0
+      digest: sha256:596797e3c75e42a92496ede66ab5ad17a2fabff4d0ec7173354b9e24cf684b6a
+      linked: v18.19.1 openssl 3.0.13+quic

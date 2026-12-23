@@ -1,0 +1,62 @@
+id: linuxserver-ngircd
+name: ngIRCd (linuxserver.io image)
+category: server
+homepage: https://ngircd.barton.de
+description: >-
+  Lightweight IRC server (linuxserver/ngircd): Alpine's ngircd package, built --with-openssl
+  against Alpine's system OpenSSL. With [SSL] CertFile, KeyFile and Ports it accepts direct
+  TLS connections (IRC over TLS, 6697). ngIRCd's SSL context (conn-ssl.c) sets only the cipher
+  list (CipherList), options, DH parameters and verification, never groups or curves, so the
+  key-exchange groups are the defaults of the OpenSSL in each image's Alpine base.
+match:
+  docker: [linuxserver/ngircd, lscr.io/linuxserver/ngircd, ghcr.io/linuxserver/ngircd]
+versions:
+  source: {type: dockerhub, repository: linuxserver/ngircd}
+  # Immutable build tags <ngircd>-r<pkgrel>-ls<build> (26.1-r3-ls82 .. 27-r1-ls172); the moving
+  # latest, version-*, arm32v7-* and per-architecture tags are left out. Images are rebuilt
+  # weekly with the Alpine base's current packages, so the newest build of each ngIRCd
+  # release/pkgrel is tracked.
+  include: '^\d+(\.\d+)?-r\d+-ls\d+$'
+  variant_strip: '-ls\d+$'
+  # 26.1 builds (2023-2024, Alpine 3.17-3.20, OpenSSL 3.0-3.3) are long before ML-KEM in
+  # OpenSSL (3.5, Alpine 3.22).
+  min: "26.1"
+  select: latest-patch-per-minor
+  since_per: minor
+notes: >-
+  Version strings are image build tags (linuxserver/ngircd:<version>). The check writes a
+  minimal /config/ngircd.conf before the image's own init (/init) starts: [Global] Name and
+  plain Ports 6667 (the image's readiness check waits for 6667), [Options] PAM = no, and [SSL]
+  CertFile/KeyFile pointing at the test certificate and Ports = 6697. The init only copies its
+  default config when none exists, then chowns /config and starts "ngircd -n -f
+  /config/ngircd.conf" as abc. The probe only completes the TLS handshake on 6697. ngIRCd has
+  no group or curve setting, so there is no configured run: the default handshake is the
+  whole answer. The ngIRCd build and the libssl package are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/ngircd:{version}"
+      port: 6697
+      entrypoint: /bin/sh
+      cmd: ["/tmp/pq/start.sh"]
+      files:
+        /tmp/pq/start.sh: |
+          set -e
+          mkdir -p /config
+          cat > /config/ngircd.conf <<'CONF'
+          [Global]
+          Name = irc.pqstatus.test
+          Info = pqstatus test server
+          Ports = 6667
+          [Options]
+          PAM = no
+          [SSL]
+          CertFile = /pq/cert.pem
+          KeyFile = /pq/key.pem
+          Ports = 6697
+          CONF
+          exec /init
+      # s6 init, then ngircd startup.
+      wait: 90s
+      fingerprint: ["sh", "-c", "ngircd --version 2>&1 | head -1; apk info -v 2>/dev/null | grep -E '^libssl'"]

@@ -1,0 +1,40 @@
+id: socat
+name: socat (alpine/socat image)
+category: server
+homepage: http://www.dest-unreach.org/socat/
+description: >-
+  socat, the multipurpose relay, in the alpine/socat image (97M+ pulls: Alpine's socat package
+  on alpine:latest at build time, linked against that Alpine release's OpenSSL). Its
+  OPENSSL-LISTEN address terminates TLS and is widely used to put TLS in front of plain TCP
+  services. Upstream socat has no option for TLS key-exchange groups, and its OpenSSL setup
+  calls SSL_CTX_set_tmp_ecdh with prime256v1 (xio-openssl.c, 1.7.x and 1.8.0.x), which on
+  OpenSSL 1.1+ replaces the group list with P-256 alone; so whether PQ key exchange is offered
+  is decided by socat itself, not only by the OpenSSL it is linked against.
+match:
+  docker: [alpine/socat]
+versions:
+  source: {type: dockerhub, repository: alpine/socat}
+  # Tags named after the socat release (four-part, e.g. 1.8.0.3), pushed once when Alpine ships
+  # that release. The older <ver>-rN tags (Alpine package revisions, 2019-2022), the 1.0.x image
+  # tags and latest are left out.
+  include: '^\d+\.\d+\.\d+\.\d+$'
+  min: "1.7.4.4"   # December 2023, Alpine 3.18/3.19 OpenSSL 3.1: before ML-KEM in any OpenSSL
+  select: all      # six release tags in total
+notes: >-
+  Version strings are socat releases (image tags); the image tested is alpine/socat:<version>,
+  whose entrypoint is socat. The check runs "socat OPENSSL-LISTEN:8443,reuseaddr,fork,
+  cert=/pq/cert.pem,key=/pq/key.pem,verify=0 SYSTEM:'echo pqstatus'" and the probe completes
+  the TLS handshake on 8443, offering only X25519MLKEM768 and then a classical control
+  handshake. socat has no group or curve option (upstream; a Red Hat patch adds openssl-groups,
+  which this image does not carry), so there is no configured run: the default handshake is the
+  whole answer. The socat version and the image's libssl package are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "alpine/socat:{version}"
+      port: 8443
+      cmd: ["OPENSSL-LISTEN:8443,reuseaddr,fork,cert=/pq/cert.pem,key=/pq/key.pem,verify=0",
+            "SYSTEM:echo pqstatus"]
+      wait: 20s
+      fingerprint: ["sh", "-c", "socat -V | sed -n 's/^socat version \\([^ ]*\\).*/socat \\1/p'; apk info -v 2>/dev/null | grep -i '^libssl'"]

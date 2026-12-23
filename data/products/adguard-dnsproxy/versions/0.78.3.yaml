@@ -1,0 +1,15 @@
+product: adguard-dnsproxy
+version: 0.78.3
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-23T14:37:37+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: adguard/dnsproxy:v0.78.3
+      digest: sha256:6f4be1a327a059df60c9c5077b4d9f55838ef43e2c3bb90d3e1d621035f9603d
+      linked: dnsproxy version v0.78.3
+      negotiated: X25519MLKEM768

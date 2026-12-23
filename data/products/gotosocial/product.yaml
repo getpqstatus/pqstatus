@@ -1,0 +1,51 @@
+id: gotosocial
+name: GoToSocial (official Docker image)
+category: server
+homepage: https://gotosocial.org
+description: >-
+  Lightweight ActivityPub (fediverse) server written in Go (superseriousbusiness/gotosocial,
+  1.3M+ pulls). With tls-certificate-chain and tls-certificate-key set it serves the web UI,
+  client API and federation over HTTPS itself (internal/router/router.go customTLS: an
+  http.Server whose tls.Config sets only MinVersion TLS 1.2 and the certificate). GoToSocial has
+  no curve or group setting, so PQ key exchange follows the Go toolchain and the go.mod language
+  version of each release (X25519MLKEM768 is on by default from Go 1.24 for modules that declare
+  go 1.24 or later; v0.19.2 still declares go 1.23).
+match:
+  docker: [superseriousbusiness/gotosocial]
+versions:
+  source: {type: dockerhub, repository: superseriousbusiness/gotosocial}
+  # Release tags <major>.<minor>.<patch>; -rcN, -snapshot, the per-arch -amd64/-arm64v8 tags,
+  # snapshot and latest are left out.
+  include: '^\d+\.\d+\.\d+$'
+  # 0.15.0 (Apr 2024, go.mod go 1.21) is long before ML-KEM in Go's defaults; customTLS and
+  # the tls-certificate-* options are the same there as in 0.19.
+  min: "0.15.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags (GoToSocial releases). The check runs the image's own
+  entrypoint (gotosocial server start, as uid 1000) configured only through GTS_* environment
+  variables: host localhost, an SQLite database in the image's /gotosocial/storage volume,
+  port 8443, Let's Encrypt off and tls-certificate-chain / tls-certificate-key pointing at the
+  test certificate and key. With both set, the router serves HTTPS through ListenAndServeTLS on
+  8443; the probe only completes the TLS handshake there. A fresh SQLite database runs all
+  migrations at first start, hence the long wait. There is no group setting, so only the
+  default handshake is tested: a release that does not offer X25519MLKEM768 by default is
+  "unsupported". Since 0.20 the source lives on codeberg.org; the configuration names are
+  unchanged. "gotosocial --version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "superseriousbusiness/gotosocial:{version}"
+      port: 8443
+      env:
+        GTS_HOST: localhost
+        GTS_PROTOCOL: https
+        GTS_PORT: "8443"
+        GTS_DB_TYPE: sqlite
+        GTS_DB_ADDRESS: /gotosocial/storage/sqlite.db
+        GTS_LETSENCRYPT_ENABLED: "false"
+        GTS_TLS_CERTIFICATE_CHAIN: /pq/cert.pem
+        GTS_TLS_CERTIFICATE_KEY: /pq/key.pem
+      wait: 150s
+      fingerprint: ["/gotosocial/gotosocial", "--version"]

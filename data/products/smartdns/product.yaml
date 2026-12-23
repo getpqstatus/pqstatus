@@ -1,0 +1,49 @@
+id: smartdns
+name: SmartDNS (official Docker image)
+category: server
+homepage: https://github.com/pymumu/smartdns
+description: >-
+  Local DNS server written in C (pymumu/smartdns, popular on routers: OpenWrt, ASUSWRT, Linux
+  and Docker) that picks the fastest answer among several upstreams. It can serve
+  DNS-over-TLS (bind-tls) and DNS-over-HTTPS (bind-https) itself with OpenSSL; the official
+  image links an OpenSSL that the Dockerfile of each release builds from source (3.0.10 in
+  Release45/46, 3.4.2 in Release47, 3.5.4 from Release48). SmartDNS sets no TLS group list
+  (no SSL_CTX_set1_groups call in src/), so post-quantum key exchange is on exactly when that
+  OpenSSL enables X25519MLKEM768 by default.
+match:
+  docker: [pymumu/smartdns]
+versions:
+  source:
+    type: dockerhub
+    repository: pymumu/smartdns
+    # Release tags are Release<N> or Release<N>.<M>; latest is dropped by the rewrite.
+    rewrite: [['^Release(\d+(?:\.\d+)?)$', '\1']]
+    rewrite_only: true
+  include: '^\d+(\.\d+)?$'
+  # Docker Hub keeps Release45 (2024, OpenSSL 3.0) onward: about 7 tags, all tested.
+  select: all
+notes: >-
+  Version strings are SmartDNS release numbers; the image tested is
+  pymumu/smartdns:Release<version>. The check mounts a minimal /etc/smartdns/smartdns.conf:
+  plain DNS on 127.0.0.1:5353, DNS-over-TLS on 8853 with the test certificate and key
+  (bind-cert-file / bind-cert-key-file) and one upstream at 127.0.0.1:9 that is never queried
+  (the probe only completes the TLS handshake), and runs "/usr/sbin/smartdns -f -x" as the
+  image does. SmartDNS has no setting for TLS key-exchange groups, so only the default
+  handshake is tested: a release whose OpenSSL does not offer X25519MLKEM768 by default is
+  "unsupported". "smartdns -v" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "pymumu/smartdns:Release{version}"
+      port: 8853
+      cmd: ["/usr/sbin/smartdns", "-f", "-x"]
+      files:
+        /etc/smartdns/smartdns.conf: |
+          bind 127.0.0.1:5353
+          bind-tls 0.0.0.0:8853
+          bind-cert-file /pq/cert.pem
+          bind-cert-key-file /pq/key.pem
+          server 127.0.0.1:9
+      wait: 60s
+      fingerprint: ["/usr/sbin/smartdns", "-v"]

@@ -1,0 +1,17 @@
+product: redpanda-connect
+version: 4.55.1
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-23T02:30:22+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: redpandadata/connect:4.55.1
+      digest: sha256:aa0404ca10c9072d5bfb6f5f8cf3de1381587c824d449322ec124a0b45d669a1
+      linked: 'Version: v4.55.1
+
+        Date: 2025-05-19T16:27:58Z'
+      negotiated: X25519MLKEM768

@@ -1,0 +1,17 @@
+product: cockpit-ws
+version: '367'
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-22T08:37:46+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: quay.io/cockpit/ws:367
+      digest: sha256:f243418febe14ea7bb4f7d76ac4a4c72093d81ac4bf68b2270670b100f8cc323
+      linked: 'Version: 367 Protocol: 1 libgnutls.so.30.42.0
+
+        DEFAULT'
+      negotiated: X25519MLKEM768

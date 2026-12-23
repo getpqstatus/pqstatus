@@ -1,0 +1,21 @@
+product: versitygw
+version: 1.0.11
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: GODEBUG=tlsmlkem=1 in versitygw's environment (no groups setting of its
+      own)
+    checked_at: '2026-12-23T12:43:37+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: versity/versitygw:v1.0.11
+      digest: sha256:6fd5549f20ec8bf4e31a186977d97d988973f8e2acfbb6fa45649aaf9e0d97d4
+      linked: 'Version  : v1.0.11
+
+        Build    : 7fd3ca27a7e11cd6663b05ab4c8b10410a0d856c
+
+        BuildTime: 2025-03-10T23:00:47Z'
+      negotiated: X25519MLKEM768

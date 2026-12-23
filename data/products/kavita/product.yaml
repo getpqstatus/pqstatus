@@ -1,0 +1,60 @@
+id: kavita
+name: Kavita (official Docker image)
+category: server
+homepage: https://www.kavitareader.com
+description: >-
+  Self-hosted reading server for comics, manga and books (jvmilazz0/kavita, 14M+ pulls), an
+  ASP.NET Core (Kestrel) application on Ubuntu (focal up to 0.8.x, noble later). Kavita itself
+  listens on plain HTTP 5000, but its host keeps ASP.NET Core's Kestrel configuration: an
+  HTTPS endpoint with a PEM certificate in config/appsettings.<Environment>.json is served
+  next to it. Kestrel terminates TLS with .NET's SslStream, which on Linux runs on the image's
+  system OpenSSL. Neither Kavita nor Kestrel has a TLS key-exchange group setting, so PQ key
+  exchange is on exactly when that OpenSSL offers it by default.
+match:
+  docker: [jvmilazz0/kavita]
+versions:
+  source: {type: dockerhub, repository: jvmilazz0/kavita}
+  # Release tags 0.<minor>.<patch>; the four-part re-tags of a release (0.9.0.2, 0.9.2.0),
+  # nightly-*, latest and nightly are left out.
+  include: '^\d+\.\d+\.\d+$'
+  # 0.8.0 (April 2024) ran on Ubuntu focal (OpenSSL 1.1.1), long before ML-KEM in OpenSSL.
+  min: "0.8.0"
+  # Kavita numbers every release as a patch of 0.8 / 0.9, so latest-patch-per-minor would keep
+  # two versions: test each release (about 13).
+  select: all
+notes: >-
+  Version strings are image tags (Kavita releases). Kavita's Program.CreateHostBuilder clears
+  the configuration sources and reads only config/appsettings.json and
+  config/appsettings.{EnvironmentName}.json (the same since 0.8.0), and keeps
+  ConfigureWebHostDefaults, which applies the "Kestrel" configuration section. The check sets
+  ASPNETCORE_ENVIRONMENT=Pqstatus and mounts /kavita/config/appsettings.Pqstatus.json with one
+  Kestrel endpoint, https://0.0.0.0:5001 with Certificate Path /pq/cert.pem and KeyPath
+  /pq/key.pem (PEM, supported by Kestrel since .NET 5); Kestrel binds it in addition to
+  Kavita's own HTTP listener on 5000. The image's own entrypoint (/entrypoint.sh) then starts
+  Kavita unchanged. The probe offers X25519MLKEM768 only and completes the handshake on 5001
+  without a request. There is no group setting, so there is no configured run: the HTTPS
+  handshake as shipped is the whole answer. Ubuntu's libssl package and the bundled .NET runtime
+  version are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "jvmilazz0/kavita:{version}"
+      port: 5001
+      env:
+        ASPNETCORE_ENVIRONMENT: Pqstatus
+        DOTNET_ENVIRONMENT: Pqstatus
+      files:
+        /kavita/config/appsettings.Pqstatus.json: |
+          {
+            "Kestrel": {
+              "Endpoints": {
+                "PqstatusHttps": {
+                  "Url": "https://0.0.0.0:5001",
+                  "Certificate": {"Path": "/pq/cert.pem", "KeyPath": "/pq/key.pem"}
+                }
+              }
+            }
+          }
+      wait: 150s
+      fingerprint: ["sh", "-c", "dpkg-query -W -f='${Package} ${Version} ' 'libssl1.1' 'libssl3*' 2>/dev/null; grep -aoE 'Microsoft.NETCore.App.Runtime.linux-x64/[0-9.]+' /kavita/Kavita.deps.json 2>/dev/null | head -1"]

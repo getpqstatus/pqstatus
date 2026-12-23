@@ -1,0 +1,14 @@
+product: yopass
+version: 14.10.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-22T06:29:09+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: jhaals/yopass:14.10.0
+      digest: sha256:6c33d9c813f77bae70787e1bce76710840ff654f454998b01f8dacc0a7988fd3
+      negotiated: X25519MLKEM768

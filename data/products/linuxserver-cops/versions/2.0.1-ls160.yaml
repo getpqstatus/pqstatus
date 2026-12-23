@@ -1,0 +1,20 @@
+product: linuxserver-cops
+version: 2.0.1-ls160
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-23T19:07:44+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/cops:2.0.1-ls160
+      digest: sha256:8753e16d86cc7bc6220b99eddf347550530f9a872358e350e16c0d2b3e44fc47
+      linked: 'built with OpenSSL 3.1.0
+
+        OpenSSL 3.1.2 1 Aug 2023 (Library: OpenSSL 3.1.2 1 Aug 2023)'
+      note: server rejected the PQ group setting
+      log: 'nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed (SSL: error:0A080106:SSL routines::passed invalid argument:group ''X25519MLKEM768''
+        cannot be set)'

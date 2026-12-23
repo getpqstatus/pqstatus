@@ -1,0 +1,50 @@
+id: s3proxy
+name: S3Proxy (official Docker image)
+category: server
+homepage: https://github.com/gaul/s3proxy
+description: >-
+  S3-compatible API server in Java (gaul/s3proxy) that fronts filesystem, transient and cloud
+  blob stores through Apache jclouds. Its HTTPS endpoint (s3proxy.secure-endpoint) runs on
+  Jetty with the JDK SSL provider, so PQ key exchange follows the JDK the image bundles
+  (Temurin 17 JRE in the 2.4-2.6 images, Temurin 21 later, a jlink-trimmed Ubuntu OpenJDK 25
+  from 4.0). S3Proxy has no TLS group setting; the JDK's jdk.tls.namedGroups system property
+  is passed with S3PROXY_JAVA_OPTS.
+match:
+  docker: [andrewgaul/s3proxy]
+versions:
+  source: {type: dockerhub, repository: andrewgaul/s3proxy}
+  # Plain release tags (X.Y.Z) start with 2.4.0 (November 2024); the older s3proxy-X.Y.Z
+  # duplicates, sha-* and master/latest tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. Every image starts with /opt/s3proxy/run-docker-container.sh,
+  which turns the S3PROXY_* environment into S3Proxy properties and puts S3PROXY_JAVA_OPTS on
+  the java command line (2.4.0 through the current release). The check sets
+  S3PROXY_SECURE_ENDPOINT=https://0.0.0.0:8443 with a PKCS12 keystore made at start by the
+  image's own keytool (part of java.base, so the jlink-trimmed 4.x runtimes have it too; the
+  probe does not verify the certificate) and keeps the default filesystem backend in /data.
+  No S3 request is sent: the probe only completes the TLS handshake. The default run adds no
+  JVM option (the JDK's default named groups); the configured run sets
+  S3PROXY_JAVA_OPTS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1. A JDK that does
+  not know X25519MLKEM768 skips that name and refuses the PQ-only handshake, which is the
+  "unsupported" verdict. The bundled JDK is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "andrewgaul/s3proxy:{version}"
+      port: 8443
+      entrypoint: sh
+      cmd: ["-c", "mkdir -p /data /tmp/pq && keytool -genkeypair -alias pqstatus -keyalg RSA -keysize 2048 -validity 7 -dname CN=pqstatus.test -storetype PKCS12 -keystore /tmp/pq/keystore.p12 -storepass pqstatus -keypass pqstatus && export S3PROXY_JAVA_OPTS=\"{{jvm}}\" && exec /opt/s3proxy/run-docker-container.sh"]
+      env:
+        S3PROXY_SECURE_ENDPOINT: "https://0.0.0.0:8443"
+        S3PROXY_KEYSTORE_PATH: /tmp/pq/keystore.p12
+        S3PROXY_KEYSTORE_PASSWORD: pqstatus
+      wait: 90s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "S3PROXY_JAVA_OPTS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      fingerprint: ["sh", "-c", "java -version 2>&1 | grep -v '^NOTE' | head -2"]

@@ -1,0 +1,14 @@
+product: webhook
+version: 2.6.11
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-22T14:43:17+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      build: official linux-amd64 release binary
+      tls13: refused
+      reason: webhook refuses TLS 1.3 (protocol_version alert), which hybrid key exchange
+        requires

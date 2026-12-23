@@ -1,0 +1,40 @@
+id: openvpn-as
+name: OpenVPN Access Server (openvpn/openvpn-as image)
+category: server
+homepage: https://openvpn.net/access-server/
+description: >-
+  OpenVPN Inc.'s commercial VPN server with a web admin UI and client portal, in its official
+  Docker image openvpn/openvpn-as (1M+ pulls; Ubuntu base, Access Server installed from the
+  OpenVPN package repository). The admin UI and client web server on 943 is HTTPS with a
+  self-signed certificate that Access Server generates at first start, served through the
+  image's system OpenSSL. Access Server has no TLS key-exchange group setting for its web
+  server, so PQ key exchange there is on exactly when that OpenSSL enables it by default.
+match:
+  docker: [openvpn/openvpn-as]
+versions:
+  source: {type: dockerhub, repository: openvpn/openvpn-as}
+  # Tags are <AS version>-<build hash>-Ubuntu<base>, one per release (latest is dropped).
+  # The build hash and base are stripped when grouping, so the newest patch of each minor is
+  # tested; the base changed from Ubuntu 22.04 to 24.04 in 2.14.2 and to 26.04 in 3.2.3.
+  include: '^\d+\.\d+\.\d+-[0-9a-f]{8}-Ubuntu\d+$'
+  variant_strip: '-[0-9a-f]{8}-Ubuntu\d+$'
+  min: "2.12.0"   # oldest tag kept on Docker Hub (2023, Ubuntu 22.04: OpenSSL 3.0)
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are the image tags (Access Server version, build hash and Ubuntu base). The
+  image's own entrypoint and command run unchanged: the entrypoint creates /dev/net/tun with
+  mknod (in Docker's default capabilities), initialises the configuration with ovpn-init on
+  first start and runs openvpnas, which generates the web server's self-signed certificate
+  (the probe does not verify certificates). The container gets no NET_ADMIN, which the image's
+  documentation asks for only for the VPN tunnels themselves; the HTTPS web UI on 943 is what
+  is tested. The probe offers X25519MLKEM768 only and completes the handshake without a request.
+  There is no group setting in Access Server or the image, so there is no configured run: the
+  handshake as shipped is the whole answer. The image's libssl package version is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "openvpn/openvpn-as:{version}"
+      port: 943
+      wait: 170s
+      fingerprint: ["sh", "-c", "dpkg-query -W -f='${Package} ${Version} ' 'libssl3*' 2>/dev/null"]

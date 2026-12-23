@@ -1,0 +1,15 @@
+product: lakefs
+version: 1.63.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-22T22:40:27+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: treeverse/lakefs:1.63.0
+      digest: sha256:1b5005e20bccaa477821206406c9ec0cbe747afa188ac4f4fdf28fba9ef485ba
+      linked: lakefs version 1.63.0
+      negotiated: X25519MLKEM768

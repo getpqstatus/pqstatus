@@ -1,0 +1,14 @@
+product: openvpn-as
+version: 3.2.2-413ca39f-Ubuntu24
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-23T04:43:36+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: openvpn/openvpn-as:3.2.2-413ca39f-Ubuntu24
+      digest: sha256:2253c10ec652ae0aab18579243c75357c580457900f9c22a6dd845e505b12814
+      linked: libssl3  libssl3t64 3.0.13-0ubuntu3.11

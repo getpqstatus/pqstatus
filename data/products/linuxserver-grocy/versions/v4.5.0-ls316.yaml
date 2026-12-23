@@ -1,0 +1,19 @@
+product: linuxserver-grocy
+version: v4.5.0-ls316
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-22T10:40:30+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/grocy:v4.5.0-ls316
+      digest: sha256:6c3ef882f14c628d17e5630808dd850489a94feed8f127d2dfb0f71900a6e66e
+      linked: 'built with OpenSSL 3.3.3
+
+        OpenSSL 3.3.6 27 Jan 2026 (Library: OpenSSL 3.3.6 27 Jan 2026)'
+      note: server rejected the PQ group setting
+      log: 'rg] 553#553: SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed'

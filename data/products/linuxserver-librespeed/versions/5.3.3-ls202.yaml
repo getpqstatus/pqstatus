@@ -1,0 +1,19 @@
+product: linuxserver-librespeed
+version: 5.3.3-ls202
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-23T20:38:07+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/librespeed:5.3.3-ls202
+      digest: sha256:ad71f2347b6e507c437bb1d18037a0e789a2f30832280403e3bbd43981a787d4
+      linked: 'built with OpenSSL 3.3.0
+
+        OpenSSL 3.3.1 4 Jun 2024 (Library: OpenSSL 3.3.1 4 Jun 2024)'
+      note: server rejected the PQ group setting
+      log: 'nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed'

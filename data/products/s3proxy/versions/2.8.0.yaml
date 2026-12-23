@@ -1,0 +1,16 @@
+product: s3proxy
+version: 2.8.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-22T04:35:47+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: andrewgaul/s3proxy:2.8.0
+      digest: sha256:ab5d22e4fcd1e251ddce900f13f147d221f7f40a5b51662995fc014e23502a95
+      linked: 'openjdk version "21.0.8" 2025-07-15 LTS
+
+        OpenJDK Runtime Environment Temurin-21.0.8+9 (build 21.0.8+9-LTS)'

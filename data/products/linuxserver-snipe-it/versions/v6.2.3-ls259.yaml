@@ -1,0 +1,20 @@
+product: linuxserver-snipe-it
+version: v6.2.3-ls259
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-22T10:49:07+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/snipe-it:v6.2.3-ls259
+      digest: sha256:2c5da0d5170ede1f8d53ecbf20b4fa991c22e7eadea3c237993859756a9412fb
+      linked: 'built with OpenSSL 3.0.11
+
+        OpenSSL 3.0.12 24 Oct 2023 (Library: OpenSSL 3.0.12 24 Oct 2023)'
+      note: server rejected the PQ group setting
+      log: 'nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed (SSL: error:0A080106:SSL routines::passed invalid argument:group ''X25519MLKEM768''
+        cannot be set)'

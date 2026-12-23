@@ -1,0 +1,38 @@
+id: goaccess
+name: GoAccess (official Docker image)
+category: server
+homepage: https://goaccess.io
+description: >-
+  Real-time web log analyzer written in C (allinurl/goaccess). With --real-time-html it runs a
+  WebSocket server (port 7890) that pushes live updates to the HTML report, and --ssl-cert /
+  --ssl-key make that server speak TLS. Its SSL_CTX sets only the certificate, key and buffer
+  modes, with no group or curve setting, so PQ key exchange follows the TLS library each image
+  bundles: LibreSSL linked statically into a busybox image up to 1.9.x, Alpine's OpenSSL from
+  1.10.
+match:
+  docker: [allinurl/goaccess]
+versions:
+  source: {type: dockerhub, repository: allinurl/goaccess}
+  # Release tags (1.4.1 ... 1.13.1; some minors also have a bare X.Y tag). latest and the
+  # 2018 lmdb tag are left out.
+  include: '^\d+\.\d+(\.\d+)?$'
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The check writes one Combined Log Format line to
+  /tmp/access.log and runs "goaccess /tmp/access.log --no-global-config --log-format=COMBINED
+  --real-time-html -o /tmp/report.html --addr=0.0.0.0 --port=7890 --ssl-cert=/pq/cert.pem
+  --ssl-key=/pq/key.pem", the documented way to serve the real-time report over TLS, with the
+  test certificate. The probe only completes the TLS handshake with the WebSocket server; no
+  WebSocket upgrade is sent. GoAccess has no setting for TLS groups, so only the stock
+  configuration is tested: PQ is supported exactly when it is on by default in the image's TLS
+  library. The TLS library and its version are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "allinurl/goaccess:{version}"
+      port: 7890
+      entrypoint: sh
+      cmd: ["-c", "printf '127.0.0.1 - - [22/Dec/2026:00:00:00 +0000] \"GET / HTTP/1.1\" 200 2 \"-\" \"pqstatus\"\\n' > /tmp/access.log && exec goaccess /tmp/access.log --no-global-config --log-format=COMBINED --real-time-html -o /tmp/report.html --addr=0.0.0.0 --port=7890 --ssl-cert=/pq/cert.pem --ssl-key=/pq/key.pem"]
+      wait: 60s
+      fingerprint: ["sh", "-c", "goaccess --version 2>&1 | head -3; (apk info -v 2>/dev/null | grep -E '^(libssl|libressl)') || true"]

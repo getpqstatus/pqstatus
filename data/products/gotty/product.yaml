@@ -1,0 +1,69 @@
+id: gotty
+name: GoTTY (web terminal over HTTPS)
+category: server
+homepage: https://github.com/sorenisanerd/gotty
+description: >-
+  Shares a terminal command as a web application (sorenisanerd/gotty, the maintained fork of
+  yudai/gotty, written in Go). With --tls, --tls-crt and --tls-key it serves the page and its
+  WebSocket over HTTPS through Go's crypto/tls with the default configuration (a tls.Config of
+  its own is only built for client-certificate auth) and has no key-exchange group setting, so
+  post-quantum key exchange follows the Go toolchain of each release build and the go version
+  declared in go.mod (Go 1.24+ prefers X25519MLKEM768 unless GODEBUG tlsmlkem=0, the default
+  for main modules that declare an older go version).
+versions:
+  source: {type: github-tags, repo: sorenisanerd/gotty, strip_prefix: "v"}
+  # The fork's releases are v1.x, with linux_amd64 release binaries from 1.2.0 on (except
+  # 1.7.0). The v0.0.x and v2.0.0-alpha tags come from upstream yudai/gotty history and have no
+  # release binaries here, so they are left out.
+  include: '^1\.\d+\.\d+$'
+  exclude: '^1\.7\.0$'   # tagged, but released without binaries (1.7.1 and 1.7.2 have them)
+  # 1.2.0 was built with Go 1.16 (no ML-KEM): the matrix starts before support.
+  min: "1.2.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are release tags. Each check downloads the official
+  gotty_v<version>_linux_amd64.tar.gz release binary from GitHub and records the Go version
+  embedded in it. It runs gotty on 127.0.0.1:<port> with --tls, --tls-crt and --tls-key set to
+  the test certificate and `cat` as the shared command (no client connects to the terminal; only
+  the handshake is tested). The probe then offers only X25519MLKEM768: first with the release's
+  defaults, then with GODEBUG=tlsmlkem=1, Go's documented switch, since GoTTY has no groups
+  flag. A binary built with a Go older than 1.24 has no ML-KEM at all and stays unsupported
+  either way.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: script
+      cache_key: gotty
+      setup_timeout: 300
+      timeout: 300
+      setup: |
+        curl -fsSL --retry 3 -o g.tgz "https://github.com/sorenisanerd/gotty/releases/download/v$VERSION/gotty_v${VERSION}_linux_amd64.tar.gz"
+        tar xzf g.tgz
+        test -x gotty
+        ./gotty --version
+        go version gotty | tee go-version.txt
+      code: |
+        echo "PQSTATUS:DETAIL build=official linux_amd64 release binary, $(awk '{print $2}' go-version.txt)"
+        serve() {  # $1: GODEBUG value ("" for the defaults); prints the probe's JSON line
+          GODEBUG="$1" ./gotty --address 127.0.0.1 --port "$PQ_PORT" --tls \
+            --tls-crt "$PQ_CERTS/cert.pem" --tls-key "$PQ_CERTS/key.pem" cat >srv.log 2>&1 &
+          pid=$!
+          "$PQPROBE" tls -addr "127.0.0.1:$PQ_PORT" -wait 60s; kill $pid 2>/dev/null; wait $pid 2>/dev/null
+        }
+        neg() { echo "$1" | sed -n 's/.*"group":"\([^"]*\)".*/\1/p'; }
+        r=$(serve "")
+        if echo "$r" | grep -q '"result":"supported"'; then
+          echo "PQSTATUS:DETAIL negotiated=$(neg "$r")"; echo "PQSTATUS:DEFAULT=true"; echo "PQSTATUS:SUPPORTED"; exit 0
+        fi
+        echo "$r" | grep -q '"result":"unsupported"' || { echo "unexpected (default): $r"; cat srv.log; exit 1; }
+        r=$(serve tlsmlkem=1)
+        if echo "$r" | grep -q '"result":"supported"'; then
+          echo "PQSTATUS:DETAIL negotiated=$(neg "$r")"; echo "PQSTATUS:DEFAULT=false"
+          echo "PQSTATUS:CONFIG=GODEBUG=tlsmlkem=1 in gotty's environment (no groups flag of its own)"
+          echo "PQSTATUS:SUPPORTED"; exit 0
+        fi
+        if echo "$r" | grep -q '"result":"unsupported"'; then
+          echo "PQSTATUS:UNSUPPORTED not negotiated by default, nor with GODEBUG=tlsmlkem=1 (the build's Go has no ML-KEM)"
+          exit 0
+        fi
+        echo "unexpected (GODEBUG=tlsmlkem=1): $r"; cat srv.log; exit 1
