@@ -1,0 +1,17 @@
+product: linuxserver-librespeed
+version: v6.2.1-ls286
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-23T20:40:05+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/librespeed:v6.2.1-ls286
+      digest: sha256:ed3a21827431b0f5122f95e948ee0f1aed881fb5259addc2cf59880a06d7e771
+      linked: 'built with OpenSSL 3.5.7
+
+        OpenSSL 3.5.7 9 Jun 2026 (Library: OpenSSL 3.5.7 9 Jun 2026)'
+      negotiated: X25519MLKEM768
