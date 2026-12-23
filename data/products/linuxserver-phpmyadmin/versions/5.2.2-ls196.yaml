@@ -1,0 +1,18 @@
+product: linuxserver-phpmyadmin
+version: 5.2.2-ls196
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in /config/nginx/ssl.conf
+    checked_at: '2026-12-23T22:38:23+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/phpmyadmin:5.2.2-ls196
+      digest: sha256:08169c8ddfece4fbe218eb42e69a8f36d04dab170d60fb6eca5706ed8ad5bea0
+      linked: 'built with OpenSSL 3.5.0
+
+        OpenSSL 3.5.1 1 Jul 2025 (Library: OpenSSL 3.5.1 1 Jul 2025)'
+      negotiated: X25519MLKEM768

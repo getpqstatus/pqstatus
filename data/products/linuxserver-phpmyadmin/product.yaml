@@ -1,0 +1,61 @@
+id: linuxserver-phpmyadmin
+name: phpMyAdmin (linuxserver.io image)
+category: server
+homepage: https://docs.linuxserver.io/images/docker-phpmyadmin/
+description: >-
+  linuxserver/phpmyadmin (1.8M+ pulls): phpMyAdmin, the web administration tool for MySQL and
+  MariaDB (PHP), served by Alpine's nginx on the linuxserver.io baseimage-alpine-nginx, linked
+  against Alpine's system OpenSSL. The image's own site configuration
+  (/defaults/nginx/site-confs/default.conf.sample) listens on 443 ssl, serves
+  /app/www/public and includes /config/nginx/ssl.conf, which /init copies from the base
+  image's /defaults/nginx/ssl.conf.sample together with a self-signed certificate it generates
+  in /config/keys at first start. That file's ssl_ecdh_curve decides the groups:
+  X25519:prime256v1:secp384r1 from the Mozilla guideline for years, and
+  X25519MLKEM768:X25519:prime256v1:secp384r1 in base images since May 2026.
+match:
+  docker: [linuxserver/phpmyadmin, lscr.io/linuxserver/phpmyadmin, ghcr.io/linuxserver/phpmyadmin]
+versions:
+  source: {type: dockerhub, repository: linuxserver/phpmyadmin}
+  # Immutable build tags <phpmyadmin>-ls<build> (5.1.1-ls1 in June 2021 to 5.2.3-ls266 in
+  # December 2026); the moving <ver>, version-*, latest and per-architecture tags are left
+  # out. Images are rebuilt weekly with Alpine's current packages (OpenSSL included), so the
+  # newest build per minor is tracked and bisection walks the builds of the 5.2 line.
+  include: '^v?\d+\.\d+\.\d+-ls\d+$'
+  variant_strip: '-ls\d+$'
+  # From 5.2.1 (5.2.1-ls80, February 2023): after the image's move to s6-overlay v3 and the
+  # base image's shared /defaults/nginx/ssl.conf.sample (November 2022) that the configured
+  # run edits, and long before ML-KEM (Alpine 3.17, OpenSSL 3.0). 5.1, 5.2.0 and the stray
+  # 4.9.9 build are left out.
+  min: "5.2.1"
+  select: latest-patch-per-minor
+  since_per: minor   # each line's last builds carry the Alpine base of their time
+notes: >-
+  Version strings are image build tags (linuxserver/phpmyadmin:<version>). The default run
+  starts the image unchanged (its entrypoint /init, run through sh with nothing before it) and
+  probes the phpMyAdmin site on 443 with X25519MLKEM768 only, so it reflects the image's
+  shipped ssl.conf; no MySQL server is configured, which does not matter for the handshake
+  (init-phpmyadmin-config only writes config files and does not wait for a database). The
+  configured run makes the documented change before /init copies the sample into /config:
+  ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1 in the default ssl.conf
+  (replacing the image's ssl_ecdh_curve line, or adding one when it has none). When Alpine's
+  OpenSSL does not know the group, nginx refuses the configuration at startup
+  (SSL_CTX_set1_curves_list failed) while s6 keeps the container up: the "unsupported"
+  verdict. nginx's OpenSSL and the system openssl version are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/phpmyadmin:{version}"
+      port: 443
+      entrypoint: /bin/sh
+      cmd: ["-c", "{{setup}} exec /init"]
+      configured:
+        setup: >-
+          f=/defaults/nginx/ssl.conf.sample;
+          c='ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;';
+          if grep -q '^ssl_ecdh_curve' $f; then sed -i "s/^ssl_ecdh_curve .*/$c/" $f; else echo "$c" >> $f; fi;
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in /config/nginx/ssl.conf"
+      config_rejected: 'SSL_CTX_set1_curves_list\(.*\) failed'
+      # First start copies the defaults and generates the certificate before nginx comes up.
+      wait: 90s
+      fingerprint: ["sh", "-c", "nginx -V 2>&1 | grep -io 'built with openssl [0-9.a-z]*'; openssl version"]
