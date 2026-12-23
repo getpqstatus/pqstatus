@@ -1,0 +1,16 @@
+product: doh-server
+version: 2.3.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-23T12:36:59+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: satishweb/doh-server:v2.3.0-alpine
+      digest: sha256:c326eaa63d8803e32f98972422b730a60d9d65489e7be633946d67117de35fd1
+      linked: 'doh-server 2.3.0
+
+        Homepage: https://github.com/m13253/dns-over-https'
