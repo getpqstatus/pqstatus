@@ -1,0 +1,18 @@
+product: apache-ignite
+version: 2.18.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-23T06:34:59+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: apacheignite/ignite:2.18.0
+      digest: sha256:57ae83a8ef76bb423e803b082c3ae06a70b1c2ddf43f78440eb7f1f4df79ac93
+      linked: 'openjdk version "11.0.31" 2026-04-21
+
+        OpenJDK Runtime Environment Temurin-11.0.31+11 (build 11.0.31+11)'
+      note: closes the connection when offered only post-quantum key exchange, while
+        a classical handshake (X25519) succeeds
