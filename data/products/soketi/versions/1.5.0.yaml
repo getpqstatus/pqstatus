@@ -1,0 +1,16 @@
+product: soketi
+version: 1.5.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-23T18:35:21+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: quay.io/soketi/soketi:1.5.0-16-debian
+      digest: sha256:9698f9da5416607a2cd8ca7bac1285266b704c302f9e6c8cd4a4707ff0b4c11a
+      linked: '"version": "20.10.0",
+
+        v16.18.1'
