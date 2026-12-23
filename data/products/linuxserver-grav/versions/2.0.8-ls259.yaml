@@ -1,0 +1,19 @@
+product: linuxserver-grav
+version: 2.0.8-ls259
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-23T22:38:38+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/grav:2.0.8-ls259
+      digest: sha256:51b694fd279d2a183dd2e6707ad1846aab8744edd8785986cc1e6b4e85e89b50
+      linked: 'built with OpenSSL 3.3.3
+
+        OpenSSL 3.3.7 7 Apr 2026 (Library: OpenSSL 3.3.7 7 Apr 2026)'
+      note: server rejected the PQ group setting
+      log: 'nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed'

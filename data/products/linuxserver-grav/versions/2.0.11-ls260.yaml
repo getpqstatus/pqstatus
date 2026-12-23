@@ -1,0 +1,17 @@
+product: linuxserver-grav
+version: 2.0.11-ls260
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-23T22:38:41+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/grav:2.0.11-ls260
+      digest: sha256:d45214de395cb7911a2f0efec9e5c651e33cc466dd68f8e9c588f70e967cc159
+      linked: 'built with OpenSSL 3.5.7
+
+        OpenSSL 3.5.7 9 Jun 2026 (Library: OpenSSL 3.5.7 9 Jun 2026)'
+      negotiated: X25519MLKEM768
