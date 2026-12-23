@@ -1,0 +1,41 @@
+id: domoticz
+name: Domoticz (official Docker image)
+category: server
+homepage: https://www.domoticz.com
+description: >-
+  Open-source home automation system (domoticz/domoticz, 2.9M+ pulls), a C++ application with
+  its own Boost.Asio web server on OpenSSL. The official image starts it with "-sslwww 443", so
+  the web UI and API are served over HTTPS out of the box, with the server_cert.pem that ships
+  in the release tarball. Domoticz has settings for the TLS method, options, cipher list and DH
+  parameters (-sslmethod, -sslcert, -ssldhparam, or the same keys in a config file) but none
+  for key-exchange groups, so PQ key exchange is on exactly when the OpenSSL it runs on offers
+  it by default.
+match:
+  docker: [domoticz/domoticz]
+versions:
+  source: {type: dockerhub, repository: domoticz/domoticz}
+  # Stable release tags <year>.<n>; the <year>-beta.<build> tags, beta, stable and latest are
+  # left out.
+  include: '^\d{4}\.\d+$'
+  # 2024.1 (January 2024, Debian bookworm with OpenSSL 3.0): before ML-KEM in any OpenSSL.
+  min: "2024.1"
+  # Each <year>.<n> is a separate release, so test them all (about 13).
+  select: all
+notes: >-
+  Version strings are image tags (Domoticz stable releases). The image is run as shipped: its
+  docker-entrypoint.sh starts /opt/domoticz/domoticz with "-www 8080 -noupdates -sslwww 443
+  -userdata /opt/domoticz/userdata", and Domoticz serves HTTPS on 443 with its default
+  certificate file ./server_cert.pem (certificate and key in one PEM, from the release
+  tarball; the probe does not verify certificates). The probe offers X25519MLKEM768 only and
+  completes the handshake on 443 without a request, then a classical control handshake. There
+  is no group setting, so there is no configured run: the HTTPS handshake as shipped is the
+  whole answer. The OpenSSL the binary links (ldd) and the image's libssl package are
+  recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "domoticz/domoticz:{version}"
+      port: 443
+      wait: 90s
+      fingerprint: ["sh", "-c", "ldd /opt/domoticz/domoticz 2>/dev/null | grep -o 'libssl[^ ]*' | head -1; dpkg-query -W -f='${Package} ${Version} ' 'libssl3*' 'libssl1.1' 2>/dev/null"]

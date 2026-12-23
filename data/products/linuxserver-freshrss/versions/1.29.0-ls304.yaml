@@ -1,0 +1,18 @@
+product: linuxserver-freshrss
+version: 1.29.0-ls304
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in /config/nginx/ssl.conf
+    checked_at: '2026-12-22T10:54:28+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/freshrss:1.29.0-ls304
+      digest: sha256:9ea33a3b660f1e8485867374be36d39898c7b43fcbd2595e2442cb1d9b23410e
+      linked: 'built with OpenSSL 3.5.5
+
+        OpenSSL 3.5.6 7 Apr 2026 (Library: OpenSSL 3.5.6 7 Apr 2026)'
+      negotiated: X25519MLKEM768

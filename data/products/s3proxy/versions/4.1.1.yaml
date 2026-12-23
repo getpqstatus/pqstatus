@@ -1,0 +1,16 @@
+product: s3proxy
+version: 4.1.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-22T04:34:34+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: andrewgaul/s3proxy:4.1.1
+      digest: sha256:87662b2a5afcdfa5f478a1c61650bae4c87bbd15f6ff2823236bcfd66ef7fe04
+      linked: 'openjdk version "25.0.4" 2026-07-21
+
+        OpenJDK Runtime Environment (build 25.0.4+7-1-26.04-Ubuntu)'

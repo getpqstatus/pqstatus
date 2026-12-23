@@ -1,0 +1,17 @@
+product: linuxserver-grocy
+version: v4.7.1-ls342
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-22T10:50:30+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/grocy:v4.7.1-ls342
+      digest: sha256:3c1ce96cb2d0f0c7ea0c2e0b89f5769be7f2f102204fbeef87aeef56afd6036e
+      linked: 'built with OpenSSL 3.5.7
+
+        OpenSSL 3.5.8 25 Aug 2026 (Library: OpenSSL 3.5.8 25 Aug 2026)'
+      negotiated: X25519MLKEM768

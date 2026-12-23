@@ -1,0 +1,19 @@
+product: linuxserver-bookstack
+version: v25.05.2-ls211
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-22T13:03:47+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/bookstack:v25.05.2-ls211
+      digest: sha256:0c3ff22b6960bac8aae792f1d114153db9098aeb468e41d046fddbc702ace08b
+      linked: 'built with OpenSSL 3.3.3
+
+        OpenSSL 3.3.4 1 Jul 2025 (Library: OpenSSL 3.3.4 1 Jul 2025)'
+      note: server rejected the PQ group setting
+      log: 'rg] 716#716: SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed'

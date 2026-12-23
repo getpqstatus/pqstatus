@@ -1,0 +1,18 @@
+product: cockpit-ws
+version: '341'
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-22T08:51:19+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: quay.io/cockpit/ws:341
+      digest: sha256:f75906534c5889fa6024a85b45a616024e0f17ac0547b839282869645607169e
+      linked: 'Version: 341 Protocol: 1 libgnutls.so.30.40.3
+
+        DEFAULT'
+      note: closes the connection when offered only post-quantum key exchange, while
+        a classical handshake (X25519) succeeds

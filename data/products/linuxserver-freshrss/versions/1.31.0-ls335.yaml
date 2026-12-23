@@ -1,0 +1,17 @@
+product: linuxserver-freshrss
+version: 1.31.0-ls335
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-22T10:51:01+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/freshrss:1.31.0-ls335
+      digest: sha256:da82ba5f86ba4b4207b799ad265ba8924aa8e537f6aa65cbf9fedfea86c05e3b
+      linked: 'built with OpenSSL 3.5.10
+
+        OpenSSL 3.5.10 1 Dec 2026 (Library: OpenSSL 3.5.10 1 Dec 2026)'
+      negotiated: X25519MLKEM768

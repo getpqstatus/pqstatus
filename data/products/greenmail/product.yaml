@@ -1,0 +1,47 @@
+id: greenmail
+name: GreenMail standalone (official Docker image)
+category: server
+homepage: https://greenmail-mail-test.github.io/greenmail/
+description: >-
+  Java mail server for testing (SMTP, POP3, IMAP with their implicit-TLS variants), widely
+  used in CI pipelines through the greenmail/standalone image. Its SMTPS/POP3S/IMAPS
+  listeners are SSLServerSockets from GreenMail's own DummySSLServerSocketFactory, built on
+  an SSLContext.getInstance("TLS") from the JDK (JSSE) with the image's bundled keystore, so
+  post-quantum key exchange follows the Azul Zulu JRE the image is built on. GreenMail has no
+  TLS group setting of its own; the group list is the JDK's jdk.tls.namedGroups system
+  property, passed in JAVA_OPTS.
+match:
+  docker: [greenmail/standalone]
+versions:
+  source: {type: dockerhub, repository: greenmail/standalone}
+  # Release tags only: alpha/rc/SNAPSHOT tags are pre-releases, latest floats.
+  include: '^\d+\.\d+\.\d+$'
+  # 2.0 (2023): first Jakarta Mail line; 2.0.1 onwards run on Zulu 11, 2.1.10 moved to
+  # Zulu 21. All long before JSSE's hybrid ML-KEM groups. The base JRE changes between
+  # patch releases, so bisection narrows a change down inside a minor.
+  min: "2.0.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are GreenMail releases (image tags). The check runs the image as shipped
+  (its own entrypoint and GREENMAIL_OPTS: the test setup with every protocol on port+3000,
+  bound to 0.0.0.0, the bundled greenmail.p12 keystore, auth disabled) and probes IMAPS on
+  3993, offering only X25519MLKEM768; no IMAP command is sent. The default run keeps the
+  image's JAVA_OPTS (-Djava.net.preferIPv4Stack=true, i.e. the JDK's default named groups);
+  the configured run adds -Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1. A JDK that
+  does not know X25519MLKEM768 skips that name and refuses the PQ-only handshake with an
+  alert, which is the "unsupported" verdict. The bundled JRE version is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "greenmail/standalone:{version}"
+      port: 3993
+      env:
+        JAVA_OPTS: "-Djava.net.preferIPv4Stack=true {{jvm}}"
+      wait: 90s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "JAVA_OPTS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      fingerprint: ["sh", "-c", "java -version 2>&1 | head -2"]

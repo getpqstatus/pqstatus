@@ -1,0 +1,17 @@
+product: linuxserver-dokuwiki
+version: 2026-07-14a-ls316
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-23T20:56:17+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/dokuwiki:2026-07-14a-ls316
+      digest: sha256:84908a81a71e87868e76230d37b1f36077b5dd4ccf3423f18767d55fa1c62bca
+      linked: 'built with OpenSSL 3.5.7
+
+        OpenSSL 3.5.7 9 Jun 2026 (Library: OpenSSL 3.5.7 9 Jun 2026)'
+      negotiated: X25519MLKEM768

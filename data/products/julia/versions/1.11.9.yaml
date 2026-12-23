@@ -1,0 +1,16 @@
+product: julia
+version: 1.11.9
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-23T12:30:39+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      julia: 1.11.9 libcurl=libcurl/8.6.0;mbedTLS/2.28.6;zlib/1.2.13;libssh2/1.11.0;nghttp2/1.59.0
+      reason: 'no X25519MLKEM768 handshake by default nor with CURLOPT_SSL_EC_CURVES
+        (classical control succeeded): ssl_handshake returned - mbedTLS: (-0x7780)
+        SSL - A fatal alert message was received from our peer'
+      image: julia:1.11.9
+      digest: sha256:cc6164859777c586bb860fc7ba23484dad894bfa4bc5b2ca46eeef733e3d1a0a

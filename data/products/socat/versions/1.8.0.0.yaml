@@ -1,0 +1,16 @@
+product: socat
+version: 1.8.0.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-22T02:35:38+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: alpine/socat:1.8.0.0
+      digest: sha256:a6be4c0262b339c53ddad723cdd178a1a13271e1137c65e27f90a08c16de02b8
+      linked: 'socat 1.8.0.0
+
+        libssl3-3.3.2-r0'

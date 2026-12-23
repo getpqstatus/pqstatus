@@ -1,0 +1,41 @@
+id: cockpit-ws
+name: Cockpit web service (cockpit/ws container)
+category: server
+homepage: https://cockpit-project.org
+description: >-
+  The Cockpit project's web server container (quay.io/cockpit/ws), a Fedora-based image (Fedora
+  41 for the oldest tags, 45 for the newest) for running Cockpit's web UI on container hosts
+  and as an SSH bastion. TLS on 9090 is terminated with the image's GnuTLS using its default
+  priority (gnutls_set_default_priority, i.e. Fedora's crypto-policies): by cockpit-ws itself
+  through GLib's TLS backend (glib-networking) up to 359, and by cockpit-tls in front of
+  cockpit-ws since the container's Python startup script (360). Cockpit has no TLS group
+  option of its own; PQ key exchange is on exactly when the image's GnuTLS and crypto policy
+  offer it by default.
+match:
+  docker: [quay.io/cockpit/ws, cockpit/ws]
+versions:
+  source: {type: oci, registry: quay.io, repository: cockpit/ws}
+  # Tags are Cockpit releases (331, 353.1, ...), one image per release; latest is left out.
+  include: '^\d+(\.\d+)?$'
+  # 340 (June 2025) is still built on Fedora 41, before GnuTLS ML-KEM groups in Fedora's
+  # default crypto policy; it keeps the matrix to about 25 releases.
+  min: "340"
+  select: all
+notes: >-
+  Version strings are quay.io/cockpit/ws image tags (Cockpit releases). The check starts the
+  image unchanged with its default command (/container/label-run). Without /host mounted, that
+  is the documented unprivileged (bastion) mode: it writes a neutral os-release, links the
+  default bastion cockpit.conf, generates a self-signed certificate with
+  cockpit-certificate-ensure and serves 9090 over TLS. The probe offers X25519MLKEM768 only
+  and completes the handshake without logging in. Cockpit has no group setting (the only knob
+  is the host's crypto policy, which the container does not expose), so there is no configured
+  run. cockpit-ws's version, the GnuTLS library file and the crypto-policies config are
+  recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "quay.io/cockpit/ws:{version}"
+      port: 9090
+      wait: 60s
+      fingerprint: ["sh", "-c", "/usr/libexec/cockpit-ws --version 2>&1 | head -2 | tr '\\n' ' '; ls /usr/lib64 | grep -m1 '^libgnutls.so.30.'; cat /etc/crypto-policies/config 2>/dev/null"]

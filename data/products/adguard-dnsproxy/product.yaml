@@ -1,0 +1,62 @@
+id: adguard-dnsproxy
+name: AdGuard dnsproxy (official Docker image)
+category: server
+homepage: https://github.com/AdguardTeam/dnsproxy
+description: >-
+  AdGuard's standalone DNS proxy written in Go (AdguardTeam/dnsproxy, the DNS engine AdGuard
+  Home is built on, also shipped on its own as adguard/dnsproxy). Besides forwarding to plain,
+  DoT, DoH, DoQ and DNSCrypt upstreams it can serve DNS-over-TLS, DNS-over-HTTPS and
+  DNS-over-QUIC itself (--tls-port, --https-port, --quic-port with --tls-crt/--tls-key). Its
+  server tls.Config sets no CurvePreferences (checked in v0.87.1), so post-quantum key exchange
+  is whatever the Go toolchain and the go.mod go version of each release give: Go 1.24+
+  prefers X25519MLKEM768 unless GODEBUG tlsmlkem=0, which is the default for main modules that
+  declare go 1.23 or older (dnsproxy moved to go 1.24 in v0.76.0).
+match:
+  docker: [adguard/dnsproxy]
+versions:
+  source:
+    type: dockerhub
+    repository: adguard/dnsproxy
+    # Release tags are v<version>; dev/latest are dropped by the rewrite.
+    rewrite: [['^v(\d+\.\d+\.\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  # 0.70 (spring 2024, go 1.22): well before Go had ML-KEM.
+  min: "0.70.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are dnsproxy releases; the image tested is adguard/dnsproxy:v<version>. The
+  check starts the image's binary with command-line flags only (the image's default
+  --config-path is replaced): listen on 0.0.0.0, plain DNS on 5353, DNS-over-TLS on 8853 with
+  the test certificate and key, and a single plain upstream at 127.0.0.1:9 that is never
+  queried (the probe only completes the TLS handshake on the DoT port). dnsproxy has no
+  key-exchange group setting, so the default run uses the release's defaults and the
+  configured run sets GODEBUG=tlsmlkem=1, Go's documented switch: a binary built with a Go
+  older than 1.24 has no ML-KEM at all and stays unsupported either way. "dnsproxy --version"
+  is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "adguard/dnsproxy:v{version}"
+      port: 8853
+      entrypoint: /opt/dnsproxy/dnsproxy
+      cmd:
+        - "-l"
+        - "0.0.0.0"
+        - "-p"
+        - "5353"
+        - "--tls-port=8853"
+        - "--tls-crt=/pq/cert.pem"
+        - "--tls-key=/pq/key.pem"
+        - "-u"
+        - "127.0.0.1:9"
+      env:
+        GODEBUG: "{{godebug}}"
+      default:
+        godebug: ""
+      configured:
+        godebug: "tlsmlkem=1"
+      config_hint: "GODEBUG=tlsmlkem=1 in dnsproxy's environment (no groups setting of its own)"
+      wait: 60s
+      fingerprint: ["/opt/dnsproxy/dnsproxy", "--version"]

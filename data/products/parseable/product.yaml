@@ -1,0 +1,45 @@
+id: parseable
+name: Parseable (official Docker image)
+category: server
+homepage: https://www.parseable.com
+description: >-
+  Log analytics server written in Rust (parseable/parseable, 0.9M+ pulls). With P_TLS_CERT_PATH
+  and P_TLS_KEY_PATH set it serves its HTTP API and console over HTTPS through actix-web's
+  rustls integration: rustls 0.22 (ring) up to the early v2.5 patches, rustls 0.23 with an
+  explicit ring provider in later v2.5 patches and from v2.6. Parseable has no setting for TLS
+  key-exchange groups, so PQ key exchange is
+  whatever that provider offers by default.
+match:
+  docker: [parseable/parseable]
+versions:
+  source: {type: dockerhub, repository: parseable/parseable}
+  # Release tags are v<version>; the -kafka-<arch> builds, edge*, latest and other moving
+  # tags are left out.
+  include: '^v\d+\.\d+\.\d+$'
+  min: "v1.5.0"   # August 2024, rustls 0.22: before rustls had X25519MLKEM768 at all
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are the image tags; the image tested is parseable/parseable:<version> (a
+  distroless image holding /usr/bin/parseable). The check runs "/usr/bin/parseable local-store"
+  (the single-node mode that keeps data on the container's file system, no object store
+  needed) with P_ADDR=0.0.0.0:8000, P_TLS_CERT_PATH=/pq/cert.pem and P_TLS_KEY_PATH=/pq/key.pem
+  (the same names since v1.0; every tested release reads the key with
+  rustls_pemfile::private_key, so PKCS#8 EC is accepted), update checks and usage reporting
+  off. The probe only completes the TLS handshake on 8000, offering only X25519MLKEM768 and then
+  a classical control handshake. Parseable has no group or curve setting, so there is no
+  configured run: the default handshake is the whole answer. "parseable --version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "parseable/parseable:{version}"
+      port: 8000
+      env:
+        P_ADDR: "0.0.0.0:8000"
+        P_TLS_CERT_PATH: /pq/cert.pem
+        P_TLS_KEY_PATH: /pq/key.pem
+        P_CHECK_UPDATE: "false"
+        P_SEND_ANONYMOUS_USAGE_DATA: "false"
+      cmd: ["/usr/bin/parseable", "local-store"]
+      wait: 60s
+      fingerprint: ["/usr/bin/parseable", "--version"]

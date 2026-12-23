@@ -1,0 +1,16 @@
+product: linuxserver-emby
+version: 4.10.1.0-ls299
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-22T08:32:09+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/emby:4.10.1.0-ls299
+      digest: sha256:9642a578312eac8ca5ec0b979c90b22d96021db9551bfab6a7c89b3f2098c1ff
+      linked: "OpenSSL 3.6.1 27 Jan 2026\nOpenSSL 3.6.1 27 Jan 2026\nlibssl3\t libssl3t64:amd64\t\
+        3.5.5-1ubuntu3.5 \"version\": \"8.0.28\""
+      negotiated: X25519MLKEM768

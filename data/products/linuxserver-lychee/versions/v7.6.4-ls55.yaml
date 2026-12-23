@@ -1,0 +1,17 @@
+product: linuxserver-lychee
+version: v7.6.4-ls55
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-23T20:41:07+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/lychee:v7.6.4-ls55
+      digest: sha256:49d6f73aa8d5b93f29a27d9999484105c7ac41d71ca2b7db4e720160284a6f3d
+      linked: 'built with OpenSSL 3.5.7
+
+        OpenSSL 3.5.7 9 Jun 2026 (Library: OpenSSL 3.5.7 9 Jun 2026)'
+      negotiated: X25519MLKEM768

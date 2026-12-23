@@ -1,0 +1,59 @@
+id: eturnal
+name: eturnal STUN/TURN server (official Docker image)
+category: server
+homepage: https://eturnal.net
+description: >-
+  STUN/TURN server for WebRTC NAT traversal by ProcessOne (the ejabberd authors), written in
+  Erlang/OTP. TURN over TLS (transport tls, 5349) goes through the stun library's fast_tls,
+  ProcessOne's own OpenSSL binding, which links the OpenSSL shipped in each image (Alpine up to
+  1.12.1, Wolfi from 1.12.2). eturnal's TLS options are tls_options (OpenSSL SSL_OP flags) and
+  tls_ciphers (the cipher list); there is no setting for key-exchange groups, so PQ key exchange
+  is on exactly when that OpenSSL enables X25519MLKEM768 by default.
+match:
+  docker: [eturnal/eturnal, ghcr.io/processone/eturnal]
+versions:
+  source: {type: dockerhub, repository: eturnal/eturnal}
+  # Release tags x.y.z only; -rN image rebuilds, -acme/-alpine variants, x.y/x and
+  # latest/edge are left out. Docker Hub has releases from 1.10.1 (2023, Alpine with
+  # OpenSSL 3.0/3.1, before any ML-KEM).
+  include: '^\d+\.\d+\.\d+$'
+  min: "1.10.0"
+  # About 7 releases in all: test each one to find where the default changed.
+  select: all
+notes: >-
+  Version strings are image tags of eturnal/eturnal (the same images as
+  ghcr.io/processone/eturnal). The check mounts a minimal /etc/eturnal.yml (the path the
+  container documentation names): a single TLS listener on 5349 with the test certificate and
+  key, logs to stdout, and a fixed documentation relay address (203.0.113.4) so that
+  STUN_SERVICE=false can turn off the image's external STUN lookup (the check has no network
+  for it). The probe only completes the TLS handshake. eturnal has no key-exchange group
+  setting, so only the default handshake is tested: a release whose OpenSSL does not offer
+  X25519MLKEM768 by default is "unsupported". "eturnalctl version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "eturnal/eturnal:{version}"
+      port: 5349
+      wait: 90s
+      env:
+        STUN_SERVICE: "false"
+      files:
+        /etc/eturnal.yml: |
+          eturnal:
+            secret: "pqstatus-test-secret"
+            listen:
+              -
+                ip: "::"
+                port: 5349
+                transport: tls
+            tls_crt_file: /pq/cert.pem
+            tls_key_file: /pq/key.pem
+            relay_ipv4_addr: "203.0.113.4"
+            relay_min_port: 49160
+            relay_max_port: 49200
+            log_level: info
+            log_dir: stdout
+            modules:
+              mod_log_stun: {}
+      fingerprint: ["eturnalctl", "version"]

@@ -1,0 +1,16 @@
+product: openfire
+version: v5.0.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-23T06:45:18+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: ghcr.io/igniterealtime/openfire:v5.0.1
+      digest: sha256:5a1deab969fec9b00ea9a74ba894d56a4a389847d53c766e2229f1d54e4ed213
+      linked: 'openjdk version "17.0.15" 2025-04-15
+
+        OpenJDK Runtime Environment Temurin-17.0.15+6 (build 17.0.15+6)'

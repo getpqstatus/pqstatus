@@ -1,0 +1,16 @@
+product: domoticz
+version: '2025.2'
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-22T02:43:10+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: domoticz/domoticz:2025.2
+      digest: sha256:8abff673c3bedf6e12998347f5ab0507af459d0fe177d6a786d5910cf0330a05
+      linked: 'libssl.so.3
+
+        libssl3 3.0.17-1~deb12u3'

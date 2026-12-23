@@ -1,0 +1,14 @@
+product: smartdns
+version: '46'
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-23T14:37:55+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: pymumu/smartdns:Release46
+      digest: sha256:4278ddeb254716a8bf8f5e74c48b559fc1a55ee49562945015808e56be8035fa
+      linked: smartdns 1.2025.07.31-1403

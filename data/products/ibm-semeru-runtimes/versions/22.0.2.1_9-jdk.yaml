@@ -1,0 +1,23 @@
+product: ibm-semeru-runtimes
+version: 22.0.2.1_9-jdk
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-23T10:34:35+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: ML-DSA-65 KeyPairGenerator not available
+      image: ibm-semeru-runtimes:open-22.0.2.1_9-jdk
+      digest: sha256:4d344bee0e24cd4c513dd517a70a98b74fa43dbaadcf53db4656085d1e2568b9
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-23T10:34:34+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: ML-KEM-768 KeyPairGenerator not available
+      image: ibm-semeru-runtimes:open-22.0.2.1_9-jdk
+      digest: sha256:4d344bee0e24cd4c513dd517a70a98b74fa43dbaadcf53db4656085d1e2568b9

@@ -1,0 +1,55 @@
+id: emby
+name: Emby Server (official Docker image)
+category: server
+homepage: https://emby.media
+description: >-
+  Media server (emby/embyserver, 260M+ pulls), a .NET application in a minimal image of its own
+  (busybox, s6-overlay) that ships its own OpenSSL in /lib (LD_LIBRARY_PATH=/lib:/system). With
+  EnableHttps and a PKCS#12 certificate (CertificatePath, CertificatePassword) in system.xml it
+  also serves the web UI and API over HTTPS on HttpsPortNumber (8920). TLS is terminated by
+  .NET's SslStream on that bundled OpenSSL (4.11.0.27 ships OpenSSL 3.6.1). Emby has no TLS
+  key-exchange group setting, so PQ key exchange is on exactly when the bundled OpenSSL offers
+  it by default.
+match:
+  docker: [emby/embyserver]
+versions:
+  source: {type: dockerhub, repository: emby/embyserver}
+  # Release tags <major>.<minor>.<patch>.<build>; the per-arch -amd64/-arm64v8/-arm32v7 tags,
+  # latest and beta are left out.
+  include: '^\d+\.\d+\.\d+\.\d+$'
+  # 4.8 (2024) is the oldest line checked; the version where the bundled OpenSSL reached 3.5
+  # is found by the matrix and bisection.
+  min: "4.8.0.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags (Emby Server releases; odd/beta lines included as tagged).
+  Before the image's own /init (s6-overlay, which chowns /config to the emby user and starts
+  /system/EmbyServer -programdata /config) runs, the check writes /config/config/system.xml
+  with EnableHttps=true, HttpsPortNumber 8920 and CertificatePath/CertificatePassword pointing
+  at a PKCS#12 file (property names read from the image's MediaBrowser.Model.dll). The image
+  has no openssl binary to convert the run's test certificate, so the check ships the same
+  fixed self-signed test-only PKCS#12 as the jellyfin, sonarr, radarr and duplicati products
+  (EC P-256, CN pqstatus.test, password "pqstatus", PBES2/AES-256) as base64 and decodes it
+  with busybox base64. The probe offers X25519MLKEM768 only and completes the handshake on
+  8920 without a request. There is no group setting, so there is no configured run. The
+  bundled OpenSSL version and .NET runtime version are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "emby/embyserver:{version}"
+      port: 8920
+      files:
+        /pqfiles/test.pfx.b64: "MIIERwIBAzCCA/0GCSqGSIb3DQEHAaCCA+4EggPqMIID5jCCAmoGCSqGSIb3DQEHBqCCAlswggJXAgEAMIICUAYJKoZIhvcNAQcBMF8GCSqGSIb3DQEFDTBSMDEGCSqGSIb3DQEFDDAkBBAKH5az50iAQQ9dXPmF7X0vAgIIADAMBggqhkiG9w0CCQUAMB0GCWCGSAFlAwQBKgQQqVe+xDGEzjAVaAsSjEmwL4CCAeCt13GhOOkBRGbxR/tQ/0iyWCdr7cyqyaz8HoLc1iQg1xPfQHiG+Qcf6oHXuhoxjnu+mlVFmQmomzWdDv6uoeO+MNyf040gLvCH0DNrOLV1MoJi65aqI+1DXc27Js2nS/9PjtrWqXcVGpK79wzZ0bs0zl7Gs6I5MkYqifp9iZl+Lomx6PbqwW5PTs2aakdjdrk4sEPGBpLnMspeL1Ay7z2cA/huiZj2GrRYmDQJk+IwmgX73UI8pWrNshhuS4oMC+3br7nFIcsSnkEivHcHDb4frjMMVgsFOmKP6pThjJzFacuC8LTYvUkGZ4z7Zldh/8PBBpNSF92dZvIqWIjXvI4Ci8fGpn9uBR1HLwsQEo35jUnLqXBrHTrBLj7BQBo1nkh+a3z9421T8FTUHR/8DmK3eb4OP9Pg0gMEA8rRwJF9vV+eF0rRiemb2SemaarhHXSxjax1ormJPElIeBu/pvJ6fUzX7f1YTe+Oq7Lq8jRAHI1U9rW/ilQQ5KT55tNbGiPr1NQZtCNKd115C54BcBs+83mCJB1tMEVIxyXdlGyL3RvgDRf3XhQ9RlBYbo9Ujfnu1bUvsbWf6UGx5aXmBLtvu1tSDj4/T07q6eB0E2qSCfM8koaOknjof7WjvpBMiC8wggF0BgkqhkiG9w0BBwGgggFlBIIBYTCCAV0wggFZBgsqhkiG9w0BDAoBAqCB9zCB9DBfBgkqhkiG9w0BBQ0wUjAxBgkqhkiG9w0BBQwwJAQQeFB7lKG8ccfR0Sc35nt45wICCAAwDAYIKoZIhvcNAgkFADAdBglghkgBZQMEASoEEIgisIAOb9I+rM83mUTSun4EgZAfe3JAs34a7nqSpqYTeELgoxf3rZifLLdX2Ibst0bXogxZjzddKKVAkuOTLhdqoBx5ZTkB0uwvhDUk4L+C1II+KK6mFJOcqCBiv4XJ4UBbW/WVwKvuZMxNiJw3rhGBeFLG+d+1m+tb3Yb1bKS8essA32O+rMlb7KJqL7BricmqbYw5Q/F+A+Vdn5HSYaVOnacxUDAjBgkqhkiG9w0BCRUxFgQUdgYcMSss+eOEBAvXx3z+Kl2sY5EwKQYJKoZIhvcNAQkUMRweGgBwAHEAcwB0AGEAdAB1AHMALQB0AGUAcwB0MEEwMTANBglghkgBZQMEAgEFAAQgnD7SRKG1jCa4+KROyWi6emvxWEa/9zYcVh2AA/j+RtYECP5wWXqetRuyAgIIAA=="
+        /pqfiles/system.xml: |
+          <?xml version="1.0" encoding="utf-8"?>
+          <ServerConfiguration xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+            <EnableHttps>true</EnableHttps>
+            <HttpsPortNumber>8920</HttpsPortNumber>
+            <CertificatePath>/config/pqtest.pfx</CertificatePath>
+            <CertificatePassword>pqstatus</CertificatePassword>
+          </ServerConfiguration>
+      entrypoint: /bin/sh
+      cmd: ["-c", "mkdir -p /config/config && base64 -d /pqfiles/test.pfx.b64 > /config/pqtest.pfx && cp /pqfiles/system.xml /config/config/system.xml && exec /init"]
+      wait: 150s
+      fingerprint: ["sh", "-c", "strings /lib/libcrypto.so.3 2>/dev/null | grep -m1 '^OpenSSL [0-9]'; grep -m1 -o '\"version\": \"[0-9.]*\"' /system/EmbyServer.runtimeconfig.json"]

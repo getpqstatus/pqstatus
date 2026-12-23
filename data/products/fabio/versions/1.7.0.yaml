@@ -1,0 +1,15 @@
+product: fabio
+version: 1.7.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-22T22:38:23+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: fabiolb/fabio:1.7.0
+      digest: sha256:bcf8d7d3c1bb02fa4edd35c551473e20a355639ed41873ee46e15820b783e530
+      linked: 1.7.0 go1.26.1
+      negotiated: X25519MLKEM768
