@@ -1,0 +1,12 @@
+product: boring
+version: 4.9.1
+released: '2024-08-04'
+capabilities:
+  tls-hybrid-kex:
+    status: unknown
+    checked_at: '2026-12-23T19:02:34+00:00'
+    attempts: 1
+    last_error: "setup failed (exit 101): ` on type `&ssl_early_callback_ctx`\n  \
+      \  --> /home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/boring-4.9.1/src/ssl/mod.rs:2348:69\n\
+      \     |\n2348 |         unsafe { slice::from_raw_parts(self.0.cipher_suites,\
+      \ self.0.cipher_suites_len) }\n     |                    "

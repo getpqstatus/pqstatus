@@ -1,0 +1,20 @@
+product: boring
+version: 4.20.0
+released: '2026-01-13'
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: Cargo feature pq-experimental, then set_curves_list("X25519MLKEM768:X25519")
+      (SSL_CTX_set1_curves_list)
+    checked_at: '2026-12-23T18:55:02+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      boring: 4.20.0
+      libclang: default
+      client_default: unsupported
+      server_default: unsupported
+      client_offered: X25519,CurveP256,CurveP384
+      negotiated: X25519MLKEM768

@@ -1,0 +1,12 @@
+product: boring
+version: 4.10.0
+released: '2024-09-18'
+capabilities:
+  tls-hybrid-kex:
+    status: unknown
+    checked_at: '2026-12-23T19:05:10+00:00'
+    attempts: 1
+    last_error: "setup failed (exit 101): ^^^^^^^^^^^^^^ evaluation of `generated::_`\
+      \ failed here\n\nerror[E0080]: attempt to compute `1_usize - 48_usize`, which\
+      \ would overflow\n     --> /tmp/pqstatus-work/boring-4.10.0/target/release/build/boring-sys/47357686422ce2d5/out/bindings.rs:24457:28\n\
+      \      |\n24457 |     [\"Size"
