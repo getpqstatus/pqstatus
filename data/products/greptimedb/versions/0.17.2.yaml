@@ -1,0 +1,17 @@
+product: greptimedb
+version: 0.17.2
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-24T20:40:16+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: greptime/greptimedb:v0.17.2
+      digest: sha256:b6a1cbe1964c890584b0efa6a087c84414ffa86874a77d49ece161ff8bd6737f
+      linked: "greptime \nbranch: \ncommit: 4bb9ceb63bf45cd90ed396a753d9a8a3671a47c0\n\
+        clean: true\nversion: 0.17.2"
+      note: closes the connection when offered only post-quantum key exchange, while
+        a classical handshake (X25519) succeeds
