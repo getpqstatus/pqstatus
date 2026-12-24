@@ -1,0 +1,16 @@
+product: pyspx
+version: 0.5.0
+released: '2022-08-02'
+capabilities:
+  slh-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-24T16:48:38+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      module: pyspx/__init__.py
+      sizes: pk 32, sk 64, sig 7856
+      pk_root: 064ab255d6bfc00d2e1af9c2ebb02093
+      reason: SLH-DSA-SHAKE-128s key generation from the ACVP seed does not match
+        the FIPS 205 known answer (pre-standard SPHINCS+)
