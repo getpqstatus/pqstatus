@@ -1,0 +1,17 @@
+product: linuxserver-babybuddy
+version: v2.11.0-ls265
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-24T02:37:54+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/babybuddy:v2.11.0-ls265
+      digest: sha256:89f3703442eb2767ef5486e2b7a00c9ef7c1ee90ec7626030cacdb0ef647ff36
+      linked: 'built with OpenSSL 3.5.10
+
+        OpenSSL 3.5.10 1 Dec 2026 (Library: OpenSSL 3.5.10 1 Dec 2026)'
+      negotiated: X25519MLKEM768

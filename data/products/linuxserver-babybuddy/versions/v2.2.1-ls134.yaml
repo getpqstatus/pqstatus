@@ -1,0 +1,20 @@
+product: linuxserver-babybuddy
+version: v2.2.1-ls134
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-24T02:54:04+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/babybuddy:v2.2.1-ls134
+      digest: sha256:f232f43dadbf0d1bcb2efcc352fe27adb809dc5e03310aecb25f011f62437292
+      linked: 'built with OpenSSL 3.1.4
+
+        OpenSSL 3.1.4 24 Oct 2023 (Library: OpenSSL 3.1.4 24 Oct 2023)'
+      note: server rejected the PQ group setting
+      log: 'nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed (SSL: error:0A080106:SSL routines::passed invalid argument:group ''X25519MLKEM768''
+        cannot be set)'

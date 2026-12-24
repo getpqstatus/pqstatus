@@ -1,0 +1,19 @@
+product: linuxserver-babybuddy
+version: v2.5.0-ls157
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-24T02:45:26+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/babybuddy:v2.5.0-ls157
+      digest: sha256:52bd7c7b75e657bc2c993744a4817de08125298f9742426acc825abba14a803c
+      linked: 'built with OpenSSL 3.3.1
+
+        OpenSSL 3.3.1 4 Jun 2024 (Library: OpenSSL 3.3.1 4 Jun 2024)'
+      note: server rejected the PQ group setting
+      log: 'nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed'
