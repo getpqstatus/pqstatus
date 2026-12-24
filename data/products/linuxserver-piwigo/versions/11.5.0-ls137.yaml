@@ -1,0 +1,16 @@
+product: linuxserver-piwigo
+version: 11.5.0-ls137
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-24T03:25:12+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/piwigo:11.5.0-ls137
+      digest: sha256:13aa1206583cf5ff5d20c6d9b0738bcf5de6907b27e96c334ff5e3b716e959d9
+      linked: 'built with OpenSSL 1.1.1k
+
+        OpenSSL 1.1.1l  24 Aug 2021'

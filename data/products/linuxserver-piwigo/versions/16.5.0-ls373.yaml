@@ -1,0 +1,17 @@
+product: linuxserver-piwigo
+version: 16.5.0-ls373
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-24T02:31:37+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/piwigo:16.5.0-ls373
+      digest: sha256:56f83ae35f071e4c0c56ec47d4699c75ae2c7fdec9987515c1b58f7c7ad91900
+      linked: 'built with OpenSSL 3.5.10
+
+        OpenSSL 3.5.10 1 Dec 2026 (Library: OpenSSL 3.5.10 1 Dec 2026)'
+      negotiated: X25519MLKEM768
