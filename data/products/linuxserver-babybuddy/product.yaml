@@ -1,0 +1,61 @@
+id: linuxserver-babybuddy
+name: Baby Buddy (linuxserver.io image)
+category: server
+homepage: https://docs.linuxserver.io/images/docker-babybuddy/
+description: >-
+  linuxserver/babybuddy (1M+ pulls): Baby Buddy, the self-hosted Django caregiver tracker
+  (SQLite by default, served by gunicorn behind nginx), with Alpine's nginx on the
+  linuxserver.io baseimage-alpine-nginx terminating TLS, linked against Alpine's system
+  OpenSSL. The image's own site configuration (/defaults/nginx/site-confs/default.conf.sample)
+  listens on 443 ssl, proxies to gunicorn and includes /config/nginx/ssl.conf, which /init
+  copies from the base image's /defaults/nginx/ssl.conf.sample together with a self-signed
+  certificate it generates in /config/keys at first start. That file's ssl_ecdh_curve decides
+  the groups: X25519:prime256v1:secp384r1 from the Mozilla guideline for years, and
+  X25519MLKEM768:X25519:prime256v1:secp384r1 in base images since May 2026.
+match:
+  docker: [linuxserver/babybuddy, lscr.io/linuxserver/babybuddy, ghcr.io/linuxserver/babybuddy]
+versions:
+  source: {type: dockerhub, repository: linuxserver/babybuddy}
+  # Immutable build tags v<babybuddy>-ls<build> (version ordering ignores the "v"); the moving
+  # <ver>, version-*, latest and per-architecture tags are left out. Builds before
+  # v1.16.0-ls93 (July 2023) have no TLS listener at all: their site configuration serves plain
+  # HTTP on 8000 only, so there is no TLS to test (the probe gets EOF on 443). v1.16.0-ls93
+  # added "listen 443 ssl" with /config/nginx/ssl.conf, on baseimage-alpine-nginx 3.18
+  # (OpenSSL 3.1, long before ML-KEM). Baby Buddy ships one line at a time (1.16, 2.0 to
+  # 2.11), so builds are in release order and the newest build per minor is tracked as one
+  # line (no since_per); bisection walks the builds between. About 13 lines.
+  min: "v1.16.0"
+  include: '^v?\d+\.\d+\.\d+-ls\d+$'
+  variant_strip: '-ls\d+$'
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image build tags (linuxserver/babybuddy:<version>). The default run
+  starts the image unchanged (its entrypoint /init, run through sh with nothing before it) and
+  probes the site on 443 with X25519MLKEM768 only, so it reflects the image's shipped
+  ssl.conf; the image's init (init-babybuddy-config) generates a secret key and runs the
+  Django migrations on the default SQLite database in /config, so no database server is
+  needed and nothing is mounted. The configured run makes the documented change before /init
+  copies the sample into /config: ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1
+  in the default ssl.conf (replacing the image's ssl_ecdh_curve line, or adding one when it
+  has none). When Alpine's OpenSSL does not know the group, nginx refuses the configuration
+  at startup (SSL_CTX_set1_curves_list failed) while s6 keeps the container up: the
+  "unsupported" verdict. nginx's OpenSSL and the system openssl version are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/babybuddy:{version}"
+      port: 443
+      entrypoint: /bin/sh
+      cmd: ["-c", "{{setup}} exec /init"]
+      configured:
+        setup: >-
+          f=/defaults/nginx/ssl.conf.sample;
+          c='ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;';
+          if grep -q '^ssl_ecdh_curve' $f; then sed -i "s/^ssl_ecdh_curve .*/$c/" $f; else echo "$c" >> $f; fi;
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in /config/nginx/ssl.conf"
+      config_rejected: 'SSL_CTX_set1_curves_list\(.*\) failed'
+      # First start generates the secret key, runs the Django migrations and generates the
+      # certificate before nginx comes up.
+      wait: 150s
+      fingerprint: ["sh", "-c", "nginx -V 2>&1 | grep -io 'built with openssl [0-9.a-z]*'; openssl version"]
