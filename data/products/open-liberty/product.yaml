@@ -28,8 +28,9 @@ versions:
   select: latest-patch-per-minor
 notes: >-
   Version strings are Open Liberty releases; the image tested is
-  openliberty/open-liberty:<version>-full-java17-openj9-ubi (Semeru 17). The check replaces
-  /config/server.xml with a minimal server: feature transportSecurity-1.0, a defaultKeyStore
+  openliberty/open-liberty:<version>-full-java17-openj9-ubi (Semeru 17). The check keeps the
+  image's server.xml (javaee-8.0) and adds a configDropins/overrides file: features servlet-4.0
+  and transportSecurity-1.0, a defaultKeyStore
   that Liberty creates at first start with a self-signed certificate (the probe tests key
   exchange, not the certificate), and the defaultHttpEndpoint with HTTPS on 9443 and HTTP
   off. It starts the image's own entrypoint and command (server run defaultServer). The
@@ -44,11 +45,15 @@ capabilities:
       type: docker-tls-server
       image: "openliberty/open-liberty:{version}-full-java17-openj9-ubi"
       port: 9443
+      # An override dropin, not a replacement server.xml: the image's own server.xml (javaee-8.0)
+      # stays in effect and provides the HTTP transport; transportSecurity-1.0 alone opens no
+      # endpoint. Mounted at the real path, not through the /config symlink.
       files:
-        /config/server.xml: |
+        /opt/ol/wlp/usr/servers/defaultServer/configDropins/overrides/pqstatus.xml: |
           <?xml version="1.0" encoding="UTF-8"?>
           <server description="pqstatus">
             <featureManager>
+              <feature>servlet-4.0</feature>
               <feature>transportSecurity-1.0</feature>
             </featureManager>
             <keyStore id="defaultKeyStore" password="pqstatus-test-keystore" />
