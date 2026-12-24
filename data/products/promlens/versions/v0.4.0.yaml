@@ -1,0 +1,14 @@
+product: promlens
+version: v0.4.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-24T08:32:59+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: prom/promlens:v0.4.0
+      digest: sha256:4a377d1a0eaaa2f77deec3d60c12c657aab5fdbb430ccd0dbe762127fd804bab
+      negotiated: X25519MLKEM768
