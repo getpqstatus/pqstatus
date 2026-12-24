@@ -1,0 +1,19 @@
+product: bitwarden-lite
+version: 2026.6.2
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: BW_SSL_PROTOCOLS="TLSv1.2 TLSv1.3" in settings.env (enables TLS 1.3; the
+      groups are OpenSSL's defaults)
+    checked_at: '2026-12-24T06:41:19+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: ghcr.io/bitwarden/lite:2026.6.2
+      digest: sha256:d9e555578207cad8f6f2c9c6574262fe067589c48bc1fdcd718999b4475f9844
+      linked: 'built with OpenSSL 3.5.7
+
+        OpenSSL 3.5.7 9 Jun 2026 (Library: OpenSSL 3.5.7 9 Jun 2026)'
+      negotiated: X25519MLKEM768
