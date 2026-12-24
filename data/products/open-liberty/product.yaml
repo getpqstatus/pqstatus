@@ -1,0 +1,65 @@
+id: open-liberty
+name: Open Liberty (Docker image)
+category: server
+homepage: https://openliberty.io
+description: >-
+  IBM's open-source Java application server (openliberty/open-liberty, the upstream of
+  WebSphere Liberty). Liberty terminates HTTPS itself (the httpEndpoint's httpsPort, feature
+  transportSecurity-1.0) with the JSSE of the Java it runs on; the full-java17-openj9-ubi
+  images bundle IBM Semeru Runtime Open Edition 17 (OpenJDK class libraries, OpenJ9 VM) on
+  UBI 8, so PQ key exchange follows that JDK. Liberty has no TLS group option of its own; the
+  JDK's jdk.tls.namedGroups system property, passed with the JVM_ARGS environment variable
+  (read by bin/server), sets the groups.
+match:
+  docker: [openliberty/open-liberty, icr.io/appcafe/open-liberty, open-liberty]
+versions:
+  source:
+    type: dockerhub
+    repository: openliberty/open-liberty
+    # One Java line: <ver>-full-java17-openj9-ubi (Semeru 17, all features installed; the check
+    # runs without network access to install any). Docker Hub has these from 21.0.0.12 to
+    # 25.0.0.6; later releases are published only on icr.io/appcafe/open-liberty, whose tag
+    # list needs an IBMid login (OpenLiberty/ci.docker docs/icr-images.md), so they are not
+    # tracked here. Kernel, Java 8/11/21, UBI-minimal and floating tags are left out.
+    rewrite: [['^(\d+\.\d+\.\d+\.\d+)-full-java17-openj9-ubi$', '\1']]
+    rewrite_only: true
+  # Liberty versions are <yy>.0.0.<n> (a release every four weeks), so "per minor" means one
+  # per year: 21.0.0.12 to 25.0.0.6, plus the builds bisection needs.
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are Open Liberty releases; the image tested is
+  openliberty/open-liberty:<version>-full-java17-openj9-ubi (Semeru 17). The check replaces
+  /config/server.xml with a minimal server: feature transportSecurity-1.0, a defaultKeyStore
+  that Liberty creates at first start with a self-signed certificate (the probe tests key
+  exchange, not the certificate), and the defaultHttpEndpoint with HTTPS on 9443 and HTTP
+  off. It starts the image's own entrypoint and command (server run defaultServer). The
+  default run passes no JVM option (the JDK's default named groups); the configured run sets
+  JVM_ARGS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1. A JDK that does not know
+  X25519MLKEM768 skips that name (JSSE ignores unsupported groups when others remain) and
+  refuses the PQ-only handshake with an alert, which is the "unsupported" verdict. Liberty
+  and Java versions are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "openliberty/open-liberty:{version}-full-java17-openj9-ubi"
+      port: 9443
+      files:
+        /config/server.xml: |
+          <?xml version="1.0" encoding="UTF-8"?>
+          <server description="pqstatus">
+            <featureManager>
+              <feature>transportSecurity-1.0</feature>
+            </featureManager>
+            <keyStore id="defaultKeyStore" password="pqstatus-test-keystore" />
+            <httpEndpoint id="defaultHttpEndpoint" host="*" httpPort="-1" httpsPort="9443" />
+          </server>
+      env:
+        JVM_ARGS: "{{jvm}}"
+      wait: 120s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "JVM_ARGS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      fingerprint: ["sh", "-c", "/opt/ol/wlp/bin/productInfo version 2>/dev/null | head -1; java -version 2>&1 | sed -n 2p"]
