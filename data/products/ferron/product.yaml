@@ -1,0 +1,58 @@
+id: ferron
+name: Ferron (web server)
+category: server
+homepage: https://ferron.sh/
+description: >-
+  Ferron, a Rust web server and reverse proxy (ferronserver/ferron, 120k+ pulls) that
+  terminates TLS with rustls. Which key-exchange groups it offers follows rustls's crypto
+  provider: 1.x builds rustls on ring (no ML-KEM), and 2.x switched rustls to aws-lc-rs (June
+  2025), whose default groups include X25519MLKEM768. The official images are distroless
+  (1.0 to 1.3.0 on Devuan) with the server at /usr/sbin/ferron; 1.x reads /etc/ferron.yaml,
+  and 2.x starts with --config-adapter docker-auto, which loads /etc/ferron.yaml (the legacy
+  YAML format, converted internally) when it exists and /etc/ferron.kdl otherwise.
+match:
+  docker: [ferronserver/ferron]
+versions:
+  source: {type: dockerhub, repository: ferronserver/ferron}
+  # Plain release tags are the default (distroless) images; -alpine/-debian/-fips variants,
+  # the moving 1/2/3/lts/latest tags and pre-releases (3.0 betas and release candidates) are
+  # left out. Ferron 1.0 (April 2025) to 1.3.10 are all ring builds, so the 1.x line is the
+  # "before" side; 1.3.x kept being released next to 2.x, but by version every 1.x precedes
+  # 2.0, so no since_per. About 13 lines.
+  include: '^\d+\.\d+\.\d+$'
+  min: "1.0.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags (ferronserver/ferron:<version>). The image runs with its own
+  entrypoint and command; the check only mounts /etc/ferron.yaml, which every release reads
+  (1.x directly, 2.x through docker-auto): global wwwroot /var/www/ferron, port 8080, secure
+  true with sport 8443 and the test certificate (cert/key), and no group setting, so the
+  default run reflects the build's rustls defaults. The probe offers only X25519MLKEM768 on
+  8443. The configured run adds the documented global ecdhCurve list with the ML-KEM hybrid;
+  1.x accepts only secp256r1, secp384r1 and x25519 there and refuses to start with "ECDH
+  curve is not supported" for anything else, which is the "unsupported" verdict. 2.x spells
+  the group x25519mklem768 (sic, in its tls_ecdh_curve parser), so that is the value used;
+  2.x is expected to negotiate the group by default, before any configured run. The ferron
+  version string is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "ferronserver/ferron:{version}"
+      port: 8443
+      files:
+        /etc/ferron.yaml: |
+          global:
+            wwwroot: /var/www/ferron
+            port: 8080
+            sport: 8443
+            secure: true
+            cert: /pq/cert.pem
+            key: /pq/key.pem
+            {{curves}}
+      configured:
+        curves: "ecdhCurve: [x25519mklem768, x25519]"
+      config_hint: "global ecdhCurve: [x25519mklem768, x25519] in ferron.yaml (tls_ecdh_curve \"x25519mklem768\" \"x25519\" in ferron.kdl)"
+      config_rejected: 'ECDH curve is not supported'
+      wait: 40s
+      fingerprint: ["/usr/sbin/ferron", "--version"]
