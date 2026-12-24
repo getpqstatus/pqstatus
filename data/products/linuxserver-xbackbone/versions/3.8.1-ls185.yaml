@@ -1,0 +1,19 @@
+product: linuxserver-xbackbone
+version: 3.8.1-ls185
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-24T02:41:09+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/xbackbone:3.8.1-ls185
+      digest: sha256:a74ce87959a0a07385b0bde4aa9dfc690b0e3cc974c7abedc43e8336bb63b871
+      linked: 'built with OpenSSL 3.3.3
+
+        OpenSSL 3.3.3 11 Feb 2025 (Library: OpenSSL 3.3.3 11 Feb 2025)'
+      note: server rejected the PQ group setting
+      log: 'nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed'

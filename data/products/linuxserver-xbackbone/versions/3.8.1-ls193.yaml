@@ -1,0 +1,18 @@
+product: linuxserver-xbackbone
+version: 3.8.1-ls193
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in /config/nginx/ssl.conf
+    checked_at: '2026-12-24T02:42:49+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/xbackbone:3.8.1-ls193
+      digest: sha256:b8d0352dfdf897b177457bc70545530aaefb973372d51cffb67ef6a0da39908d
+      linked: 'built with OpenSSL 3.5.0
+
+        OpenSSL 3.5.1 1 Jul 2025 (Library: OpenSSL 3.5.1 1 Jul 2025)'
+      negotiated: X25519MLKEM768
