@@ -117,18 +117,19 @@ capabilities:
           }
       setup: |
         # boring-sys before 4.18 generates its bindings with bindgen 0.68-0.71 (4.18 moved to
-        # 0.72). With the runner's newest libclang those bindgen releases emit broken layouts
-        # (E0080 "1_usize - 48_usize" in bindings.rs, ssl_early_callback_ctx without its
-        # fields), so the crate never compiles. Point them at the LLVM 16-18 libclang that
-        # their era was built and tested with, when the host has one; newer releases keep the
-        # default. Only the code generator of the bindings changes, not BoringSSL.
-        # Oldest first: llvm-18 is already the ubuntu-24.04 runner's default, so trying it
-        # first changed nothing. Match libclang.so / libclang-N.so only (not libclang-cpp).
+        # 0.72). With the libclang of the ubuntu-26.04 runner those bindgen releases emit broken
+        # layouts (E0080 "1_usize - 48_usize" in bindings.rs, ssl_early_callback_ctx without
+        # its fields), so the crate never compiles; the runner has no LLVM 16-18 to fall back
+        # on. Give them the libclang 18.1.1 shared library from PyPI's pinned "libclang" wheel
+        # (the LLVM of their era; it builds boring 4.17.0 cleanly on Ubuntu 24.04), and fall
+        # back to the host's when pip cannot fetch it. Newer releases keep the default. Only
+        # the code generator of the bindings changes, not BoringSSL.
         case "$VERSION" in
           4.9.*|4.1[0-7].*)
-            for d in /usr/lib/llvm-16/lib /usr/lib/llvm-17/lib /usr/lib/llvm-18/lib; do
-              if ls "$d"/libclang.so* "$d"/libclang-[0-9]*.so* >/dev/null 2>&1; then export LIBCLANG_PATH="$d"; break; fi
-            done ;;
+            if python3 -m pip install -q --no-deps --only-binary=:all: --target "$PWD/libclang-wheel" libclang==18.1.1 >/dev/null 2>&1; then
+              d=$(dirname "$(find "$PWD/libclang-wheel" -name libclang.so | head -1)")
+              [ -f "$d/libclang.so" ] && export LIBCLANG_PATH="$d"
+            fi ;;
         esac
         echo "${LIBCLANG_PATH:-default}" > libclang.txt
         cargo build --quiet --release || { echo "pqcheck: build failed with LIBCLANG_PATH=${LIBCLANG_PATH:-default} ($(ls /usr/lib | grep -o 'llvm-[0-9]*' | tr '\n' ' '))"; exit 101; }
