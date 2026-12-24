@@ -1,0 +1,48 @@
+id: risingwave
+name: RisingWave (official Docker image)
+category: server
+homepage: https://risingwave.com
+description: >-
+  Open-source streaming database written in Rust (risingwavelabs/risingwave) that speaks the
+  PostgreSQL wire protocol on port 4566. Its pgwire frontend (src/utils/pgwire,
+  pg_protocol.rs) accepts the PostgreSQL SSLRequest when RW_SSL_CERT and RW_SSL_KEY name a
+  PEM certificate and key, and terminates TLS with OpenSSL through the openssl crate
+  (SslAcceptor::mozilla_intermediate_v5, no group setting). There is no option for TLS
+  key-exchange groups, so PQ key exchange is whatever the OpenSSL the binary links offers by
+  default.
+match:
+  docker: [risingwavelabs/risingwave]
+versions:
+  source:
+    type: dockerhub
+    repository: risingwavelabs/risingwave
+    # Release tags are v<version>; nightly-*, v*-alpha.*, -nodwp variants, patch/commit
+    # builds and latest are dropped by the rewrite.
+    rewrite: [['^v(\d+\.\d+\.\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  # 2.0 (Sept 2024) to 3.1: about 11 minors on the Ubuntu 24.04 image, all with single_node
+  # mode listening on 0.0.0.0:4566 and RW_SSL_CERT/RW_SSL_KEY.
+  min: "2.0.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are RisingWave releases; the image tested is risingwavelabs/risingwave:v<version>.
+  The check runs the image's own entrypoint with "single_node" in memory
+  (RW_SINGLE_NODE_IN_MEMORY=true) and RW_SSL_CERT / RW_SSL_KEY set to the test certificate
+  and key; the probe connects to 4566 through the PostgreSQL SSLRequest. RisingWave has no
+  group setting, so there is no configured run: the default handshake is the whole answer.
+  "risingwave --version" and the image's libssl package are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "risingwavelabs/risingwave:v{version}"
+      port: 4566
+      starttls: postgres
+      env:
+        RW_SSL_CERT: /pq/cert.pem
+        RW_SSL_KEY: /pq/key.pem
+        RW_SINGLE_NODE_IN_MEMORY: "true"
+      cmd: ["single_node"]
+      wait: 120s
+      fingerprint: ["sh", "-c", "/risingwave/bin/risingwave --version 2>/dev/null | head -1; dpkg-query -W -f '${Package} ${Version}\\n' 'libssl3*' 2>/dev/null"]
