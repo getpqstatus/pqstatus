@@ -1,0 +1,16 @@
+product: crystals-dilithium
+version: 1.0.0
+released: '2023-07-04'
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-24T14:43:46+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      dilithium3_pk_sha256: f1ed46a5fa18cf94a449bcae78949e14b5c33ce259b95f84813e884539cf40b5
+      dilithium3_sig_len: '3293'
+      reason: 'no ML-DSA API: only round-3 Dilithium (dilithium3 key from seed 00..1f
+        does not match the FIPS 204 ML-DSA-65 known answer; signature 3293 bytes,
+        not 3309)'
