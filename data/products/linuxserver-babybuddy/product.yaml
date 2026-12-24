@@ -17,11 +17,14 @@ match:
 versions:
   source: {type: dockerhub, repository: linuxserver/babybuddy}
   # Immutable build tags v<babybuddy>-ls<build> (version ordering ignores the "v"); the moving
-  # <ver>, version-*, latest and per-architecture tags are left out. Docker Hub keeps builds
-  # from v2.1.1-ls107 (October 2023, baseimage-alpine-nginx 3.18 with OpenSSL 3.1, long before
-  # ML-KEM) on. Baby Buddy ships one line at a time (2.1 to 2.11), so builds are in release
-  # order and the newest build per minor is tracked as one line (no since_per); bisection
-  # walks the builds between. About 11 lines.
+  # <ver>, version-*, latest and per-architecture tags are left out. Builds before
+  # v1.16.0-ls93 (July 2023) have no TLS listener at all: their site configuration serves plain
+  # HTTP on 8000 only, so there is no TLS to test (the probe gets EOF on 443). v1.16.0-ls93
+  # added "listen 443 ssl" with /config/nginx/ssl.conf, on baseimage-alpine-nginx 3.18
+  # (OpenSSL 3.1, long before ML-KEM). Baby Buddy ships one line at a time (1.16, 2.0 to
+  # 2.11), so builds are in release order and the newest build per minor is tracked as one
+  # line (no since_per); bisection walks the builds between. About 13 lines.
+  min: "v1.16.0"
   include: '^v?\d+\.\d+\.\d+-ls\d+$'
   variant_strip: '-ls\d+$'
   select: latest-patch-per-minor
