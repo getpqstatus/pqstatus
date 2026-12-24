@@ -1,0 +1,14 @@
+product: wakapi
+version: 2.14.1
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-24T06:41:40+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: ghcr.io/muety/wakapi:2.14.1
+      digest: sha256:f6321da9d8b0671312039ac4a93ccb99c57041c6cc9f44ff119294a446034a83
+      negotiated: X25519MLKEM768

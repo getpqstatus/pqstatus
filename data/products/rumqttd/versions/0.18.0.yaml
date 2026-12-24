@@ -1,0 +1,14 @@
+product: rumqttd
+version: 0.18.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-24T12:32:57+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: bytebeamio/rumqttd:0.18.0
+      digest: sha256:fbd28704cba75b6d80990131e136a87ca587e5d60598fbae4df4621efec15581
+      linked: rumqttd 0.18.0

@@ -1,0 +1,114 @@
+id: rumqttd
+name: rumqttd (MQTT broker, official Docker image)
+category: server
+homepage: https://github.com/bytebeamio/rumqtt
+description: >-
+  High-performance MQTT broker written in Rust (bytebeamio/rumqttd, 140k+ pulls). A v4/v5
+  server with a [tls] section (certpath, keypath, capath) serves MQTT over TLS through
+  tokio-rustls on rustls 0.21 (Cargo.lock of 0.18.0 and 0.19.0) with
+  ServerConfig::builder().with_safe_defaults(); the configuration has no key-exchange group
+  setting, so PQ key exchange follows the bundled rustls.
+match:
+  docker: [bytebeamio/rumqttd]
+versions:
+  source: {type: dockerhub, repository: bytebeamio/rumqttd}
+  # Release tags only: 0.18.0 (2023) and 0.19.0 (2024); the 0.12.0-alpha/beta pre-releases
+  # and latest are left out. Later crate releases (0.20.0) were not published as images.
+  include: '^\d+\.\d+\.\d+$'
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags (bytebeamio/rumqttd:<version>, ENTRYPOINT rumqttd). The check
+  runs "rumqttd -c /etc/pq/rumqttd.toml" with a minimal config: one MQTT v4 server on 8883
+  with tls certpath/keypath set to a fixed RSA test certificate and PKCS#1 key shipped in
+  the check (0.18 reads only PKCS#1 RSA keys) and capath set to the same certificate (0.18 requires capath and asks for client certificates; 0.19 built without the
+  verify-client-cert feature only warns and ignores it). The probe offers only X25519MLKEM768
+  over TLS 1.3 on 8883; the key exchange is settled in the ServerHello, before any client
+  certificate request. rumqttd has no TLS group option, so only the default is tested.
+  "rumqttd --version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "bytebeamio/rumqttd:{version}"
+      port: 8883
+      files:
+        # rumqttd 0.18.0 reads the server key with rustls_pemfile::rsa_private_keys only, so the
+        # harness's P-256 PKCS#8 key failed with InvalidServerKey: this fixed, test-only RSA
+        # self-signed certificate (CN/SAN pqstatus.test, valid 2026-2126) and its PKCS#1 key are
+        # used instead (0.19 reads PKCS#1 too). The probe ignores the chain; key exchange only.
+        /etc/pq/rumqttd.toml: |
+          id = 0
+
+          [router]
+          id = 0
+          max_connections = 100
+          max_outgoing_packet_count = 200
+          max_segment_size = 1048576
+          max_segment_count = 10
+
+          [v4.1]
+          name = "v4-tls"
+          listen = "0.0.0.0:8883"
+          next_connection_delay_ms = 1
+              [v4.1.tls]
+              capath = "/etc/pq/rsa-cert.pem"
+              certpath = "/etc/pq/rsa-cert.pem"
+              keypath = "/etc/pq/rsa-key.pem"
+              [v4.1.connections]
+              connection_timeout_ms = 60000
+              max_payload_size = 20480
+              max_inflight_count = 100
+              dynamic_filters = true
+
+          [console]
+          listen = "127.0.0.1:3030"
+        /etc/pq/rsa-cert.pem: |
+          -----BEGIN CERTIFICATE-----
+          MIIC5zCCAc+gAwIBAgIUVCWDRqms1uR+dFVNvWsckb2hemIwDQYJKoZIhvcNAQEL
+          BQAwGDEWMBQGA1UEAwwNcHFzdGF0dXMudGVzdDAgFw0yNjEyMDEwMDAwMDBaGA8y
+          MTI2MTIwMTAwMDAwMFowGDEWMBQGA1UEAwwNcHFzdGF0dXMudGVzdDCCASIwDQYJ
+          KoZIhvcNAQEBBQADggEPADCCAQoCggEBALr5sfHNwzn6GpGCRSjygdj9Y2jjgVFo
+          A9iwRkcgdZHydCz/CBh3Wx2peghOK72J0imPyGJR75dPliEb57lZ1GLvyvhgPu7O
+          T0ewvhv2yCTRa9l5D27uB5XKhdDAz7WTlN27ekmXgDX+wquGcqarU1dxwY7XV8Ek
+          FbwrDsoyV5f4cIy4vtmOwA43wPmP5e+YFjPLFkpsrAWVmWoeR9bySF/iSrq5hU7h
+          B2430xX5DCR96O3NKxZg2ZhvBvifbB5AmBEYIwlXOS/ma5DJ2O/5Sj8eu2GvqPsr
+          4fNLgfIPKJ7UwCHvvpWrEIWYvbwMslOl0efZIUx6N7K2u1xlZYk0b3kCAwEAAaMn
+          MCUwIwYDVR0RBBwwGoINcHFzdGF0dXMudGVzdIIJbG9jYWxob3N0MA0GCSqGSIb3
+          DQEBCwUAA4IBAQA316KuPoYstUU+SDfLYLz588yQjEwlyoNwPPnF1N6OQ5111z+g
+          6ZZjYe4actRpDTYKTG4YMmXIxoEEbmUGUmxScdzdTf+LLEity4iH17ofw+PQaQte
+          kpXfAoTG0+tHacn+33BM5rPvYGsAnJIDWOanGWycbz1DQ2r6URTgjOZCfqB9oHxw
+          YfrA8TM2ulOMGxXMKXdPspsd4eYMnK6QWj6GxfZS9nGJGI6lwR6s4QhL386VGHyg
+          j+7/12eAsLxAbawFJNvVm2X6G2FLYGRzOynuixuxZOk1teIZSuMKxWXjG1WGErBB
+          3Fhd+9fsMr67f6e7TYJX3QG4eC3unsxA5C/p
+          -----END CERTIFICATE-----
+        /etc/pq/rsa-key.pem: |
+          -----BEGIN RSA PRIVATE KEY-----
+          MIIEpAIBAAKCAQEAuvmx8c3DOfoakYJFKPKB2P1jaOOBUWgD2LBGRyB1kfJ0LP8I
+          GHdbHal6CE4rvYnSKY/IYlHvl0+WIRvnuVnUYu/K+GA+7s5PR7C+G/bIJNFr2XkP
+          bu4HlcqF0MDPtZOU3bt6SZeANf7Cq4ZypqtTV3HBjtdXwSQVvCsOyjJXl/hwjLi+
+          2Y7ADjfA+Y/l75gWM8sWSmysBZWZah5H1vJIX+JKurmFTuEHbjfTFfkMJH3o7c0r
+          FmDZmG8G+J9sHkCYERgjCVc5L+ZrkMnY7/lKPx67Ya+o+yvh80uB8g8ontTAIe++
+          lasQhZi9vAyyU6XR59khTHo3sra7XGVliTRveQIDAQABAoIBABNYZeefkzkyriCL
+          grXZn4MwtmIiFd1zHmDDXkYaLufulsQYEAGeCcygHhrxYZevBJJdyM0ZbqlwZ9dd
+          oIReLbod1tmLdb92E6BWglj419ztWRQLcUQYNysxpNZEOMlv71lgviaSmQadKQ2f
+          r8mcVNdpku4BTFhUsDYDm3hirIrx0W6AzvjAa8BPywyzLnWqSTfKut+LHVYs7C30
+          wgrHS7lk8ULjZYFVMo+w+rOzRxBMEsduYQ+Dx3DzrAXbuQTCNdrQO6tdWIZcdfHb
+          bKnnkdlkJgQtBzS0gudZRH/NVzV7T4AQahGlYpzHl3ce7Z1CNdiTwVJxa9GtGXyi
+          NGp+vsECgYEA6Zq0fVm9jmb4DFlHJv3aTKyQcK4WrEFUSnz76xTdeSSRzlt6vPq0
+          fFXHfxkVKtmImVhywhWZWv1HDZ5n5Ds4QQfeNz594F/tqEv3UnSFl7stwxcKFPsV
+          aBSxUftHCxRQ9Cp6osoJlMZ+O+8y79xqy4GONjxm+5cePZY95p54mBkCgYEAzOaW
+          RSi95GP6pkBmOcXowW+/hAJAzgY4Z2LQy4bcZUSiId0GpX38/wrAXtXYCy2Pxzm3
+          6HlJVP4WCE1EecIVaHL7LLdNJHVwNs/sF+hMEw2+RRSNm9z8wIgEQNsy9WfpoRU4
+          YFhI6Y6Z1RY4UJ8CzjEmcTkuE8+s8qHufEaq/mECgYEAlQ8MQDf1BlqZyHdnOXAd
+          zXMHL39GJGADQwyBSr2jnFtDVmN07AUlCXlKtMTyhscLrJ2NjF5v3mli30PGkxFe
+          kdBNcP7FH1jWst7WT5zeabUcPDIFUuHsBN+/TcqCyIUMKuC4JAu7FV2ayu+Ulw0U
+          cAqZDe543+zLdQzbLr7LwHECgYAOE1EDUzcoN04Cma3sDhJdJ2YKlXUKMhcx0vHw
+          6US+mCZjGSHZwHvesUhhu2Lp8alM0EQ37g0Bj6rHyzcG/jQmRq/GdJkSBhc9TK81
+          PTnsnScS68SGjnm2aCGSqvwnK4o7DJAg3i+0C525q5sWvrWcoHe5k2n85mlFCaau
+          VtRsQQKBgQDWpkwtLF9DXjXasnK/51D2cd4E92Oc7VHeHOSyqtZIHa8KYc/N9oOj
+          +NeAnnmBcJIDsZ9YcijYGeKyLYLHt43l8wOJrEGaXzgFLeZP+3nlPV4ZLi3VVrIx
+          gkW7i9hejrxIElgaxWp90EqirWtSKUgZEtkPZzkiUJhbuGAAPR7tJw==
+          -----END RSA PRIVATE KEY-----
+      cmd: ["-c", "/etc/pq/rumqttd.toml"]
+      wait: 30s
+      fingerprint: ["rumqttd", "--version"]

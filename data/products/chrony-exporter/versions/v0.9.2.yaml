@@ -1,0 +1,21 @@
+product: chrony-exporter
+version: v0.9.2
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-24T08:38:00+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: quay.io/superq/chrony-exporter:v0.9.2
+      digest: sha256:52fa916f377875fc9477bb0321f84bb61d1ea34e12486d5be421c67b2364abf5
+      linked: "chrony_exporter, version 0.9.2 (branch: HEAD, revision: 36e26e96d205ab56665a8d497bfa90d25ed3231b)\n\
+        \  build user:       root@2a4b31b3e00a\n  build date:       20240324-15:42:25\n\
+        \  go version:       go1.22"
+      note: server refused to start with the PQ group configured
+      log: '0Z caller=tls_config.go:313 level=info msg="Listening on" address=[::]:9123
+
+        ts=2026-12-24T08:37:20.360Z caller=main.go:123 level=error msg="HTTP listener
+        stopped" error="unknown curve: X25519MLKEM768"'

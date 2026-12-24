@@ -1,0 +1,52 @@
+id: wakapi
+name: Wakapi (official container image)
+category: server
+homepage: https://wakapi.dev
+description: >-
+  Wakapi, the self-hosted WakaTime-compatible coding statistics server (muety/wakapi, written in
+  Go; ghcr.io/muety/wakapi). With tls_cert_path and tls_key_path set (WAKAPI_TLS_CERT_PATH /
+  WAKAPI_TLS_KEY_PATH) it serves HTTPS with net/http's ListenAndServeTLS and no tls.Config of
+  its own, so PQ key exchange follows the Go toolchain of each image and the go version declared
+  in go.mod: X25519MLKEM768 is on by default from Go 1.24 for main modules that declare go 1.24
+  or later (go.mod: go 1.23 in 2.12, go 1.24 from 2.13.0, 2025), and GODEBUG=tlsmlkem=1 turns it
+  on for older declarations when the toolchain has it (images are built on golang:alpine, the
+  newest Go at build time, from 2.12; 2.10 and 2.11 pinned golang:1.21-alpine).
+match:
+  docker: [ghcr.io/muety/wakapi, n1try/wakapi]
+versions:
+  source: {type: oci, registry: ghcr.io, repository: muety/wakapi}
+  # Release tags X.Y.Z; the floating X and X.Y tags, alpine and latest are left out.
+  # 2.10 and 2.11 (built with Go 1.21, no ML-KEM) start the matrix well before support; about 11
+  # versions.
+  include: '^\d+\.\d+\.\d+$'
+  min: "2.10.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags (ghcr.io/muety/wakapi). The check starts the image's own
+  entrypoint with its default SQLite database (WAKAPI_DB_TYPE=sqlite3 in the image) and only
+  these settings: WAKAPI_TLS_CERT_PATH / WAKAPI_TLS_KEY_PATH pointing at the test certificate,
+  WAKAPI_LISTEN_IPV4=0.0.0.0 on port 3000, and WAKAPI_LISTEN_IPV6='-' (the documented way to
+  disable the [::1] listener, which would fail fatally in a container without IPv6; no TLS
+  effect). It probes 3000 with X25519MLKEM768 only. The default run leaves GODEBUG empty and
+  shows the Go defaults of that build. The configured run sets GODEBUG=tlsmlkem=1, Go's
+  documented switch for X25519MLKEM768 (Wakapi has no curve setting); builds whose Go has no
+  ML-KEM ignore it and stay classical (the "unsupported" verdict). "wakapi -version" is
+  recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "ghcr.io/muety/wakapi:{version}"
+      port: 3000
+      wait: 90s
+      env:
+        WAKAPI_TLS_CERT_PATH: /pq/cert.pem
+        WAKAPI_TLS_KEY_PATH: /pq/key.pem
+        WAKAPI_LISTEN_IPV4: 0.0.0.0
+        WAKAPI_LISTEN_IPV6: "-"
+        WAKAPI_PORT: "3000"
+        GODEBUG: "{{godebug}}"
+      configured:
+        godebug: "tlsmlkem=1"
+      config_hint: "GODEBUG=tlsmlkem=1 in Wakapi's environment (no key-exchange setting of its own)"
+      fingerprint: ["/app/wakapi", "-version"]
