@@ -1,0 +1,16 @@
+product: jira-software
+version: 9.15.2
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-24T22:51:07+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: atlassian/jira-software:9.15.2
+      digest: sha256:42189445b3e7f00e8a9a0cb39c15d10b323d6b1c9ce6c5f795826789d2a3aa2b
+      linked: 'openjdk version "17.0.18" 2026-01-20
+
+        jira 9.15.2'
