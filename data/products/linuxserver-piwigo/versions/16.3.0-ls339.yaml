@@ -1,0 +1,18 @@
+product: linuxserver-piwigo
+version: 16.3.0-ls339
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in /config/nginx/ssl.conf
+    checked_at: '2026-12-24T02:31:58+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/piwigo:16.3.0-ls339
+      digest: sha256:4de652f3da22e9980835cad771c3c26bde4a81664b09708ed9bdcaeb18a572ff
+      linked: 'built with OpenSSL 3.5.5
+
+        OpenSSL 3.5.6 7 Apr 2026 (Library: OpenSSL 3.5.6 7 Apr 2026)'
+      negotiated: X25519MLKEM768

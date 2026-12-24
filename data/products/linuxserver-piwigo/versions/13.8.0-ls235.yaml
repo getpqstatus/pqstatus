@@ -1,0 +1,20 @@
+product: linuxserver-piwigo
+version: 13.8.0-ls235
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-24T03:08:48+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/piwigo:13.8.0-ls235
+      digest: sha256:7c673e1567ba7f680f4243342ee980af7fd30427915ceea7c50e9edd1902ede0
+      linked: 'built with OpenSSL 3.0.11
+
+        OpenSSL 3.0.12 24 Oct 2023 (Library: OpenSSL 3.0.12 24 Oct 2023)'
+      note: server rejected the PQ group setting
+      log: 'nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed (SSL: error:0A080106:SSL routines::passed invalid argument:group ''X25519MLKEM768''
+        cannot be set)'
