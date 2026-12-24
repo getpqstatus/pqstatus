@@ -1,0 +1,16 @@
+product: linuxserver-xbackbone
+version: 3.4.1-ls9
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-24T02:39:17+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/xbackbone:3.4.1-ls9
+      digest: sha256:9960f7aab6e1118da01d6d3e543b1fa1706398815c3871762ddd9bcaa3776e2a
+      linked: 'built with OpenSSL 1.1.1k
+
+        OpenSSL 1.1.1k  25 Mar 2021'

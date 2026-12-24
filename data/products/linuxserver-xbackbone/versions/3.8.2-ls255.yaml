@@ -1,0 +1,17 @@
+product: linuxserver-xbackbone
+version: 3.8.2-ls255
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-24T02:35:56+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/xbackbone:3.8.2-ls255
+      digest: sha256:639864b7f050ba6d1beeef8d9e7f6b1ae38c8d397a7ca4101ea6b29c27f03c19
+      linked: 'built with OpenSSL 3.5.10
+
+        OpenSSL 3.5.10 1 Dec 2026 (Library: OpenSSL 3.5.10 1 Dec 2026)'
+      negotiated: X25519MLKEM768
