@@ -1,0 +1,148 @@
+id: fips205-crate
+name: fips205 (Rust crate, IntegrityChain)
+category: library
+homepage: https://github.com/integritychain/fips205
+description: >-
+  Pure-Rust, no_std implementation of SLH-DSA (FIPS 205, the stateless hash-based signature
+  scheme derived from SPHINCS+) by IntegrityChain, published as the fips205 crate, one of the
+  most downloaded SLH-DSA crates on crates.io (1.2M+ downloads). Each release is built from
+  crates.io and tested through its own API.
+match:
+  crates: [fips205]
+versions:
+  source: {type: crates, package: fips205}
+  # Pre-releases are left out by discovery. 0.1.x (2023-12 to 2024-03) implements the August
+  # 2023 draft (FIPS 205 ipd, no context string); 0.4.0 (2024-10) follows the final standard.
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are crate versions. The check uses the same NIST ACVP vector as the
+  rustcrypto-slh-dsa product: test case 219 of SLH-DSA-sigGen-FIPS205 for SLH-DSA-SHAKE-128s
+  (deterministic, external/pure interface, a 1-byte message and an empty context). It loads the
+  vector's 64-byte private key (SK.seed, SK.prf, PK.seed, PK.root) with SerDes::try_from_bytes,
+  signs deterministically (0.1: try_sign_ct(message, randomize=false); 0.4+: try_sign(message,
+  ctx=b"", hedged=false)) and compares the SHA-256 of the 7856-byte signature with the
+  vector's, then verifies the signature. From 0.4 it also rebuilds the public key with
+  get_public_key and compares it with the vector's. The signature known answer covers FIPS
+  205's final message encoding (domain separator and context prefix), so a release
+  implementing the draft is reported unsupported instead of passing on a round trip alone. The
+  API changed between release lines (0.1: _ct/_vt names and no context; 0.5: try_from_bytes
+  takes the byte array by value), so the setup picks the matching test program by line; all
+  test the same thing.
+capabilities:
+  slh-dsa:
+    check:
+      type: script
+      cache_key: fips205-crate
+      setup_timeout: 1800
+      files:
+        Cargo.toml: |
+          [package]
+          name = "pqcheck"
+          version = "0.0.0"
+          edition = "2021"
+          publish = false
+          [dependencies]
+          fips205 = { version = "={{version}}" }
+          sha2 = "0.10"
+          [workspace]
+        common.rs: |
+          // ACVP-Server gen-val/json-files/SLH-DSA-sigGen-FIPS205, tgId 25, tcId 219
+          // (SLH-DSA-SHAKE-128s, deterministic, pure, empty context).
+          use sha2::{Digest, Sha256};
+
+          const SK: &str = "65e036b9ce7a7b60c1ca96b00af30fc0ed79f3324efd25d4665b20e8fb36176e\
+                            dfdcf04a4dbfe61dfdba85189788f2327ba882a7dd5bf6a6bd736230bc401190";
+          const MSG: [u8; 1] = [0xea];
+          const SIG_SHA256: &str = "861d0518a851fe6edb76eee88f6fe91334a4187ad01a69b58f76b19522476228";
+
+          fn sk_bytes() -> [u8; 64] {
+              let mut out = [0u8; 64];
+              for (i, b) in out.iter_mut().enumerate() {
+                  *b = u8::from_str_radix(&SK[2 * i..2 * i + 2], 16).unwrap();
+              }
+              out
+          }
+
+          // pk: the public key rebuilt from the private key (None where the API cannot do that).
+          fn finish(pk: Option<&[u8]>, sig: &[u8], verified: bool) {
+              let h: String = Sha256::digest(sig).iter().map(|b| format!("{b:02x}")).collect();
+              println!("PQSTATUS:DETAIL sig_sha256={h}");
+              if !verified {
+                  println!("the signature did not verify");
+                  std::process::exit(1);
+              }
+              if sig.len() != 7856 || pk.map_or(false, |p| p.len() != 32) {
+                  println!("PQSTATUS:UNSUPPORTED SLH-DSA-SHAKE-128s sizes are pk={:?} sig={}, not the FIPS 205 32/7856",
+                           pk.map(|p| p.len()), sig.len());
+                  return;
+              }
+              if let Some(p) = pk {
+                  if p != &sk_bytes()[32..] {
+                      println!("PQSTATUS:UNSUPPORTED SLH-DSA-SHAKE-128s public key does not match the FIPS 205 ACVP known answer");
+                      return;
+                  }
+              }
+              if h != SIG_SHA256 {
+                  println!("PQSTATUS:UNSUPPORTED SLH-DSA-SHAKE-128s signature does not match the FIPS 205 ACVP known answer (pre-final encoding)");
+                  return;
+              }
+              println!("PQSTATUS:DETAIL conformance=FIPS 205 ACVP known-answer test");
+              println!("PQSTATUS:SUPPORTED");
+          }
+        main-v01.rs: |
+          // fips205 0.1.x API (FIPS 205 ipd): try_sign_ct(message, randomize) without a context,
+          // try_verify_vt returns Result<bool>; no way to derive the public key from the private key,
+          // so the public key is taken from the private key's last 32 bytes for verification.
+          use fips205::slh_dsa_shake_128s;
+          use fips205::traits::{SerDes, Signer, Verifier};
+
+          fn main() {
+              let skb = sk_bytes();
+              let sk = slh_dsa_shake_128s::PrivateKey::try_from_bytes(&skb).expect("private key");
+              let mut pkb = [0u8; 32];
+              pkb.copy_from_slice(&skb[32..]);
+              let pk = slh_dsa_shake_128s::PublicKey::try_from_bytes(&pkb).expect("public key");
+              let sig = sk.try_sign_ct(&MSG, false).expect("sign");
+              let ok = pk.try_verify_vt(&MSG, &sig).expect("verify");
+              finish(None, &sig[..], ok);
+          }
+          include!("common.rs");
+        main-v04.rs: |
+          // fips205 0.4.x API: try_sign(message, ctx, hedged), verify(message, signature, ctx),
+          // try_from_bytes(&array).
+          use fips205::slh_dsa_shake_128s;
+          use fips205::traits::{SerDes, Signer, Verifier};
+
+          fn main() {
+              let sk = slh_dsa_shake_128s::PrivateKey::try_from_bytes(&sk_bytes()).expect("private key");
+              let pk = sk.get_public_key();
+              let sig = sk.try_sign(&MSG, b"", false).expect("sign");
+              let ok = pk.verify(&MSG, &sig, b"");
+              finish(Some(&pk.into_bytes()[..]), &sig[..], ok);
+          }
+          include!("common.rs");
+        main-v05.rs: |
+          // fips205 0.5+ API: as 0.4, but try_from_bytes takes the byte array by value.
+          use fips205::slh_dsa_shake_128s;
+          use fips205::traits::{SerDes, Signer, Verifier};
+
+          fn main() {
+              let sk = slh_dsa_shake_128s::PrivateKey::try_from_bytes(sk_bytes()).expect("private key");
+              let pk = sk.get_public_key();
+              let sig = sk.try_sign(&MSG, b"", false).expect("sign");
+              let ok = pk.verify(&MSG, &sig, b"");
+              finish(Some(&pk.into_bytes()[..]), &sig[..], ok);
+          }
+          include!("common.rs");
+      setup: |
+        mkdir -p src
+        case "$VERSION" in
+          0.1.*|0.2.*|0.3.*) cp main-v01.rs src/main.rs ;;
+          0.4.*) cp main-v04.rs src/main.rs ;;
+          *)     cp main-v05.rs src/main.rs ;;
+        esac
+        cp common.rs src/common.rs
+        cargo build --quiet --release
+        test -x target/release/pqcheck
+      timeout: 120
+      code: ./target/release/pqcheck
