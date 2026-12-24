@@ -1,0 +1,57 @@
+id: linuxserver-xbackbone
+name: XBackBone (linuxserver.io image)
+category: server
+homepage: https://docs.linuxserver.io/images/docker-xbackbone/
+description: >-
+  linuxserver/xbackbone (0.28M+ pulls): XBackBone, the self-hosted PHP file manager for
+  ShareX-style uploads (SQLite by default), served by Alpine's nginx on the linuxserver.io
+  baseimage-alpine-nginx, linked against Alpine's system OpenSSL. The image's own site
+  configuration (/defaults/nginx/site-confs/default.conf.sample) listens on 443 ssl (and 443
+  quic in newer builds), serves /app/www/public and includes /config/nginx/ssl.conf, which
+  /init copies from the base image's /defaults/nginx/ssl.conf.sample together with a
+  self-signed certificate it generates in /config/keys at first start. That file's
+  ssl_ecdh_curve decides the groups: X25519:prime256v1:secp384r1 from the Mozilla guideline
+  for years, and X25519MLKEM768:X25519:prime256v1:secp384r1 in base images since May 2026.
+match:
+  docker: [linuxserver/xbackbone, lscr.io/linuxserver/xbackbone, ghcr.io/linuxserver/xbackbone]
+versions:
+  source: {type: dockerhub, repository: linuxserver/xbackbone}
+  # Immutable build tags <xbackbone>-ls<build>; the moving <ver>, version-*, latest and
+  # per-architecture tags are left out. Docker Hub keeps builds from 3.6.1-ls78 (February
+  # 2023, baseimage-alpine-nginx with Alpine's OpenSSL 3.0/3.1, long before ML-KEM) on.
+  # XBackBone ships one line at a time (3.6, 3.7 from 2023, 3.8), so builds are in release
+  # order and the newest build per minor is tracked as one line (no since_per); bisection
+  # walks the weekly rebuilds between, where the base image's OpenSSL and ssl.conf changed.
+  include: '^v?\d+\.\d+\.\d+-ls\d+$'
+  variant_strip: '-ls\d+$'
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image build tags (linuxserver/xbackbone:<version>). The default run
+  starts the image unchanged (its entrypoint /init, run through sh with nothing before it) and
+  probes the XBackBone site on 443 with X25519MLKEM768 only, so it reflects the image's
+  shipped ssl.conf; the image's init (init-xbackbone-config) only creates folders and
+  symlinks, XBackBone's install page uses SQLite, and nothing is mounted. The configured run
+  makes the documented change before /init copies the sample into /config: ssl_ecdh_curve
+  X25519MLKEM768:X25519:prime256v1:secp384r1 in the default ssl.conf (replacing the image's
+  ssl_ecdh_curve line, or adding one when it has none). When Alpine's OpenSSL does not know
+  the group, nginx refuses the configuration at startup (SSL_CTX_set1_curves_list failed)
+  while s6 keeps the container up: the "unsupported" verdict. nginx's OpenSSL and the system
+  openssl version are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/xbackbone:{version}"
+      port: 443
+      entrypoint: /bin/sh
+      cmd: ["-c", "{{setup}} exec /init"]
+      configured:
+        setup: >-
+          f=/defaults/nginx/ssl.conf.sample;
+          c='ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;';
+          if grep -q '^ssl_ecdh_curve' $f; then sed -i "s/^ssl_ecdh_curve .*/$c/" $f; else echo "$c" >> $f; fi;
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in /config/nginx/ssl.conf"
+      config_rejected: 'SSL_CTX_set1_curves_list\(.*\) failed'
+      # First start copies the defaults and generates the certificate before nginx comes up.
+      wait: 90s
+      fingerprint: ["sh", "-c", "nginx -V 2>&1 | grep -io 'built with openssl [0-9.a-z]*'; openssl version"]
