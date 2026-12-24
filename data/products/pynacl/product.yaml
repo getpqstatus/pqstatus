@@ -1,0 +1,48 @@
+id: pynacl
+name: PyNaCl (Python)
+category: library
+homepage: https://github.com/pyca/pynacl
+description: >-
+  Python binding to libsodium from the Python Cryptographic Authority, one of the most
+  downloaded crypto packages on PyPI. Its wheels bundle their own libsodium build (1.0.18 in
+  1.4/1.5, 1.0.20-stable in 1.6), so ML-KEM support depends on both the bundled libsodium
+  (ML-KEM-768 and X-Wing arrived in libsodium 1.0.21) and PyNaCl exposing it in nacl.bindings.
+match:
+  pypi: [pynacl]
+versions:
+  source: {type: pypi, package: pynacl}
+  include: '^\d+\.\d+\.\d+$'
+  # 1.4.0 (2020) is the oldest release with abi3 wheels that install on a current CPython
+  # (the check installs binary wheels only); older releases would build from source.
+  min: "1.4.0"
+  select: latest-patch-per-minor
+notes: >-
+  Each release's wheel is installed (binary only) and nacl.bindings is inspected. Without any
+  ML-KEM binding the result is unsupported, from the missing API. If a release adds one, the
+  check runs the FIPS 203 known-answer test from seed bytes 00..3f when a seeded key-generation
+  binding exists; a binding it cannot drive ends inconclusive, so a human writes the right call
+  instead of certifying a guess.
+capabilities:
+  ml-kem:
+    check:
+      type: python
+      package: pynacl
+      code: |
+        import hashlib
+        import nacl
+        import nacl.bindings as b
+        print(f"PQSTATUS:DETAIL pynacl={getattr(nacl, '__version__', '?')}")
+        names = sorted(n for n in dir(b) if "mlkem" in n.lower() or "ml_kem" in n.lower())
+        if not names:
+            print("PQSTATUS:UNSUPPORTED nacl.bindings has no ML-KEM binding (crypto_kem_mlkem768_*)")
+            raise SystemExit(0)
+        seeded = getattr(b, "crypto_kem_mlkem768_seed_keypair", None)
+        if seeded is None:
+            # An ML-KEM binding exists but not the seeded one this check knows: do not guess.
+            raise SystemExit(f"ML-KEM bindings found but no seeded keypair to test: {names}")
+        # Known answer (FIPS 203 final): seed 00..3f -> SHA-256 of the 1184-byte encapsulation key.
+        pk, sk = seeded(bytes(range(64)))
+        if hashlib.sha256(pk).hexdigest() != "0b7934c83125c788995e2ba6bd761e33046b3e40571be53e023309a29f398cc9":
+            print("PQSTATUS:UNSUPPORTED does not match the FIPS 203 final known-answer test"); raise SystemExit(0)
+        print("PQSTATUS:DETAIL conformance=FIPS 203 known-answer test")
+        print("PQSTATUS:SUPPORTED")
