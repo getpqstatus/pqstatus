@@ -1,0 +1,18 @@
+product: websphere-liberty
+version: 21.0.0.12
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-24T20:55:43+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: websphere-liberty:21.0.0.12-full-java17-openj9
+      digest: sha256:4edd3e828e82220ddb4e8f571f0fca990432522aaccb7d02026db31045200d44
+      linked: 'Product name: WebSphere Application Server
+
+        IBM Semeru Runtime Open Edition 17.0.3.0 (build 17.0.3+7)'
+      note: closes the connection when offered only post-quantum key exchange, while
+        a classical handshake (X25519) succeeds
