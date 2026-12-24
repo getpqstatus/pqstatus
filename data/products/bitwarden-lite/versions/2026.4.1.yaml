@@ -1,0 +1,16 @@
+product: bitwarden-lite
+version: 2026.4.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-24T06:42:43+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: ghcr.io/bitwarden/lite:2026.4.1
+      digest: sha256:2b44844918e94dddae10dee323c6dba3d26c1bb9efbf90bb0f8998e7f39a0e7b
+      linked: 'built with OpenSSL 3.3.3
+
+        OpenSSL 3.3.7 7 Apr 2026 (Library: OpenSSL 3.3.7 7 Apr 2026)'
