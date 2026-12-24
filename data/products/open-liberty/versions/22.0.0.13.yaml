@@ -1,0 +1,18 @@
+product: open-liberty
+version: 22.0.0.13
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-24T21:09:43+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: openliberty/open-liberty:22.0.0.13-full-java17-openj9-ubi
+      digest: sha256:f9b7084c0b3d394098f9cf3c799c2ec783f1d2f30194b55f633d90a703e07160
+      linked: 'Product name: Open Liberty
+
+        IBM Semeru Runtime Open Edition 17.0.5.0 (build 17.0.5+8)'
+      note: closes the connection when offered only post-quantum key exchange, while
+        a classical handshake (X25519) succeeds
