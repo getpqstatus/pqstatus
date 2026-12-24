@@ -1,0 +1,19 @@
+product: linuxserver-your-spotify
+version: 1.10.1-ls90
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-24T04:48:14+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/your_spotify:1.10.1-ls90
+      digest: sha256:2b207f13066a3d50b06fbfd81a4efad3764b4b66ef0e9a088adc94f55c9f08a7
+      linked: 'built with OpenSSL 3.3.1
+
+        OpenSSL 3.3.1 4 Jun 2024 (Library: OpenSSL 3.3.1 4 Jun 2024)'
+      note: server rejected the PQ group setting
+      log: 'nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed'

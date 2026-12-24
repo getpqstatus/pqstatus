@@ -1,0 +1,18 @@
+product: linuxserver-your-spotify
+version: 1.14.0-ls137
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in /config/nginx/ssl.conf
+    checked_at: '2026-12-24T04:41:47+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/your_spotify:1.14.0-ls137
+      digest: sha256:4ea5dd47d15462714b2b2aec80947e67c32e43826825fb7dec59f7bb1821ddb1
+      linked: 'built with OpenSSL 3.5.0
+
+        OpenSSL 3.5.4 30 Sep 2025 (Library: OpenSSL 3.5.4 30 Sep 2025)'
+      negotiated: X25519MLKEM768
