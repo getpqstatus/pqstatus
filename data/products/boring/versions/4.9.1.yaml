@@ -1,0 +1,18 @@
+product: boring
+version: 4.9.1
+released: '2024-08-04'
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-24T17:20:35+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      boring: 4.9.1
+      libclang: /tmp/pqstatus-work/boring-4.9.1/libclang-wheel/clang/native
+      client_default: unsupported
+      server_default: unsupported
+      client_offered: X25519,CurveP256,CurveP384
+      reason: the BoringSSL that boring builds rejects X25519MLKEM768 in the curves
+        list (default features and pq-experimental)
