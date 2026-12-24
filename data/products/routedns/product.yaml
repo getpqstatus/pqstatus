@@ -1,0 +1,46 @@
+id: routedns
+name: RouteDNS (Docker image)
+category: server
+homepage: https://github.com/folbricht/routedns
+description: >-
+  DNS stub resolver, proxy and router written in Go (folbricht/routedns). Its DNS-over-TLS
+  and DoH listeners use Go crypto/tls with a server config that sets only MinVersion (and
+  client auth for mutual TLS), with no curve or group setting, so PQ key exchange follows the
+  Go toolchain each image was built with (X25519MLKEM768 is on by default from Go 1.24).
+match:
+  docker: [folbricht/routedns]
+versions:
+  source: {type: dockerhub, repository: folbricht/routedns}
+  # Release tags only (latest is left out). Docker Hub has images from v0.1.221 (2026-07) on;
+  # older releases were never published as images, so there is no min: bisection walks the
+  # v0.1 line down to the oldest published image.
+  include: '^v\d+\.\d+\.\d+$'
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The check runs routedns with a minimal TOML config: one
+  plain-UDP resolver on 127.0.0.1 that is never queried, and a DNS-over-TLS listener
+  (protocol "dot") on 8853 with the test certificate (server-crt / server-key). The probe only
+  completes the TLS handshake. RouteDNS has no TLS group or curve option
+  (rdns.TLSServerConfig sets MinVersion TLS 1.2 only), so only the default handshake is
+  tested: a release that does not offer X25519MLKEM768 by default is "unsupported".
+  "routedns --version" is recorded (the images are distroless/Alpine with no shell).
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "folbricht/routedns:{version}"
+      port: 8853
+      files:
+        /pqconf/config.toml: |
+          [resolvers.local]
+          address = "127.0.0.1:5353"
+          protocol = "udp"
+
+          [listeners.local-dot]
+          address = ":8853"
+          protocol = "dot"
+          resolver = "local"
+          server-crt = "/pq/cert.pem"
+          server-key = "/pq/key.pem"
+      cmd: ["/pqconf/config.toml"]
+      fingerprint: ["/routedns", "--version"]
