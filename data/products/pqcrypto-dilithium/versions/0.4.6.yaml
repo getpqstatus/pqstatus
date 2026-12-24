@@ -1,0 +1,17 @@
+product: pqcrypto-dilithium
+version: 0.4.6
+released: '2022-11-16'
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-24T16:48:38+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      pqcrypto-dilithium: 0.4.6
+      pqcrypto-internals: 0.2.11
+      pqcrypto-traits: 0.3.5
+      sizes: pk 1952, sk 4000, sig 3293
+      reason: dilithium3 sizes are pk=1952 sk=4000 sig=3293, not the FIPS 204 ML-DSA-65
+        1952/4032/3309 (pre-standard Dilithium)
