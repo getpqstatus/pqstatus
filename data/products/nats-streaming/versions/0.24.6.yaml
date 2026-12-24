@@ -1,0 +1,16 @@
+product: nats-streaming
+version: 0.24.6
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-24T18:38:26+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: nats-streaming:0.24.6
+      digest: sha256:6bb33eb53bb8f05095ea579b2bacdaa036e6ef7435d8f55d46788eae58ce709e
+      linked: 'nats-streaming-server version 0.24.6, nats-server: v2.8.2'
+      note: server refused to start with the PQ group configured
+      log: '/etc/pq/nats.conf:7:24: unrecognized curve preference X25519MLKEM768'

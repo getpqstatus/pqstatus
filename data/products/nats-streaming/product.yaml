@@ -1,0 +1,58 @@
+id: nats-streaming
+name: NATS Streaming Server (official Docker image)
+category: server
+homepage: https://github.com/nats-io/nats-streaming-server
+description: >-
+  NATS Streaming (STAN), the persistent-messaging layer on top of NATS (library/nats-streaming,
+  108M+ pulls; deprecated in favour of JetStream, last release 0.25.6 in 2023, still widely
+  deployed). Written in Go, it embeds a nats-server (v2.2 to v2.9 in the releases tested),
+  whose TLS settings (the tls block, curve_preferences) apply to the client port and to the
+  HTTPS monitoring port. When curve_preferences is not set, nats-server 2.9 and older apply
+  their own defaultCurvePreferences() (X25519, P-256, P-384, P-521), and their
+  curvePreferenceMap knows no post-quantum name.
+match:
+  docker: [nats-streaming, library/nats-streaming]
+versions:
+  source: {type: dockerhub, repository: library/nats-streaming}
+  # Release tags only: -alpine, -scratch, -linux, -nanoserver, -windowsservercore variants and
+  # the floating 0.25 / latest tags are left out (the plain tag is the scratch image on Linux).
+  include: '^\d+\.\d+\.\d+$'
+  # 0.22.0 (2021, nats-server 2.2.6) is the first release whose embedded server has
+  # allow_non_tls, which the check needs (see notes); it is long before ML-KEM.
+  min: "0.22.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags; the image tested is nats-streaming:<version> (scratch image,
+  entrypoint /nats-streaming-server). The client port 4222 sends a plaintext INFO line before
+  any TLS (no handshake_first before nats-server 2.10), so the probe tests the HTTPS monitoring
+  port instead: the check passes a NATS config (-c) with https_port 8222 and a tls block with
+  the test certificate, which is the same TLS configuration nats-server uses for clients.
+  allow_non_tls lets the streaming layer's own plain connection to its embedded server
+  (nats://127.0.0.1:4222) keep working, so the server starts. The default run sets no
+  curve_preferences, so it shows the embedded server's default curve list. The configured
+  run sets curve_preferences: ["X25519MLKEM768", "X25519"]; a release that does not know the
+  name refuses to start with "unrecognized curve preference", the "unsupported" verdict.
+  "nats-streaming-server --version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "nats-streaming:{version}"
+      port: 8222
+      files:
+        /etc/pq/nats.conf: |
+          port: 4222
+          https_port: 8222
+          allow_non_tls: true
+          tls {
+            cert_file: "/pq/cert.pem"
+            key_file: "/pq/key.pem"
+            {{curves}}
+          }
+      cmd: ["-c", "/etc/pq/nats.conf"]
+      configured:
+        curves: 'curve_preferences: ["X25519MLKEM768", "X25519"]'
+      config_hint: 'nats.conf: tls { curve_preferences: ["X25519MLKEM768", "X25519"] }'
+      config_rejected: "unrecognized curve preference"
+      wait: 60s
+      fingerprint: ["/nats-streaming-server", "--version"]
