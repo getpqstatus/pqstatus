@@ -1,0 +1,16 @@
+product: jira-software
+version: 11.0.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-24T22:44:52+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: atlassian/jira-software:11.0.1
+      digest: sha256:2bb9f38fccc13e79ae5c14d16ca6c56bb12a4ff0f072e0b959aeec9ba36b5eab
+      linked: 'openjdk version "21.0.13.1" 2026-11-17 LTS
+
+        jira 11.0.1'
