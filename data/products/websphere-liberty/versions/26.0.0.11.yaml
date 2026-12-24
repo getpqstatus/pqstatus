@@ -1,0 +1,17 @@
+product: websphere-liberty
+version: 26.0.0.11
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-24T20:33:57+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: websphere-liberty:26.0.0.11-full-java17-openj9
+      digest: sha256:49946dd40359c121d2de956784c578c62525b0d33a7d2d5488bc7b505f52ece9
+      linked: 'Product name: WebSphere Application Server
+
+        IBM Semeru Runtime Open Edition 17.0.21.10 (build 17.0.21.1+2)'
+      negotiated: X25519MLKEM768
