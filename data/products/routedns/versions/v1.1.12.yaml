@@ -1,0 +1,23 @@
+product: routedns
+version: v1.1.12
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-24T00:33:51+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: folbricht/routedns:v1.1.12
+      digest: sha256:5938f3c317aa30c31b11bd2dfe2c911e69bc3d3cdece7322783648de194b05d5
+      linked: 'Version:  v1.1.12
+
+        Commit:   e3a2be62341fd5bdd038d06e13c99893d5fa9464
+
+        Built:    2026-12-20T15:50:40Z
+
+        Go:       go1.27.5
+
+        OS/Arch:  linux/amd64'
+      negotiated: X25519MLKEM768
