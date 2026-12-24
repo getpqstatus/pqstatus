@@ -1,0 +1,17 @@
+product: linuxserver-projectsend
+version: 2098-ls14
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-24T12:33:03+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/projectsend:r2098-ls14
+      digest: sha256:5a916995eb46bff3e5d16b28a5d80c0cd40627569a187b189e23dd2cef24d044
+      linked: 'built with OpenSSL 3.5.10
+
+        OpenSSL 3.5.10 1 Dec 2026 (Library: OpenSSL 3.5.10 1 Dec 2026)'
+      negotiated: X25519MLKEM768

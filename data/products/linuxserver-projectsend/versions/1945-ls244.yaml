@@ -1,0 +1,19 @@
+product: linuxserver-projectsend
+version: 1945-ls244
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-24T12:39:19+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/projectsend:r1945-ls244
+      digest: sha256:7da6a8bf24782526ca5e2504bc9f9b4f091158924cf4642823725b383def2f8c
+      linked: 'built with OpenSSL 3.3.3
+
+        OpenSSL 3.3.5 30 Sep 2025 (Library: OpenSSL 3.3.5 30 Sep 2025)'
+      note: server rejected the PQ group setting
+      log: 'rg] 610#610: SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed'
