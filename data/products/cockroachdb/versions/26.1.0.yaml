@@ -1,0 +1,17 @@
+product: cockroachdb
+version: 26.1.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-24T14:41:42+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: cockroachdb/cockroach:v26.1.0
+      digest: sha256:56ef280835cdde196ab549b665159b880846fddc0d7e9a58afc2c909e2a29e6c
+      linked: 'Build Tag:        v26.1.0
+
+        Go Version:       go1.25.5'
+      negotiated: X25519MLKEM768
