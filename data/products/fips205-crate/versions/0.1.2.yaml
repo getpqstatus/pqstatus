@@ -1,0 +1,14 @@
+product: fips205-crate
+version: 0.1.2
+released: '2024-03-15'
+capabilities:
+  slh-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-24T14:40:53+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      sig_sha256: 97a0eed22168ed5849e3e1f77031f5de0be391dea707395f29c8195783935310
+      reason: SLH-DSA-SHAKE-128s signature does not match the FIPS 205 ACVP known
+        answer (pre-final encoding)

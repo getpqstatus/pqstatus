@@ -1,0 +1,18 @@
+product: linuxserver-projectsend
+version: 1945-ls245
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in /config/nginx/ssl.conf
+    checked_at: '2026-12-24T12:37:42+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/projectsend:r1945-ls245
+      digest: sha256:c729f3f0a311c4a3bcc8fd31f6bb9ed8448df396607eb333786c8a4d407a8580
+      linked: 'built with OpenSSL 3.5.0
+
+        OpenSSL 3.5.4 30 Sep 2025 (Library: OpenSSL 3.5.4 30 Sep 2025)'
+      negotiated: X25519MLKEM768

@@ -1,0 +1,72 @@
+id: pyspx
+name: PySPX (SPHINCS+ Python bindings)
+category: library
+homepage: https://github.com/sphincs/pyspx
+description: >-
+  Python bindings (cffi) to the SPHINCS+ reference implementation by the SPHINCS+ team,
+  published on PyPI as PySPX, with one module per parameter set (pyspx.shake_128s,
+  pyspx.sha2_128s, ...). FIPS 205 standardised SLH-DSA from SPHINCS+, so the question this check
+  answers is whether a PySPX release implements SLH-DSA or a pre-standard SPHINCS+ variant. Each
+  release is built from its PyPI source distribution and tested through its own API.
+match:
+  pypi: [pyspx]
+versions:
+  source: {type: pypi, package: pyspx}
+  # 0.1.0-0.4.0 (2018, SPHINCS+ round 1/2) no longer build on a current Python (0.4.0's sdist
+  # fails to compile on 3.13); 0.5.0 (2022-08, SPHINCS+ 3.1) is the newest release.
+  min: "0.5.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are PyPI versions. 0.5.0 ships wheels only up to CPython 3.11, so the check is
+  a script that builds the release's sdist with pip (--no-binary pyspx) on the runner's Python and
+  imports it from that directory. It uses NIST ACVP test case 219 for SLH-DSA-SHAKE-128s
+  (SLH-DSA-sigGen-FIPS205, tgId 25), the same vector as the rustcrypto-slh-dsa product:
+  pyspx.shake_128s.generate_keypair(seed) takes SK.seed || SK.prf || PK.seed (3n = 48 bytes), and
+  the 32-byte public key (PK.seed || PK.root) must equal the vector's. Key generation is
+  deterministic, so a different root means the hypertree is computed differently from FIPS 205
+  (SPHINCS+ "robust" tweakable hashes, for instance) and the release is unsupported. PySPX signs
+  with fresh randomness (no deterministic or context API), so the vector's signature cannot be
+  compared; a release whose key matches would also need a signature known answer before it could
+  be reported supported, and the check then stays inconclusive. A sign/verify round trip and the
+  7856-byte signature size are checked first.
+capabilities:
+  slh-dsa:
+    check:
+      type: script
+      cache_key: pyspx
+      setup_timeout: 900
+      files:
+        check.py: |
+          # pqstatus check for PySPX: FIPS 205 ACVP known answer for SLH-DSA-SHAKE-128s key
+          # generation (tcId 219), after a round trip and the FIPS 205 sizes.
+          import hashlib
+          import pyspx
+          import pyspx.shake_128s as spx
+
+          # ACVP-Server gen-val/json-files/SLH-DSA-sigGen-FIPS205, tgId 25, tcId 219:
+          # SK.seed || SK.prf || PK.seed || PK.root.
+          SK = bytes.fromhex("65e036b9ce7a7b60c1ca96b00af30fc0ed79f3324efd25d4665b20e8fb36176e"
+                             "dfdcf04a4dbfe61dfdba85189788f2327ba882a7dd5bf6a6bd736230bc401190")
+          print("PQSTATUS:DETAIL module=" + pyspx.__file__.split("/site/")[-1])
+          pk, sk = spx.generate_keypair(SK[:48])
+          sig = spx.sign(b"pqstatus", sk)
+          assert spx.verify(b"pqstatus", sig, pk), "SPHINCS+ round trip failed"
+          print(f"PQSTATUS:DETAIL sizes=pk {len(pk)}, sk {len(sk)}, sig {len(sig)}")
+          if len(pk) != 32 or len(sk) != 64 or len(sig) != 7856:
+              print(f"PQSTATUS:UNSUPPORTED shake_128s sizes are pk={len(pk)} sk={len(sk)} sig={len(sig)}, not the FIPS 205 SLH-DSA-SHAKE-128s 32/64/7856")
+              raise SystemExit(0)
+          assert pk[:16] == SK[32:48] and sk[:32] == SK[:32], "seed layout is not SK.seed || SK.prf || PK.seed"
+          print("PQSTATUS:DETAIL pk_root=" + pk[16:].hex())
+          if pk != SK[32:]:
+              print("PQSTATUS:UNSUPPORTED SLH-DSA-SHAKE-128s key generation from the ACVP seed does not match the FIPS 205 known answer (pre-standard SPHINCS+)")
+              raise SystemExit(0)
+          # The key matches FIPS 205, but randomized signing cannot be compared with the vector's
+          # signature: no verdict without a signature known answer (inconclusive, for a human).
+          print("pqcheck: key generation matches FIPS 205; no deterministic signing API to compare the signature")
+          raise SystemExit(1)
+      setup: |
+        python3 -m pip install --quiet --disable-pip-version-check --no-input --no-binary pyspx --target "$PWD/site" "pyspx==$VERSION"
+        PYTHONPATH="$PWD/site" python3 -s -c "import pyspx.shake_128s"
+      timeout: 120
+      code: |
+        PYTHONPATH="$PWD/site" python3 -s check.py

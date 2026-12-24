@@ -1,0 +1,14 @@
+product: frr-exporter
+version: v1.11.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-24T08:34:41+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: tynany/frr_exporter:v1.11.0
+      digest: sha256:8a3204c34c7c89c80635ef3159639cc0082ebcca3fdb8994f9eb75fedbb8336f
+      negotiated: X25519MLKEM768

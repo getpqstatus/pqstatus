@@ -1,0 +1,47 @@
+id: promlens
+name: PromLens (official container image)
+category: server
+homepage: https://github.com/prometheus/promlens
+description: >-
+  The Prometheus project's PromQL query builder and analyzer web app, written in Go. Its web
+  server (--web.config.file, tls_server_config from prometheus/exporter-toolkit) uses
+  crypto/tls. With no curve_preferences the Go defaults apply, so PQ key exchange follows the Go
+  toolchain and go.mod language version of each release (go 1.17 in v0.1.0-v0.3.0, go 1.26 in
+  v0.4.0; X25519MLKEM768 is on by default from Go 1.24 for modules that declare go 1.24 or
+  later); exporter-toolkit versions that know the name accept X25519MLKEM768 in
+  curve_preferences.
+match:
+  docker: [prom/promlens, quay.io/prometheus/promlens]
+versions:
+  source: {type: dockerhub, repository: prom/promlens}
+  # Release tags; main, latest and the moving v0 tag are left out. Every release (v0.1.0, Oct
+  # 2022, exporter-toolkit 0.8) already has --web.config.file via kingpinflag: 4 versions.
+  include: '^v\d+\.\d+\.\d+$'
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The check starts promlens (the image entrypoint, a busybox
+  image running as nobody) on its default listen address :8080 with --web.config.file pointing
+  at a tls_server_config with the test certificate and key. No Prometheus server or shared-links
+  store is configured: both are optional, so the HTTPS listener comes up on its own. The default
+  run sets no curve_preferences, so it shows the Go defaults of that build. The configured run
+  sets curve_preferences: [X25519MLKEM768, X25519]; exporter-toolkit versions that don't know the
+  name fail with "unknown curve" and promlens refuses to serve (the "unsupported" verdict).
+  "promlens --version" (which names the Go version) is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "prom/promlens:{version}"
+      port: 8080
+      files:
+        /etc/pq/web.yml: |
+          tls_server_config:
+            cert_file: /pq/cert.pem
+            key_file: /pq/key.pem
+            {{curves}}
+      cmd: ["--web.listen-address=:8080", "--web.config.file=/etc/pq/web.yml"]
+      configured:
+        curves: "curve_preferences: [X25519MLKEM768, X25519]"
+      config_hint: "web.yml: tls_server_config: curve_preferences: [X25519MLKEM768, X25519]"
+      config_rejected: "unknown curve"
+      fingerprint: ["/bin/promlens", "--version"]

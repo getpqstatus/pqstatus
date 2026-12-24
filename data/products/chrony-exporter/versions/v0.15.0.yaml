@@ -1,0 +1,17 @@
+product: chrony-exporter
+version: v0.15.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-24T08:35:46+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: quay.io/superq/chrony-exporter:v0.15.0
+      digest: sha256:43483aa041e874b9e6ba28bbe48c77177afcc068e5271ec87e50d3e05dd49b60
+      linked: "chrony_exporter, version 0.15.0 (branch: HEAD, revision: 64c0b8aeadcebca07de073936e96149e1cd0cfe1)\n\
+        \  build user:       root@9673646416e1\n  build date:       20261018-10:34:20\n\
+        \  go version:       go1.2"
+      negotiated: X25519MLKEM768
