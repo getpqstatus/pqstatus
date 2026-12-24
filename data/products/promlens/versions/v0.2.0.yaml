@@ -1,0 +1,18 @@
+product: promlens
+version: v0.2.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-24T08:34:25+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: prom/promlens:v0.2.0
+      digest: sha256:b1663ef7c2ae79bb7e508b6c53d3f8901102c03a641c0c8c1a8c64ea0ee3c001
+      note: server refused to start with the PQ group configured
+      log: 'aller=tls_config.go:232 level=info msg="Listening on" address=[::]:8080
+
+        ts=2026-12-24T08:33:45.886Z caller=main.go:219 level=error msg="Running HTTP
+        server failed." err="unknown curve: X25519MLKEM768"'
