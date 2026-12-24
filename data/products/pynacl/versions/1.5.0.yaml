@@ -1,0 +1,14 @@
+product: pynacl
+version: 1.5.0
+released: '2022-01-07'
+capabilities:
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-24T10:31:24+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      pynacl: 1.5.0
+      reason: nacl.bindings has no ML-KEM binding (crypto_kem_mlkem768_*)
+      python: 3.12.16
