@@ -1,0 +1,70 @@
+id: linuxserver-projectsend
+name: ProjectSend (linuxserver.io image)
+category: server
+homepage: https://docs.linuxserver.io/images/docker-projectsend/
+description: >-
+  linuxserver/projectsend (5M+ pulls): ProjectSend, the self-hosted PHP file-sharing app,
+  served by Alpine's nginx on the linuxserver.io baseimage-alpine-nginx, linked against
+  Alpine's system OpenSSL. The image ships no site configuration of its own: it uses the base
+  image's default site (/defaults/nginx/site-confs/default.conf.sample), which listens on 443
+  ssl, serves /app/www/public and includes /config/nginx/ssl.conf, which /init copies from the
+  base image's /defaults/nginx/ssl.conf.sample together with a self-signed certificate it
+  generates in /config/keys at first start. That file's ssl_ecdh_curve decides the groups:
+  X25519:prime256v1:secp384r1 from the Mozilla guideline for years, and
+  X25519MLKEM768:X25519:prime256v1:secp384r1 in base images since May 2026.
+match:
+  docker: [linuxserver/projectsend, lscr.io/linuxserver/projectsend, ghcr.io/linuxserver/projectsend]
+versions:
+  source:
+    type: dockerhub
+    repository: linuxserver/projectsend
+    # Immutable build tags are r<ProjectSend release>-ls<build> (r1070-ls37 .. r2098-ls14);
+    # the leading r is dropped so versions parse (image tag r{version}). The moving
+    # r<release>, version-*, latest and per-architecture tags are dropped by the rewrite.
+    rewrite: [['^r(\d+-ls\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+-ls\d+$'
+  # r2098 restarted its build numbers: r2098-ls280..ls286 (August-September 2026) were followed
+  # by r2098-ls1..ls14 (from 2026-09-29). Build suffixes compare as text, so the pre-restart
+  # builds and the single-digit ls1..ls9 are left out; the remaining r2098-ls10.. compare in
+  # build order and the newest is tracked.
+  exclude: '^2098-ls(\d|2\d\d)$'
+  # r1605 (builds ls127..ls199, October 2022 to July 2024, Alpine OpenSSL 3.0/3.1, long before
+  # ML-KEM) is the first release whose builds all have 3-digit build numbers (r1335 mixes
+  # ls89..ls107, which would sort wrongly as text); releases are sequential, so each release's
+  # newest build is one point (about 7 versions) and bisection walks the weekly rebuilds
+  # between, where the base image's OpenSSL and ssl.conf changed.
+  min: "1605"
+  variant_strip: '-ls\d+$'
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image build tags without the leading r (linuxserver/projectsend:r<version>).
+  The default run starts the image unchanged (its entrypoint /init, run through sh with
+  nothing before it) and probes the default site on 443 with X25519MLKEM768 only, so it
+  reflects the image's shipped ssl.conf; the image's init (init-projectsend-config) only
+  creates folders, copies php settings and makes symlinks, and does not wait for a database
+  (ProjectSend's install page asks for MySQL later), and nothing is mounted. The configured
+  run makes the documented change before /init copies the sample into /config:
+  ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1 in the default ssl.conf (replacing
+  the image's ssl_ecdh_curve line, or adding one when it has none). When Alpine's OpenSSL does
+  not know the group, nginx refuses the configuration at startup (SSL_CTX_set1_curves_list
+  failed) while s6 keeps the container up: the "unsupported" verdict. nginx's OpenSSL and the
+  system openssl version are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/projectsend:r{version}"
+      port: 443
+      entrypoint: /bin/sh
+      cmd: ["-c", "{{setup}} exec /init"]
+      configured:
+        setup: >-
+          f=/defaults/nginx/ssl.conf.sample;
+          c='ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;';
+          if grep -q '^ssl_ecdh_curve' $f; then sed -i "s/^ssl_ecdh_curve .*/$c/" $f; else echo "$c" >> $f; fi;
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in /config/nginx/ssl.conf"
+      config_rejected: 'SSL_CTX_set1_curves_list\(.*\) failed'
+      # First start copies the defaults and generates the certificate before nginx comes up.
+      wait: 90s
+      fingerprint: ["sh", "-c", "nginx -V 2>&1 | grep -io 'built with openssl [0-9.a-z]*'; openssl version"]
