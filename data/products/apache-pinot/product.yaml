@@ -1,0 +1,81 @@
+id: apache-pinot
+name: Apache Pinot (official container image)
+category: server
+homepage: https://pinot.apache.org
+description: >-
+  Apache Pinot, the real-time OLAP datastore (apachepinot/pinot, 18M+ pulls), on the image's
+  bundled JDK. Its controller REST API and UI serve HTTPS through Jersey on Grizzly with a JSSE
+  SSLContext built from controller.tls.* (keystore, truststore, and since 1.5 an optional
+  controller.tls.protocols list). In 1.5.0 and 1.6.1 ListenerConfigUtil.buildSSLEngineConfigurator
+  then calls setEnabledProtocols(new String[]{"TLSv1.2"}) on every Grizzly HTTPS listener (also in
+  1.0, 1.2 and 1.4), so the
+  controller cannot negotiate TLS 1.3, where hybrid ML-KEM groups live, whatever the JDK or
+  configuration.
+match:
+  docker: [apachepinot/pinot]
+versions:
+  source: {type: dockerhub, repository: apachepinot/pinot}
+  # Plain release tags (the default image of each release: JDK 25 Amazon Corretto for 1.6 per
+  # docker/images/pinot, older JDKs before); the <ver>-<jdk>-<vendor> variants, release-*,
+  # build-* (per-commit), *-SNAPSHOT and latest tags are left out. The registry still lists the
+  # 0.x tags; the matrix starts at 1.0.0 (2023), where the controller listener code
+  # (ListenerConfigUtil, StartController -configFileName, StartZookeeper -dataDir) already has
+  # the form the check relies on: about 8 versions.
+  include: '^\d+\.\d+\.\d+$'
+  min: "1.0.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags (apachepinot/pinot:<version>). The check overrides the image
+  entrypoint (bin/pinot-admin.sh) with sh: it makes a PKCS12 keystore with the JDK's keytool,
+  starts an embedded ZooKeeper (pinot-admin.sh StartZookeeper on 2181, in the background), then
+  execs pinot-admin.sh StartController with a controller.conf whose only TLS part is
+  controller.access.protocols=http,https with the HTTPS listener on 9443 and controller.tls.keystore.*
+  pointing at that keystore (Pinot's documented controller TLS settings). JAVA_OPTS lowers the
+  image's 4 GB heap to 1 GB so both JVMs fit on a CI runner (no TLS effect). The probe offers only
+  X25519MLKEM768 over TLS 1.3 on 9443. The default run sets nothing else. The configured run adds
+  controller.tls.protocols=TLSv1.2,TLSv1.3 and -Djdk.tls.namedGroups=X25519MLKEM768,x25519 in
+  JAVA_OPTS (the JSSE way to choose groups; JDKs without ML-KEM in TLS ignore the unknown name).
+  A controller that stays on TLS 1.2 answers the TLS 1.3-only offer with a protocol_version alert:
+  the "unsupported" verdict. "java -version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "apachepinot/pinot:{version}"
+      port: 9443
+      env:
+        JAVA_OPTS: "-Xms256M -Xmx1G -Dpinot.admin.system.exit=false {{jvm}}"
+      files:
+        /etc/pq/controller.conf: |
+          controller.helix.cluster.name=PinotCluster
+          controller.zk.str=localhost:2181
+          controller.host=localhost
+          controller.port=9000
+          controller.data.dir=/tmp/pinot-controller-data
+          controller.access.protocols=http,https
+          controller.access.protocols.http.port=9000
+          controller.access.protocols.https.port=9443
+          controller.tls.keystore.path=/tmp/pqstatus.p12
+          controller.tls.keystore.password=pqstatus
+          controller.tls.keystore.type=PKCS12
+          {{protocols}}
+      entrypoint: sh
+      cmd:
+        - -c
+        - >-
+          keytool -genkeypair -noprompt -alias pqstatus -keyalg RSA -keysize 2048
+          -dname CN=pqstatus.test -validity 7 -storetype PKCS12
+          -keystore /tmp/pqstatus.p12 -storepass pqstatus -keypass pqstatus &&
+          (./bin/pinot-admin.sh StartZookeeper -zkPort 2181 -dataDir /tmp/pinot-zk &) &&
+          sleep 20 &&
+          exec ./bin/pinot-admin.sh StartController -configFileName /etc/pq/controller.conf
+      default:
+        jvm: ""
+        protocols: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519"
+        protocols: "controller.tls.protocols=TLSv1.2,TLSv1.3"
+      config_hint: "controller.tls.protocols=TLSv1.2,TLSv1.3 in the controller config and -Djdk.tls.namedGroups=X25519MLKEM768,x25519 in JAVA_OPTS"
+      # Two JVMs start in turn: ZooKeeper, then the controller (Helix setup) before it listens.
+      wait: 240s
+      fingerprint: ["sh", "-c", "java -version 2>&1 | head -2"]
