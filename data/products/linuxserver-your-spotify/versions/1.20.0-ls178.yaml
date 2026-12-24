@@ -1,0 +1,17 @@
+product: linuxserver-your-spotify
+version: 1.20.0-ls178
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-24T04:41:09+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/your_spotify:1.20.0-ls178
+      digest: sha256:ea69759db02349625e3d7de7772cac8fc85c056a2f58d5e87f0fb9a4000ac579
+      linked: 'built with OpenSSL 3.5.10
+
+        OpenSSL 3.5.10 1 Dec 2026 (Library: OpenSSL 3.5.10 1 Dec 2026)'
+      negotiated: X25519MLKEM768
