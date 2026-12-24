@@ -1,0 +1,17 @@
+product: ferron
+version: 2.1.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-24T04:39:18+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: ferronserver/ferron:2.1.0
+      digest: sha256:d5095342e952967cebc9957f7eab6ebc8275460ff7dd0faa9a8c00b0821889b5
+      linked: "Ferron 2.1.0\n  Compiled on: 2025-11-26 16:05:08 +00:00\n  Git commit:\
+        \ \n  Build target: x86_64-unknown-linux-musl\n  Rust version: rustc 1.91.1\
+        \ (ed61e7d7e 2025-11-07)\n  Build host: linux-aarch64"
+      negotiated: X25519MLKEM768

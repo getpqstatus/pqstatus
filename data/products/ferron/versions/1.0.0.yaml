@@ -1,0 +1,16 @@
+product: ferron
+version: 1.0.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-24T04:42:18+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: ferronserver/ferron:1.0.0
+      digest: sha256:0f9f83c16af59fe4469bb5a8a20a2d644d81ce49833105f572a2273ce4228100
+      linked: Ferron 1.0.0
+      note: server refused to start with the PQ group configured
+      log: 'FATAL ERROR: The "x25519mklem768" ECDH curve is not supported'
