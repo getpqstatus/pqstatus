@@ -1,0 +1,18 @@
+product: frr-exporter
+version: v1.3.3
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-24T08:39:44+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: tynany/frr_exporter:v1.3.3
+      digest: sha256:eb7f427754a75036563bd321e78cd5a526f78b04d20446f05d6e22588d2ec0c6
+      note: server refused to start with the PQ group configured
+      log: 'eb/tls_config.go:347 msg="Listening on" address=[::]:9342
+
+        time=2026-12-24T08:39:04.129Z level=ERROR source=/go/src/github.com/tynany/frr_exporter/frr_exporter.go:69
+        msg="unknown curve: X25519MLKEM768"'
