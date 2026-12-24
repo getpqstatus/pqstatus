@@ -1,0 +1,63 @@
+id: rumqttd
+name: rumqttd (MQTT broker, official Docker image)
+category: server
+homepage: https://github.com/bytebeamio/rumqtt
+description: >-
+  High-performance MQTT broker written in Rust (bytebeamio/rumqttd, 140k+ pulls). A v4/v5
+  server with a [tls] section (certpath, keypath, capath) serves MQTT over TLS through
+  tokio-rustls on rustls 0.21 (Cargo.lock of 0.18.0 and 0.19.0) with
+  ServerConfig::builder().with_safe_defaults(); the configuration has no key-exchange group
+  setting, so PQ key exchange follows the bundled rustls.
+match:
+  docker: [bytebeamio/rumqttd]
+versions:
+  source: {type: dockerhub, repository: bytebeamio/rumqttd}
+  # Release tags only: 0.18.0 (2023) and 0.19.0 (2024); the 0.12.0-alpha/beta pre-releases
+  # and latest are left out. Later crate releases (0.20.0) were not published as images.
+  include: '^\d+\.\d+\.\d+$'
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags (bytebeamio/rumqttd:<version>, ENTRYPOINT rumqttd). The check
+  runs "rumqttd -c /etc/pq/rumqttd.toml" with a minimal config: one MQTT v4 server on 8883
+  with tls certpath/keypath set to the test certificate and key and capath set to the same
+  certificate (0.18 requires capath and asks for client certificates; 0.19 built without the
+  verify-client-cert feature only warns and ignores it). The probe offers only X25519MLKEM768
+  over TLS 1.3 on 8883; the key exchange is settled in the ServerHello, before any client
+  certificate request. rumqttd has no TLS group option, so only the default is tested.
+  "rumqttd --version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "bytebeamio/rumqttd:{version}"
+      port: 8883
+      files:
+        /etc/pq/rumqttd.toml: |
+          id = 0
+
+          [router]
+          id = 0
+          max_connections = 100
+          max_outgoing_packet_count = 200
+          max_segment_size = 1048576
+          max_segment_count = 10
+
+          [v4.1]
+          name = "v4-tls"
+          listen = "0.0.0.0:8883"
+          next_connection_delay_ms = 1
+              [v4.1.tls]
+              capath = "/pq/cert.pem"
+              certpath = "/pq/cert.pem"
+              keypath = "/pq/key.pem"
+              [v4.1.connections]
+              connection_timeout_ms = 60000
+              max_payload_size = 20480
+              max_inflight_count = 100
+              dynamic_filters = true
+
+          [console]
+          listen = "127.0.0.1:3030"
+      cmd: ["-c", "/etc/pq/rumqttd.toml"]
+      wait: 30s
+      fingerprint: ["rumqttd", "--version"]
