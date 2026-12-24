@@ -1,0 +1,19 @@
+product: linuxserver-piwigo
+version: 15.2.0-ls286
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-24T02:49:24+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/piwigo:15.2.0-ls286
+      digest: sha256:d7be4b0f86c2ac13e863a9c6ff815b33353c3eb9d3c29c5dbd1561451d2076d4
+      linked: 'built with OpenSSL 3.3.1
+
+        OpenSSL 3.3.2 3 Sep 2024 (Library: OpenSSL 3.3.2 3 Sep 2024)'
+      note: server rejected the PQ group setting
+      log: 'nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed'

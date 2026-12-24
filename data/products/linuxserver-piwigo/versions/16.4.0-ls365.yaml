@@ -1,0 +1,17 @@
+product: linuxserver-piwigo
+version: 16.4.0-ls365
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-24T02:31:47+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/piwigo:16.4.0-ls365
+      digest: sha256:91ead47f33891584f9b2de60bf1e2be911852ee5ebcdba6a2d54cb414fbe30b9
+      linked: 'built with OpenSSL 3.5.9
+
+        OpenSSL 3.5.9 29 Sep 2026 (Library: OpenSSL 3.5.9 29 Sep 2026)'
+      negotiated: X25519MLKEM768
