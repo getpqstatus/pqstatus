@@ -1,0 +1,15 @@
+product: risingwave
+version: 2.8.5
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-24T20:45:20+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: risingwavelabs/risingwave:v2.8.5
+      digest: sha256:bd529c98b6d6231d6ee632083856addd2444c06c5d384b76a206291367866aca
+      linked: "risingwave 2.8.5 (02a62d6a46f911c0456e57cf6ee55c50d8150712)\nlibssl3\
+        \ \nlibssl3t64 3.0.13-0ubuntu3.11"
