@@ -1,0 +1,55 @@
+id: haproxy-ingress
+name: HAProxy Ingress (jcmoraisjr/haproxy-ingress image)
+category: server
+homepage: https://haproxy-ingress.github.io
+description: >-
+  Kubernetes ingress controller that drives an embedded HAProxy. Each release image is built on
+  an official haproxy:<ver>-alpine image of its own choosing (2.0 in 0.10.x up to 2.8 in 0.16.x),
+  and since 0.14 runs apk upgrade at build time, so the HAProxy and Alpine OpenSSL that terminate
+  TLS are pinned per haproxy-ingress release, independently of the haproxy product here.
+match:
+  docker: [jcmoraisjr/haproxy-ingress]
+versions:
+  source:
+    type: dockerhub
+    repository: jcmoraisjr/haproxy-ingress
+    # Release tags are v<version>; latest, canary, snapshot and pre-releases are dropped.
+    rewrite: [['^v(\d+\.\d+\.\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  min: "0.10.0"   # HAProxy 2.0 on Alpine OpenSSL 1.1.1: long before ML-KEM
+  select: latest-patch-per-minor
+  since_per: minor   # 0.13 to 0.16 get patch releases in parallel, each image rebuilt on its own base
+notes: >-
+  The controller needs a Kubernetes API, so the check runs the image's own HAProxy binary
+  directly: the image's /start.sh execs any command that does not start with "--". HAProxy then
+  serves the test certificate on :8443 (TLS 1.3 only) from a minimal haproxy.cfg, first with
+  no curves setting (default groups), then with "curves X25519MLKEM768:X25519:P-256" on the
+  bind line, the documented HAProxy setting. An OpenSSL that does not know the group makes
+  HAProxy refuse the configuration at startup, which is the "unsupported" verdict. haproxy -vv
+  records the HAProxy and OpenSSL versions.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "jcmoraisjr/haproxy-ingress:v{version}"
+      port: 8443
+      files:
+        /srv/pqstatus/haproxy.cfg: |
+          global
+            log stdout format raw local0
+          defaults
+            mode http
+            timeout connect 5s
+            timeout client 10s
+            timeout server 10s
+          frontend fe
+            bind :8443 ssl crt /pq/combined.pem ssl-min-ver TLSv1.3 {{curves}}
+            # deny_status 200 instead of 'http-request return' (HAProxy 2.2+): 0.10.x ships HAProxy 2.0.
+            http-request deny deny_status 200
+      # /start.sh execs a command that doesn't start with "--" instead of the controller.
+      cmd: ["haproxy", "-db", "-f", "/srv/pqstatus/haproxy.cfg"]
+      configured:
+        curves: "curves X25519MLKEM768:X25519:P-256"
+      config_hint: "bind ... ssl crt <pem> curves X25519MLKEM768:X25519:P-256"
+      fingerprint: ["sh", "-c", "haproxy -vv 2>&1 | grep -i 'HA-Proxy version\\|HAProxy version\\|running on: openssl\\|built with openssl' | head -3"]
