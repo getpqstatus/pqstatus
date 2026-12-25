@@ -1,0 +1,41 @@
+id: vlagent
+name: vlagent (VictoriaLogs agent, official container image)
+category: server
+homepage: https://docs.victoriametrics.com/victorialogs/vlagent/
+description: >-
+  The log collection and replication agent of VictoriaLogs (victoriametrics/vlagent), written in
+  Go and released from the VictoriaLogs repository since v1.25.0. Its HTTP listener (log
+  ingestion in every VictoriaLogs format, metrics) serves HTTPS with -tls, -tlsCertFile and
+  -tlsKeyFile through VictoriaMetrics' lib/httpserver and lib/netutil: only the minimum TLS
+  version and cipher suites can be set, there is no curve or group setting, so PQ key exchange
+  follows the Go toolchain and go.mod language version each release was built with
+  (X25519MLKEM768 is on by default from Go 1.24 for modules that declare go 1.24 or later).
+match:
+  docker: [victoriametrics/vlagent]
+versions:
+  source: {type: dockerhub, repository: victoriametrics/vlagent}
+  # Release tags vX.Y.Z from v1.25.0 (2025-07), the first vlagent release. The v0.0.1 tag is a
+  # test image pushed a week before it; -enterprise/-fips/-scratch variants, heads-* builds and
+  # latest are left out.
+  include: '^v1\.\d+\.\d+$'
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The check runs the image's /vlagent-prod with -tls and
+  -tlsCertFile/-tlsKeyFile from /pq on :9429, -remoteWrite.url pointing at a VictoriaLogs
+  address where nothing listens (the agent starts its HTTP listener anyway and only queues what
+  it would forward) and -remoteWrite.tmpDataPath under /tmp. There is no group or curve setting,
+  so there is no configured run: the default handshake is the whole answer, and a release whose
+  Go build doesn't offer X25519MLKEM768 by default would be "unsupported". Checked 2026-12-25
+  with the release binaries (vlutils tarballs) and no VictoriaLogs running: v1.25.0, the first
+  release, and v1.56.0 both negotiate X25519MLKEM768 by default, so support starts with the
+  product itself. "vlagent-prod -version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "victoriametrics/vlagent:{version}"
+      port: 9429
+      cmd: ["-httpListenAddr=:9429", "-remoteWrite.url=http://127.0.0.1:9428/internal/insert",
+            "-remoteWrite.tmpDataPath=/tmp/vlagent-data", "-tls",
+            "-tlsCertFile=/pq/cert.pem", "-tlsKeyFile=/pq/key.pem"]
+      fingerprint: ["/vlagent-prod", "-version"]
