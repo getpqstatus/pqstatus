@@ -1,0 +1,70 @@
+id: nginx-ingress-f5
+name: F5 NGINX Ingress Controller (nginx/nginx-ingress image)
+category: server
+homepage: https://docs.nginx.com/nginx-ingress-controller/
+description: >-
+  F5's NGINX Ingress Controller for Kubernetes (nginx/nginx-ingress, 100M+ pulls; distinct from
+  the community ingress-nginx). The default image is Debian-based with nginx.org's nginx package,
+  linked against the Debian release's OpenSSL: built FROM nginx:<ver> (Debian bookworm, OpenSSL
+  3.0) up to 5.1, FROM nginx:1.29.1+ (Debian trixie, OpenSSL 3.5) from 5.2, and on
+  debian:trixie-slim with nginx.org packages later. The controller's nginx.tmpl sets no
+  ssl_ecdh_curve, so nginx's default ("auto", OpenSSL's default group list) applies; a group list
+  can be set only through the http-snippets ConfigMap key.
+match:
+  docker: [nginx/nginx-ingress]
+versions:
+  source: {type: dockerhub, repository: nginx/nginx-ingress}
+  # Release tags x.y.z; the moving x.y/latest/edge tags and the -alpine, -ubi, -mktplc...
+  # variants are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "3.0.0"   # January 2023, FROM nginx:1.23.3 (Debian bullseye/bookworm): before ML-KEM in any OpenSSL
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are controller releases (image tags nginx/nginx-ingress:<version>, the default
+  Debian image). Running the controller itself needs a Kubernetes API, so the check runs the
+  image's own nginx binary (/usr/sbin/nginx, as the image's uid 101) with a minimal nginx.conf
+  holding one TLS server on 8443 with the test certificate. The default run sets no
+  ssl_ecdh_curve, like the controller's template; the configured run adds
+  ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1, what an http-snippets ConfigMap entry would
+  render. Builds whose OpenSSL doesn't know the group refuse to start with it
+  (SSL_CTX_set1_curves_list failed): the "unsupported" verdict. The OpenSSL nginx was built with
+  and the Debian release are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "nginx/nginx-ingress:{version}"
+      port: 8443
+      # The image's entrypoint is the controller (/nginx-ingress); run nginx directly instead.
+      # -e sends nginx's own startup log to stderr instead of /var/log/nginx (not writable as 101).
+      entrypoint: /usr/sbin/nginx
+      cmd: ["-e", "/dev/stderr", "-c", "/etc/pqstatus/nginx.conf", "-g", "daemon off;"]
+      files:
+        /etc/pqstatus/nginx.conf: |
+          pid /tmp/pqstatus-nginx.pid;
+          error_log /dev/stderr info;
+          worker_processes 1;
+          events { worker_connections 64; }
+          http {
+            access_log off;
+            client_body_temp_path /tmp/client-body;
+            proxy_temp_path /tmp/proxy-temp;
+            fastcgi_temp_path /tmp/fastcgi-temp;
+            uwsgi_temp_path /tmp/uwsgi-temp;
+            scgi_temp_path /tmp/scgi-temp;
+            server {
+              listen 8443 ssl;
+              ssl_certificate /pq/cert.pem;
+              ssl_certificate_key /pq/key.pem;
+              ssl_protocols TLSv1.2 TLSv1.3;
+              {{curves}}
+              return 200 "ok\n";
+            }
+          }
+      default:
+        curves: ""
+      configured:
+        curves: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;"
+      config_hint: "ConfigMap http-snippets: \"ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;\""
+      config_rejected: 'SSL_CTX_set1_curves_list\(.*\) failed'
+      fingerprint: ["sh", "-c", "nginx -V 2>&1 | grep -io 'built with openssl [0-9.a-z]*'; echo debian $(cat /etc/debian_version)"]
