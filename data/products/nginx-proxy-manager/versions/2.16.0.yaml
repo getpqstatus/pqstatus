@@ -1,0 +1,17 @@
+product: nginx-proxy-manager
+version: 2.16.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-25T18:37:43+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: jc21/nginx-proxy-manager:2.16.0
+      digest: sha256:4393e642e233e5efd5adeb7f10918d4aaea71c9ed875b94190273fc8e87f9594
+      linked: 'built with OpenSSL 3.5.7
+
+        debian 13.7'
+      negotiated: X25519MLKEM768
