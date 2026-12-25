@@ -1,0 +1,50 @@
+id: caddy-docker-proxy
+name: caddy-docker-proxy (lucaslorentz/caddy-docker-proxy image)
+category: server
+homepage: https://github.com/lucaslorentz/caddy-docker-proxy
+description: >-
+  Caddy built with the docker-proxy plugin, which turns Docker labels into Caddy configuration;
+  a widely used reverse proxy for Docker hosts. The image ships its own Caddy binary, built by
+  the project's CI with the Go toolchain current at release time, so its TLS key exchange
+  follows that Go version, not the official caddy image's.
+match:
+  docker: [lucaslorentz/caddy-docker-proxy]
+versions:
+  source: {type: dockerhub, repository: lucaslorentz/caddy-docker-proxy}
+  # Plain release tags (the scratch image); -alpine, -nanoserver-*, ci* and latest are left out.
+  # Versions are caddy-docker-proxy releases, not Caddy releases.
+  include: '^\d+\.\d+\.\d+$'
+  min: "2.8.0"   # September 2022, Go 1.19: long before X25519MLKEM768 in crypto/tls (Go 1.24)
+  select: latest-patch-per-minor
+notes: >-
+  The docker-proxy command needs the Docker socket to read labels, so the check runs the image's
+  own Caddy binary (the image's entrypoint, /bin/caddy) with "run --config <Caddyfile>": the
+  same binary and TLS stack, configured from a static Caddyfile that serves the test certificate
+  on :8443. First with no curves setting (defaults), then with "curves x25519mlkem768 x25519" in
+  the site's tls block, the documented Caddy setting. A Caddy that does not know the curve name
+  refuses the configuration at startup, which is the "unsupported" verdict. caddy build-info
+  records the Go toolchain and module versions.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "lucaslorentz/caddy-docker-proxy:{version}"
+      port: 8443
+      files:
+        /etc/pqstatus/Caddyfile: |
+          {
+            auto_https off
+            admin off
+          }
+          https://:8443 {
+            tls /pq/cert.pem /pq/key.pem {
+              {{curves}}
+            }
+            respond "ok"
+          }
+      # The entrypoint is /bin/caddy; this replaces the image's default "docker-proxy" command.
+      cmd: ["run", "--config", "/etc/pqstatus/Caddyfile", "--adapter", "caddyfile"]
+      configured:
+        curves: "curves x25519mlkem768 x25519"
+      config_hint: "tls { curves x25519mlkem768 x25519 }"
+      fingerprint: ["/bin/caddy", "build-info"]
