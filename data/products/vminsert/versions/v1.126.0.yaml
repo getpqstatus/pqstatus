@@ -1,0 +1,15 @@
+product: vminsert
+version: v1.126.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-25T04:38:39+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: victoriametrics/vminsert:v1.126.0-cluster
+      digest: sha256:1cde41ff998bcd1a50713b0eefc613562e54c1514af99cd00a4dc157d0f3a08b
+      linked: vminsert-20250912-133425-tags-v1.126.0-cluster-0-g785086e5d6
+      negotiated: X25519MLKEM768
