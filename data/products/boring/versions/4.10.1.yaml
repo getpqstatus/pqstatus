@@ -1,0 +1,21 @@
+product: boring
+version: 4.10.1
+released: '2024-09-18'
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-25T05:02:08+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      boring: 4.10.1
+      libclang: /tmp/pqstatus-work/boring-4.10.1/libclang-wheel/clang/native
+      client_default: unsupported
+      server_default: unsupported
+      client_offered: X25519,CurveP256,CurveP384
+      pq_experimental: 'does not build: boring-pq.patch does not apply (crypto_test_data.cc
+        missing)'
+      reason: the BoringSSL that boring builds rejects X25519MLKEM768 in the curves
+        list with default features, and this release's pq-experimental feature does
+        not build (its boring-pq.patch does not apply)
