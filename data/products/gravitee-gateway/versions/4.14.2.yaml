@@ -1,0 +1,17 @@
+product: gravitee-gateway
+version: 4.14.2
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-25T18:57:13+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: graviteeio/apim-gateway:4.14.2
+      digest: sha256:47ec5f33e72308f11cbf000565ab622fc25ca2bb6677e2ac7131bae5648fbf69
+      linked: 'openjdk version "25.0.5.1" 2026-11-17 LTS
+
+        OpenJDK Runtime Environment Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS)'
+      negotiated: X25519MLKEM768

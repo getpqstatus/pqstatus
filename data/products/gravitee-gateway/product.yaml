@@ -1,0 +1,56 @@
+id: gravitee-gateway
+name: Gravitee API Gateway (graviteeio/apim-gateway image)
+category: server
+homepage: https://www.gravitee.io
+description: >-
+  Gravitee API Management's gateway (graviteeio/apim-gateway, 7.5M+ pulls). Its HTTP server is
+  Vert.x on the image's bundled JDK (graviteeio/java base: 17 in early 4.x, 21, then 25): with
+  http.secured=true the listener serves TLS through the JDK's JSSE provider (http.ssl.openssl
+  switches to netty-tcnative instead; it is off by default). Gravitee's TLS settings cover
+  protocols, ciphers, keystore and client auth, but no key-exchange group list, so the JDK's
+  default named groups apply; the JSSE way to choose them is the jdk.tls.namedGroups system
+  property, which the gateway's start script passes through JAVA_OPTS.
+match:
+  docker: [graviteeio/apim-gateway]
+versions:
+  source: {type: dockerhub, repository: graviteeio/apim-gateway}
+  # Release tags x.y.z; the moving x, x.y and latest tags, nightly/-SNAPSHOT builds and the
+  # older graviteeio/gateway (3.x) repository are left out. 4.x minor lines are patched in
+  # parallel (4.10 to 4.14 all received releases in December 2026). About 11 versions.
+  include: '^\d+\.\d+\.\d+$'
+  min: "4.4.0"
+  select: latest-patch-per-minor
+  since_per: minor
+notes: >-
+  Version strings are image tags (graviteeio/apim-gateway:<version>). The check runs the image's
+  own entrypoint (./bin/gravitee) configured only through Gravitee's documented gravitee_*
+  environment variables: gravitee_http_secured=true with
+  gravitee_http_ssl_keystore_type=self-signed makes the gateway's listener on 8082 serve TLS
+  with a certificate it generates itself. No MongoDB or Elasticsearch is started, so the
+  repository sync service and the Elasticsearch reporter are disabled
+  (gravitee_services_sync_repository_enabled=false, gravitee_reporters_elasticsearch_enabled=false);
+  neither touches TLS, and the gateway answers 404 for the missing APIs after the handshake.
+  The default run sets nothing else. The configured run adds
+  -Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1 in JAVA_OPTS (JDKs whose JSSE does not
+  know the hybrid group ignore the unknown name and keep the classical ones, so the probe's
+  PQ-only offer is refused: "unsupported"). "java -version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "graviteeio/apim-gateway:{version}"
+      port: 8082
+      env:
+        gravitee_http_secured: "true"
+        gravitee_http_ssl_keystore_type: "self-signed"
+        gravitee_services_sync_repository_enabled: "false"
+        gravitee_reporters_elasticsearch_enabled: "false"
+        JAVA_OPTS: "{{jvm}}"
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1 in JAVA_OPTS"
+      # The JVM loads every plugin before the HTTP server starts listening.
+      wait: 150s
+      fingerprint: ["sh", "-c", "java -version 2>&1 | grep -v '^NOTE' | head -2"]
