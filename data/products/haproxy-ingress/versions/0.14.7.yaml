@@ -1,0 +1,23 @@
+product: haproxy-ingress
+version: 0.14.7
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-25T12:29:59+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: jcmoraisjr/haproxy-ingress:v0.14.7
+      digest: sha256:5c0ba5fee90976933e4867d4b0860bced292cdf2d08d0cbc65bc46fa7719a5df
+      linked: 'HAProxy version 2.4.26-5a096a7 2024/04/05 - https://haproxy.org/
+
+        Built with OpenSSL version : OpenSSL 3.3.0 9 Apr 2024'
+      note: server refused to start with the PQ group configured
+      log: 'atus/haproxy.cfg:9].
+
+        Proxy ''fe'': unable to set SSL curves list to ''X25519MLKEM768:X25519:P-256''
+        for bind '':8443'' at [/srv/pqstatus/haproxy.cfg:9].
+
+        [ALERT]    (8) : Fatal errors found in configuration.'
