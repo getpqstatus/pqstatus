@@ -1,0 +1,57 @@
+id: percona-distribution-postgresql
+name: Percona Distribution for PostgreSQL (percona/percona-distribution-postgresql image)
+category: server
+homepage: https://docs.percona.com/postgresql/
+description: >-
+  Percona's PostgreSQL distribution (Percona Server for PostgreSQL plus extensions), built by
+  Percona as RPMs on Red Hat UBI 9 minimal for the default image tags (UBI 8 and UBI 10 in the
+  -ubi8/-ubi10 variants) and linked against that UBI's system OpenSSL. As in upstream
+  PostgreSQL, the server chooses the key-exchange groups itself instead of using OpenSSL's
+  defaults (ssl_ecdh_curve, a single curve, until 17; ssl_groups, a list, from 18), so both a
+  PostgreSQL 18+ server and an OpenSSL that knows X25519MLKEM768 (3.5, in UBI 9.7 and later)
+  are needed.
+match:
+  docker: [percona/percona-distribution-postgresql]
+versions:
+  source: {type: dockerhub, repository: percona/percona-distribution-postgresql}
+  # Default (UBI 9) build tags <pg>[.<percona patch>]-<build>, e.g. 17.12.1-4; the moving
+  # <major>/<minor> tags, latest, the -ubi8/-ubi10 variants and the per-architecture tags are
+  # left out. Builds are rebuilt with the current UBI packages, so the newest build per
+  # release is tracked.
+  include: '^\d+\.\d+(\.\d+)?-\d+$'
+  variant_strip: '-\d+$'
+  min: "13.0"   # every major still published from 13 on; 11 and 12 are end of life
+  select: latest-per-major
+  since_per: major   # every major branch gets its own minor releases and image rebuilds
+notes: >-
+  Version strings are image build tags. The image runs as the postgres user (uid 26) through
+  its docker-library style /entrypoint.sh, so the check copies the test key to /tmp with mode
+  0600 (PostgreSQL refuses a group- or world-readable key) and starts the entrypoint with
+  POSTGRES_HOST_AUTH_METHOD=trust and ssl on, TLS 1.3 minimum, and the probe speaks the
+  PostgreSQL SSLRequest (starttls postgres). The default run leaves the group setting alone; the
+  configured run adds ssl_groups=X25519MLKEM768:X25519:prime256v1, the documented setting from
+  PostgreSQL 18. Before 18 the server refuses to start on the unknown parameter, and an OpenSSL
+  that does not know the group makes it refuse the value: both are the product's own
+  "unsupported" answer, as in the postgres product. The PostgreSQL and openssl-libs versions are
+  recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "percona/percona-distribution-postgresql:{version}"
+      port: 5432
+      starttls: postgres
+      wait: 90s
+      env:
+        POSTGRES_HOST_AUTH_METHOD: trust
+      entrypoint: sh
+      cmd:
+        - -c
+        - >-
+          cp /pq/key.pem /tmp/pq-key.pem && chmod 600 /tmp/pq-key.pem &&
+          exec /entrypoint.sh postgres -c ssl=on -c ssl_cert_file=/pq/cert.pem
+          -c ssl_key_file=/tmp/pq-key.pem -c ssl_min_protocol_version=TLSv1.3 {{groups}}
+      configured:
+        groups: "-c ssl_groups=X25519MLKEM768:X25519:prime256v1"
+      config_hint: "ssl_groups = 'X25519MLKEM768:X25519:prime256v1'   (PostgreSQL 18+)"
+      fingerprint: ["sh", "-c", "postgres --version; rpm -q openssl-libs"]
