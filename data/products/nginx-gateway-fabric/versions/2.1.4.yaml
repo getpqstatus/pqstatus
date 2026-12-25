@@ -1,0 +1,17 @@
+product: nginx-gateway-fabric
+version: 2.1.4
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-25T06:33:59+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: ghcr.io/nginx/nginx-gateway-fabric/nginx:2.1.4
+      digest: sha256:fc47f3be9bb46664043352cf29d6a753a725d33cf74b4774c3dcec94418fa1d2
+      linked: 'built with OpenSSL 3.5.1
+
+        alpine 3.22.1'
+      negotiated: X25519MLKEM768
