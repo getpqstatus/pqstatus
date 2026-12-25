@@ -134,10 +134,20 @@ capabilities:
         echo "${LIBCLANG_PATH:-default}" > libclang.txt
         cargo build --quiet --release || { echo "pqcheck: build failed with LIBCLANG_PATH=${LIBCLANG_PATH:-default} ($(ls /usr/lib | grep -o 'llvm-[0-9]*' | tr '\n' ' '))"; exit 101; }
         cp target/release/pqcheck pqcheck-default
+        # boring-sys 4.10.0 and 4.10.1 ship a boring-pq.patch with a hunk for
+        # crypto_test_data.cc, a file their packaged BoringSSL does not contain, so `git apply`
+        # fails and the pq-experimental feature cannot be built at all (4.10.2 dropped that
+        # hunk). Only that exact failure is recorded as "feature does not build"; any other
+        # build error still fails the setup (inconclusive).
         case "$VERSION" in
           4.*)
-            cargo build --quiet --release --features pq
-            cp target/release/pqcheck pqcheck-pqexp ;;
+            if cargo build --quiet --release --features pq > pqbuild.log 2>&1; then
+              cp target/release/pqcheck pqcheck-pqexp
+            elif grep -q 'boring-pq.patch' pqbuild.log && grep -q 'crypto_test_data.cc: No such file or directory' pqbuild.log; then
+              echo "boring-pq.patch does not apply (crypto_test_data.cc missing)" > pqexp-broken.txt
+            else
+              cat pqbuild.log; exit 1
+            fi ;;
         esac
         cargo tree --quiet -e normal --depth 1 | head -10 > deps.txt || true
       timeout: 300
@@ -177,4 +187,9 @@ capabilities:
           fi
           echo "unexpected ($b): curves list accepted but c=$c2 s=$s2"; cat srv.log; exit 1
         done
+        if [ -f pqexp-broken.txt ]; then
+          echo "PQSTATUS:DETAIL pq_experimental=does not build: $(cat pqexp-broken.txt)"
+          echo "PQSTATUS:UNSUPPORTED the BoringSSL that boring builds rejects X25519MLKEM768 in the curves list with default features, and this release's pq-experimental feature does not build (its boring-pq.patch does not apply)"
+          exit 0
+        fi
         echo "PQSTATUS:UNSUPPORTED the BoringSSL that boring builds rejects X25519MLKEM768 in the curves list (default features$( [ -x ./pqcheck-pqexp ] && echo ' and pq-experimental'))"
