@@ -1,0 +1,18 @@
+product: percona-distribution-postgresql
+version: 18.1-1
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: ssl_groups = 'X25519MLKEM768:X25519:prime256v1'   (PostgreSQL 18+)
+    checked_at: '2026-12-25T16:52:00+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: percona/percona-distribution-postgresql:18.1-1
+      digest: sha256:eeee34469ec5f1ef94777ff19466d4c3bb6d108d89474440cd9635148da15628
+      linked: 'postgres (PostgreSQL) 18.1 - Percona Server for PostgreSQL 18.1.1
+
+        openssl-libs-3.5.1-4.0.1.el9_7.x86_64'
+      negotiated: X25519MLKEM768

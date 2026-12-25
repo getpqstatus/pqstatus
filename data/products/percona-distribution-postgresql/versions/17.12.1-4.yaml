@@ -1,0 +1,25 @@
+product: percona-distribution-postgresql
+version: 17.12.1-4
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-25T16:41:58+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: percona/percona-distribution-postgresql:17.12.1-4
+      digest: sha256:f24dbab0906a22d6308eb0a928c63ae7de81acbacdac65e8d2f4adfef736f852
+      linked: 'postgres (PostgreSQL) 17.12 - Percona Server for PostgreSQL 17.12.1
+
+        openssl-libs-3.5.10-1.el9_9.x86_64'
+      note: server refused to start with the PQ group configured
+      log: 's
+
+        initdb: hint: You can change this by editing pg_hba.conf or using the option
+        -A, or --auth-local and --auth-host, the next time you run initdb.
+
+        pg_ctl: could not start server
+
+        Examine the log output.'

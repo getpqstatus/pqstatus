@@ -1,0 +1,25 @@
+product: percona-distribution-postgresql
+version: 16.16-4
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-25T16:43:45+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: percona/percona-distribution-postgresql:16.16-4
+      digest: sha256:fe2af4d022a652eeec28bd12847a987e7800a56b936490cf7a545fdee35cdde6
+      linked: 'postgres (PostgreSQL) 16.16 - Percona Distribution
+
+        openssl-libs-3.5.10-1.el9_9.x86_64'
+      note: server refused to start with the PQ group configured
+      log: 's
+
+        initdb: hint: You can change this by editing pg_hba.conf or using the option
+        -A, or --auth-local and --auth-host, the next time you run initdb.
+
+        pg_ctl: could not start server
+
+        Examine the log output.'
