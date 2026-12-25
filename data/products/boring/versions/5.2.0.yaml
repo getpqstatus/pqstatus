@@ -1,0 +1,18 @@
+product: boring
+version: 5.2.0
+released: '2026-08-11'
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-25T04:40:10+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      boring: 5.2.0
+      libclang: default
+      client_default: supported
+      server_default: supported
+      client_offered: X25519MLKEM768,CurveID(65074),X25519,CurveP256,CurveP384
+      negotiated: X25519MLKEM768
