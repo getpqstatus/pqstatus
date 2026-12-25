@@ -1,0 +1,15 @@
+product: victoria-traces
+version: v0.2.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-25T06:33:50+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: victoriametrics/victoria-traces:v0.2.0
+      digest: sha256:e20a5aa1ff92a46dbcf6488b9a487dbf33329182da1c29117f986da63810a6ba
+      linked: victoria-traces-20250901-075044-tags-v0.2.0-0-g71353be37
+      negotiated: X25519MLKEM768
