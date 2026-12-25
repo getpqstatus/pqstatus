@@ -1,0 +1,14 @@
+product: wazuh-dashboard
+version: 4.14.9
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-25T20:46:38+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: wazuh/wazuh-dashboard:4.14.9
+      digest: sha256:8c003c6e08151d962e2ed541a6a1a86ac723f01b5d5678fc53dcbe544e739e7a
+      linked: v18.19.0 openssl 3.0.12+quic
