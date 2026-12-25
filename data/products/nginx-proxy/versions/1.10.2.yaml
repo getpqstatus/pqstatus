@@ -1,0 +1,17 @@
+product: nginx-proxy
+version: 1.10.2
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-25T06:33:37+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: nginxproxy/nginx-proxy:1.10.2
+      digest: sha256:e669ba4b0bdc560d87fd212242fd9412e475f1fd142f7ffc480b84be336ba91a
+      linked: 'built with OpenSSL 3.5.5
+
+        debian 13.4'
+      negotiated: X25519MLKEM768

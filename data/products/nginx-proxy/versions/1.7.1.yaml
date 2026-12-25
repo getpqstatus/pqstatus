@@ -1,0 +1,22 @@
+product: nginx-proxy
+version: 1.7.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-25T06:35:09+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: nginxproxy/nginx-proxy:1.7.1
+      digest: sha256:d8a53e059d5e649cbeb5a70b5231296d4a5e8042d721d4313cf3d20987996844
+      linked: 'built with OpenSSL 3.0.15
+
+        debian 12.10'
+      note: server refused to start with the PQ group configured
+      log: 'M768'' cannot be set)
+
+        nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1")
+        failed (SSL: error:0A080106:SSL routines::passed invalid argument:group ''X25519MLKEM768''
+        cannot be set)'
