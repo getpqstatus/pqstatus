@@ -1,0 +1,45 @@
+id: vmalert
+name: vmalert (VictoriaMetrics alerting, official container image)
+category: server
+homepage: https://docs.victoriametrics.com/victoriametrics/vmalert/
+description: >-
+  Alerting and recording-rules engine from VictoriaMetrics (victoriametrics/vmalert), written in
+  Go. Its web/API listener serves HTTPS with -tls, -tlsCertFile and -tlsKeyFile through the same
+  lib/httpserver and lib/netutil code as the single-node server: only the minimum TLS version
+  and cipher suites can be set (-tlsMinVersion, -tlsCipherSuites), there is no curve or group
+  setting, so PQ key exchange follows the Go toolchain and go.mod language version each release
+  was built with (X25519MLKEM768 is on by default from Go 1.24 for modules that declare go 1.24
+  or later; the VictoriaMetrics repository moved to go 1.24 in v1.113.0).
+match:
+  docker: [victoriametrics/vmalert]
+versions:
+  source: {type: dockerhub, repository: victoriametrics/vmalert}
+  # Release tags; the -scratch/-enterprise/-fips variants, rc builds, heads-* builds and
+  # latest are left out.
+  include: '^v\d+\.\d+\.\d+$'
+  min: "v1.112.0"   # Feb 2025, go 1.23 in go.mod (victoriametrics and vmauth certified unsupported)
+  select: latest-patch-per-minor
+  since_per: minor  # LTS lines receive patches in parallel
+notes: >-
+  Version strings are image tags. The check runs the image's /vmalert-prod with -tls,
+  -tlsCertFile/-tlsKeyFile from /pq on :8880, a -datasource.url pointing at an unused local
+  port (it is not contacted before the listener is up), -notifier.blackhole and an empty rule
+  file (groups: [], mounted at /etc/pqstatus/rules.yml): vmalert needs a datasource and rules to
+  start, and the handshake does not depend on them. There is no group or curve setting, so
+  there is no configured run: the default handshake is the whole answer, and a release whose Go
+  build doesn't offer X25519MLKEM768 by default is "unsupported". Checked 2026-12-25 with the
+  release binaries (vmutils tarballs): v1.112.0 refuses a PQ-only offer, v1.159.0 negotiates
+  X25519MLKEM768. "vmalert-prod -version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "victoriametrics/vmalert:{version}"
+      port: 8880
+      files:
+        /etc/pqstatus/rules.yml: |
+          groups: []
+      cmd: ["-httpListenAddr=:8880", "-datasource.url=http://127.0.0.1:9", "-notifier.blackhole",
+            "-rule=/etc/pqstatus/rules.yml", "-tls", "-tlsCertFile=/pq/cert.pem",
+            "-tlsKeyFile=/pq/key.pem"]
+      fingerprint: ["/vmalert-prod", "-version"]

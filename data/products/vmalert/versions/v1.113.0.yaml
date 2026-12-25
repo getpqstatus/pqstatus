@@ -1,0 +1,15 @@
+product: vmalert
+version: v1.113.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-25T02:36:54+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: victoriametrics/vmalert:v1.113.0
+      digest: sha256:07d988c4617fa43fbe7184455e1fdafd4cad89cdf2c1177302659c19b22770a5
+      linked: vmalert-20250307-151932-tags-v1.113.0-0-ga7d0a75f4c
+      negotiated: X25519MLKEM768
