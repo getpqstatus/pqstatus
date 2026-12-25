@@ -1,0 +1,92 @@
+id: zabbix-web-nginx-mysql
+name: Zabbix web interface, nginx + MySQL (official Docker image)
+category: server
+homepage: https://www.zabbix.com
+description: >-
+  The Zabbix frontend image for MySQL and MariaDB (zabbix/zabbix-web-nginx-mysql): the PHP UI behind
+  the nginx of the image's base (Alpine package nginx, linked against the base's OpenSSL).
+  With ssl.crt, ssl.key and dhparam.pem in /etc/ssl/nginx, nginx serves the UI on 8443 with
+  the image's includes/server-ssl.conf (Mozilla "intermediate": TLS 1.2 and 1.3, an ECDHE/DHE
+  cipher list, no ssl_ecdh_curve), so PQ key exchange follows the default groups of the
+  OpenSSL each image's Alpine base ships. There is no environment variable for groups.
+match:
+  docker: [zabbix/zabbix-web-nginx-mysql]
+versions:
+  source:
+    type: dockerhub
+    repository: zabbix/zabbix-web-nginx-mysql
+    # Release tags are alpine-<version> (also ubuntu-/centos-/ol- variants of the same
+    # release); floating tags (alpine-7.4-latest, 7.4-alpine-latest, alpine-trunk) are dropped.
+    rewrite: [['^alpine-(\d+\.\d+\.\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  # 6.0 LTS onward (6.0, 6.2, 6.4, 7.0, 7.2, 7.4, 8.0). 6.0 and 7.0 LTS images are rebuilt on
+  # newer Alpine bases alongside 7.4 and 8.0 (alpine-6.0.49, -7.0.33, -7.4.17, -8.0.1 in
+  # Oct-Dec 2026), while 6.2 (last image 2023-03) and 6.4 (2025-01) stopped earlier.
+  min: "6.0.0"
+  select: latest-patch-per-minor
+  since_per: minor
+notes: >-
+  Version strings are Zabbix releases; the image tested is
+  zabbix/zabbix-web-nginx-mysql:alpine-<version>. The image's entrypoint waits for a
+  reachable MySQL server before it writes the nginx configuration and starts nginx (db wait in
+  the shell entrypoint and in the newer Go entrypoint alike), so the check bypasses it and
+  starts the image's own nginx binary, as the image's user (uid 1997), with a mounted
+  nginx.conf: one server on 8443 that includes a copy of the image's own
+  /etc/nginx/includes/server-ssl.conf (ssl_protocols TLSv1.2 TLSv1.3, the intermediate cipher
+  list, no ssl_ecdh_curve in every line from 6.0 to trunk) in which only the certificate and
+  key paths point at the test certificate, and ssl_dhparam is dropped (the image ships no
+  dhparam.pem; it only affects the DHE suites of TLS 1.2). The check fails loudly if that
+  file is missing. PHP-FPM is not started: no request is made and the
+  probe only runs the TLS 1.3 handshake. The default run shows the base OpenSSL's default
+  groups; the configured run adds ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1, which
+  nginx refuses at startup when its OpenSSL doesn't know the group (the "unsupported"
+  verdict). nginx -V (with the OpenSSL it was built with) is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "zabbix/zabbix-web-nginx-mysql:alpine-{version}"
+      port: 8443
+      entrypoint: /bin/sh
+      cmd: ["/tmp/pqstatus/start.sh"]
+      files:
+        /tmp/pqstatus/start.sh: |
+          set -e
+          # The image's own TLS settings, with only the certificate paths changed (and the
+          # dhparam file, which the image does not ship, left out: it only affects DHE in TLS 1.2).
+          src=/etc/nginx/includes/server-ssl.conf
+          if ! grep -q '^ssl_protocols' "$src"; then
+            echo "pqstatus: $src missing or without ssl_protocols" >&2
+            exit 1
+          fi
+          sed -e 's#/etc/ssl/nginx/ssl.crt#/pq/cert.pem#' -e 's#/etc/ssl/nginx/ssl.key#/pq/key.pem#' \
+              -e '/ssl_dhparam/d' "$src" > /tmp/pq-server-ssl.conf
+          echo '{{groups}}' >> /tmp/pq-server-ssl.conf
+          exec /usr/sbin/nginx -c /tmp/pqstatus/nginx.conf -g 'daemon off;'
+        /tmp/pqstatus/nginx.conf: |
+          worker_processes 1;
+          error_log stderr notice;
+          pid /tmp/nginx.pid;
+          events {
+            worker_connections 64;
+          }
+          http {
+            access_log off;
+            client_body_temp_path /tmp/client_body;
+            proxy_temp_path /tmp/proxy;
+            fastcgi_temp_path /tmp/fastcgi;
+            uwsgi_temp_path /tmp/uwsgi;
+            scgi_temp_path /tmp/scgi;
+            server {
+              listen 8443 ssl;
+              include /tmp/pq-server-ssl.conf;
+              return 200 "ok\n";
+            }
+          }
+      configured:
+        groups: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;"
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1; (nginx server block of /etc/nginx/http.d/nginx_ssl.conf or includes/server-ssl.conf)"
+      config_rejected: 'SSL_CTX_set1_curves_list\(.*\) failed'
+      wait: 60s
+      fingerprint: ["sh", "-c", "/usr/sbin/nginx -V 2>&1 | grep -iE 'nginx version|built with openssl' | tr '\\n' ' '"]
