@@ -1,0 +1,14 @@
+product: maildev
+version: 2.2.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-25T12:38:25+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: maildev/maildev:2.2.1
+      digest: sha256:180ef51f65eefebb0e7122d8308813c1fd7bff164bc440ce5a3c2feee167a810
+      linked: v22.12.0 openssl 3.0.15+quic
