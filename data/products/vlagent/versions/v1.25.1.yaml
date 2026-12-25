@@ -1,0 +1,15 @@
+product: vlagent
+version: v1.25.1
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-25T04:38:25+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: victoriametrics/vlagent:v1.25.1
+      digest: sha256:db8e2261d18b9b85f0094d743d0b50bd793a64f0520950c657df3a27ecfcaf6a
+      linked: vlagent-20250714-182446-tags-v1.25.1-0-gbad659b5d8
+      negotiated: X25519MLKEM768

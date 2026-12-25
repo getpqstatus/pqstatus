@@ -1,0 +1,45 @@
+id: vminsert
+name: vminsert (VictoriaMetrics cluster ingestion node, official container image)
+category: server
+homepage: https://docs.victoriametrics.com/victoriametrics/cluster-victoriametrics/
+description: >-
+  The ingestion node of the VictoriaMetrics cluster version (victoriametrics/vminsert, built from the
+  cluster branch), written in Go. Its HTTP listener (ingestion API (/insert/..., remote write, import)) serves HTTPS with -tls,
+  -tlsCertFile and -tlsKeyFile through lib/httpserver and lib/netutil: only the minimum TLS
+  version and cipher suites can be set, there is no curve or group setting, so PQ key exchange
+  follows the Go toolchain and go.mod language version each release was built with
+  (X25519MLKEM768 is on by default from Go 1.24 for modules that declare go 1.24 or later; the
+  repository moved to go 1.24 in v1.113.0).
+match:
+  docker: [victoriametrics/vminsert]
+versions:
+  source:
+    type: dockerhub
+    repository: victoriametrics/vminsert
+    # Release tags are v<version>-cluster; the -scratch/-enterprise/-fips variants, rc builds,
+    # heads-* builds and latest are dropped by the rewrite.
+    rewrite: [['^(v\d+\.\d+\.\d+)-cluster$', '\1']]
+    rewrite_only: true
+  include: '^v\d+\.\d+\.\d+$'
+  min: "v1.112.0"   # Feb 2025, go 1.23 in go.mod (vmstorage certified unsupported there)
+  select: latest-patch-per-minor
+  since_per: minor  # LTS lines receive patches in parallel
+notes: >-
+  Version strings are releases; the image tested is victoriametrics/vminsert:<version>-cluster.
+  The check runs the image's /vminsert-prod with -tls and -tlsCertFile/-tlsKeyFile from /pq on its
+  HTTP port 8480 and -storageNode=127.0.0.1:8400, a vmstorage address where nothing listens: the
+  node starts its HTTP listener anyway and only logs that the storage node is unavailable, so no
+  second container is needed. There is no group or curve setting, so there is no configured
+  run: the default handshake is the whole answer, and a release whose Go build doesn't offer
+  X25519MLKEM768 by default is "unsupported". Checked 2026-12-25 with the cluster release
+  binaries (no storage node running): v1.112.0 refuses a PQ-only offer (handshake_failure
+  alert), v1.159.0 negotiates X25519MLKEM768. "vminsert-prod -version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "victoriametrics/vminsert:{version}-cluster"
+      port: 8480
+      cmd: ["-httpListenAddr=:8480", "-storageNode=127.0.0.1:8400", "-tls",
+            "-tlsCertFile=/pq/cert.pem", "-tlsKeyFile=/pq/key.pem"]
+      fingerprint: ["/vminsert-prod", "-version"]

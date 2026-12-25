@@ -1,0 +1,61 @@
+id: modsecurity-crs
+name: OWASP ModSecurity Core Rule Set (official container image, nginx variant)
+category: server
+homepage: https://github.com/coreruleset/modsecurity-crs-docker
+description: >-
+  The OWASP CRS web application firewall image (owasp/modsecurity-crs, 7.6M+ pulls): ModSecurity
+  v3 and the Core Rule Set in front of a backend, as a TLS-terminating reverse proxy. The nginx
+  variant is built on nginxinc/nginx-unprivileged (Debian), so TLS is nginx.org's nginx linked
+  against the Debian OpenSSL of the base image each build used (bookworm's OpenSSL 3.0 through
+  nginx 1.28, trixie's OpenSSL 3.5 from nginx 1.29/1.30). Its rendered default.conf serves 8443
+  (SSL_PORT) with ssl_protocols from SSL_PROTOCOLS (TLSv1.2 TLSv1.3) and no ssl_ecdh_curve, so
+  the groups are OpenSSL's defaults. The Apache httpd variants are not covered here.
+match:
+  docker: [owasp/modsecurity-crs]
+versions:
+  source: {type: dockerhub, repository: owasp/modsecurity-crs}
+  # Immutable dated builds of the main (non-LTS) nginx variant: <crs>-nginx-<YYYYMMDDHHMM>. The
+  # moving tags (nginx, 4-nginx-..., 4.32-nginx-...), the -lts, -alpine, apache and -no-jit
+  # variants are left out. Each CRS release is rebuilt several times while it is current, so
+  # the newest build per CRS minor is tracked (the date suffix is compared as text).
+  include: '^\d+\.\d+\.\d+-nginx-\d{12}$'
+  variant_strip: '-\d{12}$'
+  # CRS 4.8 (autumn 2024) runs on nginx 1.26/1.27 over Debian bookworm (OpenSSL 3.0, no
+  # ML-KEM), well before the trixie base: about 25 versions. 3.3.x is a separate LTS line.
+  min: "4.8.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags (owasp/modsecurity-crs:<version>). The image runs with its own
+  entrypoint, which renders the nginx configuration from its templates. The test certificate is
+  passed through the image's documented variables (SSL_CERT_FILE / SSL_CERT_KEY_FILE, named
+  SSL_CERT / SSL_CERT_KEY in builds before 2025; both are set, the unused pair is ignored). The
+  probe offers only X25519MLKEM768 over TLS 1.3 on 8443. The default run adds nothing. The
+  configured run mounts /etc/nginx/conf.d/pqstatus-groups.conf with the nginx directive
+  ssl_ecdh_curve X25519MLKEM768:X25519; at http level (conf.d/*.conf is included in the
+  image's http block, and the TLS server block sets no ssl_ecdh_curve of its own, so it
+  inherits it). When the base image's OpenSSL does not know the group, nginx refuses the
+  configuration at startup (SSL_CTX_set1_curves_list failed) and the container exits: the
+  "unsupported" verdict. nginx's OpenSSL and the base OS are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "owasp/modsecurity-crs:{version}"
+      port: 8443
+      env:
+        SSL_CERT_FILE: /pq/cert.pem
+        SSL_CERT_KEY_FILE: /pq/key.pem
+        SSL_CERT: /pq/cert.pem
+        SSL_CERT_KEY: /pq/key.pem
+      files:
+        /etc/nginx/conf.d/pqstatus-groups.conf: |
+          # pqstatus: key-exchange groups (empty in the default run)
+          {{groups}}
+      default:
+        groups: ""
+      configured:
+        groups: "ssl_ecdh_curve X25519MLKEM768:X25519;"
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519; in the nginx http block (e.g. a file in /etc/nginx/conf.d)"
+      config_rejected: 'SSL_CTX_set1_curves_list\(.*\) failed'
+      wait: 90s
+      fingerprint: ["sh", "-c", "nginx -V 2>&1 | grep -io 'built with openssl [0-9.a-z]*'; openssl version 2>/dev/null; . /etc/os-release && echo $PRETTY_NAME"]

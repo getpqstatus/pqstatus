@@ -1,0 +1,17 @@
+product: confluence
+version: 11.0.1
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-24T22:43:33+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: atlassian/confluence:11.0.1
+      digest: sha256:d4726bd7c1ce681f07016eb40f786f3530780cd7fbbec0a5b15356378712ba25
+      linked: 'openjdk version "25.0.5.1" 2026-11-17 LTS
+
+        confluence 11.0.1'
+      negotiated: X25519MLKEM768

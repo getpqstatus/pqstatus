@@ -1,0 +1,22 @@
+product: nginx-ingress-f5
+version: 3.1.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-25T02:39:17+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: nginx/nginx-ingress:3.1.1
+      digest: sha256:2043d4c933f9e2c7d05ce3b8157c2a0ac999b420dfb9e85a4547a9b3205a7753
+      linked: 'built with OpenSSL 1.1.1n
+
+        debian 11.7'
+      note: server refused to start with the PQ group configured
+      log: '2026/12/25 02:38:37 [emerg] 1#1: SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1")
+        failed
+
+        nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1")
+        failed'

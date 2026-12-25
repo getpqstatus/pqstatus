@@ -1,0 +1,18 @@
+product: kanboard
+version: 1.2.38
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-25T00:47:45+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: kanboard/kanboard:v1.2.38
+      digest: sha256:ecda9745d7816682ba1c678f38bee1fdf25e55b54e314843e41a8aeebbf532b1
+      linked: 'built with OpenSSL 3.3.0
+
+        OpenSSL 3.3.1 4 Jun 2024 (Library: OpenSSL 3.3.1 4 Jun 2024)'
+      note: server rejected the PQ group setting
+      log: 'nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519") failed'

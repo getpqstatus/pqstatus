@@ -1,0 +1,15 @@
+product: vmselect
+version: v1.131.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-25T04:38:19+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: victoriametrics/vmselect:v1.131.0-cluster
+      digest: sha256:005f3dd48c93468d9fccfe8fed3e6835e18e071403ac6012e792bd1fde05481b
+      linked: vmselect-20251201-111402-tags-v1.131.0-cluster-0-g4109382d0f
+      negotiated: X25519MLKEM768
