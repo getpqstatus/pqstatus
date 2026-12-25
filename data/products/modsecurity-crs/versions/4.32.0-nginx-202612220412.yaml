@@ -1,0 +1,19 @@
+product: modsecurity-crs
+version: 4.32.0-nginx-202612220412
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-25T00:34:10+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: owasp/modsecurity-crs:4.32.0-nginx-202612220412
+      digest: sha256:c24784ea3b4f440b885892b57ed9754775d6094538f32af20e61323ae208e1ab
+      linked: 'built with OpenSSL 3.5.7
+
+        OpenSSL 3.5.10 1 Dec 2026 (Library: OpenSSL 3.5.10 1 Dec 2026)
+
+        Debian GNU/Linux 13 (trixie)'
+      negotiated: X25519MLKEM768
