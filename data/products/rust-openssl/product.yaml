@@ -1,0 +1,107 @@
+id: rust-openssl
+name: rust-openssl (openssl crate, Rust)
+category: library
+homepage: https://github.com/rust-openssl/rust-openssl
+description: >-
+  The openssl crate: Rust bindings to the system OpenSSL, used by native-tls, reqwest's
+  native-tls backend, postgres-openssl and many more (500M+ downloads). Tested on its own API
+  for ML-DSA-65: building a key from the FIPS 204 seed, signing and verifying, linked against
+  a fixed OpenSSL 3.5 so that only the binding changes between versions.
+match:
+  crates: [openssl]
+versions:
+  source: {type: crates, package: openssl}
+  # Every release is 0.10.x, so latest-patch-per-minor would keep one version: test each patch
+  # release from 0.10.75 (the last ones before KeyType::ML_DSA_65 / private_key_from_seed
+  # appeared in 0.10.79).
+  min: "0.10.75"
+  select: all
+notes: >-
+  Version strings are crate versions. The setup builds a tiny crate that depends on
+  openssl = "=<version>" with the rust:1.100.1-trixie image (pinned: Debian trixie's libssl-dev
+  is OpenSSL 3.5, which has ML-DSA, so the binding is the only thing that changes), run as the
+  runner's user with the work directory mounted; the test binary then runs in the same image
+  without network. The check uses the binding's own API: PKey::private_key_from_seed with
+  KeyType::ML_DSA_65 and the 32-byte FIPS 204 seed xi = 00..1f must give a public key
+  (raw_public_key) with the FIPS 204 final SHA-256, and MdCtx digest_sign / digest_verify must
+  produce and accept a 3309-byte signature. Releases before 0.10.79 have no pkey::KeyType (and
+  no way to create an ML-DSA key from Rust), so the build fails with "unresolved import
+  `openssl::pkey::KeyType`": that compile error is the "unsupported" verdict. The binding has
+  no encapsulate/decapsulate API (only ML-KEM key import from a seed), so ML-KEM is not tracked,
+  and TLS groups are passed straight to OpenSSL (SslContextBuilder::set_groups_list exists in
+  every tested release), so TLS key exchange depends on the linked OpenSSL, not on the crate.
+capabilities:
+  ml-dsa:
+    check:
+      type: script
+      cache_key: rust-openssl
+      setup_timeout: 2400
+      timeout: 300
+      setup_unsupported: "unresolved import `openssl::pkey::KeyType`|no `KeyType` in `pkey`|no associated item named `ML_DSA_65`"
+      files:
+        Cargo.toml: |
+          [package]
+          name = "pqcheck"
+          version = "0.0.0"
+          edition = "2021"
+          publish = false
+          [dependencies]
+          openssl = "={{version}}"
+          [workspace]
+        src/main.rs: |
+          // pqstatus check for the openssl crate: ML-DSA-65 through the binding's own API.
+          // Prints the linked OpenSSL, the public key's SHA-256 for the FIPS 204 seed 00..1f,
+          // and the size of a signature that also has to verify.
+          use openssl::hash::{hash, MessageDigest};
+          use openssl::md_ctx::MdCtx;
+          use openssl::pkey::{KeyType, PKey};
+
+          fn hex(b: &[u8]) -> String {
+              b.iter().map(|x| format!("{x:02x}")).collect()
+          }
+
+          fn main() {
+              println!("openssl={}", openssl::version::version());
+              let xi: Vec<u8> = (0u8..32).collect();
+              let key = PKey::private_key_from_seed(None, KeyType::ML_DSA_65, None, &xi).expect("ML-DSA-65 key from seed");
+              let pk = key.raw_public_key().expect("raw public key");
+              println!("pubkey={} sha256={}", pk.len(), hex(&hash(MessageDigest::sha256(), &pk).unwrap()));
+              let msg = b"pqstatus";
+              let mut sig = vec![];
+              let mut ctx = MdCtx::new().unwrap();
+              ctx.digest_sign_init(None, &key).expect("digest_sign_init");
+              ctx.digest_sign_to_vec(msg, &mut sig).expect("sign");
+              let mut ctx = MdCtx::new().unwrap();
+              ctx.digest_verify_init(None, &key).expect("digest_verify_init");
+              if !ctx.digest_verify(msg, &sig).expect("verify") {
+                  eprintln!("error: ML-DSA-65 signature does not verify");
+                  std::process::exit(1);
+              }
+              println!("signature={}", sig.len());
+          }
+      setup: |
+        # Build as the runner's user (CARGO_HOME in the work dir) so cleanup can remove it.
+        mkdir -p cargo-home
+        if ! docker run --rm --user "$(id -u):$(id -g)" -e CARGO_HOME=/w/cargo-home -v "$PWD:/w" -w /w \
+            rust:1.100.1-trixie cargo build --release >build.log 2>&1; then
+          { grep -E -A3 '^error' build.log || true; } | head -n 40
+          tail -n 40 build.log
+          exit 1
+        fi
+        test -x target/release/pqcheck
+      code: |
+        out=$(docker run --rm --network none --user "$(id -u):$(id -g)" -v "$PWD:/w" -w /w rust:1.100.1-trixie \
+          target/release/pqcheck 2>&1); rc=$?
+        echo "$out"
+        [ "$rc" -eq 0 ] || exit 1
+        echo "PQSTATUS:DETAIL linked=$(echo "$out" | sed -n 's/^openssl=//p')"
+        size=$(echo "$out" | sed -n 's/^signature=//p')
+        [ -n "$size" ] || exit 1
+        if [ "$size" != "3309" ]; then echo "PQSTATUS:UNSUPPORTED signature is $size bytes, not the FIPS 204 3309"; exit 0; fi
+        got=$(echo "$out" | sed -n 's/^pubkey=.* sha256=//p')
+        [ -n "$got" ] || exit 1
+        if [ "$got" != "d666806e11cee19a7c989f7445f90dd419cf4d2d51db8c0fdb4c0f0a542238c9" ]; then
+          echo "PQSTATUS:UNSUPPORTED does not match the FIPS 204 final known-answer test"; exit 0
+        fi
+        echo "PQSTATUS:DETAIL conformance=FIPS 204 known-answer test"
+        echo "PQSTATUS:SUPPORTED"

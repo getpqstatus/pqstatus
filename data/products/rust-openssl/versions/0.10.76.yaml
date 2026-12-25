@@ -1,0 +1,12 @@
+product: rust-openssl
+version: 0.10.76
+released: '2026-03-12'
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-25T14:34:57+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: 'error[E0432]: unresolved import `openssl::pkey::KeyType`'
