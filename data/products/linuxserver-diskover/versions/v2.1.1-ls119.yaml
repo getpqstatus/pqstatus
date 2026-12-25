@@ -1,0 +1,20 @@
+product: linuxserver-diskover
+version: v2.1.1-ls119
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-25T16:34:51+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/diskover:v2.1.1-ls119
+      digest: sha256:f7a6fbca7a43953b7a9416c539c31d4d932d6de6c379fe381d9845c6c9a8e7bd
+      linked: 'built with OpenSSL 3.1.0
+
+        OpenSSL 3.1.3 19 Sep 2023 (Library: OpenSSL 3.1.3 19 Sep 2023)'
+      note: server rejected the PQ group setting
+      log: 'nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed (SSL: error:0A080106:SSL routines::passed invalid argument:group ''X25519MLKEM768''
+        cannot be set)'
