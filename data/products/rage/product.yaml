@@ -1,0 +1,178 @@
+id: rage
+name: rage / age crate (Rust age implementation)
+category: library
+homepage: https://github.com/str4d/rage
+description: >-
+  Rust implementation of the age file encryption format by Jack Grigg: the age crate (library)
+  and the rage, rage-keygen and rage-mount tools built on it. 0.13.0 (2026-12-01) added the
+  native hybrid post-quantum recipient type, age::pq (age1pq1... recipients,
+  AGE-SECRET-KEY-PQ-1... identities, mlkem768x25519 stanzas: HPKE MLKEM768-X25519, i.e.
+  ML-KEM-768 + X25519), and made rage-keygen generate those keys by default. The check
+  exercises the age crate, which the rage tools use.
+match:
+  crates: [age, rage]
+versions:
+  # The age crate and the rage tools are released together with the same version numbers.
+  source: {type: crates, package: age}
+  # 0.11 (2024-11) and 0.12 (2026-07, which added only the tag/tagpq recipients for hardware
+  # tokens) predate the native pq recipient; 0.11.x and 0.12.x got patch releases in parallel.
+  min: "0.11.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are age crate versions (= rage versions). A small program is built against
+  each release from crates.io. Releases without the hybrid recipient type fail to build on
+  "unresolved import `age::pq`" (the "unsupported" verdict, from the compiler). The program then
+  (1) parses the identity whose 32-byte seed is 00..1f and compares the SHA-256 of its
+  1216-byte recipient key (ML-KEM-768 encapsulation key || X25519 public key) with the value
+  the age (Go) product checks, computed independently with Go's crypto/mlkem (FIPS 203), so a
+  pre-final Kyber would not pass, and (2) encrypts and decrypts a message to a fresh random
+  identity, requiring an mlkem768x25519 stanza whose encapsulation is 1120 bytes (ML-KEM-768
+  ciphertext 1088 + X25519 share 32). Verified locally with 0.13.0 (supported) and 0.12.1 /
+  0.11.4 (unresolved import) before submission.
+capabilities:
+  ml-kem:
+    check:
+      type: script
+      cache_key: rage
+      setup_timeout: 1800
+      setup_unsupported: "unresolved import `age::pq`|could not find `pq` in `age`"
+      files:
+        Cargo.toml: |
+          [package]
+          name = "pqcheck"
+          version = "0.0.0"
+          edition = "2021"
+          publish = false
+          [dependencies]
+          age = "={{version}}"
+          sha2 = "0.10"
+          [workspace]
+        src/main.rs: |
+          // pqstatus check for the age crate (rage): the native hybrid post-quantum recipient type
+          // (age::pq, mlkem768x25519 stanzas, ML-KEM-768 + X25519). Releases without it fail to build
+          // on the missing age::pq module.
+          use age::pq;
+          use sha2::{Digest, Sha256};
+          use std::io::{Read, Write};
+          use std::str::FromStr;
+
+          const CHARSET: &[u8] = b"qpzry9x8gf2tvdw0s3jn54khce6mua7l";
+
+          fn polymod(values: &[u8]) -> u32 {
+              let gen = [0x3b6a57b2u32, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3];
+              let mut chk = 1u32;
+              for &v in values {
+                  let b = chk >> 25;
+                  chk = ((chk & 0x1ffffff) << 5) ^ v as u32;
+                  for (i, g) in gen.iter().enumerate() {
+                      if (b >> i) & 1 == 1 {
+                          chk ^= g;
+                      }
+                  }
+              }
+              chk
+          }
+
+          fn hrp_expand(hrp: &str) -> Vec<u8> {
+              let mut r: Vec<u8> = hrp.bytes().map(|c| c >> 5).collect();
+              r.push(0);
+              r.extend(hrp.bytes().map(|c| c & 31));
+              r
+          }
+
+          fn regroup(data: &[u8], from: u32, to: u32, pad: bool) -> Vec<u8> {
+              let (mut acc, mut bits) = (0u32, 0u32);
+              let maxv = (1u32 << to) - 1;
+              let mut out = Vec::new();
+              for &v in data {
+                  acc = (acc << from) | v as u32;
+                  bits += from;
+                  while bits >= to {
+                      bits -= to;
+                      out.push(((acc >> bits) & maxv) as u8);
+                  }
+              }
+              if pad && bits > 0 {
+                  out.push(((acc << (to - bits)) & maxv) as u8);
+              }
+              out
+          }
+
+          // Bech32 (BIP 173) without a length limit, as age uses it.
+          fn bech32_encode(hrp: &str, data: &[u8]) -> String {
+              let d = regroup(data, 8, 5, true);
+              let mut v = hrp_expand(hrp);
+              v.extend(&d);
+              v.extend([0u8; 6]);
+              let pm = polymod(&v) ^ 1;
+              let mut s = format!("{hrp}1");
+              for &x in &d {
+                  s.push(CHARSET[x as usize] as char);
+              }
+              for i in 0..6 {
+                  s.push(CHARSET[((pm >> (5 * (5 - i))) & 31) as usize] as char);
+              }
+              s
+          }
+
+          fn bech32_data(s: &str) -> Vec<u8> {
+              let s = s.to_lowercase();
+              let p = &s[s.rfind('1').unwrap() + 1..s.len() - 6];
+              let d: Vec<u8> = p.bytes().map(|c| CHARSET.iter().position(|&x| x == c).unwrap() as u8).collect();
+              regroup(&d, 5, 8, false)
+          }
+
+          fn main() {
+              // Known answer: the identity seed 00..1f. MLKEM768-X25519 expands it with SHAKE256 to
+              // ML-KEM-768 d||z and the X25519 key; the expected hash is SHA-256 of
+              // ek(ML-KEM-768, FIPS 203) || X25519 public key, the same value the age (Go) product checks,
+              // computed independently with Go's crypto/mlkem. A pre-final Kyber gives a different key.
+              let seed: Vec<u8> = (0u8..32).collect();
+              let id = pq::Identity::from_str(&bech32_encode("age-secret-key-pq-", &seed).to_uppercase())
+                  .expect("parse seeded identity");
+              let rcpt = id.to_public().to_string();
+              let pk = bech32_data(&rcpt);
+              if !rcpt.starts_with("age1pq1") || pk.len() != 1184 + 32 {
+                  panic!("unexpected recipient {:.20}... ({} bytes)", rcpt, pk.len());
+              }
+              let h: String = Sha256::digest(&pk).iter().map(|b| format!("{b:02x}")).collect();
+              if h != "c9a3565ffde4f72b51661be391ee13e46378d7f06dd5c8bf5af9d2cfb5b8336b" {
+                  println!("PQSTATUS:UNSUPPORTED age1pq recipient does not match the ML-KEM-768 (FIPS 203) + X25519 known-answer test");
+                  return;
+              }
+
+              // Round trip through a fresh random identity: encrypt, check the stanza, decrypt.
+              let fresh = pq::Identity::generate();
+              let r = fresh.to_public();
+              let enc = age::Encryptor::with_recipients(std::iter::once(&r as &dyn age::Recipient)).expect("encryptor");
+              let mut buf = Vec::new();
+              let mut w = enc.wrap_output(&mut buf).expect("wrap_output");
+              w.write_all(b"pqstatus").unwrap();
+              w.finish().unwrap();
+              let header = String::from_utf8_lossy(&buf[..buf.windows(4).position(|x| x == b"\n---").expect("header end")]).to_string();
+              let mut encap = 0usize;
+              for line in header.lines() {
+                  if let Some(rest) = line.strip_prefix("-> mlkem768x25519 ") {
+                      let b64 = rest.split_whitespace().next().unwrap();
+                      encap = b64.len() * 6 / 8; // unpadded base64
+                  }
+              }
+              if encap != 1088 + 32 {
+                  panic!("no mlkem768x25519 stanza with a 1120-byte encapsulation (got {encap})");
+              }
+              let dec = age::Decryptor::new(&buf[..]).expect("decryptor");
+              let mut out = Vec::new();
+              dec.decrypt(std::iter::once(&fresh as &dyn age::Identity)).expect("decrypt").read_to_end(&mut out).unwrap();
+              if out != b"pqstatus" {
+                  panic!("round trip failed");
+              }
+              println!("PQSTATUS:DETAIL scheme=mlkem768x25519 (HPKE MLKEM768-X25519)");
+              println!("PQSTATUS:DETAIL conformance=FIPS 203 known-answer test (via the hybrid key)");
+              println!("PQSTATUS:SUPPORTED");
+          }
+
+      setup: |
+        cargo build --quiet --release
+        test -x target/release/pqcheck
+      timeout: 120
+      code: ./target/release/pqcheck
