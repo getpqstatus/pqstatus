@@ -1,0 +1,22 @@
+product: bitnamilegacy-nginx
+version: 1.27.5
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-25T08:37:11+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: bitnamilegacy/nginx:1.27.5
+      digest: sha256:6b659eb640e28324306cb2938b91dcee7b031b330f5bc703be723b3a59feba2c
+      linked: 'built with OpenSSL 3.0.13
+
+        debian 12.10'
+      note: server refused to start with the PQ group configured
+      log: 'M768'' cannot be set)
+
+        nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1")
+        failed (SSL: error:0A080106:SSL routines::passed invalid argument:group ''X25519MLKEM768''
+        cannot be set)'

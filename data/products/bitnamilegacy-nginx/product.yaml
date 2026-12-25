@@ -1,0 +1,67 @@
+id: bitnamilegacy-nginx
+name: NGINX (Bitnami legacy image, bitnamilegacy/nginx)
+category: server
+homepage: https://github.com/bitnami/containers/tree/main/bitnami/nginx
+description: >-
+  Bitnami's NGINX build (bitnamilegacy/nginx): frozen copies of the Bitnami NGINX images, which
+  Bitnami stopped publishing as versioned bitnami/nginx tags (440M+ pulls) in August 2025.
+  Bitnami compiles nginx into /opt/bitnami/nginx against the Debian base's system libssl
+  (1.1.1 on Debian 10/11, 3.0 on Debian 12), so nginx's default group list ("auto") is that
+  OpenSSL's default.
+match:
+  docker: [bitnamilegacy/nginx, bitnami/nginx]
+versions:
+  source: {type: dockerhub, repository: bitnamilegacy/nginx}
+  # Plain x.y.z tags (the newest rebuild of that release); the -debian-NN-rNN rebuilds and
+  # moving x.y tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "1.20.0"   # 2021, Debian 10 OpenSSL 1.1.1: before ML-KEM in any OpenSSL
+  select: latest-patch-per-minor
+  since_per: minor   # each minor line got its own image rebuilds
+notes: >-
+  Version strings are nginx releases (image tags bitnamilegacy/nginx:<version>). The check runs
+  the image's own nginx binary (/opt/bitnami/nginx/sbin/nginx, as the image's uid 1001) with a
+  minimal nginx.conf holding one TLS server on 8443 (Bitnami's HTTPS port) with the test
+  certificate, instead of Bitnami's sample server blocks. The default run sets no
+  ssl_ecdh_curve; the configured run adds ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1.
+  Builds whose OpenSSL doesn't know the group refuse to start with it (SSL_CTX_set1_curves_list
+  failed): the "unsupported" verdict. The OpenSSL nginx was built with and the Debian release
+  are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "bitnamilegacy/nginx:{version}"
+      port: 8443
+      # -e sends nginx's own startup log to stderr instead of the prefix's logs/ directory.
+      entrypoint: /opt/bitnami/nginx/sbin/nginx
+      cmd: ["-e", "/dev/stderr", "-c", "/etc/pqstatus/nginx.conf", "-g", "daemon off;"]
+      files:
+        /etc/pqstatus/nginx.conf: |
+          pid /tmp/pqstatus-nginx.pid;
+          error_log /dev/stderr info;
+          worker_processes 1;
+          events { worker_connections 64; }
+          http {
+            access_log off;
+            client_body_temp_path /tmp/client-body;
+            proxy_temp_path /tmp/proxy-temp;
+            fastcgi_temp_path /tmp/fastcgi-temp;
+            uwsgi_temp_path /tmp/uwsgi-temp;
+            scgi_temp_path /tmp/scgi-temp;
+            server {
+              listen 8443 ssl;
+              ssl_certificate /pq/cert.pem;
+              ssl_certificate_key /pq/key.pem;
+              ssl_protocols TLSv1.2 TLSv1.3;
+              {{curves}}
+              return 200 "ok\n";
+            }
+          }
+      default:
+        curves: ""
+      configured:
+        curves: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;"
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;"
+      config_rejected: 'SSL_CTX_set1_curves_list\(.*\) failed'
+      fingerprint: ["sh", "-c", "nginx -V 2>&1 | grep -io 'built with openssl [0-9.a-z]*'; echo debian $(cat /etc/debian_version)"]
