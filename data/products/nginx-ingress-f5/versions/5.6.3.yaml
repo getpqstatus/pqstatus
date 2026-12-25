@@ -1,0 +1,17 @@
+product: nginx-ingress-f5
+version: 5.6.3
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-25T02:31:04+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: nginx/nginx-ingress:5.6.3
+      digest: sha256:f1fe3c576670eb24f1eb26d0b11d474471db696174d5b651f534cce192ad763f
+      linked: 'built with OpenSSL 3.5.6
+
+        debian 13.7'
+      negotiated: X25519MLKEM768

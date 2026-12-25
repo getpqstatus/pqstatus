@@ -1,0 +1,22 @@
+product: nginx-ingress-f5
+version: 5.2.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-25T02:31:59+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: nginx/nginx-ingress:5.2.1
+      digest: sha256:efd933ba324eb252c2a68725d9454c8f730e0b7180a38b2966114d33e92e04b0
+      linked: 'built with OpenSSL 3.0.16
+
+        debian 12.12'
+      note: server refused to start with the PQ group configured
+      log: 'M768'' cannot be set)
+
+        nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1")
+        failed (SSL: error:0A080106:SSL routines::passed invalid argument:group ''X25519MLKEM768''
+        cannot be set)'
