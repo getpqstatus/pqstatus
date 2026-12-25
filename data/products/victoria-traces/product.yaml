@@ -1,0 +1,37 @@
+id: victoria-traces
+name: VictoriaTraces (official container image)
+category: server
+homepage: https://docs.victoriametrics.com/victoriatraces/
+description: >-
+  Distributed tracing database from VictoriaMetrics, written in Go and built on VictoriaLogs.
+  Its HTTP listener (OpenTelemetry trace ingestion, Jaeger query API, web UI) serves HTTPS with
+  -tls, -tlsCertFile and -tlsKeyFile through VictoriaMetrics' lib/httpserver and lib/netutil:
+  only the minimum TLS version and cipher suites can be set, there is no curve or group
+  setting, so PQ key exchange follows the Go toolchain and go.mod language version each release
+  was built with (X25519MLKEM768 is on by default from Go 1.24 for modules that declare go 1.24
+  or later).
+match:
+  docker: [victoriametrics/victoria-traces]
+versions:
+  source: {type: dockerhub, repository: victoriametrics/victoria-traces}
+  # Release tags vX.Y.Z from v0.1.0 (2025-07), the first VictoriaTraces release. The
+  # -enterprise/-fips/-scratch variants, heads-* builds and latest are left out.
+  include: '^v\d+\.\d+\.\d+$'
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The check runs the image's /victoria-traces-prod with -tls and
+  -tlsCertFile/-tlsKeyFile from /pq on :10428 (its default port) and -storageDataPath under
+  /tmp. There is no group or curve setting, so there is no configured run: the default
+  handshake is the whole answer, and a release whose Go build doesn't offer X25519MLKEM768 by
+  default would be "unsupported". The go.mod of v0.1.0, the first release, already declares
+  go 1.24.5, so support is expected to start with the product itself (checked 2026-12-25 from
+  upstream sources, not run). "victoria-traces-prod -version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "victoriametrics/victoria-traces:{version}"
+      port: 10428
+      cmd: ["-httpListenAddr=:10428", "-storageDataPath=/tmp/vtdata", "-tls",
+            "-tlsCertFile=/pq/cert.pem", "-tlsKeyFile=/pq/key.pem"]
+      fingerprint: ["/victoria-traces-prod", "-version"]
