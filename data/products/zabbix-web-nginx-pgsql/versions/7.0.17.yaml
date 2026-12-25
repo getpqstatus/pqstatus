@@ -1,0 +1,12 @@
+product: zabbix-web-nginx-pgsql
+version: 7.0.17
+capabilities:
+  tls-hybrid-kex:
+    status: unknown
+    checked_at: '2026-12-25T22:41:38+00:00'
+    attempts: 1
+    last_error: 'default config: server not reachable: dial tcp 127.0.0.1:56659: connect:
+      connection refused grep: /etc/nginx/includes/server-ssl.conf: No such file or
+      directory
+
+      pqstatus: /etc/nginx/includes/server-ssl.conf missing or without ssl_protocols'
