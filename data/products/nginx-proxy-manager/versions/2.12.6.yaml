@@ -1,0 +1,20 @@
+product: nginx-proxy-manager
+version: 2.12.6
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-25T18:45:06+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: jc21/nginx-proxy-manager:2.12.6
+      digest: sha256:6ab097814f54b1362d5fd3c5884a01ddd5878aaae9992ffd218439180f0f92f3
+      linked: 'built with OpenSSL 3.0.16
+
+        debian 12.11'
+      note: server rejected the PQ group setting
+      log: 'nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1")
+        failed (SSL: error:0A080106:SSL routines::passed invalid argument:group ''X25519MLKEM768''
+        cannot be set)'

@@ -1,0 +1,75 @@
+id: nginx-proxy-manager
+name: Nginx Proxy Manager (jc21/nginx-proxy-manager image)
+category: server
+homepage: https://nginxproxymanager.com
+description: >-
+  Web UI for managing nginx reverse-proxy hosts and their certificates (jc21/nginx-proxy-manager,
+  315M+ pulls). Its proxy hosts are served by the OpenResty (nginx) of the image's base,
+  nginxproxymanager/nginx-full (jc21/nginx-full before 2.10), built against the base image's
+  OpenSSL. The server blocks it renders (backend/templates) set the certificate and, for Let's
+  Encrypt hosts, conf.d/include/ssl-ciphers.conf (protocols and ciphers), but never
+  ssl_ecdh_curve, so nginx's default ("auto", OpenSSL's default group list) applies. A group
+  list can be set for every host through NPM's documented custom configuration hook
+  /data/nginx/custom/http_top.conf, included at the top of the http block.
+match:
+  docker: [jc21/nginx-proxy-manager]
+versions:
+  source: {type: dockerhub, repository: jc21/nginx-proxy-manager}
+  # Release tags x.y.z; the moving latest, 2 and v3 tags (and github-* PR builds) are left out.
+  include: '^\d+\.\d+\.\d+$'
+  # 2.9.x (2021-2023, jc21/nginx-full on Debian buster/bullseye) is long before ML-KEM; it already
+  # has the custom http_top/http includes and the /init (s6-overlay) entrypoint the check uses.
+  # About 9 versions.
+  min: "2.9.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags (jc21/nginx-proxy-manager:<version>). The check starts the
+  image's own entrypoint (/init, s6-overlay: prepare, then nginx and the Node backend with its
+  default SQLite database) after copying two files into NPM's custom configuration folder
+  /data/nginx/custom: http.conf holds one TLS server on 443 for pqstatus.test with the test
+  certificate, shaped like the server block NPM renders for a proxy host with a custom
+  certificate (listen 443 ssl, server_name, ssl_certificate/_key and nothing else TLS-related);
+  http_top.conf is empty in the default run. The image's own default 443 server
+  (ssl_reject_handshake for unknown names) stays in place, so the probe's SNI pqstatus.test
+  selects the test host. The configured run puts ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1
+  in http_top.conf (http level, so it also reaches the default server whose SSL context nginx
+  starts the handshake in). Builds whose OpenSSL doesn't know the group make nginx refuse the
+  configuration (SSL_CTX_set1_curves_list failed): the "unsupported" verdict. The OpenSSL nginx
+  was built with and the Debian release are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "jc21/nginx-proxy-manager:{version}"
+      port: 443
+      files:
+        /etc/pqstatus/http.conf: |
+          server {
+            listen 443 ssl;
+            server_name pqstatus.test;
+            ssl_certificate /pq/cert.pem;
+            ssl_certificate_key /pq/key.pem;
+            location / {
+              return 200 "ok\n";
+            }
+          }
+        /etc/pqstatus/http_top.conf: |
+          {{curves}}
+      # /data is a volume (and /etc/letsencrypt too before 2.10) that the prepare step chowns
+      # recursively, so the files are copied in rather than mounted read-only there. exec keeps
+      # /init as PID 1, which s6-overlay requires.
+      entrypoint: sh
+      cmd:
+        - -c
+        - >-
+          mkdir -p /data/nginx/custom /etc/letsencrypt &&
+          cp /etc/pqstatus/http.conf /etc/pqstatus/http_top.conf /data/nginx/custom/ &&
+          exec /init
+      default:
+        curves: ""
+      configured:
+        curves: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;"
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1; in /data/nginx/custom/http_top.conf"
+      config_rejected: 'SSL_CTX_set1_curves_list\(.*\) failed'
+      wait: 120s
+      fingerprint: ["sh", "-c", "nginx -V 2>&1 | grep -io 'built with openssl [0-9.a-z]*'; echo debian $(cat /etc/debian_version)"]
