@@ -1,0 +1,44 @@
+id: vmstorage
+name: vmstorage (VictoriaMetrics cluster storage node, official container image)
+category: server
+homepage: https://docs.victoriametrics.com/victoriametrics/cluster-victoriametrics/
+description: >-
+  Storage node of the VictoriaMetrics cluster version (victoriametrics/vmstorage, built from the
+  cluster branch), written in Go. Its HTTP listener (metrics, snapshots, admin API) serves HTTPS
+  with -tls, -tlsCertFile and -tlsKeyFile through lib/httpserver and lib/netutil: only the
+  minimum TLS version and cipher suites can be set, there is no curve or group setting, so PQ
+  key exchange follows the Go toolchain and go.mod language version each release was built with
+  (X25519MLKEM768 is on by default from Go 1.24 for modules that declare go 1.24 or later; the
+  repository moved to go 1.24 in v1.113.0).
+match:
+  docker: [victoriametrics/vmstorage]
+versions:
+  source:
+    type: dockerhub
+    repository: victoriametrics/vmstorage
+    # Release tags are v<version>-cluster; the -scratch/-enterprise/-fips variants, rc builds,
+    # heads-* builds and latest are dropped by the rewrite.
+    rewrite: [['^(v\d+\.\d+\.\d+)-cluster$', '\1']]
+    rewrite_only: true
+  include: '^v\d+\.\d+\.\d+$'
+  min: "v1.112.0"   # Feb 2025, go 1.23 in go.mod (victoriametrics and vmauth certified unsupported)
+  select: latest-patch-per-minor
+  since_per: minor  # LTS lines receive patches in parallel
+notes: >-
+  Version strings are releases; the image tested is victoriametrics/vmstorage:<version>-cluster.
+  The check runs the image's /vmstorage-prod with -tls and -tlsCertFile/-tlsKeyFile from /pq on
+  its HTTP port 8482 and -storageDataPath=/tmp/vmstorage-data; a storage node starts on its own,
+  without vminsert or vmselect. There is no group or curve setting, so there is no configured
+  run: the default handshake is the whole answer, and a release whose Go build doesn't offer
+  X25519MLKEM768 by default is "unsupported". Checked 2026-12-25 with the cluster release
+  binaries: v1.112.0 refuses a PQ-only offer, v1.159.0 negotiates X25519MLKEM768.
+  "vmstorage-prod -version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "victoriametrics/vmstorage:{version}-cluster"
+      port: 8482
+      cmd: ["-httpListenAddr=:8482", "-storageDataPath=/tmp/vmstorage-data", "-tls",
+            "-tlsCertFile=/pq/cert.pem", "-tlsKeyFile=/pq/key.pem"]
+      fingerprint: ["/vmstorage-prod", "-version"]
