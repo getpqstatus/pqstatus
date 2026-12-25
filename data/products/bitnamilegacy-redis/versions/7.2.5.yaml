@@ -1,0 +1,16 @@
+product: bitnamilegacy-redis
+version: 7.2.5
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-25T08:34:40+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: bitnamilegacy/redis:7.2.5
+      digest: sha256:7bb474599fb0af96c8c0aeddc20f824293d9090c4e511a2dded0bb84ee5260f7
+      linked: 'v=7.2.5
+
+        libssl3 3.0.13-1~deb12u1'
