@@ -1,0 +1,22 @@
+product: nginx-gateway-fabric
+version: 1.6.2
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-25T06:35:26+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: ghcr.io/nginx/nginx-gateway-fabric/nginx:1.6.2
+      digest: sha256:105658ed4ffc6cff5fc9f451db6456927b3b4ca32c49b5e34d22cf7715f9887a
+      linked: 'built with OpenSSL 3.3.2
+
+        alpine 3.21.3'
+      note: server refused to start with the PQ group configured
+      log: '2026/12/25 06:34:46 [emerg] 1#1: SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1")
+        failed
+
+        nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1")
+        failed'

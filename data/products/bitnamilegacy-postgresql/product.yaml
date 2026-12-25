@@ -1,0 +1,52 @@
+id: bitnamilegacy-postgresql
+name: PostgreSQL (Bitnami legacy image, bitnamilegacy/postgresql)
+category: server
+homepage: https://github.com/bitnami/containers/tree/main/bitnami/postgresql
+description: >-
+  Bitnami's PostgreSQL build (bitnamilegacy/postgresql, 23M+ pulls): frozen copies of the
+  Bitnami PostgreSQL images, which Bitnami stopped publishing as versioned bitnami/postgresql
+  tags in August 2025. PostgreSQL is linked against the Debian base's system libssl (3.0 on
+  Debian 12). PostgreSQL chooses the key-exchange groups itself (ssl_ecdh_curve, a single
+  curve, until 17; ssl_groups, a list, from 18), so a new OpenSSL alone is not enough.
+match:
+  docker: [bitnamilegacy/postgresql, bitnami/postgresql]
+versions:
+  source: {type: dockerhub, repository: bitnamilegacy/postgresql}
+  # Plain x.y.0-style release tags (the newest rebuild of that release); the
+  # -debian-NN-rNN rebuilds and moving tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "13.0.0"   # 2020, Debian 10 OpenSSL 1.1.1: before ML-KEM in any OpenSSL
+  select: latest-per-major
+  since_per: major   # every major branch gets its own minor releases and image rebuilds
+notes: >-
+  The check runs the image's own entrypoint and run.sh with Bitnami's documented TLS settings
+  (POSTGRESQL_ENABLE_TLS=yes, POSTGRESQL_TLS_CERT_FILE/KEY_FILE), so Bitnami's setup writes
+  ssl=on and the certificate paths into postgresql.conf. The key is first copied to /tmp
+  because PostgreSQL refuses a key file readable by others (the mounted /pq is read-only).
+  run.sh passes its arguments on to postgres: the default run adds only
+  ssl_min_protocol_version=TLSv1.3; the configured run adds ssl_groups (PostgreSQL 18+), which
+  older releases refuse at startup (unknown parameter), the "unsupported" verdict.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "bitnamilegacy/postgresql:{version}"
+      port: 5432
+      starttls: postgres
+      wait: 90s
+      env:
+        ALLOW_EMPTY_PASSWORD: "yes"
+        POSTGRESQL_ENABLE_TLS: "yes"
+        POSTGRESQL_TLS_CERT_FILE: /pq/cert.pem
+        POSTGRESQL_TLS_KEY_FILE: /tmp/pq-key.pem
+      entrypoint: bash
+      cmd:
+        - -c
+        - >-
+          cp /pq/key.pem /tmp/pq-key.pem && chmod 600 /tmp/pq-key.pem &&
+          exec /opt/bitnami/scripts/postgresql/entrypoint.sh /opt/bitnami/scripts/postgresql/run.sh
+          -c ssl_min_protocol_version=TLSv1.3 {{groups}}
+      configured:
+        groups: "-c ssl_groups=X25519MLKEM768:X25519:prime256v1"
+      config_hint: "ssl_groups = 'X25519MLKEM768:X25519:prime256v1'   (PostgreSQL 18+)"
+      fingerprint: ["sh", "-c", "postgres --version; dpkg-query -W -f='${db:Status-Abbrev} ${Package} ${Version}\\n' 'libssl*' 2>/dev/null | awk '/^ii/{print $2, $3}'"]

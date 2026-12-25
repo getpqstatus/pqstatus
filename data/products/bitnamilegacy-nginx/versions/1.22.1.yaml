@@ -1,0 +1,22 @@
+product: bitnamilegacy-nginx
+version: 1.22.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-25T08:40:58+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: bitnamilegacy/nginx:1.22.1
+      digest: sha256:8624837459704700af8b34a1710afc75228a35d50b678cdeb4489723b62b2252
+      linked: 'built with OpenSSL 1.1.1n
+
+        debian 11.7'
+      note: server refused to start with the PQ group configured
+      log: '2026/12/25 08:40:17 [emerg] 1#1: SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1")
+        failed
+
+        nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1")
+        failed'

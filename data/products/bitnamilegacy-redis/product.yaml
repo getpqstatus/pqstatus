@@ -1,0 +1,41 @@
+id: bitnamilegacy-redis
+name: Redis (Bitnami legacy image, bitnamilegacy/redis)
+category: server
+homepage: https://github.com/bitnami/containers/tree/main/bitnami/redis
+description: >-
+  Bitnami's Redis build (bitnamilegacy/redis, 21M+ pulls): frozen copies of the Bitnami Redis
+  images, which Bitnami stopped publishing as versioned bitnami/redis tags in August 2025.
+  Redis is compiled with BUILD_TLS against the Debian base's system libssl (1.1.1 on Debian 11,
+  3.0 on Debian 12). Redis has no setting for TLS key-exchange groups, so it uses the OpenSSL
+  defaults of the image: PQ is on exactly when the image's OpenSSL enables it.
+match:
+  docker: [bitnamilegacy/redis, bitnami/redis]
+versions:
+  source: {type: dockerhub, repository: bitnamilegacy/redis}
+  # Plain x.y.z tags (the newest rebuild of that release); the -debian-NN-rNN rebuilds and
+  # moving x.y tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "6.2.0"   # 2021, Debian 10/11 OpenSSL 1.1.1: before ML-KEM in any OpenSSL
+  select: latest-patch-per-minor
+  since_per: minor   # each minor line got its own image rebuilds
+notes: >-
+  The check runs the image's own entrypoint and run.sh with Bitnami's documented TLS settings
+  (REDIS_TLS_ENABLED=yes, REDIS_TLS_CERT_FILE/KEY_FILE/CA_FILE, REDIS_TLS_AUTH_CLIENTS=no), so
+  with REDIS_PORT_NUMBER and REDIS_TLS_PORT_NUMBER at their defaults Bitnami serves TLS only, on
+  6379. The default run is the only run: Redis offers no group setting. The Redis version and the
+  image's libssl package are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "bitnamilegacy/redis:{version}"
+      port: 6379
+      wait: 60s
+      env:
+        ALLOW_EMPTY_PASSWORD: "yes"
+        REDIS_TLS_ENABLED: "yes"
+        REDIS_TLS_CERT_FILE: /pq/cert.pem
+        REDIS_TLS_KEY_FILE: /pq/key.pem
+        REDIS_TLS_CA_FILE: /pq/cert.pem
+        REDIS_TLS_AUTH_CLIENTS: "no"
+      fingerprint: ["sh", "-c", "redis-server --version | grep -o 'v=[0-9.]*'; dpkg-query -W -f='${db:Status-Abbrev} ${Package} ${Version}\\n' 'libssl*' 2>/dev/null | awk '/^ii/{print $2, $3}'"]

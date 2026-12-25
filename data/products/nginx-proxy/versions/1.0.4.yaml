@@ -1,0 +1,22 @@
+product: nginx-proxy
+version: 1.0.4
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-25T06:40:16+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: nginxproxy/nginx-proxy:1.0.4
+      digest: sha256:fc160cda24cba28cb9456f5493c8a8c0cdbd98dc595ec4b8d2e7423352f5107d
+      linked: 'built with OpenSSL 1.1.1n
+
+        debian 11.6'
+      note: server refused to start with the PQ group configured
+      log: '2026/12/25 06:39:36 [emerg] 1#1: SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1")
+        failed
+
+        nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1")
+        failed'

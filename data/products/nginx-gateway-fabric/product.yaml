@@ -1,0 +1,73 @@
+id: nginx-gateway-fabric
+name: NGINX Gateway Fabric (data-plane nginx image)
+category: server
+homepage: https://docs.nginx.com/nginx-gateway-fabric/
+description: >-
+  F5's Kubernetes Gateway API implementation (nginx/nginx-gateway-fabric). Its data-plane image
+  (ghcr.io/nginx/nginx-gateway-fabric/nginx) is nginx.org's nginx on Alpine, linked against the
+  Alpine release's OpenSSL: built FROM nginx:<ver>-alpine-otel up to 2.x (e.g. nginx 1.27.2 on
+  Alpine 3.20 for 1.5.1) and on alpine:<ver> with nginx.org packages later (Alpine 3.24 in
+  2.9.2). The generated server blocks set no ssl_ecdh_curve unless a Gateway listener's TLS
+  options carry nginx.org/ssl-ecdh-curve (since 2.7.0), so nginx's default ("auto", OpenSSL's
+  default group list) applies.
+match:
+  docker: [ghcr.io/nginx/nginx-gateway-fabric/nginx]
+versions:
+  source: {type: oci, registry: ghcr.io, repository: nginx/nginx-gateway-fabric/nginx}
+  # Release tags x.y.z (from 1.5.1, the oldest tag kept on ghcr.io); the -ubi variants,
+  # release-x.y-rc, edge, nightly and latest are left out.
+  include: '^\d+\.\d+\.\d+$'
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are NGINX Gateway Fabric releases (image tags of the default Alpine data-plane
+  image). The image's entrypoint starts nginx-agent, which needs the control plane in
+  Kubernetes, so the check runs the image's own nginx binary (/usr/sbin/nginx, as the image's
+  uid 101) with a minimal nginx.conf holding one TLS server on 8443 with the test certificate,
+  as for nginx-ingress-f5. The default run sets no ssl_ecdh_curve, like the generated config
+  without listener options; the configured run adds ssl_ecdh_curve
+  X25519MLKEM768:X25519:prime256v1, what the nginx.org/ssl-ecdh-curve listener option renders.
+  Builds whose OpenSSL doesn't know the group refuse to start with it
+  (SSL_CTX_set1_curves_list failed): the "unsupported" verdict. Alpine 3.20/3.21 ship OpenSSL
+  3.3 (no ML-KEM), Alpine 3.22+ OpenSSL 3.5, so support is expected to start mid-matrix
+  (from upstream Dockerfiles, 2026-12-25, not run). The OpenSSL nginx was built with and the
+  Alpine release are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "ghcr.io/nginx/nginx-gateway-fabric/nginx:{version}"
+      port: 8443
+      # The image's entrypoint is nginx-agent's (/agent/entrypoint.sh, or a sh -c CMD in 1.x);
+      # run nginx directly instead. -e sends nginx's own startup log to stderr instead of
+      # /var/log/nginx.
+      entrypoint: /usr/sbin/nginx
+      cmd: ["-e", "/dev/stderr", "-c", "/etc/pqstatus/nginx.conf", "-g", "daemon off;"]
+      files:
+        /etc/pqstatus/nginx.conf: |
+          pid /tmp/pqstatus-nginx.pid;
+          error_log /dev/stderr info;
+          worker_processes 1;
+          events { worker_connections 64; }
+          http {
+            access_log off;
+            client_body_temp_path /tmp/client-body;
+            proxy_temp_path /tmp/proxy-temp;
+            fastcgi_temp_path /tmp/fastcgi-temp;
+            uwsgi_temp_path /tmp/uwsgi-temp;
+            scgi_temp_path /tmp/scgi-temp;
+            server {
+              listen 8443 ssl;
+              ssl_certificate /pq/cert.pem;
+              ssl_certificate_key /pq/key.pem;
+              ssl_protocols TLSv1.2 TLSv1.3;
+              {{curves}}
+              return 200 "ok\n";
+            }
+          }
+      default:
+        curves: ""
+      configured:
+        curves: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;"
+      config_hint: "Gateway listener tls.options: nginx.org/ssl-ecdh-curve: \"X25519MLKEM768:X25519:prime256v1\" (NGF 2.7.0+)"
+      config_rejected: 'SSL_CTX_set1_curves_list\(.*\) failed'
+      fingerprint: ["sh", "-c", "nginx -V 2>&1 | grep -io 'built with openssl [0-9.a-z]*'; echo alpine $(cat /etc/alpine-release)"]

@@ -1,0 +1,45 @@
+id: vmselect
+name: vmselect (VictoriaMetrics cluster query node, official container image)
+category: server
+homepage: https://docs.victoriametrics.com/victoriametrics/cluster-victoriametrics/
+description: >-
+  The query node of the VictoriaMetrics cluster version (victoriametrics/vmselect, built from the
+  cluster branch), written in Go. Its HTTP listener (query API (/select/..., Prometheus querying API, vmui)) serves HTTPS with -tls,
+  -tlsCertFile and -tlsKeyFile through lib/httpserver and lib/netutil: only the minimum TLS
+  version and cipher suites can be set, there is no curve or group setting, so PQ key exchange
+  follows the Go toolchain and go.mod language version each release was built with
+  (X25519MLKEM768 is on by default from Go 1.24 for modules that declare go 1.24 or later; the
+  repository moved to go 1.24 in v1.113.0).
+match:
+  docker: [victoriametrics/vmselect]
+versions:
+  source:
+    type: dockerhub
+    repository: victoriametrics/vmselect
+    # Release tags are v<version>-cluster; the -scratch/-enterprise/-fips variants, rc builds,
+    # heads-* builds and latest are dropped by the rewrite.
+    rewrite: [['^(v\d+\.\d+\.\d+)-cluster$', '\1']]
+    rewrite_only: true
+  include: '^v\d+\.\d+\.\d+$'
+  min: "v1.112.0"   # Feb 2025, go 1.23 in go.mod (vmstorage certified unsupported there)
+  select: latest-patch-per-minor
+  since_per: minor  # LTS lines receive patches in parallel
+notes: >-
+  Version strings are releases; the image tested is victoriametrics/vmselect:<version>-cluster.
+  The check runs the image's /vmselect-prod with -tls and -tlsCertFile/-tlsKeyFile from /pq on its
+  HTTP port 8481 and -storageNode=127.0.0.1:8401, a vmstorage address where nothing listens: the
+  node starts its HTTP listener anyway and only logs that the storage node is unavailable, so no
+  second container is needed. There is no group or curve setting, so there is no configured
+  run: the default handshake is the whole answer, and a release whose Go build doesn't offer
+  X25519MLKEM768 by default is "unsupported". Checked 2026-12-25 with the cluster release
+  binaries (no storage node running): v1.112.0 refuses a PQ-only offer (handshake_failure
+  alert), v1.159.0 negotiates X25519MLKEM768. "vmselect-prod -version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "victoriametrics/vmselect:{version}-cluster"
+      port: 8481
+      cmd: ["-httpListenAddr=:8481", "-storageNode=127.0.0.1:8401", "-cacheDataPath=/tmp/vmselect-cache", "-tls",
+            "-tlsCertFile=/pq/cert.pem", "-tlsKeyFile=/pq/key.pem"]
+      fingerprint: ["/vmselect-prod", "-version"]
