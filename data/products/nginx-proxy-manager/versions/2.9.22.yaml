@@ -1,0 +1,19 @@
+product: nginx-proxy-manager
+version: 2.9.22
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-25T18:52:04+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: jc21/nginx-proxy-manager:2.9.22
+      digest: sha256:81a960c93832d6b0f3fd3545b7008c8ad4d5aa498faafaf2712309d28e443167
+      linked: 'built with OpenSSL 1.1.1n
+
+        debian 10.13'
+      note: server rejected the PQ group setting
+      log: 'nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1")
+        failed'
