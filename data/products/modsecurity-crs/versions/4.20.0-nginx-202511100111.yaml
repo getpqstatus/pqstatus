@@ -1,0 +1,24 @@
+product: modsecurity-crs
+version: 4.20.0-nginx-202511100111
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-25T00:39:51+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: owasp/modsecurity-crs:4.20.0-nginx-202511100111
+      digest: sha256:eeab0bf049b9808cb635732d0f18ecdeb8465f2cb4be8e626a98219adbd6af19
+      linked: 'built with OpenSSL 3.0.15
+
+        OpenSSL 3.0.17 1 Jul 2025 (Library: OpenSSL 3.0.17 1 Jul 2025)
+
+        Debian GNU/Linux 12 (bookworm)'
+      note: server refused to start with the PQ group configured
+      log: '''X25519MLKEM768'' cannot be set)
+
+        nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519") failed (SSL:
+        error:0A080106:SSL routines::passed invalid argument:group ''X25519MLKEM768''
+        cannot be set)'
