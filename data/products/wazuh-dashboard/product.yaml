@@ -1,0 +1,74 @@
+id: wazuh-dashboard
+name: Wazuh dashboard (official Docker image)
+category: server
+homepage: https://wazuh.com
+description: >-
+  Web UI of the Wazuh SIEM/XDR platform (wazuh/wazuh-dashboard), a build of OpenSearch
+  Dashboards with the Wazuh plugins. With server.ssl.enabled (the setting every Wazuh
+  deployment ships) its HTTP server (hapi on node:https) terminates TLS in the Node.js runtime
+  the package bundles under /usr/share/wazuh-dashboard/node, using that Node's OpenSSL.
+  server.ssl takes certificates, protocols and cipher suites but no curve or group setting, so
+  PQ key exchange follows the default groups of the Node.js and OpenSSL each release ships.
+match:
+  docker: [wazuh/wazuh-dashboard]
+versions:
+  source: {type: dockerhub, repository: wazuh/wazuh-dashboard}
+  # Release tags only: -rc*, -dev and latest are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "4.3.0"     # May 2022, the first wazuh-dashboard image (OpenSearch Dashboards 1.2, Node 14, OpenSSL 1.1.1)
+  select: latest-patch-per-minor
+  # 4.10 receives patch releases alongside 4.14 and 5.x (4.10.6 and 4.14.12 pushed 2026-12-21/22).
+  since_per: minor
+notes: >-
+  Version strings are Wazuh releases (image tags). The check runs the image's own
+  opensearch-dashboards binary (bypassing the entrypoint, which in 4.x only creates the
+  keystore with the indexer credentials and writes wazuh.yml, and in 5.x additionally resolves
+  indexer and manager credentials and refuses to start without them) with a mounted
+  opensearch_dashboards.yml that has the same server settings as the package's own file
+  (server.host 0.0.0.0, server.ssl.enabled with a certificate and key; no protocol, cipher or
+  curve setting), but listens on 5601 (the port wazuh-docker's compose files use) and points
+  at an indexer that is not running. The securityDashboards plugin is removed first (the
+  Wazuh plugins list it as optional), as the opensearch-dashboards product does with the
+  image's DISABLE_SECURITY_DASHBOARDS_PLUGIN, because no indexer is started: the server
+  still opens its HTTP listener and the probe only completes the TLS handshake. There is no
+  group or curve setting, so there is no configured run: the default handshake is the whole
+  answer, and a bundled OpenSSL without X25519MLKEM768 answers the PQ-only handshake with a
+  handshake_failure alert. The 5.x images start the process as root, which OpenSearch
+  Dashboards refuses ("should not be run as root. Use --allow-root to continue"), so when the
+  check runs as root and the CLI has that option, it passes --allow-root (the server and its
+  TLS settings are unchanged). The bundled Node.js and OpenSSL versions are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "wazuh/wazuh-dashboard:{version}"
+      port: 5601
+      entrypoint: /bin/sh
+      cmd: ["/tmp/pq/start.sh"]
+      files:
+        /tmp/pq/opensearch_dashboards.yml: |
+          server.host: 0.0.0.0
+          server.port: 5601
+          opensearch.hosts: https://127.0.0.1:9200
+          opensearch.ssl.verificationMode: none
+          server.ssl.enabled: true
+          server.ssl.key: "/pq/key.pem"
+          server.ssl.certificate: "/pq/cert.pem"
+        /tmp/pq/start.sh: |
+          set -e
+          d=/usr/share/wazuh-dashboard
+          rm -rf "$d/plugins/securityDashboards"
+          if [ -e "$d/plugins/securityDashboards" ]; then
+            echo "pqstatus: could not remove $d/plugins/securityDashboards" >&2
+            exit 1
+          fi
+          # 5.x images run as root and refuse to start as root without --allow-root (the
+          # flag exists in the CLI's serve options; 4.x neither checks nor needs it).
+          set -- -c /tmp/pq/opensearch_dashboards.yml
+          if [ "$(id -u)" = 0 ] && grep -rqs -e '--allow-root' -e 'allowRoot' "$d/src/cli" "$d/src/cli_plugin" 2>/dev/null; then
+            set -- "$@" --allow-root
+          fi
+          exec "$d/bin/opensearch-dashboards" "$@"
+      # Node starts dozens of plugins (Wazuh's included) before the listener is up.
+      wait: 170s
+      fingerprint: ["sh", "-c", "for n in /usr/share/wazuh-dashboard/node/bin/node /usr/share/wazuh-dashboard/node/*/bin/node; do [ -x \"$n\" ] && exec \"$n\" -p 'process.version + \" openssl \" + process.versions.openssl'; done"]
