@@ -1,0 +1,13 @@
+product: jsrsasign
+version: 10.4.1
+released: '2021-09-30'
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-25T10:32:37+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: jsrsasign rejects JWS algorithm ML-DSA-65 (unsupported alg name)
+      node: v22.24.0

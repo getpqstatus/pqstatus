@@ -1,0 +1,57 @@
+id: jsrsasign
+name: jsrsasign
+category: library
+homepage: https://github.com/kjur/jsrsasign
+description: >-
+  Pure-JavaScript crypto library (RSA/ECDSA signatures, X.509, PKCS#5/#8, JWS/JWT, CMS) with its
+  own implementations, widely used in browsers and Node.js. ML-DSA here means JOSE-level support:
+  JWS signatures with the fully specified ML-DSA-44/65/87 algorithms (RFC 9964) through
+  KJUR.jws.JWS.sign, which looks the algorithm up in its own table (jwsalg2sigalg).
+match:
+  npm: [jsrsasign]
+versions:
+  source: {type: npm, package: jsrsasign}
+  include: '^\d+\.\d+\.\d+$'
+  # 8.0.0 (2017) and later export KJUR as a CommonJS module and reject unknown JWS algorithm
+  # names with the same "unsupported alg name" error (checked 8.0.0 to 11.1.5).
+  min: "8.0.0"
+  select: latest-patch-per-minor
+notes: >-
+  The check installs jsrsasign <version> from npm and calls KJUR.jws.JWS.sign("ML-DSA-65", ...)
+  with a matching header. A release whose JWS table has no ML-DSA-65 throws its own
+  "unsupported alg name: ML-DSA-65" error: that is unsupported. Any other error is inconclusive.
+  If a release ever accepts the name, the check stops (inconclusive) instead of guessing: a real
+  ML-DSA-65 test (key generation and an independent FIPS 204 verification) must then be written
+  by a human.
+capabilities:
+  ml-dsa:
+    check:
+      type: npm
+      package: jsrsasign
+      code: |
+        // pqstatus check for jsrsasign: is ML-DSA-65 (RFC 9964) a JWS algorithm KJUR.jws.JWS.sign
+        // accepts? sign() looks the name up in its own table (KJUR.jws.JWS.jwsalg2sigalg) before any
+        // key is used, and throws "unsupported alg name: <alg>" (a string, not an Error) without it.
+        const mod = await import("jsrsasign");
+        const KJUR = (mod.default ?? mod).KJUR;
+        // Sanity: a classical HS256 signature must work, so a broken install is never "unsupported".
+        const hs = KJUR.jws.JWS.sign("HS256", { alg: "HS256" }, { sub: "pqstatus" }, { utf8: "secret" });
+        if (typeof hs !== "string" || hs.split(".").length !== 3) {
+          throw new Error(`jsrsasign HS256 sanity signature failed: ${hs}`);
+        }
+        let err;
+        try {
+          KJUR.jws.JWS.sign("ML-DSA-65", { alg: "ML-DSA-65" }, { sub: "pqstatus" }, { utf8: "secret" });
+        } catch (e) {
+          err = e;
+        }
+        const msg = err === undefined ? "" : String(err && err.message !== undefined ? err.message : err);
+        if (err !== undefined && /unsupported alg name: ML-DSA-65/.test(msg)) {
+          console.log("PQSTATUS:UNSUPPORTED jsrsasign rejects JWS algorithm ML-DSA-65 (unsupported alg name)");
+        } else if (err !== undefined) {
+          throw new Error(`jsrsasign failed for another reason than the algorithm name: ${msg}`);
+        } else {
+          // Accepting the name with an HMAC secret proves nothing: stop (inconclusive) so a human
+          // writes a real ML-DSA-65 test.
+          throw new Error("jsrsasign accepted algorithm ML-DSA-65: the check needs a real ML-DSA-65 test");
+        }
