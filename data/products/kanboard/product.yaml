@@ -1,0 +1,54 @@
+id: kanboard
+name: Kanboard (official container image)
+category: server
+homepage: https://kanboard.org
+description: >-
+  Kanboard, the Kanban project-management app (kanboard/kanboard, 24M+ pulls): PHP-FPM behind
+  Alpine's nginx package, linked against Alpine's system OpenSSL. The image serves the app on
+  443 over TLS with a self-signed certificate its entrypoint generates in /etc/nginx/ssl (or
+  one mounted there), using the server block of its own /etc/nginx/nginx.conf (Mozilla
+  intermediate settings, ssl_protocols TLSv1.2 TLSv1.3, no ssl_ecdh_curve). So the groups are
+  OpenSSL's defaults for the Alpine release each Kanboard release is built on: Alpine 3.20/3.21
+  (OpenSSL 3.3) up to v1.2.45, Alpine 3.22+ (OpenSSL 3.5, X25519MLKEM768 first in the
+  default groups) from v1.2.46.
+match:
+  docker: [kanboard/kanboard]
+versions:
+  source:
+    type: dockerhub
+    repository: kanboard/kanboard
+    # Release tags are v<version>; latest, nightly and the old per-architecture tags
+    # (amd64-v1.2.16...) are dropped by the rewrite. Tags are pushed once per release.
+    rewrite: [['^v(\d+\.\d+\.\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  # Every release is a 1.2.x patch, each built on the Alpine of its day, so all patches are
+  # tracked from 1.2.38 (Alpine 3.20, OpenSSL 3.3, well before ML-KEM): about 23 versions.
+  min: "1.2.38"
+  select: all
+notes: >-
+  Version strings are image tags without the leading v (kanboard/kanboard:v<version>). The
+  check overrides the entrypoint with sh only to edit the config before exec'ing the image's
+  own /usr/local/bin/entrypoint.sh (self-signed certificate, then s6 starting nginx and
+  PHP-FPM). The default run edits nothing and probes 443 with X25519MLKEM768 only. The
+  configured run adds the documented nginx setting ssl_ecdh_curve X25519MLKEM768:X25519; to
+  the 443 server block of /etc/nginx/nginx.conf (on its ssl_protocols line, a plain sed). When
+  Alpine's OpenSSL does not know the group, nginx refuses the configuration
+  (SSL_CTX_set1_curves_list failed) and s6 keeps restarting it: the "unsupported" verdict.
+  nginx's OpenSSL and the system openssl version are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "kanboard/kanboard:v{version}"
+      port: 443
+      entrypoint: /bin/sh
+      cmd: ["-c", "{{setup}} exec /usr/local/bin/entrypoint.sh"]
+      configured:
+        setup: >-
+          sed -i 's/\(ssl_protocols[^;]*;\)/\1 ssl_ecdh_curve X25519MLKEM768:X25519;/' /etc/nginx/nginx.conf &&
+          grep -q 'ssl_ecdh_curve X25519MLKEM768:X25519;' /etc/nginx/nginx.conf &&
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519; in the 443 server block of /etc/nginx/nginx.conf"
+      config_rejected: 'SSL_CTX_set1_curves_list\(.*\) failed'
+      wait: 90s
+      fingerprint: ["sh", "-c", "nginx -V 2>&1 | grep -io 'built with openssl [0-9.a-z]*'; openssl version"]
