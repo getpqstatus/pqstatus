@@ -1,0 +1,51 @@
+id: opencloud
+name: OpenCloud (official opencloudeu/opencloud-rolling image)
+category: server
+homepage: https://opencloud.eu
+description: >-
+  OpenCloud, the Go file sync and share server forked from ownCloud Infinite Scale in January
+  2025, in the project's own image. Its proxy service is the single public entry point and
+  serves the web UI, WebDAV and the APIs over HTTPS on 9200 (PROXY_TLS) with Go's crypto/tls.
+  The proxy's tls.Config sets only MinVersion (TLS 1.2) and no curve or group setting, so PQ
+  key exchange follows the Go toolchain each release was built with and the go.mod language
+  version: v1.0.0 declares go 1.23.1 (toolchain go1.23.6), v1.1.0 and later go 1.24+, where
+  crypto/tls offers X25519MLKEM768 by default.
+match:
+  docker: [opencloudeu/opencloud-rolling, opencloudeu/opencloud]
+versions:
+  # The rolling repository carries every release (v1.0.0 is tagged with a v, later ones
+  # without); the stable opencloudeu/opencloud repository only has the long-term lines from
+  # 2.0 on. Moving <major>/<major.minor> tags, latest, daily and pre-releases are left out.
+  source: {type: dockerhub, repository: opencloudeu/opencloud-rolling}
+  include: '^v?\d+\.\d+\.\d+$'
+  # A new minor about every month (1.0 to 9.3 in two years): one release per major keeps the
+  # matrix near ten, and bisection pins the boundary inside the first major.
+  select: latest-per-major
+notes: >-
+  Version strings are OpenCloud releases (image tags of opencloudeu/opencloud-rolling). The
+  check overrides the entrypoint with sh (the image is Alpine) to run the image's own two
+  documented steps: "opencloud init --insecure true --admin-password ..." (writes
+  /etc/opencloud/opencloud.yaml with generated secrets; --insecure only disables certificate
+  checks between OpenCloud's own services) and then "opencloud server". PROXY_TRANSPORT_TLS_CERT
+  and PROXY_TRANSPORT_TLS_KEY point the proxy at the shared test certificate instead of the
+  self-signed one it would otherwise generate; nothing else is changed. No request is made: the
+  probe only completes the TLS handshake on 9200. OpenCloud has no curve or group setting, so
+  there is no configured run: the default handshake is the whole answer. "opencloud version --skip-services"
+  is recorded. Same check shape as the ocis product.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "opencloudeu/opencloud-rolling:{version}"
+      port: 9200
+      env:
+        OC_URL: "https://localhost:9200"
+        PROXY_TLS: "true"
+        PROXY_TRANSPORT_TLS_CERT: /pq/cert.pem
+        PROXY_TRANSPORT_TLS_KEY: /pq/key.pem
+      entrypoint: sh
+      cmd:
+        - "-c"
+        - "opencloud init --insecure true --admin-password pqstatus-admin && exec opencloud server"
+      wait: 150s
+      fingerprint: ["opencloud", "version", "--skip-services"]

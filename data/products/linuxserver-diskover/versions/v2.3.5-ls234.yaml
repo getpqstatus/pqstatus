@@ -1,0 +1,19 @@
+product: linuxserver-diskover
+version: v2.3.5-ls234
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-25T16:38:05+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/diskover:v2.3.5-ls234
+      digest: sha256:160897be8f5b9ae81c4e134adf057f6d0532f3ded00c2b37da35e4cc19b43a2e
+      linked: 'built with OpenSSL 3.3.3
+
+        OpenSSL 3.3.7 7 Apr 2026 (Library: OpenSSL 3.3.7 7 Apr 2026)'
+      note: server rejected the PQ group setting
+      log: 'nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed'
