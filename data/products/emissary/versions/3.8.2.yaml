@@ -1,0 +1,19 @@
+product: emissary
+version: 3.8.2
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-25T12:32:18+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: emissaryingress/emissary:3.8.2
+      digest: sha256:f548db91b4b11e6c35327c7f3bf8410a5a9ef893b4d3f6a6f76882cd52afee01
+      linked: '/usr/local/bin/envoy  version: 9962dc50f4dc8c5067bea567b1b2a4028a265bc3/1.26.4-dev/Modified/RELEASE/BoringSSL'
+      note: server refused to start with the PQ group configured
+      log: 'er/server.cc:131] error initializing configuration ''/etc/pqstatus/envoy.yaml'':
+        Failed to initialize ECDH curves X25519MLKEM768:X25519:P-256
+
+        Failed to initialize ECDH curves X25519MLKEM768:X25519:P-256'
