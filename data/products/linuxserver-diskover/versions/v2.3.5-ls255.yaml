@@ -1,0 +1,17 @@
+product: linuxserver-diskover
+version: v2.3.5-ls255
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-25T16:41:31+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/diskover:v2.3.5-ls255
+      digest: sha256:0e6d00b954911990e266cb45232680a834e86b9984ce54bdc0fd96cc05d2faa7
+      linked: 'built with OpenSSL 3.5.9
+
+        OpenSSL 3.5.9 29 Sep 2026 (Library: OpenSSL 3.5.9 29 Sep 2026)'
+      negotiated: X25519MLKEM768
