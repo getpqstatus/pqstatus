@@ -1,0 +1,17 @@
+product: haproxy-ingress
+version: 0.16.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-25T12:31:09+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: jcmoraisjr/haproxy-ingress:v0.16.0
+      digest: sha256:3e2d36925959db574e7340a96cd7abe1b4f0f176d08e6071d5a4c7b90eeda136
+      linked: 'HAProxy version 2.8.20-ba7f619f3 2026/03/20 - https://haproxy.org/
+
+        Built with OpenSSL version : OpenSSL 3.5.5 27 Jan 2026'
+      negotiated: X25519MLKEM768
