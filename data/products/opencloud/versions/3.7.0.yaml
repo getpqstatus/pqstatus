@@ -1,0 +1,17 @@
+product: opencloud
+version: 3.7.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-25T16:36:21+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: opencloudeu/opencloud-rolling:3.7.0
+      digest: sha256:7bd41ba329a29869227804875f62cb59f23ed9178ae3b6be36f3a7f0e514077e
+      linked: 'Version: 3.7.0
+
+        Compiled: 2025-11-03 00:00:00 +0000 UTC'
+      negotiated: X25519MLKEM768
