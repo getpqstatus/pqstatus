@@ -1,0 +1,21 @@
+product: caddy-docker-proxy
+version: 2.8.11
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-25T10:37:38+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: lucaslorentz/caddy-docker-proxy:2.8.11
+      digest: sha256:0502dc33e4c1254780454c8716c7024e2e01c3f54058f248a7fa32d25a49fcd6
+      linked: "go\tgo1.20\npath\tcaddy\nmod\tcaddy\t(devel)\t\ndep\tfilippo.io/edwards25519\t\
+        v1.0.0\th1:0wAIcmJUqRdI8IJ/3eGi5/HwXZWPujYXXlkrQogz0Ek=\ndep\tgithub.com/AndreasBriese/bbloom\t\
+        v0.0.0-20190825152654-46b345b51c96\th1:cTp"
+      note: server refused to start with the PQ group configured
+      log: 'yfile","config_adapter":"caddyfile"}
+
+        Error: adapting config using caddyfile: parsing caddyfile tokens for ''tls'':
+        Wrong curve name or curve not supported: ''x25519mlkem768'', at /etc/pqstatus/Caddyfile:7'
