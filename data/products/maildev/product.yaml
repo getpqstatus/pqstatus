@@ -1,0 +1,37 @@
+id: maildev
+name: MailDev (official Docker image)
+category: server
+homepage: https://github.com/maildev/maildev
+description: >-
+  SMTP server and web UI for testing email in development (maildev/maildev, 62M+ pulls). The
+  web UI is served by Node.js https.createServer when --https is given, so TLS key exchange is
+  that of the Node.js build in each image (Node 16 in 2.0, 22 in 3.0) and its
+  bundled OpenSSL. MailDev has no option for TLS groups.
+match:
+  docker: [maildev/maildev]
+  npm: [maildev]
+versions:
+  source: {type: dockerhub, repository: maildev/maildev}
+  # Final release tags only (betas, rcs and latest are left out): 2.0.0 .. 3.0.1, about 4
+  # versions. 1.x has no HTTPS option (lib/web.js only calls http.createServer), so the matrix
+  # starts at 2.0 (2022, Node 16), long before ML-KEM.
+  include: '^\d+\.\d+\.\d+$'
+  min: "2.0.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags (maildev/maildev:<version>). Every image's entrypoint is the
+  maildev command itself (bin/maildev in 2.x, node dist/bin/maildev.js in 3.x), so the check passes the
+  documented --https --https-key/--https-cert flags (README; the MAILDEV_HTTPS* variables are
+  not in every release) pointing at the run's test certificate, and the web UI listens over
+  HTTPS on its default port 1080. MailDev exposes no TLS group or ecdhCurve setting, so there
+  is no documented configured run and the default handshake is the whole answer. The Node.js
+  and OpenSSL versions are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "maildev/maildev:{version}"
+      port: 1080
+      wait: 90s
+      cmd: ["--https", "--https-key", "/pq/key.pem", "--https-cert", "/pq/cert.pem"]
+      fingerprint: ["node", "-p", "process.version + ' openssl ' + process.versions.openssl"]
