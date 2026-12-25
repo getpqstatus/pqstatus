@@ -1,0 +1,63 @@
+id: emissary
+name: Emissary-ingress (emissaryingress/emissary image)
+category: server
+homepage: https://www.getambassador.io/docs/emissary
+description: >-
+  Kubernetes API gateway and ingress controller (CNCF Emissary-ingress, formerly Ambassador).
+  Its image bundles Emissary's own Envoy build (BoringSSL) at /usr/local/bin/envoy, next to the
+  Python/Go control plane that writes Envoy's configuration, so what TLS key exchange it can
+  negotiate follows the Envoy fork pinned by each Emissary release, independently of the envoy
+  product here. Emissary exposes Envoy's ECDH curve list through TLSContext ecdh_curves.
+match:
+  docker: [emissaryingress/emissary]
+versions:
+  source: {type: dockerhub, repository: emissaryingress/emissary}
+  # Final release tags only (rc, -dev and latest are left out). The registry starts at 2.0.4
+  # (2021, Envoy 1.17-era BoringSSL, long before ML-KEM); the last release is 3.10.0 (2025-04).
+  include: '^\d+\.\d+\.\d+$'
+  min: "2.0.0"
+  select: latest-patch-per-minor
+  since_per: minor   # 2.5.x and 3.3.x were patched in parallel
+notes: >-
+  Version strings are Emissary releases (image tags). The controller needs a Kubernetes API, so
+  the check runs the image's own Envoy binary directly (entrypoint /usr/local/bin/envoy instead
+  of the image's entrypoint.sh) with a static TLS 1.3 listener, the same as the envoy and
+  istio-proxyv2 products: first with no curve setting (Envoy's default ECDH curves), then with
+  ecdh_curves [X25519MLKEM768, X25519, P-256], the field Emissary's TLSContext ecdh_curves maps
+  to. A BoringSSL that does not know the group makes Envoy refuse the listener at startup,
+  which is the "unsupported" verdict. "envoy --version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "emissaryingress/emissary:{version}"
+      port: 8443
+      entrypoint: /usr/local/bin/envoy
+      cmd: ["-c", "/etc/pqstatus/envoy.yaml", "--log-level", "warn"]
+      files:
+        /etc/pqstatus/envoy.yaml: |
+          static_resources:
+            listeners:
+            - name: pq
+              address: {socket_address: {address: 0.0.0.0, port_value: 8443}}
+              filter_chains:
+              - filters:
+                - name: envoy.filters.network.direct_response
+                  typed_config:
+                    "@type": type.googleapis.com/envoy.extensions.filters.network.direct_response.v3.Config
+                    response: {inline_string: "ok"}
+                transport_socket:
+                  name: envoy.transport_sockets.tls
+                  typed_config:
+                    "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.DownstreamTlsContext
+                    common_tls_context:
+                      tls_params:
+                        tls_minimum_protocol_version: TLSv1_3
+                        {{curves}}
+                      tls_certificates:
+                      - certificate_chain: {filename: /pq/cert.pem}
+                        private_key: {filename: /pq/key.pem}
+      configured:
+        curves: "ecdh_curves: [X25519MLKEM768, X25519, P-256]"
+      config_hint: "TLSContext ecdh_curves: [X25519MLKEM768, X25519, P-256] (Envoy common_tls_context.tls_params.ecdh_curves)"
+      fingerprint: ["/usr/local/bin/envoy", "--version"]
