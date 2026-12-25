@@ -1,0 +1,17 @@
+product: caddy-docker-proxy
+version: 2.10.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-25T10:36:12+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: lucaslorentz/caddy-docker-proxy:2.10.0
+      digest: sha256:a255f6712f0e576f90d2a1919fc930783121e0ac5c7767a562ad12c480c5ac20
+      linked: "go\tgo1.24.4\npath\tcaddy\nmod\tcaddy\t(devel)\t\ndep\tcel.dev/expr\t\
+        v0.19.1\th1:NciYrtDRIR0lNCnH1LFJegdjspNx9fI59O7TWcua/W4=\ndep\tdario.cat/mergo\t\
+        v1.0.1\th1:Ra4+bf83h2ztPIQYNP99R6m+Y7KfnARDfID+a+vLl4s=\ndep\tfilipp"
+      negotiated: X25519MLKEM768
