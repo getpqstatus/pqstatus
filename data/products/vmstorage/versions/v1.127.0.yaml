@@ -1,0 +1,15 @@
+product: vmstorage
+version: v1.127.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-25T02:40:56+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: victoriametrics/vmstorage:v1.127.0-cluster
+      digest: sha256:4a1ca6425ba91826f7bae0c377a4d371916c7e780c4bec65782bac38d01dce61
+      linked: vmstorage-20251006-152759-tags-v1.127.0-cluster-0-gc77d3f2898
+      negotiated: X25519MLKEM768
