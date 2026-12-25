@@ -1,0 +1,23 @@
+product: bitnamilegacy-postgresql
+version: 15.10.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-25T08:39:31+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: bitnamilegacy/postgresql:15.10.0
+      digest: sha256:e989bcc1772cd82ef46bd03d3e6bf7ea35011b39a7826d828886cb9c45aec819
+      linked: 'postgres (PostgreSQL) 15.10
+
+        libssl3 3.0.15-1~deb12u1'
+      note: server refused to start with the PQ group configured
+      log: '38:03.76 INFO  ==> ** PostgreSQL setup finished! **
+
+        postgresql 08:38:03.77 INFO  ==> ** Starting PostgreSQL **
+
+        2026-12-25 08:38:03.783 GMT [1] FATAL:  unrecognized configuration parameter
+        "ssl_groups"'
