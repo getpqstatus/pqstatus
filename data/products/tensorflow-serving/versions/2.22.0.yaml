@@ -1,0 +1,20 @@
+product: tensorflow-serving
+version: 2.22.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-25T22:34:19+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: tensorflow/serving:2.22.0
+      digest: sha256:3fc9bdecbe12962b176aa37668a9c74cacb38321f57c1c08285e89189d4a610c
+      linked: 'WARNING: All log messages before absl::InitializeLog() is called are
+        written to STDERR
+
+        I0000 00:00:1798238059.026291      42 port.cc:153] oneDNN custom operations
+        are on. You may see slightly differen'
+      note: closes the connection when offered only post-quantum key exchange, while
+        a classical handshake (CurveP256) succeeds
