@@ -1,0 +1,75 @@
+id: nginx-proxy
+name: nginx-proxy (nginxproxy/nginx-proxy image)
+category: server
+homepage: https://github.com/nginx-proxy/nginx-proxy
+description: >-
+  Automated nginx reverse proxy for Docker containers (nginxproxy/nginx-proxy, 29M+ pulls;
+  formerly jwilder/nginx-proxy): docker-gen renders nginx.tmpl from the containers' VIRTUAL_HOST
+  settings and the image's nginx terminates TLS with certificates from /etc/nginx/certs. The
+  default image is built FROM the official Debian-based nginx:<ver> image (nginx 1.21.6 in
+  1.0.0, 1.31.x in 1.11), so it uses that Debian release's OpenSSL. The template's SSL_POLICY
+  sets ssl_protocols and ssl_ciphers but no ssl_ecdh_curve, so nginx's default ("auto",
+  OpenSSL's default group list) applies; a group list can be set proxy-wide with a custom
+  file in /etc/nginx/conf.d.
+match:
+  docker: [nginxproxy/nginx-proxy, jwilder/nginx-proxy]
+versions:
+  source: {type: dockerhub, repository: nginxproxy/nginx-proxy}
+  # Release tags x.y.z of the default Debian image; the -alpine and -dockergen variants and the
+  # moving x.y, alpine, dockergen and latest tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  # 1.0.0 (2022, FROM nginx:1.21.6 on Debian bullseye, OpenSSL 1.1.1) is long before ML-KEM.
+  # The 0.x tags (FROM nginx:1.13 on Debian stretch, OpenSSL 1.1.0) have no TLS 1.3 at all,
+  # which the TLS 1.3 probe cannot tell from a server that is down.
+  min: "1.0.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags (nginxproxy/nginx-proxy:<version>). The image's entrypoint
+  runs docker-gen, which needs the Docker socket to render any server, so the check runs the
+  image's own nginx (/usr/sbin/nginx) with a minimal nginx.conf holding one TLS server on 8443
+  with the test certificate and the template's default policy protocols (Mozilla-Intermediate:
+  TLSv1.2 TLSv1.3), like the HTTPS server docker-gen renders for a VIRTUAL_HOST. The default
+  run sets no ssl_ecdh_curve, like nginx.tmpl; the configured run adds ssl_ecdh_curve
+  X25519MLKEM768:X25519:prime256v1 at http level, what a proxy-wide file in /etc/nginx/conf.d
+  does. Builds whose OpenSSL doesn't know the group refuse to start with it
+  (SSL_CTX_set1_curves_list failed): the "unsupported" verdict. The OpenSSL nginx was built
+  with and the Debian release are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "nginxproxy/nginx-proxy:{version}"
+      port: 8443
+      # The image's entrypoint is /app/docker-entrypoint.sh (forego running docker-gen and
+      # nginx); run nginx directly instead. -e sends nginx's own startup log to stderr.
+      entrypoint: /usr/sbin/nginx
+      cmd: ["-e", "/dev/stderr", "-c", "/etc/pqstatus/nginx.conf", "-g", "daemon off;"]
+      files:
+        /etc/pqstatus/nginx.conf: |
+          pid /tmp/pqstatus-nginx.pid;
+          error_log /dev/stderr info;
+          worker_processes 1;
+          events { worker_connections 64; }
+          http {
+            access_log off;
+            client_body_temp_path /tmp/client-body;
+            proxy_temp_path /tmp/proxy-temp;
+            fastcgi_temp_path /tmp/fastcgi-temp;
+            uwsgi_temp_path /tmp/uwsgi-temp;
+            scgi_temp_path /tmp/scgi-temp;
+            {{curves}}
+            server {
+              listen 8443 ssl;
+              ssl_certificate /pq/cert.pem;
+              ssl_certificate_key /pq/key.pem;
+              ssl_protocols TLSv1.2 TLSv1.3;
+              return 200 "ok\n";
+            }
+          }
+      default:
+        curves: ""
+      configured:
+        curves: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;"
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1; in a file in /etc/nginx/conf.d (proxy-wide)"
+      config_rejected: 'SSL_CTX_set1_curves_list\(.*\) failed'
+      fingerprint: ["sh", "-c", "nginx -V 2>&1 | grep -io 'built with openssl [0-9.a-z]*'; echo debian $(cat /etc/debian_version)"]
