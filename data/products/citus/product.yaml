@@ -1,0 +1,54 @@
+id: citus
+name: Citus (citusdata/citus Docker image)
+category: server
+homepage: https://www.citusdata.com
+description: >-
+  PostgreSQL with the Citus distributed-database extension, in Citus Data's own image
+  (citusdata/citus, built FROM the official postgres image, Debian, with the Debian OpenSSL of
+  its build date, plus the Citus packages and shared_preload_libraries='citus'). Server TLS is
+  PostgreSQL's: the server picks the key-exchange groups itself (ssl_ecdh_curve, a single
+  curve, until PostgreSQL 17; ssl_groups, a list, from 18), so the image's OpenSSL 3.5 is
+  necessary but not sufficient.
+match:
+  docker: [citusdata/citus]
+versions:
+  source: {type: dockerhub, repository: citusdata/citus}
+  # Release tags <citus version>-pg<postgres major> for the three current PostgreSQL majors.
+  # The unsuffixed <citus version> tags follow whichever major was newest at release (pg18
+  # for 15.0.0), so the same version string would mean different PostgreSQL majors over
+  # time: they are left out, as are -alpine, -nightly and the moving postgres_NN tags.
+  # pg17 images exist from 14.0.0 (Mar 2026), pg18 and pg19 from 15.0.0 (Dec 2026).
+  include: '^\d+\.\d+\.\d+-pg1[789]$'
+  min: "14.0.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags (<citus version>-pg<postgres major>). The check is the one
+  of the postgres product: the image's docker-entrypoint.sh starts PostgreSQL (a single
+  Citus coordinator, no workers needed) with ssl=on, the test certificate (the key copied and
+  chowned to postgres) and TLS 1.3 only, and the probe connects through the PostgreSQL
+  SSLRequest. The default run sets no groups, so it shows PostgreSQL's defaults
+  (ssl_ecdh_curve prime256v1 until 17, ssl_groups X25519:prime256v1 from 18); the configured
+  run sets ssl_groups = X25519MLKEM768:X25519:prime256v1, a parameter PostgreSQL 17 does not
+  know, so a pg17 server refuses to start ("unrecognized configuration parameter"). The
+  postgres version and the libssl package of the image are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "citusdata/citus:{version}"
+      port: 5432
+      starttls: postgres
+      wait: 90s
+      env:
+        POSTGRES_HOST_AUTH_METHOD: trust
+      entrypoint: sh
+      cmd:
+        - -c
+        - >-
+          cp /pq/key.pem /tmp/pq-key.pem && chown postgres /tmp/pq-key.pem && chmod 600 /tmp/pq-key.pem &&
+          exec docker-entrypoint.sh postgres -c ssl=on -c ssl_cert_file=/pq/cert.pem
+          -c ssl_key_file=/tmp/pq-key.pem -c ssl_min_protocol_version=TLSv1.3 {{groups}}
+      configured:
+        groups: "-c ssl_groups=X25519MLKEM768:X25519:prime256v1"
+      config_hint: "ssl_groups = 'X25519MLKEM768:X25519:prime256v1'   (PostgreSQL 18+)"
+      fingerprint: ["sh", "-c", "postgres --version; dpkg-query -W -f='${db:Status-Abbrev} ${Package} ${Version}\\n' 'libssl3*' 'postgresql-*-citus*' 2>/dev/null | awk '/^ii/{print $2, $3}'"]

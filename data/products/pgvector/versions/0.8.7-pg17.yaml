@@ -1,0 +1,22 @@
+product: pgvector
+version: 0.8.7-pg17
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-26T20:38:22+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: pgvector/pgvector:0.8.7-pg17
+      digest: sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd
+      linked: 'postgres (PostgreSQL) 17.12 (Debian 17.12-1.pgdg12+1)
+
+        libssl3 3.0.22-1~deb12u2'
+      note: server refused to start with the PQ group configured
+      log: 'by editing pg_hba.conf or using the option -A, or --auth-local and --auth-host,
+        the next time you run initdb.
+
+        2026-12-26 20:36:53.091 GMT [47] FATAL:  unrecognized configuration parameter
+        "ssl_groups"'

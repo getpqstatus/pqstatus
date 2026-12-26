@@ -1,0 +1,25 @@
+product: pgvector
+version: 0.8.7-pg18
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-26T20:36:44+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: pgvector/pgvector:0.8.7-pg18
+      digest: sha256:38681dc6eaf55308e2a4c6de392d131652dcfac70e1263e35cd9b5ea3fe39782
+      linked: 'postgres (PostgreSQL) 18.7 (Debian 18.7-1.pgdg12+2)
+
+        libssl3 3.0.22-1~deb12u2'
+      note: server refused to start with the PQ group configured
+      log: 's
+
+        initdb: hint: You can change this by editing pg_hba.conf or using the option
+        -A, or --auth-local and --auth-host, the next time you run initdb.
+
+        pg_ctl: could not start server
+
+        Examine the log output.'
