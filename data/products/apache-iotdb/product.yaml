@@ -1,0 +1,88 @@
+id: apache-iotdb
+name: Apache IoTDB (official Docker image)
+category: server
+homepage: https://iotdb.apache.org
+description: >-
+  Time-series database for IoT (apache/iotdb, the <version>-standalone image: a ConfigNode and
+  a DataNode in one container). The DataNode's REST service (enable_rest_service, port 18080)
+  serves HTTPS with enable_https and a Java keystore (key_store_path / key_store_pwd) on Jetty's
+  SslContextFactory, i.e. the JDK's JSSE provider of the image's JRE (openjdk:11-jre-slim up to
+  1.3.x, eclipse-temurin:17-jre-focal from late 1.3 and in 2.x, per docker/src/main/Dockerfile-1c1d).
+  IoTDB has no TLS group setting; the group list is the JDK's jdk.tls.namedGroups system property.
+match:
+  docker: [apache/iotdb]
+versions:
+  source:
+    type: dockerhub
+    repository: apache/iotdb
+    # Standalone release tags are <version>-standalone; -confignode/-datanode/-node/-cluster
+    # images, -beta releases and the -1 rebuild tags (1.3.4-1, 2.0.2-1) are left out.
+    rewrite: [['^(\d+\.\d+\.\d+)-standalone$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  min: "1.0.0"     # Dec 2022, the first -standalone image (JDK 11): long before JSSE's hybrid ML-KEM groups
+  select: latest-patch-per-minor
+  # 1.3 received patch releases (1.3.5..1.3.7) alongside 2.0.x.
+  since_per: minor
+notes: >-
+  Version strings are IoTDB releases; the image tested is apache/iotdb:<version>-standalone.
+  The check runs the image's own entrypoint (/iotdb/sbin/start-1c1d.sh, which starts the
+  ConfigNode and then the DataNode) after appending the REST/HTTPS settings to the properties
+  file that carries them in that release (conf/iotdb-system.properties from 1.3.x on, else the
+  file whose template lists enable_rest_service: iotdb-common.properties in 1.0-1.2,
+  iotdb-datanode.properties in 1.3.0-1.3.2; Java properties files let a later key override an
+  earlier one): enable_rest_service=true, rest_service_port=18080, enable_https=true and a
+  PKCS12 keystore that the image's own keytool generates at start (self-signed RSA; the probe
+  does not verify certificates). client_auth stays false, so no trust store is used. No request
+  is made: the probe only completes the TLS 1.3 handshake. The default run sets no JVM option
+  (the JDK's default named groups); the configured run passes
+  -Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1 to the JVMs through JAVA_TOOL_OPTIONS
+  (the start scripts' java -version parsing ignores the "Picked up" line). A JDK that does not
+  know X25519MLKEM768 skips that name and refuses the PQ-only handshake with an alert, which is
+  the "unsupported" verdict. The image's java -version is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "apache/iotdb:{version}-standalone"
+      port: 18080
+      entrypoint: /bin/sh
+      cmd: ["/tmp/pq/start.sh"]
+      env:
+        JAVA_TOOL_OPTIONS: "{{jvm}}"
+      files:
+        /tmp/pq/start.sh: |
+          set -e
+          c=/iotdb/conf
+          if [ -f "$c/iotdb-system.properties" ]; then
+            f="$c/iotdb-system.properties"
+          else
+            f=$(grep -l 'enable_rest_service' "$c"/*.properties | head -1)
+          fi
+          if [ -z "$f" ]; then
+            echo "pqstatus: no properties file with the REST settings in $c" >&2
+            exit 1
+          fi
+          echo "pqstatus: REST/HTTPS settings appended to $f" >&2
+          ks=/tmp/pq-keystore.p12
+          rm -f "$ks"
+          keytool -genkeypair -alias pqstatus -keyalg RSA -keysize 2048 -validity 30 \
+            -dname CN=localhost -storetype PKCS12 -keystore "$ks" \
+            -storepass pqstatus -keypass pqstatus -noprompt
+          {
+            echo
+            echo 'enable_rest_service=true'
+            echo 'rest_service_port=18080'
+            echo 'enable_https=true'
+            echo "key_store_path=$ks"
+            echo 'key_store_pwd=pqstatus'
+          } >> "$f"
+          exec /iotdb/sbin/start-1c1d.sh
+      # ConfigNode, then DataNode registration, then the REST service.
+      wait: 170s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1 (JVM option of the DataNode: JAVA_TOOL_OPTIONS, or IOTDB_JMX_OPTS in conf/datanode-env.sh)"
+      fingerprint: ["sh", "-c", "java -version 2>&1 | grep -v 'Picked up' | head -2"]
