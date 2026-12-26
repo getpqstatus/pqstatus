@@ -1,0 +1,17 @@
+product: bamboo
+version: 13.0.3
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-26T06:39:11+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: atlassian/bamboo:13.0.3
+      digest: sha256:01771070de48e625d7476c2c33c9d3e215229f457f8320c41b20ef61d9c1033a
+      linked: 'openjdk version "25.0.5.1" 2026-11-17 LTS
+
+        bamboo 13.0.3'
+      negotiated: X25519MLKEM768

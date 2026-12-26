@@ -1,0 +1,77 @@
+id: bamboo
+name: Bamboo Data Center (official Docker image)
+category: server
+homepage: https://www.atlassian.com/software/bamboo
+description: >-
+  Atlassian's continuous integration and deployment server, self-hosted (atlassian/bamboo,
+  4.3M+ pulls). Bamboo runs in its bundled Apache Tomcat on the JDK of the image's Eclipse
+  Temurin base (/opt/java/openjdk), and Atlassian documents native HTTPS as a Tomcat SSL
+  connector in conf/server.xml served by the JDK's JSSE. Post-quantum key exchange on that
+  connector therefore follows the bundled JDK: its default named groups, or the ones set with
+  -Djdk.tls.namedGroups in JVM_SUPPORT_RECOMMENDED_ARGS.
+match:
+  docker: [atlassian/bamboo, atlassian/bamboo-server]
+versions:
+  source: {type: dockerhub, repository: atlassian/bamboo}
+  # Plain <major>.<minor>.<patch> tags are the default (Ubuntu) image, rebuilt in place; the
+  # -rN revisions, -jdkN, -ubuntu-*, -ubi* variants and floating tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  # 9.2 (Long Term Support, 2022, JDK 11/17 images) is long before any JDK negotiates hybrid
+  # ML-KEM in TLS; 7.x-9.1 images are left out to keep the matrix small.
+  # atlassian/bamboo-server (8.x-9.x, last pushed 2024-02) is not tested.
+  min: "9.2.0"
+  select: latest-patch-per-minor
+  # The LTS lines get bugfix releases and image rebuilds alongside the latest line.
+  since_per: minor
+notes: >-
+  Version strings are Bamboo releases (image tags). The check keeps the image's own startup
+  (tini and /entrypoint.py, which renders conf/server.xml from /opt/atlassian/etc/server.xml.j2,
+  drops to the bamboo user and runs bin/start-bamboo.sh -fg); before that, a wrapper adds one
+  connector to the stock template right after <Service name="Catalina">: an NIO connector on
+  8443 with SSLEnabled, pinned to Tomcat's JSSE implementation (the image also builds
+  tcnative and loads AprLifecycleListener, which would otherwise switch to OpenSSL), and an
+  SSLHostConfig whose Certificate is the test certificate and key in PEM. Same shape as the
+  jira-software and confluence checks. No database or license is configured, so Bamboo stays
+  on its setup wizard; the probe only completes the TLS handshake, offering X25519MLKEM768
+  only. The default run sets no JVM option (the bundled JDK's default named groups); the
+  configured run sets JVM_SUPPORT_RECOMMENDED_ARGS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1
+  (entrypoint.py appends its own -D options to that variable and bin/setenv.sh passes it to the
+  JVM). A JDK that does not know X25519MLKEM768 skips that name and refuses the PQ-only
+  handshake with an alert, which is the "unsupported" verdict. The bundled JVM version and
+  BAMBOO_VERSION are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "atlassian/bamboo:{version}"
+      port: 8443
+      env:
+        JVM_SUPPORT_RECOMMENDED_ARGS: "{{jvm}}"
+      files:
+        /srv/pq-connector.xml: |
+              <!-- pqstatus: HTTPS connector (JSSE) -->
+              <Connector port="8443" protocol="org.apache.coyote.http11.Http11NioProtocol"
+                         SSLEnabled="true" scheme="https" secure="true" maxThreads="20" bindOnInit="false"
+                         sslImplementationName="org.apache.tomcat.util.net.jsse.JSSEImplementation">
+                <SSLHostConfig>
+                  <Certificate certificateFile="/pq/cert.pem"
+                               certificateKeyFile="/pq/key.pem" type="EC" />
+                </SSLHostConfig>
+              </Connector>
+        /srv/pq-start.sh: |
+          set -e
+          t=/opt/atlassian/etc/server.xml.j2
+          grep -q '<Service name="Catalina">' "$t"
+          grep -q 'pqstatus: HTTPS connector' "$t" || sed -i '/<Service name="Catalina">/r /srv/pq-connector.xml' "$t"
+          exec /usr/bin/tini -- /entrypoint.py
+      entrypoint: /bin/sh
+      cmd: ["/srv/pq-start.sh"]
+      # Tomcat opens its connectors after the Bamboo web application has been initialised
+      # (1-2 minutes without a database); the probe's own limit is 180s.
+      wait: 170s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "JVM_SUPPORT_RECOMMENDED_ARGS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1 (HTTPS connector in conf/server.xml)"
+      fingerprint: ["sh", "-c", "/opt/java/openjdk/bin/java -version 2>&1 | head -1; echo \"bamboo $BAMBOO_VERSION\""]
