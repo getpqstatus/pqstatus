@@ -1,0 +1,24 @@
+product: citus
+version: 15.0.0-pg17
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-26T20:34:02+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: citusdata/citus:15.0.0-pg17
+      digest: sha256:bf2f1a6b32bcdaba877afc3f2d9d452793dc9b52b9742d7365e64accb7608545
+      linked: 'postgres (PostgreSQL) 17.12 (Debian 17.12-1.pgdg13+1)
+
+        libssl3t64 3.5.9-1~deb13u1
+
+        postgresql-17-citus-15.0 15.0.0.citus-2'
+      note: server refused to start with the PQ group configured
+      log: 'by editing pg_hba.conf or using the option -A, or --auth-local and --auth-host,
+        the next time you run initdb.
+
+        2026-12-26 20:32:32.650 GMT [47] FATAL:  unrecognized configuration parameter
+        "ssl_groups"'
