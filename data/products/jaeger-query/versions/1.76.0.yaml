@@ -1,0 +1,15 @@
+product: jaeger-query
+version: 1.76.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-26T12:28:22+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: jaegertracing/jaeger-query:1.76.0
+      digest: sha256:fc9f1552ec570f5bfae055c149bd67d83b936371f1947ff503127bb02204295e
+      linked: '{"gitCommit":"63b27e1810a710ac54dc4522da0538e540bdc545","gitVersion":"v1.76.0","buildDate":"2025-12-03T16:07:08Z"}'
+      negotiated: X25519MLKEM768
