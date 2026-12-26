@@ -1,0 +1,42 @@
+id: drawio
+name: draw.io (jgraph/drawio Docker image)
+category: server
+homepage: https://www.drawio.com
+description: >-
+  Self-hosted draw.io diagramming web app (jgraph/drawio, 34M+ Docker Hub pulls). The image
+  serves https on 8443 by itself. Up to 32.8.8 it ran the Java servlets on Tomcat
+  (tomcat:9.0-jre11-temurin, JSSE of JDK 11), whose entrypoint adds an 8443 connector with
+  SSLHostConfig protocols="TLSv1.2". From 33.0.2 (docker-drawio commit cbb7533, 2026-12-14) it
+  runs draw.io's own server on workerd, the Cloudflare Workers runtime (BoringSSL), with https
+  from src/main/server/selfhost/tls.capnp; workerd's tlsOptions have no key-exchange group
+  setting, so PQ key exchange follows workerd's BoringSSL defaults.
+match:
+  docker: [jgraph/drawio]
+versions:
+  source: {type: dockerhub, repository: jgraph/drawio}
+  # Release tags only: latest and dev are left out.
+  include: '^\d+\.\d+\.\d+$'
+  # 30.0.0 (2026, Tomcat on JDK 11): long before the workerd image.
+  min: "30.0.0"
+  # draw.io ships a new minor every few weeks on the same stack: one version per major line,
+  # bisection finds the release where the image changed.
+  select: latest-per-major
+notes: >-
+  Version strings are draw.io releases (image tags). The check starts the stock image with its
+  own entrypoint and no settings: without a certificate or keystore both image lines make a
+  self-signed certificate at start (keytool in the Tomcat images, openssl in the workerd ones)
+  and serve https on 8443. The probe does not verify certificates and only completes the TLS
+  handshake. Neither line has a TLS group setting a deployment can change (the Tomcat
+  connector is fixed to TLSv1.2 by the entrypoint and its JDK 11 has no ML-KEM groups;
+  workerd's tlsOptions take only keypair, minVersion, cipherList and client-certificate
+  options), so there is no configured run: the default handshake is the whole answer. The
+  fingerprint records the workerd version, or the Java version in the Tomcat images.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "jgraph/drawio:{version}"
+      port: 8443
+      # Tomcat (and the webapp deployment) or workerd plus the self-signed certificate.
+      wait: 120s
+      fingerprint: ["sh", "-c", "if command -v workerd >/dev/null 2>&1; then workerd --version; else java -version 2>&1 | head -2; fi"]
