@@ -1,0 +1,19 @@
+product: linuxserver-calibre
+version: v9.11.0-ls411
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-26T18:48:52+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/calibre:v9.11.0-ls411
+      digest: sha256:1993e0bb0be26c031f579f162e34c1fb7ebb0ab3599d79c34a33ebd026ac0957
+      linked: 'OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+
+        PRETTY_NAME="Ubuntu 26.04 LTS"
+
+        nginx version: nginx/1.28.3 (Ubuntu)'
+      negotiated: X25519MLKEM768
