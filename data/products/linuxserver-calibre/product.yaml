@@ -1,0 +1,59 @@
+id: linuxserver-calibre
+name: Calibre (linuxserver.io image)
+category: server
+homepage: https://docs.linuxserver.io/images/docker-calibre/
+description: >-
+  linuxserver/calibre (52M+ pulls): the Calibre e-book manager's desktop GUI served to the
+  browser by a linuxserver.io remote-desktop base image, which terminates HTTPS on
+  CUSTOM_HTTPS_PORT (8181 in this image) with a self-signed certificate it generates in
+  /config/ssl. The base, and with it the TLS server, changed over time: baseimage-kasmvnc on
+  Ubuntu 22.04 (2023-04) and 24.04 (2024-08), then baseimage-selkies on Ubuntu 24.04 (2025-07),
+  all with nginx and Ubuntu's OpenSSL (/defaults/default.conf, no ssl_ecdh_curve), and from
+  2026-04 baseimage-selkies on Ubuntu 26.04, where the selkies 2.x bundle serves HTTPS itself
+  (--https-port/--https-cert/--https-key) and no nginx config exists.
+match:
+  docker: [linuxserver/calibre, lscr.io/linuxserver/calibre, ghcr.io/linuxserver/calibre]
+versions:
+  source: {type: dockerhub, repository: linuxserver/calibre}
+  # Immutable build tags v<calibre>-ls<build>; the moving <ver>, version-*, latest, the old
+  # Calibre 4 line (v4-*) and per-architecture tags are left out.
+  include: '^v\d+\.\d+\.\d+-ls\d+$'
+  variant_strip: '-ls\d+$'
+  # Calibre 7.0 (2023-10) is on baseimage-kasmvnc (Ubuntu 22.04, OpenSSL 3.0): long before
+  # ML-KEM; older images used the rdesktop-web base and are left out.
+  min: "v7.0.0"
+  # Calibre ships a minor release nearly every month (60+ since 7.0): the newest build per
+  # major is checked and bisection over every build since v7.0.0 finds the first one that
+  # offers X25519MLKEM768.
+  select: latest-per-major
+notes: >-
+  Version strings are image build tags (linuxserver/calibre:<version>). The check starts the
+  image's own init (/init through sh) with CUSTOM_HTTPS_PORT=8181 set explicitly (the value
+  the image's Dockerfile sets; every base honours it) and probes 8181 with X25519MLKEM768
+  only. The default run changes nothing else. The configured run, needed only when the default
+  handshake fails, makes the documented nginx change before init-nginx copies
+  /defaults/default.conf: ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1 after the
+  server's ssl_certificate_key line. An OpenSSL that does not know the group makes nginx refuse
+  the configuration (SSL_CTX_set1_curves_list failed): the "unsupported" verdict. Images whose
+  selkies bundle serves HTTPS itself have no /defaults/default.conf and no group setting, so
+  there the default handshake is the whole answer. The system OpenSSL, the Ubuntu release and
+  nginx's version (if any) are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/calibre:{version}"
+      port: 8181
+      entrypoint: /bin/sh
+      cmd: ["-c", "{{setup}} exec /init"]
+      env:
+        CUSTOM_HTTPS_PORT: "8181"
+      configured:
+        setup: >-
+          f=/defaults/default.conf;
+          if [ -f $f ]; then sed -i '/ssl_certificate_key/a\  ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;' $f; grep -n 'ssl_ecdh_curve' $f; fi;
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in the HTTPS server block of /defaults/default.conf (nginx-based images)"
+      config_rejected: 'SSL_CTX_set1_curves_list\(.*\) failed'
+      # The remote-desktop stack (X/Wayland, the app) starts alongside the web server.
+      wait: 120s
+      fingerprint: ["sh", "-c", "openssl version; grep PRETTY_NAME /etc/os-release; nginx -v 2>&1 || true"]
