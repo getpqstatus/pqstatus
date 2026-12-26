@@ -1,0 +1,15 @@
+product: dashy
+version: 4.1.16
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-26T00:44:07+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: lissy93/dashy:4.1.16
+      digest: sha256:743076725d77a8171abd9e52eb998330c96085cd859edffaab0d5d9ee8b210cd
+      linked: node v22.22.3 openssl 3.5.6
+      negotiated: X25519MLKEM768
