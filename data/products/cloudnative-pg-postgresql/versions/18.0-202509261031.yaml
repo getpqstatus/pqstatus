@@ -1,0 +1,18 @@
+product: cloudnative-pg-postgresql
+version: 18.0-202509261031
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: ssl_groups = 'X25519MLKEM768:X25519:prime256v1'   (PostgreSQL 18+)
+    checked_at: '2026-12-26T22:44:52+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: ghcr.io/cloudnative-pg/postgresql:18.0-202509261031-standard-trixie
+      digest: sha256:6f0f41dffed078d700963eb6e0ca918815d603c97ef1875fe1db01db70d18ed5
+      linked: 'postgres (PostgreSQL) 18.0 (Debian 18.0-1.pgdg13+3)
+
+        libssl3t64 3.5.1-1'
+      negotiated: X25519MLKEM768
