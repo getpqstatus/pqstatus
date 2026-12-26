@@ -1,0 +1,16 @@
+product: apache-tika
+version: 4.2.0-2
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-26T08:37:23+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: apache/tika:4.2.0-2
+      digest: sha256:0f0fbd7f053a2a9941b816ce6d6974493f5527f40c4d3491f9c2cecec30e612c
+      linked: "tika 4.2.0\nNOTE: Picked up JDK_JAVA_OPTIONS: \nopenjdk version \"\
+        25.0.5.1\" 2026-11-17"
+      negotiated: X25519MLKEM768
