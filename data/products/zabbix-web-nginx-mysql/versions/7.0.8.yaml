@@ -1,0 +1,20 @@
+product: zabbix-web-nginx-mysql
+version: 7.0.8
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-26T00:35:04+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: zabbix/zabbix-web-nginx-mysql:alpine-7.0.8
+      digest: sha256:81d1ef12cc4cbfa9dcfb68da829ebb4900f4bd9943ef3b40d8015f794e675223
+      linked: 'nginx version: nginx/1.26.2 built with OpenSSL 3.3.2 3 Sep 2024'
+      note: server refused to start with the PQ group configured
+      log: '2026/12/26 00:34:04 [emerg] 1#1: SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1")
+        failed
+
+        nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1")
+        failed'

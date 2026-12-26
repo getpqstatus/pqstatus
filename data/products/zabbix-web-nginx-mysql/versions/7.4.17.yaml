@@ -1,0 +1,15 @@
+product: zabbix-web-nginx-mysql
+version: 7.4.17
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-26T00:28:27+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: zabbix/zabbix-web-nginx-mysql:alpine-7.4.17
+      digest: sha256:9ff0da10c88e72f83b8bd9518575647a3f533355633420b1d3ed3d1c97728208
+      linked: 'nginx version: nginx/1.30.9 built with OpenSSL 3.5.10 1 Dec 2026'
+      negotiated: X25519MLKEM768
