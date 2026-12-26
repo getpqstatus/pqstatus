@@ -1,0 +1,15 @@
+product: apache-tika
+version: 3.2.3.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-26T08:38:21+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: apache/tika:3.2.3.0
+      digest: sha256:c0154cb95587cde64be74f35ada1a2bd7892219f3f0ac3c9dc6cab34046b3573
+      linked: "tika 3.2.3\nNOTE: Picked up JDK_JAVA_OPTIONS: \nopenjdk version \"\
+        21.0.8\" 2025-07-15"
