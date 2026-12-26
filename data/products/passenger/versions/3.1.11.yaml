@@ -1,0 +1,24 @@
+product: passenger
+version: 3.1.11
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-26T16:40:19+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: phusion/passenger-customizable:3.1.11
+      digest: sha256:5aa64d287bc84f7a28879b51a9cfea5add429b9e240d374d5e71c45be4839b84
+      linked: 'built with OpenSSL 3.0.13
+
+        OpenSSL 3.0.13 30 Jan 2024 (Library: OpenSSL 3.0.13 30 Jan 2024)
+
+        Phusion Passenger(R) 6.1.8
+
+        VERSION_CODENAME=noble'
+      note: server rejected the PQ group setting
+      log: '16:40:04 [emerg] 162#162: SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed (SSL: error:0A080106:SSL routines::passed invalid argument:group ''X25519MLKEM768''
+        cannot be set)'

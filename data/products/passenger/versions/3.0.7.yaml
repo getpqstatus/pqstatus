@@ -1,0 +1,23 @@
+product: passenger
+version: 3.0.7
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-26T16:41:34+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: phusion/passenger-customizable:3.0.7
+      digest: sha256:0d52787d04fc67b5f70020cf6dafd6027fe688d4428c168da52c338778ab2960
+      linked: 'built with OpenSSL 3.0.2
+
+        OpenSSL 3.0.2 15 Mar 2022 (Library: OpenSSL 3.0.2 15 Mar 2022)
+
+        Phusion Passenger(R) 6.0.23
+
+        VERSION_CODENAME=jammy'
+      note: server rejected the PQ group setting
+      log: '2026/12/26 16:41:21 [emerg] 175#175: SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed'
