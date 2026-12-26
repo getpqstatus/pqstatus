@@ -1,0 +1,16 @@
+product: apache-doris
+version: 2.1.11
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-26T05:11:07+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: apache/doris:fe-2.1.11
+      digest: sha256:f0d54ae0e7ca21e93cafcc0324c1b153fd15eb6a77e9bd5f3d239557940b9fb8
+      linked: 'openjdk version "1.8.0_352-352"
+
+        OpenJDK Runtime Environment (build 1.8.0_352-352-b08)'
