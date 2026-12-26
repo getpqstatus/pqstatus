@@ -1,0 +1,15 @@
+product: zabbix-web-apache-mysql
+version: 7.4.8
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-26T02:38:12+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: zabbix/zabbix-web-apache-mysql:alpine-7.4.8
+      digest: sha256:4a1492ee9cb01465d0bfb944f1f79839a383b568027150621ae193a6be02cbd6
+      linked: 'Server version: Apache/2.4.66 (Unix) apache2-ssl-2.4.66-r0 libssl3-3.5.5-r0'
+      negotiated: X25519MLKEM768
