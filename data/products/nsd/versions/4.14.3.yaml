@@ -1,0 +1,17 @@
+product: nsd
+version: 4.14.3
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-26T10:27:04+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: kometchtech/nsd:4.14.3
+      digest: sha256:57ddc33ff901150063315c9b6000bdfa9c0f9efd70a9f406e02f609fa97d5974
+      linked: 'NSD version 4.14.3
+
+        OpenSSL 3.5.6 7 Apr 2026 (Library: OpenSSL 3.5.6 7 Apr 2026)'
+      negotiated: X25519MLKEM768
