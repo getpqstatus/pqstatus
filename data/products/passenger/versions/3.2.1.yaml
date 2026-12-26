@@ -1,0 +1,21 @@
+product: passenger
+version: 3.2.1
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-26T16:42:11+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: phusion/passenger-customizable:3.2.1
+      digest: sha256:08d44787ccdbd41e8fafa131886fac15a1577e9c136f8a5724904768d185da1e
+      linked: 'built with OpenSSL 3.5.5
+
+        OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+
+        Phusion Passenger(R) 6.2.1
+
+        VERSION_CODENAME=resolute'
+      negotiated: X25519MLKEM768

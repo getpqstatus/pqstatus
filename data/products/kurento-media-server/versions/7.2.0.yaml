@@ -1,0 +1,14 @@
+product: kurento-media-server
+version: 7.2.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-26T16:30:25+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: kurento/kurento-media-server:7.2.0
+      digest: sha256:6e0da1b3cc2756744a68bbd82324935a9f9904976aeab34e35defb0bd1725a93
+      linked: "kurento-media-server 7.2.0-1kurento1\nlibssl3 \nlibssl3t64 3.0.13-0ubuntu3.5"

@@ -1,0 +1,61 @@
+id: passenger
+name: Phusion Passenger (passenger-docker image)
+category: server
+homepage: https://github.com/phusion/passenger-docker
+description: >-
+  Phusion Passenger app server in Phusion's official Docker images
+  (phusion/passenger-customizable, 740k+ Docker Hub pulls; passenger-full and the per-language
+  passenger-* images are built from the same recipe). Passenger runs as a module of the
+  image's nginx (Ubuntu's nginx with Passenger's libnginx-mod-http-passenger), so TLS for apps
+  served by the image is terminated by that nginx on the Ubuntu base's system OpenSSL: Ubuntu
+  24.04 noble (OpenSSL 3.0) for the 3.0 and 3.1 image releases, Ubuntu 26.04 resolute
+  (OpenSSL 3.5, nginx 1.28) from 3.2.0 (2026-08-18, passenger-docker CHANGELOG).
+match:
+  docker: [phusion/passenger-customizable]
+versions:
+  source: {type: dockerhub, repository: phusion/passenger-customizable}
+  # Image releases only (3.2.6 ...); the -amd64 / -arm64 per-architecture tags and latest are
+  # left out.
+  include: '^\d+\.\d+\.\d+$'
+  # 3.0.0 (January 2024): first image release on Ubuntu 24.04 noble, whose OpenSSL 3.0 has no
+  # ML-KEM, long before the resolute base.
+  min: "3.0.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are passenger-docker image releases (phusion/passenger-customizable:<version>),
+  not Passenger releases; the Passenger, nginx and OpenSSL versions of each image are recorded.
+  The check follows the image's README: it enables the nginx runit service (rm
+  /etc/service/nginx/down, which ships disabled) and adds a virtual host in
+  /etc/nginx/sites-enabled listening on 443 ssl with the test certificate, then runs the image's
+  own /sbin/my_init. The virtual host serves a fixed response (no app is deployed); the probe
+  only completes the TLS handshake. The default run sets no ssl_ecdh_curve, so nginx uses
+  OpenSSL's default groups. The configured run adds ssl_ecdh_curve
+  X25519MLKEM768:X25519:prime256v1:secp384r1; to that server block. When the image's OpenSSL
+  does not know the group, nginx refuses the configuration (SSL_CTX_set1_curves_list failed)
+  and runit keeps restarting it while my_init keeps the container up: the "unsupported"
+  verdict.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "phusion/passenger-customizable:{version}"
+      port: 443
+      entrypoint: /bin/bash
+      cmd: ["-c", "rm -f /etc/service/nginx/down && exec /sbin/my_init"]
+      files:
+        /etc/nginx/sites-enabled/pqstatus.conf: |
+          server {
+            listen 443 ssl;
+            server_name pqstatus.test;
+            ssl_certificate /pq/cert.pem;
+            ssl_certificate_key /pq/key.pem;
+            ssl_protocols TLSv1.2 TLSv1.3;
+            {{groups}}
+            return 200 "ok\n";
+          }
+      configured:
+        groups: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;"
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in the nginx server block"
+      config_rejected: 'SSL_CTX_set1_curves_list\(.*\) failed'
+      wait: 60s
+      fingerprint: ["sh", "-c", "nginx -V 2>&1 | grep -io 'built with openssl [0-9.a-z]*'; openssl version; passenger-config --version; grep VERSION_CODENAME /etc/os-release"]

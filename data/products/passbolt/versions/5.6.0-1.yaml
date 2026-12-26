@@ -1,0 +1,17 @@
+product: passbolt
+version: 5.6.0-1
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-26T16:39:28+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: passbolt/passbolt:5.6.0-1-ce
+      digest: sha256:f31075d1cfde0c99733c934c0be9b260266b4b239ef7bffe3654aabcec12f861
+      linked: 'built with OpenSSL 3.5.1
+
+        OpenSSL 3.5.1 1 Jul 2025 (Library: OpenSSL 3.5.1 1 Jul 2025)'
+      negotiated: X25519MLKEM768
