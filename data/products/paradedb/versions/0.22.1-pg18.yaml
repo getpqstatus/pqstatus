@@ -1,0 +1,18 @@
+product: paradedb
+version: 0.22.1-pg18
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: ssl_groups = 'X25519MLKEM768:X25519:prime256v1'   (PostgreSQL 18+)
+    checked_at: '2026-12-26T20:51:07+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: paradedb/paradedb:0.22.1-pg18
+      digest: sha256:00d84bcdb02dc24dd0c163bdbc8966be4c943409fd212efe659a46d35f4d45f8
+      linked: 'postgres (PostgreSQL) 18.3 (Debian 18.3-1.pgdg13+1)
+
+        libssl3t64 3.5.5-1~deb13u1'
+      negotiated: X25519MLKEM768
