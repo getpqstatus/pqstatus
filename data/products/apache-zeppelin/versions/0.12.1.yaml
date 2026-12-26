@@ -1,0 +1,16 @@
+product: apache-zeppelin
+version: 0.12.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-26T06:31:12+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: apache/zeppelin:0.12.1
+      digest: sha256:ebb76b9b98f1b5457cd10c118fc6624269918a3602711a08d9f237673c0c0abb
+      linked: 'openjdk version "11.0.27" 2025-04-15
+
+        OpenJDK Runtime Environment (build 11.0.27+6-post-Ubuntu-0ubuntu120.04)'
