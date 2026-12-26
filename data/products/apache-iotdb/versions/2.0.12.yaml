@@ -1,0 +1,16 @@
+product: apache-iotdb
+version: 2.0.12
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-26T04:28:08+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: apache/iotdb:2.0.12-standalone
+      digest: sha256:eb4c53cc11ba7ce4c502602ee2a5f377a41be81c040ff7064e9c96bbbf9ec9fd
+      linked: 'openjdk version "17.0.21.1" 2026-11-17
+
+        OpenJDK Runtime Environment (build 17.0.21.1+2-1-22.04.1-Ubuntu)'
