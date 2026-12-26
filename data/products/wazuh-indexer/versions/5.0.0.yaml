@@ -1,0 +1,17 @@
+product: wazuh-indexer
+version: 5.0.0
+capabilities:
+  tls-hybrid-kex:
+    status: unknown
+    checked_at: '2026-12-26T04:33:33+00:00'
+    attempts: 1
+    last_error: 'default config: server not reachable: dial tcp 127.0.0.1:38465: connect:
+      connection refused ditLogImpl
+
+      [2026-12-26T04:30:58,934][INFO ][o.o.n.Node               ] [node-1] closed
+
+      ERROR: [1] bootstrap checks failed
+
+      [1]: memory locking requested for opensearch process but memory is not locked
+
+      ERROR: O'
