@@ -1,0 +1,19 @@
+product: linuxserver-calibre
+version: v9.21.0-ls440
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-26T18:42:31+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/calibre:v9.21.0-ls440
+      digest: sha256:b5fe87a9d43d88f309972ab1a45a963883405ab35913d1d80854aeeb210e41a6
+      linked: 'OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+
+        PRETTY_NAME="Ubuntu 26.04.1 LTS"
+
+        sh: 1: nginx: not found'
+      negotiated: X25519MLKEM768
