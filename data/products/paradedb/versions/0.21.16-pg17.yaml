@@ -1,0 +1,22 @@
+product: paradedb
+version: 0.21.16-pg17
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-26T20:50:06+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: paradedb/paradedb:0.21.16-pg17
+      digest: sha256:c17a1632378481815b61d2659bd22574418a3677f6e1e69f1977b0c66489e094
+      linked: 'postgres (PostgreSQL) 17.9 (Debian 17.9-1.pgdg12+1)
+
+        libssl3 3.0.18-1~deb12u2'
+      note: server refused to start with the PQ group configured
+      log: 'by editing pg_hba.conf or using the option -A, or --auth-local and --auth-host,
+        the next time you run initdb.
+
+        2026-12-26 20:48:36.922 GMT [47] FATAL:  unrecognized configuration parameter
+        "ssl_groups"'

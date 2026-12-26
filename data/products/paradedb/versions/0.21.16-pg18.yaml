@@ -1,0 +1,25 @@
+product: paradedb
+version: 0.21.16-pg18
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-26T20:48:19+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: paradedb/paradedb:0.21.16-pg18
+      digest: sha256:d188a7fb0ca475a52bae4b1ee678074b4d7aca1e66870417b32b6c76da5b91d6
+      linked: 'postgres (PostgreSQL) 18.3 (Debian 18.3-1.pgdg12+1)
+
+        libssl3 3.0.18-1~deb12u2'
+      note: server refused to start with the PQ group configured
+      log: 's
+
+        initdb: hint: You can change this by editing pg_hba.conf or using the option
+        -A, or --auth-local and --auth-host, the next time you run initdb.
+
+        pg_ctl: could not start server
+
+        Examine the log output.'
