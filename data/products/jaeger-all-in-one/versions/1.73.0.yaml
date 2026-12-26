@@ -1,0 +1,15 @@
+product: jaeger-all-in-one
+version: 1.73.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-26T10:37:41+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: jaegertracing/all-in-one:1.73.0
+      digest: sha256:fe884668a2bf8d586b6fb7697d48a6a19a02f9e78a1eddf09c5b0f08c27d63b9
+      linked: '{"gitCommit":"7f883c9866012026b5751592700e07ede50dbd9b","gitVersion":"v1.73.0","buildDate":"2025-09-03T18:28:19Z"}'
+      negotiated: X25519MLKEM768
