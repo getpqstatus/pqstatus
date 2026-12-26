@@ -1,0 +1,44 @@
+id: jaeger-collector
+name: Jaeger v1 collector (official container image)
+category: server
+homepage: https://www.jaegertracing.io
+description: >-
+  The span collector of Jaeger v1 (jaegertracing/jaeger-collector), which shipped as separate
+  images (collector, query, agent, ingester) until Jaeger v1 ended with 1.76.0 in December 2025;
+  Jaeger v2 (one image, tracked as jaeger) replaced it. Written in Go: its OTLP HTTP receiver
+  serves TLS with --collector.otlp.http.tls.enabled/.cert/.key through Go's crypto/tls (via
+  the OpenTelemetry Collector's configtls in later releases). The flags have no curve or group
+  option, so PQ key exchange follows the Go defaults of each build, i.e. the go directive of
+  Jaeger's go.mod and the toolchain it was built with (go 1.21-1.23 up to 1.72.0, go 1.24.6
+  with toolchain go1.25 from 1.73.0; checked in go.mod on 2026-12-26).
+match:
+  docker: [jaegertracing/jaeger-collector]
+versions:
+  source: {type: dockerhub, repository: jaegertracing/jaeger-collector}
+  # Release tags only: latest and the floating major/minor tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "1.60.0"     # Sep 2024, go 1.21 (toolchain go1.22.5): before Go's default ML-KEM
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags (Jaeger releases). The check runs the image's own entrypoint
+  (/go/bin/collector-linux) with SPAN_STORAGE_TYPE=memory, so no Cassandra or Elasticsearch is
+  needed, and enables TLS on the OTLP HTTP receiver (4318) with the test certificate and key:
+  --collector.otlp.http.tls.enabled=true, --collector.otlp.http.tls.cert, --collector.otlp.http.tls.key.
+  The probe only completes the TLS handshake on 4318. There is no configured run: the
+  collector's TLS flags have no curve setting (only cipher suites and min/max version), so the
+  default handshake is the whole answer. "collector-linux version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "jaegertracing/jaeger-collector:{version}"
+      port: 4318
+      wait: 60s
+      env:
+        SPAN_STORAGE_TYPE: memory
+      cmd:
+        - "--collector.otlp.enabled=true"
+        - "--collector.otlp.http.tls.enabled=true"
+        - "--collector.otlp.http.tls.cert=/pq/cert.pem"
+        - "--collector.otlp.http.tls.key=/pq/key.pem"
+      fingerprint: ["/go/bin/collector-linux", "version"]
