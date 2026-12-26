@@ -1,0 +1,42 @@
+id: wetty
+name: WeTTY (official Docker image)
+category: server
+homepage: https://github.com/butlerx/wetty
+description: >-
+  Terminal in the browser over HTTP/HTTPS and WebSocket (wettyoss/wetty). With --ssl-key and
+  --ssl-cert it terminates TLS itself. Up to 3.x the server is Node.js (https.createServer with
+  only key and cert, no group option), so PQ key exchange follows the Node.js (OpenSSL) of the
+  image: node:current-alpine for 2.x, node:22-alpine for 3.x. From 5.0 the HTTP server is a Rust
+  native addon (crates/server: axum-server over rustls 0.23 with the aws-lc-rs provider and its
+  default groups), so the TLS stack changes with that release line. Neither has a TLS group
+  setting.
+match:
+  docker: [wettyoss/wetty]
+versions:
+  source: {type: dockerhub, repository: wettyoss/wetty}
+  # Release tags only: the sha-*, floating major/minor tags, main, ssh, rc and dependabot tags are
+  # left out. The oldest release image on Docker Hub is 2.1.3 (2022, Node 17/18 with OpenSSL
+  # 3.0): long before any ML-KEM support; there are no images for 3.0.1-3.3.5.
+  include: '^\d+\.\d+\.\d+$'
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are WeTTY releases (image tags). The check runs the image's own server,
+  node ./build/main.js from /usr/src/app (the 2.x image's "yarn start" is NODE_ENV=production
+  node . with main ./build/main.js, the 3.x and 5.x images run node ./build/main.js), with
+  NODE_ENV=production, --host 0.0.0.0 --port 3000 and --ssl-key / --ssl-cert set to the test key
+  and certificate. No SSH target is needed: WeTTY only connects to SSH when a terminal session
+  opens, and the probe only completes the TLS handshake on 3000. WeTTY has no group or curve
+  setting, so the default handshake is the whole answer. The Node.js version and whether the
+  image carries the 5.x Rust server addon (build/wetty_server.node) are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "wettyoss/wetty:{version}"
+      port: 3000
+      wait: 60s
+      entrypoint: node
+      cmd: ["./build/main.js", "--host", "0.0.0.0", "--port", "3000", "--ssl-key", "/pq/key.pem", "--ssl-cert", "/pq/cert.pem"]
+      env:
+        NODE_ENV: production
+      fingerprint: ["sh", "-c", "node --version; if [ -f /usr/src/app/build/wetty_server.node ]; then echo 'server: Rust addon (rustls, aws-lc-rs)'; else echo 'server: Node.js https'; fi"]
