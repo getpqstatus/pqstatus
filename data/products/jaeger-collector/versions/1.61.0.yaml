@@ -1,0 +1,14 @@
+product: jaeger-collector
+version: 1.61.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-26T10:38:37+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: jaegertracing/jaeger-collector:1.61.0
+      digest: sha256:34754759720540542b9b44613e591aa112b13b692804490bfc0e225ecf0a345d
+      linked: '{"gitCommit":"0824fc250c672c53afd8730651f133134a2079fb","gitVersion":"v1.61.0","buildDate":"2024-09-15T01:47:31Z"}'
