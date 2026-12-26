@@ -1,0 +1,44 @@
+id: jaeger-query
+name: Jaeger v1 query service (official container image)
+category: server
+homepage: https://www.jaegertracing.io
+description: >-
+  The query service (UI and HTTP API) of Jaeger v1 (jaegertracing/jaeger-query), which shipped
+  as separate images (collector, query, agent, ingester) until Jaeger v1 ended with 1.76.0 in
+  December 2025; Jaeger v2 (one image, tracked as jaeger) replaced it. Written in Go: its HTTP
+  server (16686) serves TLS with --query.http.tls.enabled/.cert/.key (tlscfg prefix
+  "query.http" in cmd/query/app/flags.go) through Go's crypto/tls. The flags have no curve or
+  group option, so PQ key exchange follows the Go defaults of each build, i.e. the go directive
+  of Jaeger's go.mod and the toolchain it was built with (go 1.21.0 with toolchain go1.22.5 in
+  1.60.0, go 1.24.6 with toolchain go1.25.4 in 1.76.0; checked in go.mod on 2026-12-26).
+match:
+  docker: [jaegertracing/jaeger-query]
+versions:
+  source: {type: dockerhub, repository: jaegertracing/jaeger-query}
+  # Release tags only: latest and the floating major/minor tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "1.60.0"     # Sep 2024, go 1.21 (toolchain go1.22.5): before Go's default ML-KEM
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags (Jaeger releases). The check runs the image's own entrypoint
+  (/go/bin/query-linux) with SPAN_STORAGE_TYPE=memory (an empty in-process store, so no
+  Cassandra or Elasticsearch is needed) and enables TLS on the query HTTP server (16686) with the
+  test certificate and key: --query.http.tls.enabled=true, --query.http.tls.cert,
+  --query.http.tls.key. The probe only completes the TLS handshake on 16686. There is no
+  configured run: the query service's TLS flags have no curve setting (only cipher suites and
+  min/max version), so the default handshake is the whole answer. "query-linux version" is
+  recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "jaegertracing/jaeger-query:{version}"
+      port: 16686
+      wait: 60s
+      env:
+        SPAN_STORAGE_TYPE: memory
+      cmd:
+        - "--query.http.tls.enabled=true"
+        - "--query.http.tls.cert=/pq/cert.pem"
+        - "--query.http.tls.key=/pq/key.pem"
+      fingerprint: ["/go/bin/query-linux", "version"]
