@@ -1,0 +1,92 @@
+id: apache-doris
+name: Apache Doris FE (official Docker image)
+category: server
+homepage: https://doris.apache.org
+description: >-
+  Real-time analytical (MPP) database. The frontend (apache/doris:fe-<version> image) serves its
+  HTTP API and web UI through Spring Boot on Jetty; with enable_https it serves HTTPS on
+  https_port (8050) from a Java keystore (key_store_path / key_store_password / key_store_type /
+  key_store_alias in fe.conf), i.e. through the JDK's JSSE provider of the image's JDK (JDK 8 for
+  2.x, JDK 17 from 3.0, per docker/runtime/fe/Dockerfile). Doris has no TLS group setting; the
+  group list is the JDK's jdk.tls.namedGroups system property. The backend (C++, OpenSSL) and the
+  MySQL-protocol port (STARTTLS-style upgrade) are not tested here.
+match:
+  docker: [apache/doris]
+versions:
+  source:
+    type: dockerhub
+    repository: apache/doris
+    # FE images are fe-<version>; be-/ms-/broker-/all-in-one-/base- images, the -slim,
+    # -ubi9 and -ubuntu26.04 variants and fe-latest are left out.
+    rewrite: [['^fe-(\d+\.\d+\.\d+(?:\.\d+)?)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+(\.\d+)?$'
+  min: "2.1.0"     # the oldest fe- tags on Docker Hub are 2.1.7 (Feb 2025, JDK 8): long before JSSE's hybrid ML-KEM groups
+  select: latest-patch-per-minor
+  # 2.1, 3.0, 3.1, 4.0 and 4.1 all received patch releases in parallel.
+  since_per: minor
+notes: >-
+  Version strings are Doris releases; the image tested is apache/doris:fe-<version>. The check
+  bypasses the image's entrypoint (init_fe.sh, which only derives FE_SERVERS/FE_ID cluster
+  settings and then runs start_fe.sh) and runs the package's own bin/start_fe.sh --console as a
+  single master FE with no backend, which is enough for the HTTP server to come up. Before
+  starting it appends to conf/fe.conf (later keys override earlier ones): enable_https = true,
+  https_port = 8050 and a PKCS12 keystore that the image's own keytool generates at start
+  (self-signed RSA, alias doris_ssl_certificate; the probe does not verify certificates). The
+  JVM heap options in fe.conf (-Xmx8192m/-Xms8192m) are lowered to 2048m so the FE fits the
+  runner; nothing else in fe.conf changes. No request is made: the probe only completes the TLS
+  handshake. The default run sets no JVM option (the JDK's default named groups); the
+  configured run passes -Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1 through
+  JAVA_TOOL_OPTIONS (start_fe.sh's java -version parsing only reads the "version" line). A JDK
+  that does not know X25519MLKEM768 skips that name and refuses the PQ-only handshake with an
+  alert, which is the "unsupported" verdict. The image's java -version is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "apache/doris:fe-{version}"
+      port: 8050
+      entrypoint: /bin/bash
+      cmd: ["/tmp/pq/start.sh"]
+      env:
+        JAVA_TOOL_OPTIONS: "{{jvm}}"
+      files:
+        /tmp/pq/start.sh: |
+          set -e
+          fe=/opt/apache-doris/fe
+          conf="$fe/conf/fe.conf"
+          if [ ! -f "$conf" ] || [ ! -x "$fe/bin/start_fe.sh" ]; then
+            echo "pqstatus: no $conf or $fe/bin/start_fe.sh in this image" >&2
+            exit 1
+          fi
+          ks=/tmp/pq-keystore.p12
+          rm -f "$ks"
+          keytool -genkeypair -alias doris_ssl_certificate -keyalg RSA -keysize 2048 -validity 30 \
+            -dname CN=localhost -storetype PKCS12 -keystore "$ks" \
+            -storepass pqstatus -keypass pqstatus -noprompt
+          sed -i -E 's/-Xm([sx])[0-9]+[mMgG]/-Xm\12048m/g' "$conf"
+          {
+            echo
+            echo 'enable_https = true'
+            echo 'https_port = 8050'
+            echo "key_store_path = $ks"
+            echo 'key_store_password = pqstatus'
+            echo 'key_store_type = PKCS12'
+            echo 'key_store_alias = doris_ssl_certificate'
+          } >> "$conf"
+          echo "pqstatus: HTTPS settings appended to $conf" >&2
+          mkdir -p "$fe/log" "$fe/doris-meta"
+          touch "$fe/log/fe.out"
+          # --console keeps the FE in the foreground but writes its output to log/fe.out:
+          # stream that file to the container log and exit when the FE exits.
+          tail -n +1 -F "$fe/log/fe.out" &
+          cd "$fe"
+          "$fe/bin/start_fe.sh" --console
+      # Catalog (BDB JE) initialisation, then the Spring Boot HTTP server.
+      wait: 170s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1 (JVM option of the FE: JAVA_OPTS_FOR_JDK_17 in fe.conf, or JAVA_TOOL_OPTIONS)"
+      fingerprint: ["sh", "-c", "java -version 2>&1 | grep -v 'Picked up' | head -2"]
