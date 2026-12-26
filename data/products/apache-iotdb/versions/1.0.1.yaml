@@ -1,0 +1,16 @@
+product: apache-iotdb
+version: 1.0.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-26T04:29:57+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: apache/iotdb:1.0.1-standalone
+      digest: sha256:e1ff13bb7d02ee94a3f710960f8608c6e610875b95e8978ba1d76899fd2b102d
+      linked: 'openjdk version "11.0.18" 2023-01-17
+
+        OpenJDK Runtime Environment Temurin-11.0.18+10 (build 11.0.18+10)'
