@@ -1,0 +1,15 @@
+product: surrealdb
+version: 4.1.5
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-26T10:46:21+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: surrealdb/surrealdb:v4.1.5
+      digest: sha256:e6be8b4861a993cf2a6214723540c090716efb95c205e8be10904d56327467dc
+      linked: 4.1.5 for linux on x86_64
+      negotiated: X25519MLKEM768

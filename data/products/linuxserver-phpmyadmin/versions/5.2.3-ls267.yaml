@@ -1,0 +1,17 @@
+product: linuxserver-phpmyadmin
+version: 5.2.3-ls267
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-26T10:21:08+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/phpmyadmin:5.2.3-ls267
+      digest: sha256:b2bf8c926479e63ae54144c067bae0d8fd3a011ae3f287597cd1d1a2b82195a3
+      linked: 'built with OpenSSL 3.5.10
+
+        OpenSSL 3.5.10 1 Dec 2026 (Library: OpenSSL 3.5.10 1 Dec 2026)'
+      negotiated: X25519MLKEM768

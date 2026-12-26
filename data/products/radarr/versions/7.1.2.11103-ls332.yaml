@@ -1,0 +1,17 @@
+product: radarr
+version: 7.1.2.11103-ls332
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-26T10:39:08+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/radarr:7.1.2.11103-ls332
+      digest: sha256:70ac2568d013c5dbdd19c4d44096aa21bf6bd4f72df1c0acbb5a032074b3ca3d
+      linked: 'libssl3-3.5.10-r0
+
+        Microsoft.NETCore.App.Runtime.linux-musl-x64/10.0.16'
+      negotiated: X25519MLKEM768

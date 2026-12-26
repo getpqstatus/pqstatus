@@ -1,0 +1,17 @@
+product: linuxserver-nextcloud
+version: 35.0.4-ls9
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-26T10:17:00+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/nextcloud:35.0.4-ls9
+      digest: sha256:9af5c1e9fac6f1c2d10389a53605c09cdf09f47f108418de673b563bafbbb0f5
+      linked: 'built with OpenSSL 3.5.10
+
+        OpenSSL 3.5.10 1 Dec 2026 (Library: OpenSSL 3.5.10 1 Dec 2026)'
+      negotiated: X25519MLKEM768

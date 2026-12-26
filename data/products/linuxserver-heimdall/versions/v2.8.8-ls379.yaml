@@ -1,0 +1,17 @@
+product: linuxserver-heimdall
+version: v2.8.8-ls379
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-26T10:46:37+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/heimdall:v2.8.8-ls379
+      digest: sha256:93133c855969ed6db1ca9ec4ffdf23d78d5e6edac7bd795d3a200447d4017d80
+      linked: 'built with OpenSSL 3.5.10
+
+        OpenSSL 3.5.10 1 Dec 2026 (Library: OpenSSL 3.5.10 1 Dec 2026)'
+      negotiated: X25519MLKEM768

@@ -1,0 +1,16 @@
+product: openhab
+version: 5.3.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-26T10:47:11+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: openhab/openhab:5.3.0
+      digest: sha256:143fea51ea25de03e852645c01b67439c2a73e1327ac95404ef4552e78e4a5b5
+      linked: 'openhab-distro  : 5.3.0
+
+        OpenJDK Runtime Environment (build 21.0.13.1+2-1-deb13u1-Debian)'

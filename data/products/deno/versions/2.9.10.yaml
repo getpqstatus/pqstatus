@@ -1,0 +1,16 @@
+product: deno
+version: 2.9.10
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-26T10:26:13+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: denoland/deno:2.9.10
+      digest: sha256:1a0ab94dea00a082299e85063c19ffb821ab797f3c5f7539212a866bb1ebe34c
+      linked: deno 2.9.10 (stable, release, x86_64-unknown-linux-gnu) v8 15.8.62.23-rusty
+        typescript 6.0.3
+      negotiated: X25519MLKEM768

@@ -1,0 +1,13 @@
+product: russh
+version: 0.67.1
+released: '2026-12-22'
+capabilities:
+  ssh-hybrid-kex:
+    status: unknown
+    checked_at: '2026-12-26T10:30:37+00:00'
+    attempts: 1
+    last_error: "setup failed (exit 101): error[E0639]: cannot create non-exhaustive\
+      \ struct using struct expression\n  --> src/main.rs:26:22\n   |\n26 |     let\
+      \ mut config = server::Config { keys: vec![key], ..Default::default() };\n \
+      \  |                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\
+      \nFor "

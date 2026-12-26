@@ -1,0 +1,14 @@
+product: openobserve
+version: 1.3.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-26T10:17:18+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: openobserve/openobserve:v1.3.0
+      digest: sha256:8a7a4e2ea1b7e5ca8b38291e16921ac6c141c2f7370ce45b00e0eb8225c048b9
+      negotiated: X25519MLKEM768

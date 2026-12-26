@@ -1,0 +1,21 @@
+product: headscale
+version: 0.29.9
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-26T10:24:07+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: ghcr.io/juanfont/headscale:0.29.9
+      digest: sha256:283bc78297214ae91da36c90ac0ee71c81a98afc2d47e0f4bd1eecde049ae1c8
+      linked: 'headscale version v0.29.9
+
+        commit: 22e4ee9a40b2d2a2ed2c189c10465fbf2b197323
+
+        build time: 2026-12-22T08:27:27Z
+
+        built with: go1.27.5 linux/amd64'
+      negotiated: X25519MLKEM768

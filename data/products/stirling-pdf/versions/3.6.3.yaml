@@ -1,0 +1,15 @@
+product: stirling-pdf
+version: 3.6.3
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-26T10:34:49+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: stirlingtools/stirling-pdf:3.6.3
+      digest: sha256:140fb187a1a4d6b3fc2d10713c24c52eced6f0898743ce277a77d14ca57d8667
+      linked: OpenJDK Runtime Environment Temurin-25.0.5+8 (build 25.0.5+8-LTS)
+      negotiated: X25519MLKEM768

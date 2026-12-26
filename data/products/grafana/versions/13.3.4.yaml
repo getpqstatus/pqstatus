@@ -1,0 +1,15 @@
+product: grafana
+version: 13.3.4
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-26T10:40:50+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: grafana/grafana:13.3.4
+      digest: sha256:c6919b5b2ffb5faddc76c9080460a7048ae24b88978458248756841e510121b5
+      linked: grafana version 13.3.4
+      negotiated: X25519MLKEM768
