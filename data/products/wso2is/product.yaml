@@ -1,0 +1,46 @@
+id: wso2is
+name: WSO2 Identity Server (official Docker image)
+category: server
+homepage: https://wso2.com/identity-server/
+description: >-
+  Open-source identity and access management server (wso2/wso2is). It runs on the same
+  Carbon/Tomcat stack as WSO2 API Manager and terminates HTTPS on 9443 (console, My Account,
+  OAuth/OIDC/SAML endpoints) with the JDK's JSSE from the Temurin/AdoptOpenJDK build the image
+  bundles (the 7.x images are on Ubuntu with Temurin 21), so PQ key exchange follows that JDK.
+  WSO2 has no TLS group option of its own; the JDK's jdk.tls.namedGroups system property,
+  passed with JAVA_OPTS (read by bin/wso2server.sh), sets the groups.
+match:
+  docker: [wso2/wso2is]
+versions:
+  source: {type: dockerhub, repository: wso2/wso2is}
+  # GA release tags only (5.6.0 .. 5.11.0, 7.0.0 .. 7.3.0; 6.x has no image): -alpine/-rocky/
+  # -centos variants, alpha/beta/rc tags and latest are left out. 5.8.0 (2019, JDK 8) is long
+  # before JSSE's hybrid ML-KEM groups.
+  include: '^\d+\.\d+\.\d+$'
+  min: "5.8.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are Identity Server releases (image tags). The check starts the image's own
+  entrypoint (docker-entrypoint.sh -> bin/wso2server.sh, default configuration, embedded H2
+  databases), which serves HTTPS on 9443 with the bundled wso2carbon keystore; the probe tests
+  key exchange, not the certificate. JAVA_OPTS keeps the two java.util.prefs paths the image's
+  Dockerfile sets in it. The default run adds no other JVM option (the JDK's default named
+  groups); the configured run adds -Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1. A
+  JDK that does not know X25519MLKEM768 ignores that name (JSSE skips unsupported groups) and
+  refuses the PQ-only handshake with an alert, which is the "unsupported" verdict. The bundled
+  JDK version is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "wso2/wso2is:{version}"
+      port: 9443
+      env:
+        JAVA_OPTS: "-Djava.util.prefs.systemRoot=/home/wso2carbon/.java -Djava.util.prefs.userRoot=/home/wso2carbon/.java/.userPrefs {{jvm}}"
+      wait: 170s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "JAVA_OPTS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      fingerprint: ["bash", "-c", "java -version 2>&1 | sed -n 2p"]
