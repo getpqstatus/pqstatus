@@ -1,0 +1,15 @@
+product: otel-collector-core
+version: 0.136.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-26T12:30:34+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: otel/opentelemetry-collector:0.136.0
+      digest: sha256:98fd3b410ae8a939be9588f1580c4b7c3da6ebba49f5363df4259a827aabb779
+      linked: otelcol version 0.136.0
+      negotiated: X25519MLKEM768
