@@ -1,0 +1,63 @@
+id: kurento-media-server
+name: Kurento Media Server (official Docker image)
+category: server
+homepage: https://kurento.openvidu.io
+description: >-
+  WebRTC media server (kurento/kurento-media-server, 6M+ Docker Hub pulls), C++ on Ubuntu. Its
+  JSON-RPC control API serves Secure WebSocket (WSS) itself on net.websocket.secure.port (8433)
+  with a combined certificate+key PEM (net.websocket.secure.certificate in
+  /etc/kurento/kurento.conf.json): WebSocketTransport.cpp builds a boost::asio::ssl::context
+  (tls, default_workarounds | single_dh_use) and loads only the certificate chain and key, with
+  no curve or group setting. PQ key exchange therefore follows the OpenSSL of the Ubuntu
+  release each image is built on (focal, OpenSSL 1.1.1, for 7.0; noble, OpenSSL 3.0, for 7.1+).
+match:
+  docker: [kurento/kurento-media-server]
+versions:
+  source: {type: dockerhub, repository: kurento/kurento-media-server}
+  # Release tags only: the moving <major> / <major>.<minor> tags, -asan, dated, distro and
+  # dev* tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  # 7.0.0 (first release on Ubuntu focal, OpenSSL 1.1.1 with TLS 1.3; 7.1+ is noble). The 6.x images
+  # are built on Ubuntu xenial (UBUNTU_CODENAME=xenial in their image history: OpenSSL 1.0.2,
+  # no TLS 1.3); the probe offers TLS 1.3 only and Kurento's asio server drops the connection
+  # without flushing its alert, so 6.x can only ever be inconclusive (EOF), never certified.
+  # They long predate ML-KEM; testing them needs a TLS 1.2-aware probe (code change).
+  min: "7.0.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are Kurento releases (image tags). Before starting the server the check
+  enables the secure WebSocket in the image's /etc/kurento/kurento.conf.json, which ships
+  it commented out ("//port": 8433 and "//certificate": "cert+key.pem"): it uncomments the
+  port and points certificate at the test certificate and key concatenated into
+  /etc/kurento/pqstatus-cert+key.pem, then runs the image's own /entrypoint.sh (or
+  /usr/bin/kurento-media-server when an image has none). Nothing else in the configuration
+  changes. The probe only completes the TLS handshake on 8433; no JSON-RPC session is opened.
+  Kurento has no TLS group or curve setting, so there is no configured run: the default
+  handshake is the whole answer. The OpenSSL package version of the image is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "kurento/kurento-media-server:{version}"
+      port: 8433
+      entrypoint: /bin/bash
+      cmd: ["/tmp/pq/start.sh"]
+      files:
+        /tmp/pq/start.sh: |
+          set -e
+          conf=/etc/kurento/kurento.conf.json
+          pem=/etc/kurento/pqstatus-cert+key.pem
+          cat /pq/cert.pem /pq/key.pem > "$pem"
+          sed -i -E \
+            -e 's#"(//)?port": *8433#"port": 8433#' \
+            -e "s#\"(//)?certificate\": *\"[^\"]*\"#\"certificate\": \"$pem\"#" \
+            "$conf"
+          if ! grep -q '"port": 8433' "$conf" || ! grep -q "\"certificate\": \"$pem\"" "$conf"; then
+            echo "pqstatus: could not enable net.websocket.secure in $conf" >&2
+            exit 1
+          fi
+          echo "pqstatus: secure WebSocket enabled on 8433 in $conf" >&2
+          if [ -x /entrypoint.sh ]; then exec /entrypoint.sh; fi
+          exec /usr/bin/kurento-media-server
+      wait: 60s
+      fingerprint: ["sh", "-c", "dpkg-query -W -f '${Package} ${Version}\\n' kurento-media-server libssl3 libssl3t64 libssl1.1 2>/dev/null"]
