@@ -1,0 +1,16 @@
+product: nsd
+version: 4.9.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-26T10:27:17+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: kometchtech/nsd:4.9.1
+      digest: sha256:d58ed647a726f7616977ea8f47d97a0ec83f02ac291ee21b90ce7540b9f639e7
+      linked: 'NSD version 4.9.1
+
+        OpenSSL 3.0.11 19 Sep 2023 (Library: OpenSSL 3.0.11 19 Sep 2023)'

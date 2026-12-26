@@ -1,0 +1,63 @@
+id: nsd
+name: NSD (kometchtech/nsd Docker image)
+category: server
+homepage: https://nlnetlabs.nl/projects/nsd/about/
+description: >-
+  Authoritative DNS server from NLnet Labs. Since 4.3.0 NSD serves DNS-over-TLS on tls-port
+  with tls-service-key / tls-service-pem, through OpenSSL. NSD only calls
+  SSL_CTX_set_ecdh_auto (server.c) and has no group setting, so PQ key exchange follows the
+  OpenSSL it is built against (X25519MLKEM768 is on by default from OpenSSL 3.5). There is no
+  official image; the community image kometchtech/nsd builds every NSD release from source,
+  on Alpine in the early tags and on Debian stable (with Debian's OpenSSL) in recent ones.
+match:
+  docker: [kometchtech/nsd]
+versions:
+  source: {type: dockerhub, repository: kometchtech/nsd}
+  # Release tags only: the rcN tags, the per-architecture -linux-* tags and latest are left out.
+  include: '^\d+\.\d+\.\d+$'
+  # 4.3.0 introduced tls-port, but kometchtech/nsd published arm64-only images up to 4.5.0;
+  # 4.6.0 (2022, built against a pre-3.5 OpenSSL) is the first amd64 image and is still
+  # long before any ML-KEM support.
+  min: "4.6.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are the image tags (the NSD release they build). The check runs the image's
+  nsd binary in the foreground with a minimal nsd.conf written to /tmp: no zones, no zone
+  database, no privilege drop or chroot, plain DNS on 5353 and DNS-over-TLS on 8853 (NSD serves TLS only on
+  interfaces listed as ip-address with @tls-port, so 0.0.0.0@8853 is listed too) with the
+  test certificate and key, remote control off. The probe only completes the TLS handshake on
+  8853. There is no configured run: NSD has no TLS group setting, so the default handshake is
+  the whole answer. "nsd -v" and the image's openssl version are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "kometchtech/nsd:{version}"
+      port: 8853
+      wait: 60s
+      entrypoint: sh
+      cmd:
+        - -c
+        - |
+          mkdir -p /tmp/nsd
+          cat > /tmp/nsd/nsd.conf <<'EOF'
+          server:
+              username: ""
+              chroot: ""
+              zonesdir: "/tmp/nsd"
+              database: ""
+              zonelistfile: "/tmp/nsd/zone.list"
+              xfrdfile: "/tmp/nsd/xfrd.state"
+              pidfile: "/tmp/nsd/nsd.pid"
+              ip-address: 0.0.0.0
+              ip-address: 0.0.0.0@8853
+              port: 5353
+              tls-port: 8853
+              tls-service-key: "/pq/key.pem"
+              tls-service-pem: "/pq/cert.pem"
+              verbosity: 2
+          remote-control:
+              control-enable: no
+          EOF
+          exec nsd -d -c /tmp/nsd/nsd.conf
+      fingerprint: ["sh", "-c", "nsd -v 2>&1 | head -n 1; openssl version"]
