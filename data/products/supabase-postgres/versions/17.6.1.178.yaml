@@ -1,0 +1,38 @@
+product: supabase-postgres
+version: 17.6.1.178
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-26T22:42:18+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: supabase/postgres:17.6.1.178
+      digest: sha256:c282d393ae56fd165b7ada2ddbac55e582a601b86f3840aa2bbc112e43d3a570
+      linked: 'postgres (PostgreSQL) 17.6
+
+        crate-openssl-0.10.74.tar.gz.drv
+
+        openssl-0.10.74.drv
+
+        openssl-3.0.13
+
+        openssl-3.0.13.drv
+
+        openssl-3.0.13.tar.gz.drv
+
+        openssl-3.6.0
+
+        openssl-3.6.0-bin
+
+        openssl-3.6.0-dev
+
+        openssl-3.'
+      note: server refused to start with the PQ group configured
+      log: 'by editing pg_hba.conf or using the option -A, or --auth-local and --auth-host,
+        the next time you run initdb.
+
+        2026-12-26 22:39:49.211 GMT [40] FATAL:  unrecognized configuration parameter
+        "ssl_groups"'
