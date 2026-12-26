@@ -1,0 +1,11 @@
+product: wazuh-indexer
+version: 4.13.1
+capabilities:
+  tls-hybrid-kex:
+    status: unknown
+    checked_at: '2026-12-26T04:37:17+00:00'
+    attempts: 1
+    last_error: "default config: server not reachable: dial tcp 127.0.0.1:40659: connect:\
+      \ connection refused t org.opensearch.bootstrap.Bootstrap$5.<init>(Bootstrap.java:242)\n\
+      \tat org.opensearch.bootstrap.Bootstrap.setup(Bootstrap.java:242)\n\tat org.opensearch.bootstrap.Bootstrap.init(Bootstrap.java:404)\n\
+      \t<<<truncated"

@@ -1,0 +1,16 @@
+product: wazuh-indexer
+version: 4.4.5
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-26T04:56:14+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: wazuh/wazuh-indexer:4.4.5
+      digest: sha256:5ffdffdb747a39e7228c8cf5af21739e94b7590b0b1e7c9c57617349fa111407
+      linked: 'openjdk version "17.0.6" 2023-01-17
+
+        OpenJDK Runtime Environment Temurin-17.0.6+10 (build 17.0.6+10)'
