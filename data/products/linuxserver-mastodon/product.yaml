@@ -1,0 +1,73 @@
+id: linuxserver-mastodon
+name: Mastodon (linuxserver.io image)
+category: server
+homepage: https://docs.linuxserver.io/images/docker-mastodon/
+description: >-
+  linuxserver/mastodon (340k+ pulls): the Mastodon social network server (Rails web, Node.js
+  streaming, Sidekiq) behind Alpine's nginx on the linuxserver.io baseimage-alpine-nginx,
+  linked against Alpine's system OpenSSL. At first start the base image generates a
+  self-signed certificate in /config/keys, and the image's site conf (listen 443 ssl, proxying
+  to Puma and the streaming server) includes /config/nginx/ssl.conf, copied from the base
+  image's /defaults/nginx/ssl.conf.sample. That file's ssl_ecdh_curve decides the groups:
+  X25519:prime256v1:secp384r1 from the Mozilla guideline for years, and
+  X25519MLKEM768:X25519:prime256v1:secp384r1 in base images since May 2026.
+match:
+  docker: [linuxserver/mastodon, lscr.io/linuxserver/mastodon, ghcr.io/linuxserver/mastodon]
+versions:
+  source: {type: dockerhub, repository: linuxserver/mastodon}
+  # Immutable build tags v<mastodon>-ls<build>; the moving <ver>, version-*, glitch-* (the
+  # glitch-soc fork), latest and per-architecture tags are left out. Images are rebuilt with
+  # Alpine's current packages (OpenSSL included), so the newest build per Mastodon minor is
+  # tracked.
+  include: '^v\d+\.\d+\.\d+-ls\d+$'
+  variant_strip: '-ls\d+$'
+  # v4.2.0 (September 2023 builds, Alpine 3.18 with OpenSSL 3.1) is long before ML-KEM; its
+  # site conf already includes /config/nginx/ssl.conf (docker-mastodon 4768998, May 2023,
+  # s6 v3 migration). The 3.5/4.0/4.1 lines are older still and left out to keep the matrix
+  # small.
+  min: "v4.2.0"
+  select: latest-patch-per-minor
+  since_per: minor   # each line's last builds carry the Alpine base of their time
+notes: >-
+  Version strings are image build tags (linuxserver/mastodon:<version>). No PostgreSQL or
+  Redis is attached. Both runs set the three ACTIVE_RECORD_ENCRYPTION_* variables to fixed
+  test values: since docker-mastodon's October 2024 images init-mastodon-config sleeps forever
+  without them (older images ignore them). The init then runs `rails db:prepare`, which fails
+  without a database, and continues (the script does not stop on that error), so s6 starts
+  nginx; the probe only needs the TLS handshake on 443, no Mastodon page is requested. The
+  default run otherwise starts the image unchanged (its entrypoint /init, run through sh with
+  nothing before it), so it reflects the image's shipped ssl.conf. The configured run makes
+  the documented change before /init copies the sample into /config: ssl_ecdh_curve
+  X25519MLKEM768:X25519:prime256v1:secp384r1 in the default ssl.conf (replacing the image's
+  ssl_ecdh_curve line, or adding one when it has none). When Alpine's OpenSSL does not know the
+  group, nginx refuses the configuration at startup (SSL_CTX_set1_curves_list failed) while s6
+  keeps the container up: the "unsupported" verdict. So that this log line is not crowded out
+  of the log tail the check reads by the app services crash-looping without PostgreSQL and
+  Redis, the configured run also leaves svc-mastodon, svc-sidekiq, svc-streaming and svc-prom
+  out of the s6 user bundle; nginx and its TLS configuration are untouched. nginx's OpenSSL and
+  the system openssl version are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/mastodon:{version}"
+      port: 443
+      env:
+        # Fixed 32-character test values, not secrets of any deployment.
+        ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY: "pqstatusdeterministickey00000000"
+        ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT: "pqstatuskeyderivationsalt0000000"
+        ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY: "pqstatusprimarykey00000000000000"
+      entrypoint: /bin/sh
+      cmd: ["-c", "{{setup}} exec /init"]
+      configured:
+        setup: >-
+          f=/defaults/nginx/ssl.conf.sample;
+          c='ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;';
+          if grep -q '^ssl_ecdh_curve' $f; then sed -i "s/^ssl_ecdh_curve .*/$c/" $f; else echo "$c" >> $f; fi;
+          rm -f /etc/s6-overlay/s6-rc.d/user/contents.d/svc-mastodon /etc/s6-overlay/s6-rc.d/user/contents.d/svc-sidekiq /etc/s6-overlay/s6-rc.d/user/contents.d/svc-streaming /etc/s6-overlay/s6-rc.d/user/contents.d/svc-prom;
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in /config/nginx/ssl.conf"
+      config_rejected: 'SSL_CTX_set1_curves_list\(.*\) failed'
+      # First start copies the defaults and generates the certificate, then the init boots
+      # Rails for db:prepare (which fails without PostgreSQL) before nginx comes up.
+      wait: 150s
+      fingerprint: ["sh", "-c", "nginx -V 2>&1 | grep -io 'built with openssl [0-9.a-z]*'; openssl version"]
