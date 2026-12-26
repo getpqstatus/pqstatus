@@ -1,0 +1,20 @@
+product: citus
+version: 15.0.0-pg18
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: ssl_groups = 'X25519MLKEM768:X25519:prime256v1'   (PostgreSQL 18+)
+    checked_at: '2026-12-26T20:32:19+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: citusdata/citus:15.0.0-pg18
+      digest: sha256:ec3ab3cc50b5ef504bebc09192a0b7a4cff82674f6b85c3f43d0ba7ae45e4cc2
+      linked: 'postgres (PostgreSQL) 18.7 (Debian 18.7-1.pgdg13+5)
+
+        libssl3t64 3.5.9-1~deb13u1
+
+        postgresql-18-citus-15.0 15.0.0.citus-2'
+      negotiated: X25519MLKEM768
