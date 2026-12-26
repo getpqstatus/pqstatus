@@ -1,0 +1,18 @@
+product: linuxserver-mastodon
+version: v4.6.2-ls199
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in /config/nginx/ssl.conf
+    checked_at: '2026-12-26T16:50:37+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/mastodon:v4.6.2-ls199
+      digest: sha256:a796dae149ffbed38d8c36dc086492491d289825a443b14e7d9e4d976605ec0b
+      linked: 'built with OpenSSL 3.5.7
+
+        OpenSSL 3.5.7 9 Jun 2026 (Library: OpenSSL 3.5.7 9 Jun 2026)'
+      negotiated: X25519MLKEM768

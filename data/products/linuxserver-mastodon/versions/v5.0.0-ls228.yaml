@@ -1,0 +1,17 @@
+product: linuxserver-mastodon
+version: v5.0.0-ls228
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-26T16:53:44+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/mastodon:v5.0.0-ls228
+      digest: sha256:0c07eff8a211e82c70ff796071161c9a8851262a5ea4ac07941675cd2fc80798
+      linked: 'built with OpenSSL 3.5.9
+
+        OpenSSL 3.5.10 1 Dec 2026 (Library: OpenSSL 3.5.10 1 Dec 2026)'
+      negotiated: X25519MLKEM768
