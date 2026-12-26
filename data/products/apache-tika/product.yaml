@@ -1,0 +1,111 @@
+id: apache-tika
+name: Apache Tika server (official Docker image)
+category: server
+homepage: https://tika.apache.org
+description: >-
+  Content detection and extraction server (apache/tika, built by apache/tika-docker). Since
+  Tika 2.4.0 tika-server can serve its REST API over HTTPS: a tlsConfig block (keystore type,
+  file and password) makes CXF's Jetty transport listen with TLS on the server port (9998),
+  through the JDK's JSSE provider of the image's Ubuntu OpenJDK JRE (17 in 2.x, 21 and later 25
+  in 3.x, 21 in 4.x). Tika has no TLS group setting (4.2.0 even removed its protocol and cipher
+  keys: "the JVM does"), so the group list is the JDK's jdk.tls.namedGroups system property.
+match:
+  docker: [apache/tika]
+versions:
+  source: {type: dockerhub, repository: apache/tika}
+  # Release images only: 2.x/3.x tags are <tika>.<image revision> (3.2.3.0, 2.5.0.2; 2.4.x has
+  # three-part tags), 4.x tags are <tika> and <tika>-<image revision> (4.1.0-2). The -full
+  # variants (the same server plus Tesseract/GDAL), -SNAPSHOT, alpha/beta tags and latest are
+  # left out.
+  include: '^\d+\.\d+\.\d+(\.\d+|-\d+)?$'
+  variant_strip: '-\d+$'
+  # 2.4.0 (May 2022) is the first tika-server with tlsConfig (TlsConfig.java is absent in
+  # 2.3.0); its image runs Ubuntu's OpenJDK 17, long before JSSE's hybrid ML-KEM groups.
+  min: "2.4.0"
+  select: latest-patch-per-minor
+  # 3.x images are still released next to 4.x (3.3.3.1 and 3.4.0.0 in Nov 2026), each built on
+  # the Ubuntu base and JRE of its day.
+  since_per: major
+notes: >-
+  Version strings are image tags (apache/tika:<version>). The check replaces the image's
+  entrypoint with a wrapper that creates a PKCS12 keystore with the image's own keytool
+  (self-signed EC P-256, in /tmp; the probe does not verify certificates) and then starts
+  tika-server exactly as the image's entrypoint does (java -cp with the server jar(s) and
+  /tika-extras, org.apache.tika.server.core.TikaServerCli -h 0.0.0.0, in /opt/tika-server for
+  4.x) plus -c and a minimal config that only enables TLS: the XML <server><tlsConfig><params>
+  block for 2.x/3.x and the JSON "server": {"tlsConfig": {...}} object for 4.x (with
+  "active": true, required up to 4.1 and only warned about from 4.2). No document is parsed: the
+  probe only completes the TLS handshake on 9998. The JVM option is passed in
+  JDK_JAVA_OPTIONS, which every java launcher in the container reads, so it also reaches the
+  forked server process of 2.x/3.x. The default run passes no option (the JDK's default named
+  groups); the configured run sets -Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1. A JDK
+  that does not know X25519MLKEM768 skips that name and refuses the PQ-only handshake with an
+  alert, which is the "unsupported" verdict. The image's java -version is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "apache/tika:{version}"
+      port: 9998
+      entrypoint: /bin/sh
+      cmd: ["/tmp/pq/start.sh"]
+      env:
+        JDK_JAVA_OPTIONS: "{{jvm}}"
+      files:
+        /tmp/pq/tika-config.xml: |
+          <?xml version="1.0" encoding="UTF-8"?>
+          <properties>
+            <server>
+              <tlsConfig>
+                <params>
+                  <active>true</active>
+                  <keyStoreType>PKCS12</keyStoreType>
+                  <keyStorePassword>pqstatus</keyStorePassword>
+                  <keyStoreFile>/tmp/pq-keystore.p12</keyStoreFile>
+                </params>
+              </tlsConfig>
+            </server>
+          </properties>
+        /tmp/pq/tika-config.json: |
+          {
+            "server": {
+              "tlsConfig": {
+                "active": true,
+                "keyStoreType": "PKCS12",
+                "keyStorePassword": "pqstatus",
+                "keyStoreFile": "/tmp/pq-keystore.p12"
+              }
+            }
+          }
+        /tmp/pq/start.sh: |
+          set -e
+          echo "pqstatus: TIKA_VERSION=$TIKA_VERSION" >&2
+          rm -f /tmp/pq-keystore.p12
+          keytool -genkeypair -alias tika -keyalg EC -groupname secp256r1 -validity 30 \
+            -dname CN=pqstatus.test -storetype PKCS12 -keystore /tmp/pq-keystore.p12 \
+            -storepass pqstatus -keypass pqstatus -noprompt
+          case "$TIKA_VERSION" in
+            [0-3].*) conf=/tmp/pq/tika-config.xml ;;
+            *) conf=/tmp/pq/tika-config.json ;;
+          esac
+          # The image's own entrypoint, per layout: 4.x unpacks the bin.zip to /opt/tika-server
+          # (and 4.3+ adds -Dtika.plugins.extraRoots=/tika-plugins); 2.x/3.x ship one jar in /.
+          if [ -d /opt/tika-server/lib ]; then
+            cd /opt/tika-server
+            set -- -cp "/opt/tika-server/*:/opt/tika-server/lib/*:/tika-extras/*"
+            if [ -d /tika-plugins ]; then set -- -Dtika.plugins.extraRoots=/tika-plugins "$@"; fi
+          elif [ -f "/tika-server-standard-$TIKA_VERSION.jar" ]; then
+            set -- -cp "/tika-server-standard-$TIKA_VERSION.jar:/tika-extras/*"
+          else
+            echo "pqstatus: no tika-server jar found for $TIKA_VERSION" >&2; ls / /opt >&2; exit 1
+          fi
+          echo "pqstatus: starting tika-server with $conf" >&2
+          exec java "$@" org.apache.tika.server.core.TikaServerCli -h 0.0.0.0 -c "$conf" </dev/null
+      # The JVM, CXF/Jetty (and in 2.x/3.x the forked server process) start within a minute.
+      wait: 120s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1 (JVM option of tika-server, e.g. JAVA_TOOL_OPTIONS or JDK_JAVA_OPTIONS; in 2.x/3.x also the forked JVM's args)"
+      fingerprint: ["sh", "-c", "echo tika $TIKA_VERSION; java -version 2>&1 | head -2"]
