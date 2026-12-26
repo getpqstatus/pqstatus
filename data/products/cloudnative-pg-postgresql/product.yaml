@@ -1,0 +1,65 @@
+id: cloudnative-pg-postgresql
+name: CloudNativePG PostgreSQL operand image (ghcr.io/cloudnative-pg/postgresql)
+category: server
+homepage: https://github.com/cloudnative-pg/postgres-containers
+description: >-
+  The PostgreSQL images the CloudNativePG Kubernetes operator runs (cloudnative-pg/postgresql:
+  PGDG packages on debian:<suite>-slim, with the Debian OpenSSL of the build date). Server TLS
+  is PostgreSQL's: the server picks the key-exchange groups itself (ssl_ecdh_curve, a single
+  curve, until PostgreSQL 17; ssl_groups, a list, from 18), so the image's OpenSSL 3.5
+  (trixie) is necessary but not sufficient.
+match:
+  docker: [ghcr.io/cloudnative-pg/postgresql]
+versions:
+  source:
+    type: oci
+    registry: ghcr.io
+    repository: cloudnative-pg/postgresql
+    # Immutable build tags <pg minor>-<YYYYMMDDhhmm>-standard-trixie; the moving
+    # <pg minor>-standard-trixie and <major> tags, the minimal/system flavours and the
+    # bookworm/bullseye suites are dropped by the rewrite. The standard trixie flavour exists
+    # from Sep 2025 (PostgreSQL 13.22, 14.19, 15.14, 16.10, 17.6, 18.0).
+    rewrite: [['^(\d+\.\d+)-(\d{12})-standard-trixie$', '\1-\2']]
+    rewrite_only: true
+  include: '^\d+\.\d+-\d{12}$'
+  min: "13.0"
+  select: latest-per-major
+  # The build timestamp is not part of the release line; within a major the newest minor and
+  # its newest build win.
+  variant_strip: '^-\d{12}$'
+  since_per: major   # every major gets weekly rebuilds in parallel
+notes: >-
+  Version strings are <PostgreSQL minor>-<build timestamp> of the immutable
+  ghcr.io/cloudnative-pg/postgresql:<version>-standard-trixie tags. The image has no
+  entrypoint script (the operator's instance manager normally runs initdb and postgres) and
+  runs as the postgres user (uid 26), so the check does the minimum itself: initdb of a fresh
+  cluster in /tmp with trust authentication, then postgres with listen_addresses='*', the
+  Unix socket in /tmp, ssl=on, the test certificate (the key copied with mode 600) and TLS
+  1.3 only; the probe connects through the PostgreSQL SSLRequest. The default run sets no
+  groups, so it shows PostgreSQL's defaults (ssl_ecdh_curve prime256v1 until 17, ssl_groups
+  X25519:prime256v1 from 18); the configured run sets ssl_groups =
+  X25519MLKEM768:X25519:prime256v1, a parameter PostgreSQL 17 and older do not know, so
+  those servers refuse to start ("unrecognized configuration parameter"). The postgres
+  version and the libssl package of the image are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "ghcr.io/cloudnative-pg/postgresql:{version}-standard-trixie"
+      port: 5432
+      starttls: postgres
+      wait: 90s
+      entrypoint: sh
+      cmd:
+        - -c
+        - >-
+          set -e;
+          cp /pq/key.pem /tmp/pq-key.pem && chmod 600 /tmp/pq-key.pem;
+          initdb -D /tmp/pgdata -U postgres --auth=trust >/dev/null;
+          exec postgres -D /tmp/pgdata -c listen_addresses='*' -c unix_socket_directories=/tmp
+          -c ssl=on -c ssl_cert_file=/pq/cert.pem -c ssl_key_file=/tmp/pq-key.pem
+          -c ssl_min_protocol_version=TLSv1.3 {{groups}}
+      configured:
+        groups: "-c ssl_groups=X25519MLKEM768:X25519:prime256v1"
+      config_hint: "ssl_groups = 'X25519MLKEM768:X25519:prime256v1'   (PostgreSQL 18+)"
+      fingerprint: ["sh", "-c", "postgres --version; dpkg-query -W -f='${db:Status-Abbrev} ${Package} ${Version}\\n' 'libssl3*' 2>/dev/null | awk '/^ii/{print $2, $3}'"]
