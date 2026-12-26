@@ -1,0 +1,62 @@
+id: continuwuity
+name: Continuwuity (Matrix homeserver, official container image)
+category: server
+homepage: https://continuwuity.org
+description: >-
+  Matrix homeserver written in Rust, the community continuation of conduwuit
+  (continuwuity/continuwuity). With a [global.tls] table it serves its listener over HTTPS
+  itself through axum-server's tls-rustls (RustlsConfig::from_pem_file in
+  src/router/serve/tls.rs, after installing rustls' aws-lc-rs provider as the process
+  default), with no group setting. So PQ key exchange follows the rustls release and provider
+  in each build's Cargo.lock. Continuwuity has no TLS group or curve option.
+match:
+  docker: [ghcr.io/continuwuity/continuwuity]
+versions:
+  source:
+    type: oci
+    registry: ghcr.io
+    repository: continuwuity/continuwuity
+    # Release tags are v<version>; -maxperf builds, -rc/-alpha tags, the moving v0.5/v26/v26.6
+    # tags, main, latest and sha256-* attestation tags are dropped by the rewrite.
+    rewrite: [['^v(\d+\.\d+\.\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  # v1, v1.1 and v1.1.1 are stray image tags with no matching git release tag (the releases go
+  # from v0.5.10 to v26.6.0), so they are left out.
+  exclude: '^1\.'
+  # v0.5.0 (2025) is the oldest release tag in the registry, so every published release line
+  # is in scope (no min). Releases moved from 0.5.x to CalVer (26.6.0, mid-2026).
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags without the v. The image is FROM scratch with only the
+  conduwuit binary (/sbin/conduwuit), its libraries and CA certificates, running as root; the
+  check keeps its command and sets CONTINUWUITY_CONFIG (read by every release, alongside
+  CONDUWUIT_CONFIG) to a mounted TOML file: server_name pqstatus.test, the RocksDB database in
+  /var/lib/continuwuity (created by the mount of an empty marker file, as there is no shell to
+  mkdir), registration off, listening on 0.0.0.0:8448, and [global.tls] with the test
+  certificate and key, so 8448 is HTTPS-only. No Matrix request is made: the probe only
+  completes the TLS handshake. Continuwuity has no group setting, so there is no configured
+  run: the default handshake is the whole answer. "conduwuit --version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "ghcr.io/continuwuity/continuwuity:v{version}"
+      port: 8448
+      env:
+        CONTINUWUITY_CONFIG: /etc/continuwuity-pq/continuwuity.toml
+      files:
+        /var/lib/continuwuity/.pqstatus: ""
+        /etc/continuwuity-pq/continuwuity.toml: |
+          [global]
+          server_name = "pqstatus.test"
+          database_path = "/var/lib/continuwuity"
+          allow_registration = false
+          address = ["0.0.0.0"]
+          port = 8448
+
+          [global.tls]
+          certs = "/pq/cert.pem"
+          key = "/pq/key.pem"
+      wait: 90s
+      fingerprint: ["/sbin/conduwuit", "--version"]
