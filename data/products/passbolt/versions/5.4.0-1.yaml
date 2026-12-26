@@ -1,0 +1,20 @@
+product: passbolt
+version: 5.4.0-1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-26T16:39:16+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: passbolt/passbolt:5.4.0-1-ce
+      digest: sha256:cb7d0df4c46f12b0ee03cfff916a4958f6a85aa75ae146941cddcbadb9425b5b
+      linked: 'built with OpenSSL 3.0.15
+
+        OpenSSL 3.0.17 1 Jul 2025 (Library: OpenSSL 3.0.17 1 Jul 2025)'
+      note: server rejected the PQ group setting
+      log: '6 16:36:50 [emerg] 99#99: SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed (SSL: error:0A080106:SSL routines::passed invalid argument:group ''X25519MLKEM768''
+        cannot be set)'
