@@ -1,0 +1,21 @@
+product: zabbix-web-nginx-pgsql
+version: 6.0.42
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-26T00:41:21+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: zabbix/zabbix-web-nginx-pgsql:alpine-6.0.42
+      digest: sha256:a1382bdf47050d95cf30b59f14af210672a65e66adfe25d372744492d857cd3e
+      linked: 'nginx version: nginx/1.26.3 built with OpenSSL 3.3.3 11 Feb 2025 (running
+        with OpenSSL 3.3.4 1 Jul 2025)'
+      note: server refused to start with the PQ group configured
+      log: '2026/12/26 00:40:20 [emerg] 1#1: SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1")
+        failed
+
+        nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1")
+        failed'

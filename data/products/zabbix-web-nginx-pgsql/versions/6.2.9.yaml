@@ -1,0 +1,21 @@
+product: zabbix-web-nginx-pgsql
+version: 6.2.9
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-26T00:32:35+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: zabbix/zabbix-web-nginx-pgsql:alpine-6.2.9
+      digest: sha256:ab2939e13f039277161f880ce784e10cfc7f7f02d6f0b0b8b44f5fda552faacc
+      linked: 'nginx version: nginx/1.22.1 built with OpenSSL 3.0.5 5 Jul 2022 (running
+        with OpenSSL 3.0.8 7 Feb 2023)'
+      note: server refused to start with the PQ group configured
+      log: 'M768'' cannot be set)
+
+        nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1")
+        failed (SSL: error:0A080106:SSL routines::passed invalid argument:group ''X25519MLKEM768''
+        cannot be set)'

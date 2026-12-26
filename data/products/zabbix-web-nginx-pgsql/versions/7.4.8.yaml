@@ -1,0 +1,15 @@
+product: zabbix-web-nginx-pgsql
+version: 7.4.8
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-26T00:35:02+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: zabbix/zabbix-web-nginx-pgsql:alpine-7.4.8
+      digest: sha256:4d23de6390cc1b176214598210df660d7f6904fe66e45d776948740c5a8e2abf
+      linked: 'nginx version: nginx/1.28.2 built with OpenSSL 3.5.5 27 Jan 2026'
+      negotiated: X25519MLKEM768
