@@ -1,0 +1,14 @@
+product: rauthy
+version: 0.38.1
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-26T18:35:19+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: ghcr.io/sebadob/rauthy:0.38.1
+      digest: sha256:15a2bd7e73dbc012a562d7dd41286cfe3de29ea2255bceadb7aa0e51d6cd8fb4
+      negotiated: X25519MLKEM768
