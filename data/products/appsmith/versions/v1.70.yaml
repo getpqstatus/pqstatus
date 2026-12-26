@@ -1,0 +1,19 @@
+product: appsmith
+version: v1.70
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-26T18:45:19+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: appsmith/appsmith-ce:v1.70
+      digest: sha256:ddfc9b7a09e3b28d45acee0ee83e4a29e8d2e55d0fe950f39a38105ec235f565
+      linked: v2.9.1 h1:OEYiZ7DbCzAWVb6TNEkjRcSCRGHVoZsJinoDR/n9oaY=
+      note: server refused to start with the PQ group configured
+      log: 'fig using caddyfile: parsing caddyfile tokens for ''tls'': Wrong curve
+        name or curve not supported: ''x25519mlkem768'', at /tmp/appsmith/Caddyfile:135
+
+        Error: caddy process exited with error: exit status 1'

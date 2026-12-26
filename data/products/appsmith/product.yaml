@@ -1,0 +1,77 @@
+id: appsmith
+name: Appsmith Community Edition (official Docker image)
+category: server
+homepage: https://www.appsmith.com
+description: >-
+  Open-source low-code platform for internal tools (appsmith/appsmith-ce, 20M+ pulls). The
+  all-in-one image runs the Java backend, the Node.js realtime server, MongoDB/PostgreSQL and
+  Redis behind a bundled Caddy (built with xcaddy from caddy:builder-alpine in the base image),
+  which terminates TLS through Go's crypto/tls. With APPSMITH_CUSTOM_DOMAIN set and a
+  certificate in /appsmith-stacks/ssl (fullchain.pem, privkey.pem), caddy-reconfigure.mjs adds an
+  "https://" site with that certificate. The generated Caddyfile sets no curves, so post-quantum
+  key exchange follows the Caddy/Go build each image bundles (Caddy 2.10+ on Go 1.24+ offers
+  X25519MLKEM768 by default).
+match:
+  docker: [appsmith/appsmith-ce]
+versions:
+  source: {type: dockerhub, repository: appsmith/appsmith-ce}
+  # Release tags v<major>.<minor>[.<patch>] (weekly v1.x releases, then v2.x); commit-hash
+  # tags, release, nightly and latest are left out.
+  include: '^v\d+\.\d+(\.\d+)?$'
+  # v1.40 (2024-09) bundles Caddy 2.8 (no X25519MLKEM768), long before support; the
+  # custom-certificate path and Caddy setup are the same from v1.40 to v2.8.
+  min: "v1.40"
+  # Weekly releases: the newest of each major is checked and bisection over every tag since
+  # v1.40 finds the first release whose Caddy offers X25519MLKEM768.
+  select: latest-per-major
+notes: >-
+  Version strings are image tags (appsmith/appsmith-ce:<version>). The check starts the image
+  through a small wrapper that copies the test certificate to /appsmith-stacks/ssl/fullchain.pem
+  and privkey.pem (Appsmith's documented custom-certificate location) and then execs the image's
+  own entrypoint and command (/opt/appsmith/entrypoint.sh /usr/bin/supervisord -n) with
+  APPSMITH_CUSTOM_DOMAIN=localhost. The entrypoint renders the Caddyfile and starts Caddy for the
+  loading page before it initialises the databases, so 443 serves TLS early; the probe only
+  completes a handshake there with X25519MLKEM768 only. The default run changes nothing else.
+  The configured run first edits caddy-reconfigure.mjs so the generated site's tls directive
+  gets a block with "curves x25519mlkem768 x25519" (Caddy's documented curve setting; Appsmith
+  has no setting of its own). A Caddy that does not know the curve refuses the Caddyfile
+  ("Wrong curve name or curve not supported") and the entrypoint (set -e) exits: the
+  "unsupported" verdict. The bundled Caddy's version is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "appsmith/appsmith-ce:{version}"
+      port: 443
+      entrypoint: /bin/bash
+      cmd: ["/tmp/pq/start.sh"]
+      env:
+        APPSMITH_CUSTOM_DOMAIN: "localhost"
+        PQ_CURVES: "{{curves}}"
+      files:
+        /tmp/pq/start.sh: |
+          set -e
+          mjs=/opt/appsmith/caddy-reconfigure.mjs
+          tlsline='tls ${certLocation}/fullchain.pem ${certLocation}/privkey.pem'
+          if [ ! -x /opt/appsmith/entrypoint.sh ] || ! grep -qF "$tlsline" "$mjs"; then
+            echo "pqstatus: no entrypoint.sh or custom-certificate tls line in $mjs" >&2
+            exit 1
+          fi
+          mkdir -p /appsmith-stacks/ssl
+          cp /pq/cert.pem /appsmith-stacks/ssl/fullchain.pem
+          cp /pq/key.pem /appsmith-stacks/ssl/privkey.pem
+          if [ -n "$PQ_CURVES" ]; then
+            # Caddyfile block syntax: "{" ends the line, "}" on its own line.
+            sed -i "s#tls \${certLocation}/fullchain.pem \${certLocation}/privkey.pem#& {\n        curves $PQ_CURVES\n      }#" "$mjs"
+            grep -A2 -F "$tlsline" "$mjs" >&2
+          fi
+          exec /opt/appsmith/entrypoint.sh /usr/bin/supervisord -n
+      # The loading-page Caddy starts within seconds; the image itself is large to pull.
+      wait: 120s
+      default:
+        curves: ""
+      configured:
+        curves: "x25519mlkem768 x25519"
+      config_hint: "tls { curves x25519mlkem768 x25519 } in the Caddyfile that caddy-reconfigure.mjs generates (Caddy's curve setting; Appsmith has none of its own)"
+      config_rejected: "Wrong curve name or curve not supported"
+      fingerprint: ["/opt/caddy/caddy", "version"]
