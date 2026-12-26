@@ -1,0 +1,14 @@
+product: wso2is
+version: 5.9.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-26T02:45:28+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: wso2/wso2is:5.9.0
+      digest: sha256:25ad185b0ddf06ccd87155c2345d20fa151f004ca7781f3e78c2cbbf56e94caa
+      linked: OpenJDK Runtime Environment (AdoptOpenJDK)(build 1.8.0_222-b10)

@@ -1,0 +1,15 @@
+product: zabbix-web-apache-pgsql
+version: 6.0.49
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-26T02:35:53+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: zabbix/zabbix-web-apache-pgsql:alpine-6.0.49
+      digest: sha256:73351bf5be17d8c3632a42d0be498864db0c45b2f1b9b7979b7408d162e1b087
+      linked: 'Server version: Apache/2.4.69 (Unix) apache2-ssl-2.4.69-r0 libssl3-3.5.9-r0'
+      negotiated: X25519MLKEM768

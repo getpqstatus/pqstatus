@@ -1,0 +1,102 @@
+id: zabbix-web-apache-pgsql
+name: Zabbix web interface, Apache + PostgreSQL (official Docker image)
+category: server
+homepage: https://www.zabbix.com
+description: >-
+  The Zabbix frontend image for PostgreSQL on Apache (zabbix/zabbix-web-apache-pgsql):
+  the PHP UI behind the Apache httpd of the image's base (Alpine packages apache2 and
+  apache2-ssl, mod_ssl linked against the base's OpenSSL). With ssl.crt and ssl.key in
+  /etc/ssl/apache2, Apache serves the UI on 8443 with the image's /etc/zabbix/apache_ssl.conf
+  (TLS 1.2 and 1.3, an ECDHE/DHE cipher list, no SSLOpenSSLConfCmd Groups), so PQ key exchange
+  follows the default groups of the OpenSSL each image's Alpine base ships. There is no
+  environment variable for groups.
+match:
+  docker: [zabbix/zabbix-web-apache-pgsql]
+versions:
+  source:
+    type: dockerhub
+    repository: zabbix/zabbix-web-apache-pgsql
+    # Release tags are alpine-<version> (also ubuntu-/centos-/ol- variants of the same
+    # release); floating tags (alpine-7.4-latest, 7.4-alpine-latest, alpine-trunk) are dropped.
+    rewrite: [['^alpine-(\d+\.\d+\.\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  # 6.0 LTS onward (6.0, 6.2, 6.4, 7.0, 7.2, 7.4, 8.0). 6.0 and 7.0 LTS images are rebuilt on
+  # newer Alpine bases alongside 7.4 and 8.0 (alpine-6.0.49, -7.0.33, -7.4.17, -8.0.1 in
+  # Oct-Dec 2026), while 6.2 (last image 2023-03) and 6.4 (2025-01) stopped earlier.
+  min: "6.0.0"
+  select: latest-patch-per-minor
+  since_per: minor
+notes: >-
+  Version strings are Zabbix releases; the image tested is
+  zabbix/zabbix-web-apache-pgsql:alpine-<version>. The image's entrypoint waits for a
+  reachable PostgreSQL server before it writes the Apache configuration and starts httpd, so the
+  check bypasses it and starts the image's own /usr/sbin/httpd, as the image's user (uid 1997),
+  with a generated httpd.conf: the image's MPM, mod_ssl and socache modules and one
+  VirtualHost on 8443 that carries the SSLProtocol, SSLCipherSuite, SSLHonorCipherOrder and
+  SSLSessionTickets directives of the image's own /etc/zabbix/apache_ssl.conf as they are
+  (6.0 to 8.0 images all ship that file; TLS 1.2 and 1.3, no Groups setting); only the
+  certificate and key are pointed at the test certificate. The check fails loudly if that file
+  or the modules are missing. PHP-FPM is not started: no request is made and the probe only
+  runs the TLS 1.3 handshake. The default run shows the base OpenSSL's default groups; the
+  configured run adds SSLOpenSSLConfCmd Groups X25519MLKEM768:X25519:P-256, which mod_ssl
+  refuses at startup ("group 'X25519MLKEM768' cannot be set", AH02312) when its OpenSSL
+  doesn't know the group (the "unsupported" verdict). httpd -v and the installed apache2 and
+  libssl packages are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "zabbix/zabbix-web-apache-pgsql:alpine-{version}"
+      port: 8443
+      entrypoint: /bin/sh
+      cmd: ["/tmp/pqstatus/start.sh"]
+      files:
+        /tmp/pqstatus/start.sh: |
+          set -e
+          src=/etc/zabbix/apache_ssl.conf
+          if ! grep -qE '^[[:space:]]*SSLProtocol' "$src"; then
+            echo "pqstatus: $src missing or without SSLProtocol" >&2
+            exit 1
+          fi
+          m=/usr/lib/apache2
+          mpm=
+          for x in mpm_prefork mpm_event mpm_worker; do
+            if [ -f "$m/mod_$x.so" ]; then mpm=$x; break; fi
+          done
+          if [ -z "$mpm" ] || [ ! -f "$m/mod_ssl.so" ] || [ ! -f "$m/mod_socache_shmcb.so" ]; then
+            echo "pqstatus: Apache modules not found in $m" >&2
+            ls "$m" >&2 || true
+            exit 1
+          fi
+          c=/tmp/pq-httpd.conf
+          {
+            echo 'ServerRoot "/etc/apache2"'
+            echo "LoadModule ${mpm}_module $m/mod_$mpm.so"
+            for x in unixd authz_core; do
+              if [ -f "$m/mod_$x.so" ]; then echo "LoadModule ${x}_module $m/mod_$x.so"; fi
+            done
+            echo "LoadModule socache_shmcb_module $m/mod_socache_shmcb.so"
+            echo "LoadModule ssl_module $m/mod_ssl.so"
+            echo 'ServerName localhost'
+            echo 'Listen 8443'
+            echo 'PidFile /tmp/pq-httpd.pid'
+            echo 'DefaultRuntimeDir /tmp'
+            echo 'ErrorLog /proc/self/fd/2'
+            echo 'LogLevel notice'
+            echo 'DocumentRoot "/tmp"'
+            echo '<VirtualHost *:8443>'
+            echo '  SSLEngine on'
+            echo '  SSLCertificateFile /pq/cert.pem'
+            echo '  SSLCertificateKeyFile /pq/key.pem'
+            # The image's own TLS settings, taken as they are.
+            grep -E '^[[:space:]]*SSL(Protocol|CipherSuite|HonorCipherOrder|SessionTickets)[[:space:]]' "$src"
+            echo '  {{groups}}'
+            echo '</VirtualHost>'
+          } > "$c"
+          exec /usr/sbin/httpd -f "$c" -DFOREGROUND
+      configured:
+        groups: "SSLOpenSSLConfCmd Groups X25519MLKEM768:X25519:P-256"
+      config_hint: "SSLOpenSSLConfCmd Groups X25519MLKEM768:X25519:P-256 (VirtualHost *:8443 in /etc/zabbix/apache_ssl.conf)"
+      wait: 60s
+      fingerprint: ["sh", "-c", "/usr/sbin/httpd -v 2>&1 | head -1 | tr '\\n' ' '; apk info -v 2>/dev/null | grep -E '^(apache2-ssl|libssl)' | tr '\\n' ' '"]
