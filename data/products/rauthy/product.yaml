@@ -1,0 +1,48 @@
+id: rauthy
+name: Rauthy (official container image)
+category: server
+homepage: https://github.com/sebadob/rauthy
+description: >-
+  OpenID Connect provider and single sign-on server written in Rust (sebadob/rauthy), with an
+  embedded Hiqlite database so one container starts on its own. It serves HTTPS itself through
+  actix-web on rustls 0.23 (tls_hot_reload builds the ServerConfig with rustls' default crypto
+  provider). Up to 0.37 rustls was built with only the "ring" provider, which has no ML-KEM;
+  0.38 (2026-12, "replace ring with aws-lc-rs", #2003) switched to the "aws_lc_rs" provider,
+  whose default groups put X25519MLKEM768 first. Rauthy has no TLS group setting.
+match:
+  docker: [ghcr.io/sebadob/rauthy]
+versions:
+  source: {type: oci, registry: ghcr.io, repository: sebadob/rauthy}
+  # Release tags <major>.<minor>.<patch>; the -lite variants (0.24-0.26) and latest are left out.
+  include: '^\d+\.\d+\.\d+$'
+  # LOCAL_TEST (the image's bundled local test config) exists from 0.28; 0.28-0.37 use the
+  # ring provider, so the matrix starts well before support.
+  min: "0.28.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are the image tags (ghcr.io/sebadob/rauthy:<version>). The check starts the
+  image's own entrypoint with LOCAL_TEST=true, the upstream-documented way to evaluate Rauthy
+  in a container ("docker run -e LOCAL_TEST=true -p 8443:8443 ghcr.io/sebadob/rauthy:<ver>"):
+  it loads the config the image ships (rauthy-local_test.cfg in 0.28-0.29,
+  config-local-test.toml from 0.30) with its demo secrets, Hiqlite and the image's TLS
+  certificate (tls/cert-chain.pem, or a generated self-signed one from 0.34). 0.28 and 0.29's
+  local test config serves plain HTTP only, so the check also sets LISTEN_SCHEME=https,
+  LISTEN_PORT_HTTPS=8443, PUB_URL=localhost:8443 and RP_ORIGIN=https://localhost:8443 (the same
+  values the TOML config has from 0.30; env vars override the file in every release). None of
+  these touch the TLS groups. The probe completes a handshake on 8443 with X25519MLKEM768 only.
+  Rauthy has no group setting, so there is no configured run: the default handshake is the
+  whole answer.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "ghcr.io/sebadob/rauthy:{version}"
+      port: 8443
+      env:
+        LOCAL_TEST: "true"
+        LISTEN_SCHEME: "https"
+        LISTEN_PORT_HTTPS: "8443"
+        PUB_URL: "localhost:8443"
+        RP_ORIGIN: "https://localhost:8443"
+      # Hiqlite bootstraps a single-node Raft cluster and runs migrations before the listener.
+      wait: 90s
