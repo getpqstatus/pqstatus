@@ -1,0 +1,17 @@
+product: wetty
+version: 5.1.1
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-26T10:37:26+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: wettyoss/wetty:5.1.1
+      digest: sha256:5aba8de44f8a880c39352d1094af046fb035bf0a8fbcbe09b1cd080f6e69cc88
+      linked: 'v22.23.4
+
+        server: Rust addon (rustls, aws-lc-rs)'
+      negotiated: X25519MLKEM768

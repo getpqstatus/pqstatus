@@ -1,0 +1,17 @@
+product: wetty
+version: 3.0.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-26T10:37:47+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: wettyoss/wetty:3.0.0
+      digest: sha256:12a446f24fa765fd8bb95e61d4dcca2117b9a3abaaf711a964cb33d93e2a46dc
+      linked: 'v22.22.3
+
+        server: Node.js https'
+      negotiated: X25519MLKEM768
