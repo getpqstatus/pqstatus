@@ -1,0 +1,61 @@
+id: passbolt
+name: Passbolt CE (official Docker image)
+category: server
+homepage: https://www.passbolt.com
+description: >-
+  Open-source team password manager (passbolt/passbolt, 30M+ Docker Hub pulls). The image runs
+  the passbolt-ce-server Debian package behind Debian's nginx and PHP-FPM under supervisord,
+  and serves HTTPS on 443 itself: passbolt_docker's debian/Dockerfile includes the package's
+  nginx-passbolt-ssl.conf (as /etc/nginx/snippets/passbolt-ssl.conf: ssl_protocols TLSv1.2
+  TLSv1.3, an ECDHE/DHE cipher list, no ssl_ecdh_curve) in the passbolt site, with a
+  self-signed certificate the entrypoint generates at start. PQ key exchange therefore follows
+  the nginx and OpenSSL of the Debian release each image was built on (bookworm for 4.x,
+  trixie in later 5.x builds).
+match:
+  docker: [passbolt/passbolt]
+versions:
+  source:
+    type: dockerhub
+    repository: passbolt/passbolt
+    # CE release tags are <version>-<pkgrel>-ce; the -non-root-ce, -pro, latest* and
+    # pre-4.0 tags without a package release are left out. Version = <version>-<pkgrel>.
+    rewrite: [['^(\d+\.\d+\.\d+-\d+)-ce$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+-\d+$'
+  variant_strip: '-\d+$'
+  # 4.0.0 (2023, debian:bookworm-slim, OpenSSL 3.0): long before ML-KEM in Debian's OpenSSL.
+  min: "4.0.0"
+  # Each release is built once (tags are not rebuilt) and the base only changes between
+  # releases: one version per major line, bisection finds the build where it changed.
+  select: latest-per-major
+notes: >-
+  Version strings are Passbolt releases with the image's package release
+  (passbolt/passbolt:<version>-ce). The check starts the stock image (CMD
+  /docker-entrypoint.sh) with no database: the entrypoint generates the GPG server key and the
+  self-signed certificate, `cake passbolt install` and `migrate` fail without MySQL but the
+  script goes on (they are the left side of an || / && list under set -e) and supervisord
+  starts nginx and PHP-FPM, so 443 completes TLS handshakes; the probe makes no HTTP request.
+  The default run changes nothing. The configured run appends ssl_ecdh_curve
+  X25519MLKEM768:X25519:prime256v1:secp384r1; to /etc/nginx/snippets/passbolt-ssl.conf (the
+  image's TLS snippet, which has no ssl_ecdh_curve) before the entrypoint runs. When the
+  image's OpenSSL does not know the group, nginx refuses the configuration
+  (SSL_CTX_set1_curves_list failed) while supervisord keeps the container up: the
+  "unsupported" verdict. nginx's OpenSSL and the system openssl version are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "passbolt/passbolt:{version}-ce"
+      port: 443
+      entrypoint: /bin/bash
+      cmd: ["-c", "{{setup}} exec /docker-entrypoint.sh"]
+      default:
+        setup: ""
+      configured:
+        setup: >-
+          echo 'ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;' >> /etc/nginx/snippets/passbolt-ssl.conf;
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in /etc/nginx/snippets/passbolt-ssl.conf"
+      config_rejected: 'SSL_CTX_set1_curves_list\(.*\) failed'
+      # GPG key generation (RSA 3072) and the failing install/migrate before supervisord.
+      wait: 150s
+      fingerprint: ["sh", "-c", "nginx -V 2>&1 | grep -io 'built with openssl [0-9.a-z]*'; openssl version"]
