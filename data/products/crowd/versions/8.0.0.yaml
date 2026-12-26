@@ -1,0 +1,17 @@
+product: crowd
+version: 8.0.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-26T06:36:35+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: atlassian/crowd:8.0.0
+      digest: sha256:e194d9dd3e2250c59e0a341a93ac6985c9aaaedf5321273b3485a253a639c554
+      linked: 'openjdk version "25.0.5.1" 2026-11-17 LTS
+
+        crowd-core-8.0.0.'
+      negotiated: X25519MLKEM768

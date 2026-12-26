@@ -1,0 +1,16 @@
+product: crowd
+version: 6.1.7
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-26T06:39:23+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: atlassian/crowd:6.1.7
+      digest: sha256:9294ec3812159ad8cc259d82694eef326537117b7c91b810ab7576c484345d8d
+      linked: 'openjdk version "17.0.21.1" 2026-11-17
+
+        crowd-core-6.1.7.'
