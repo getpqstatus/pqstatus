@@ -1,0 +1,19 @@
+product: cloudnative-pg-postgresql
+version: 17.12-202612210809
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-26T22:35:57+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: ghcr.io/cloudnative-pg/postgresql:17.12-202612210809-standard-trixie
+      digest: sha256:dc2d793bc3dcadc6b956ebe666f0f16e56e8112feda6d3940b9f7d6f37cd7e8b
+      linked: 'postgres (PostgreSQL) 17.12 (Debian 17.12-1.pgdg13+1)
+
+        libssl3t64 3.5.10-1~deb13u1'
+      note: server refused to start with the PQ group configured
+      log: '2026-12-26 22:34:27.801 GMT [1] FATAL:  unrecognized configuration parameter
+        "ssl_groups"'
