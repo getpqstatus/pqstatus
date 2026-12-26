@@ -1,0 +1,21 @@
+product: zabbix-web-apache-pgsql
+version: 7.0.12
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-26T02:41:59+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: zabbix/zabbix-web-apache-pgsql:alpine-7.0.12
+      digest: sha256:d7aaf2b7fae02c212520a1a1684835ef7a6c720101626827868cef133d0de12b
+      linked: 'Server version: Apache/2.4.62 (Unix) apache2-ssl-2.4.62-r0 libssl3-3.3.3-r0'
+      note: server refused to start with the PQ group configured
+      log: 'ups X25519MLKEM768:X25519:P-256" failed for localhost:8443
+
+        [Sat Dec 26 02:40:59.792530 2026] [ssl:emerg] [pid 1:tid 1] AH02312: Fatal
+        error initialising mod_ssl, exiting.
+
+        AH00016: Configuration Failed'
