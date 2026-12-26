@@ -35,7 +35,7 @@ notes: >-
   answer, and a bundled OpenSSL without X25519MLKEM768 answers the PQ-only handshake with a
   handshake_failure alert. The 5.x images start the process as root, which OpenSearch
   Dashboards refuses ("should not be run as root. Use --allow-root to continue"), so when the
-  check runs as root and the CLI has that option, it passes --allow-root (the server and its
+  check runs as root and the root guard (src/setup_node_env/root) has that option, it passes --allow-root (the server and its
   TLS settings are unchanged). The bundled Node.js and OpenSSL versions are recorded.
 capabilities:
   tls-hybrid-kex:
@@ -62,10 +62,11 @@ capabilities:
             echo "pqstatus: could not remove $d/plugins/securityDashboards" >&2
             exit 1
           fi
-          # 5.x images run as root and refuse to start as root without --allow-root (the
-          # flag exists in the CLI's serve options; 4.x neither checks nor needs it).
+          # 5.x images run as root, and OpenSearch Dashboards refuses to start as root
+          # without --allow-root (src/setup_node_env/root/force.js, run before the CLI;
+          # 4.x images run as the wazuh-dashboard user, so the check never fires there).
           set -- -c /tmp/pq/opensearch_dashboards.yml
-          if [ "$(id -u)" = 0 ] && grep -rqs -e '--allow-root' -e 'allowRoot' "$d/src/cli" "$d/src/cli_plugin" 2>/dev/null; then
+          if [ "$(id -u)" = 0 ] && grep -rqs -e '--allow-root' "$d/src/setup_node_env" "$d/src/cli" 2>/dev/null; then
             set -- "$@" --allow-root
           fi
           exec "$d/bin/opensearch-dashboards" "$@"
