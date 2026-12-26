@@ -1,0 +1,21 @@
+product: zabbix-web-apache-mysql
+version: 6.0.37
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-26T02:39:21+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: zabbix/zabbix-web-apache-mysql:alpine-6.0.37
+      digest: sha256:f1e66e01d301c411dee7f16ced7f2a8b4b9b52f2958913ab2a84c37df5c3094c
+      linked: 'Server version: Apache/2.4.62 (Unix) apache2-ssl-2.4.62-r0 libssl3-3.3.2-r4'
+      note: server refused to start with the PQ group configured
+      log: 'ups X25519MLKEM768:X25519:P-256" failed for localhost:8443
+
+        [Sat Dec 26 02:38:21.863879 2026] [ssl:emerg] [pid 1:tid 1] AH02312: Fatal
+        error initialising mod_ssl, exiting.
+
+        AH00016: Configuration Failed'
