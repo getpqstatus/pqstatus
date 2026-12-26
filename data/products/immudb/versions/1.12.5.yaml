@@ -1,0 +1,21 @@
+product: immudb
+version: 1.12.5
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-26T10:43:09+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: codenotary/immudb:1.12.5
+      digest: sha256:28919def3c063e6c6bb43f25131f7b361e88e80dbf7f6cce6e029c01ca662380
+      linked: 'immudb 1.12.5
+
+        Commit  : 87ca1003647c108ae172956f902cadba25bc6779
+
+        Built at: Wed, 23 Dec 2026 13:35:14 UTC
+
+        Static  : true'
+      negotiated: X25519MLKEM768

@@ -1,0 +1,18 @@
+product: zabbix-agent2
+version: 7.4.17
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-26T10:19:57+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: zabbix/zabbix-agent2:alpine-7.4.17
+      digest: sha256:e7f6fcf1cc02128c309e72bac00312f05a626a4d625b18a0bc8b45e190403b7f
+      linked: 'zabbix_agent2 (Zabbix) 7.4.17 This product includes software developed
+        by the OpenSSL Project for use in the OpenSSL Toolkit (http://www.openssl.org/).
+        Compiled with OpenSSL 3.5.10 1 Dec 2026 Running '
+      note: closes the connection when offered only post-quantum key exchange, while
+        a classical handshake (CurveP256) succeeds

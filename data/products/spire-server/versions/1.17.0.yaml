@@ -1,0 +1,14 @@
+product: spire-server
+version: 1.17.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-26T10:28:55+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: ghcr.io/spiffe/spire-server:1.17.0
+      digest: sha256:1bce841998c45ed3a826056f4d388aa3efa51bd199a5ccf783d337c75ffa2778
+      negotiated: X25519MLKEM768

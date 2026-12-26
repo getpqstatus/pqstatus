@@ -1,0 +1,16 @@
+product: sql-exporter
+version: 0.25.1
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-26T10:16:06+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: burningalchemist/sql_exporter:0.25.1
+      digest: sha256:21cf06c86f50b742ba43e2230d7c7f01c528a730ac8ce144cc0e007c3f43c83c
+      linked: "sql_exporter, version 0.25.1 (branch: HEAD, revision: 9ba852b4d05f312a55bee173f65912848c23e527)\n\
+        \  build user:       root@buildkitsandbox\n  build date:       20261224-15:04:52"
+      negotiated: X25519MLKEM768

@@ -1,0 +1,15 @@
+product: n8n
+version: 3.8.2
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-26T10:09:35+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: n8nio/n8n:3.8.2
+      digest: sha256:8a9a8078a143bbd0ef31110b55d3cd4c3733fab5b475e18c36bca11b29974278
+      linked: n8n 3.8.2 node v26.15.1
+      negotiated: X25519MLKEM768

@@ -1,0 +1,16 @@
+product: zabbix-proxy-sqlite3
+version: 7.4.17
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-26T10:21:22+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: zabbix/zabbix-proxy-sqlite3:alpine-7.4.17
+      digest: sha256:af392ada30d707127fe3c8b9ab75631c258b1d92e83698d55c820a36ff15edb0
+      linked: zabbix_proxy (Zabbix) 7.4.17 This product includes software developed
+        by the OpenSSL Project for use in the OpenSSL Toolkit (http://www.openssl.org/).
+        Compiled with OpenSSL 3.5.10 1 Dec 2026 Running w

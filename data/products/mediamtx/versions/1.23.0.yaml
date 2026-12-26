@@ -1,0 +1,15 @@
+product: mediamtx
+version: 1.23.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-26T10:16:01+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: bluenviron/mediamtx:1.23.0
+      digest: sha256:f4834aaaae8fc4ddd120c19e2355d970a3d261202a9050c4fa69e56c55ef8b4a
+      linked: v1.23.0
+      negotiated: X25519MLKEM768
