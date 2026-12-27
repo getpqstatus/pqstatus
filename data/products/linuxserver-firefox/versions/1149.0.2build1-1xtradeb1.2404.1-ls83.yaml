@@ -1,0 +1,22 @@
+product: linuxserver-firefox
+version: 1149.0.2build1-1xtradeb1.2404.1-ls83
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-27T00:39:00+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/firefox:1149.0.2build1-1xtradeb1.2404.1-ls83
+      digest: sha256:b837700712b210c4830c6c821c19f088d977165960ea1a82e034bdf083b9f2eb
+      linked: 'OpenSSL 3.0.13 30 Jan 2024 (Library: OpenSSL 3.0.13 30 Jan 2024)
+
+        PRETTY_NAME="Ubuntu 24.04.4 LTS"
+
+        nginx version: nginx/1.24.0 (Ubuntu)'
+      note: server rejected the PQ group setting
+      log: ':38:43 [emerg] 1394#1394: SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed (SSL: error:0A080106:SSL routines::passed invalid argument:group ''X25519MLKEM768''
+        cannot be set)'
