@@ -1,0 +1,16 @@
+product: jlesage-putty
+version: v25.12.3
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-27T18:30:59+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: jlesage/putty:v25.12.3
+      digest: sha256:8db9af5b8966413479e063c75f8178eeb54bf67fd2be868404c8b504a76a2038
+      linked: 'built with OpenSSL 3.3.5 30 Sep 2025
+
+        PRETTY_NAME="Alpine Linux v3.20"'
