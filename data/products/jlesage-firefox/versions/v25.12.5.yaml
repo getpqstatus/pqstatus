@@ -1,0 +1,16 @@
+product: jlesage-firefox
+version: v25.12.5
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-27T10:31:28+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: jlesage/firefox:v25.12.5
+      digest: sha256:be27cc07895da6e094d072ccdc29a33749277a57cd67cdeac7cbd34e48351114
+      linked: 'built with OpenSSL 3.3.5 30 Sep 2025
+
+        PRETTY_NAME="Alpine Linux v3.23"'
