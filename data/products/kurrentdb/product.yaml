@@ -19,7 +19,7 @@ versions:
   select: latest-patch-per-minor
 notes: >-
   Version strings are image tags (kurrentplatform/kurrentdb:<version>). The check runs the
-  image's own binary (/opt/kurrentdb/KurrentDB, the image's entrypoint) as a single node with the
+  image's own binary (/opt/kurrentdb/kurrentd, the image's entrypoint) as a single node with the
   image's kurrentdb.conf, through sh only to copy the test certificate into its own directory
   first: KurrentDB loads every .pem/.crt file of KURRENTDB_TRUSTED_ROOT_CERTIFICATES_PATH as a
   certificate and refuses a directory that also holds the key. KURRENTDB_CERTIFICATE_FILE and
@@ -38,7 +38,7 @@ capabilities:
       entrypoint: /bin/sh
       cmd:
         - "-c"
-        - "mkdir -p /tmp/pq-roots && cp /pq/cert.pem /tmp/pq-roots/root.crt && exec /opt/kurrentdb/KurrentDB"
+        - "mkdir -p /tmp/pq-roots && cp /pq/cert.pem /tmp/pq-roots/root.crt && exec /opt/kurrentdb/kurrentd"
       env:
         KURRENTDB_CERTIFICATE_FILE: /pq/cert.pem
         KURRENTDB_CERTIFICATE_PRIVATE_KEY_FILE: /pq/key.pem
