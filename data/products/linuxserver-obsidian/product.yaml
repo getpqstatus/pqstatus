@@ -1,0 +1,58 @@
+id: linuxserver-obsidian
+name: Obsidian (linuxserver.io image)
+category: server
+homepage: https://docs.linuxserver.io/images/docker-obsidian/
+description: >-
+  linuxserver/obsidian (0.7M+ pulls): the Obsidian note-taking app's desktop served to the
+  browser by a linuxserver.io remote-desktop base image, which terminates HTTPS on
+  CUSTOM_HTTPS_PORT (3001, the port the image exposes) with a self-signed certificate it
+  generates in /config/ssl. What is tested is that web server, not Obsidian. The image starts
+  at v1.5.12 (2024-04) on baseimage-kasmvnc (nginx with Ubuntu's OpenSSL), later moved to
+  baseimage-selkies (nginx, Ubuntu 24.04) and, from 2026, selkies on Ubuntu 26.04 where the
+  selkies 2.x bundle serves HTTPS itself.
+match:
+  docker: [linuxserver/obsidian, lscr.io/linuxserver/obsidian, ghcr.io/linuxserver/obsidian]
+versions:
+  source: {type: dockerhub, repository: linuxserver/obsidian}
+  # Immutable build tags v<obsidian>-ls<build>; the moving <ver>, version-*, latest and
+  # per-architecture tags are left out. v1.10.6 is the one release whose builds span ls9x and
+  # ls1xx: the two-digit builds are left out so build order within it stays numeric.
+  include: '^v\d+\.\d+\.\d+-ls\d+$'
+  exclude: '^v1\.10\.6-ls\d\d$'
+  variant_strip: '-ls\d+$'
+  # No min: the first image, v1.5.12-ls1 (2024-04), is already on baseimage-kasmvnc with
+  # 3001 exposed (Ubuntu 22.04, OpenSSL 3.0: before ML-KEM). Eleven minors since 1.5: the
+  # newest build per minor is checked, and bisection over every build finds the first one
+  # that offers X25519MLKEM768.
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image build tags (linuxserver/obsidian:<version>). The check starts the
+  image's own init (/init through sh) with CUSTOM_HTTPS_PORT=3001 set explicitly (every base
+  honours it) and probes 3001 with X25519MLKEM768 only. The default run changes nothing else.
+  The configured run, needed only when the default handshake fails, makes the documented nginx
+  change before init-nginx copies /defaults/default.conf: ssl_ecdh_curve
+  X25519MLKEM768:X25519:prime256v1:secp384r1 after the server's ssl_certificate_key line. An
+  OpenSSL that does not know the group makes nginx refuse the configuration
+  (SSL_CTX_set1_curves_list failed): the "unsupported" verdict. Images whose selkies bundle
+  serves HTTPS itself have no /defaults/default.conf and no group setting, so there the
+  default handshake is the whole answer. The system OpenSSL, the Ubuntu release and nginx's
+  version (if any) are recorded. Same check as linuxserver-firefox and linuxserver-calibre.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/obsidian:{version}"
+      port: 3001
+      entrypoint: /bin/sh
+      cmd: ["-c", "{{setup}} exec /init"]
+      env:
+        CUSTOM_HTTPS_PORT: "3001"
+      configured:
+        setup: >-
+          f=/defaults/default.conf;
+          if [ -f $f ]; then sed -i '/ssl_certificate_key/a\  ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;' $f; grep -n 'ssl_ecdh_curve' $f; fi;
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in the HTTPS server block of /defaults/default.conf (nginx-based images)"
+      config_rejected: 'SSL_CTX_set1_curves_list\(.*\) failed'
+      # The remote-desktop stack (X/Wayland, Obsidian) starts alongside the web server.
+      wait: 120s
+      fingerprint: ["sh", "-c", "openssl version; grep PRETTY_NAME /etc/os-release; nginx -v 2>&1 || true"]
