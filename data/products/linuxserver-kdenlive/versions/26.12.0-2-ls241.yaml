@@ -1,0 +1,19 @@
+product: linuxserver-kdenlive
+version: 26.12.0-2-ls241
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-27T08:38:24+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/kdenlive:26.12.0-2-ls241
+      digest: sha256:7f25f1116f604564665e968815c297fe69de6a15d9e49d9e75a522cafa295c01
+      linked: 'OpenSSL 4.1.1 1 Dec 2026 (Library: OpenSSL 4.1.1 1 Dec 2026)
+
+        PRETTY_NAME="Arch Linux"
+
+        sh: line 1: nginx: command not found'
+      negotiated: X25519MLKEM768

@@ -1,0 +1,66 @@
+id: linuxserver-kdenlive
+name: Kdenlive (linuxserver.io image)
+category: server
+homepage: https://docs.linuxserver.io/images/docker-kdenlive/
+description: >-
+  linuxserver/kdenlive: the Kdenlive video editor's desktop served to the browser by a
+  linuxserver.io remote-desktop base image, which terminates HTTPS on CUSTOM_HTTPS_PORT (3001,
+  the port the image exposes) with a self-signed certificate it generates in /config/ssl. What
+  is tested is that web server, not Kdenlive. Since 25.04.3 (2025-08) the image is built on
+  linuxserver's baseimage-selkies Arch Linux flavour (Kdenlive from pacman, so the tags carry
+  Arch's package release), so the web server uses Arch's OpenSSL. Older builds were on
+  Ubuntu bases (see notes).
+match:
+  docker: [linuxserver/kdenlive, lscr.io/linuxserver/kdenlive, ghcr.io/linuxserver/kdenlive]
+versions:
+  source: {type: dockerhub, repository: linuxserver/kdenlive}
+  # Immutable build tags <kdenlive>[-<Arch pkgrel>]-ls<build>, e.g. 25.04.3-ls153,
+  # 26.08.2-3-ls230; the ls build counter is one sequence across all releases. The moving
+  # <ver>, version-*, latest and per-architecture tags are left out, and so are the older
+  # Ubuntu-based builds whose tags start with the Debian epoch run into the version
+  # (421.12.3-0ubuntu1-ls*, 423.08.5-0ubuntu4-ls*, i.e. 4:21.12.3 and 4:23.08.5 on Ubuntu
+  # 22.04/24.04 with OpenSSL 3.0, before ML-KEM): read as numbers they would sort after every
+  # newer release.
+  include: '^\d{2}\.\d{2}\.\d+(-\d+)?-ls\d+$'
+  # 25.08.1-ls160 is the one build without a package release; it is older than
+  # 25.08.1-1-ls161 but its tag sorts after it, so it is left out to keep build order.
+  exclude: '^25\.08\.1-ls\d+$'
+  variant_strip: '(-\d+)?-ls\d+$'
+  # Kdenlive ships a feature release every four months (YY.04/08/12): the newest build per
+  # minor is checked, and bisection over every build finds the first one that offers
+  # X25519MLKEM768.
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image build tags (linuxserver/kdenlive:<version>). The check starts the
+  image's own init (/init through sh) with CUSTOM_HTTPS_PORT=3001 set explicitly (every base
+  honours it) and probes 3001 with X25519MLKEM768 only. The default run changes nothing else.
+  The configured run, needed only when the default handshake fails, makes the documented nginx
+  change before init-nginx copies /defaults/default.conf: ssl_ecdh_curve
+  X25519MLKEM768:X25519:prime256v1:secp384r1 after the server's ssl_certificate_key line. An
+  OpenSSL that does not know the group makes nginx refuse the configuration
+  (SSL_CTX_set1_curves_list failed): the "unsupported" verdict. Images whose selkies bundle
+  serves HTTPS itself have no /defaults/default.conf and no group setting, so there the
+  default handshake is the whole answer. The system OpenSSL, the OS release and nginx's
+  version (if any) are recorded. The Ubuntu-based builds before 25.04.3 (tags
+  421.12.3-0ubuntu1-ls1..ls106 and 423.08.5-0ubuntu4-ls107..ls152) are not tracked: their tags
+  can't be ordered with the current scheme. Same check as linuxserver-firefox and
+  linuxserver-blender.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/kdenlive:{version}"
+      port: 3001
+      entrypoint: /bin/sh
+      cmd: ["-c", "{{setup}} exec /init"]
+      env:
+        CUSTOM_HTTPS_PORT: "3001"
+      configured:
+        setup: >-
+          f=/defaults/default.conf;
+          if [ -f $f ]; then sed -i '/ssl_certificate_key/a\  ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;' $f; grep -n 'ssl_ecdh_curve' $f; fi;
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in the HTTPS server block of /defaults/default.conf (nginx-based images)"
+      config_rejected: 'SSL_CTX_set1_curves_list\(.*\) failed'
+      # The remote-desktop stack (X/Wayland, Kdenlive) starts alongside the web server.
+      wait: 120s
+      fingerprint: ["sh", "-c", "openssl version; grep PRETTY_NAME /etc/os-release; nginx -v 2>&1 || true"]
