@@ -1,0 +1,45 @@
+id: jlesage-avidemux
+name: Avidemux (jlesage image)
+category: server
+homepage: https://github.com/jlesage/docker-avidemux
+description: >-
+  jlesage/avidemux (1.8M+ pulls): the Avidemux (video editor) GUI's desktop served to
+  the browser by jlesage's baseimage-gui, whose web UI on 5800 is served by nginx and switches
+  to HTTPS with SECURE_CONNECTION=1 (a self-signed certificate generated in /config/certs at
+  start). What is tested is that web server, not Avidemux. baseimage-gui builds its own
+  nginx statically against the build image's Alpine OpenSSL (src/nginx/build.sh), so the
+  OpenSSL that matters is the one nginx was built with, not the image's openssl package. Its
+  nginx.conf allowed only TLS 1.2 until baseimage-gui v4.10.0 (2025-11), which enabled TLS 1.3.
+  There is no setting for the TLS version or key-exchange groups.
+match:
+  docker: [jlesage/avidemux]
+versions:
+  source: {type: dockerhub, repository: jlesage/avidemux}
+  # Release tags vYY.MM.N (from v23.03.1, 2023-03, the first YY.MM.N tag; baseimage-gui v4); the
+  # older v1.x tags (baseimage-gui v3), latest and any per-architecture tags are left out.
+  include: '^v\d{2}\.\d{2}\.\d+$'
+  # Several releases a year: the newest per year (major) is checked, and bisection over every
+  # release finds the first one that offers X25519MLKEM768.
+  select: latest-per-major
+notes: >-
+  Version strings are image tags (jlesage/avidemux:<version>). The check runs the image as
+  shipped (its /init) with SECURE_CONNECTION=1 and probes 5800 with X25519MLKEM768 only. It also
+  sets USE_DEFAULT_DH_PARAMS=1 so that images older than baseimage-gui v4.10 copy the bundled
+  DH parameters instead of generating 2048-bit ones at start (minutes); DH parameters only
+  affect TLS 1.2 DHE cipher suites, which these images don't even enable, never the TLS 1.3
+  key exchange. The image has no TLS group or version setting, so there is no configured run:
+  the default handshake is the whole answer, and a TLS 1.2-only nginx refuses the PQ-only
+  handshake like one whose OpenSSL lacks the group. No request is made. nginx -V (the OpenSSL
+  it was built with) and the OS release are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "jlesage/avidemux:{version}"
+      port: 5800
+      env:
+        SECURE_CONNECTION: "1"
+        USE_DEFAULT_DH_PARAMS: "1"
+      # Certificate generation, then nginx starts alongside the X server and Avidemux.
+      wait: 120s
+      fingerprint: ["sh", "-c", "nginx -V 2>&1 | grep -i -m1 'built with'; grep PRETTY_NAME /etc/os-release"]
