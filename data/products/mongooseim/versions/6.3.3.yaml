@@ -1,0 +1,15 @@
+product: mongooseim
+version: 6.3.3
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-27T04:34:27+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: erlangsolutions/mongooseim:6.3.3
+      digest: sha256:27268863aaa939afd3ea6bbeaa03ce0f7c61ba0e10e06aa1a39f6f189c496737
+      linked: "/usr/lib/mongooseim/erts-15.1.2\nPRETTY_NAME=\"Ubuntu 24.10\"\nlibssl3\
+        \ \nlibssl3t64 3.3.1-2ubuntu2.1"
