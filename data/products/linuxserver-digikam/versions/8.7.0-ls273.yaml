@@ -1,0 +1,19 @@
+product: linuxserver-digikam
+version: 8.7.0-ls273
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-27T06:54:49+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/digikam:8.7.0-ls273
+      digest: sha256:958d4391974cf35dbf3ae238b6392e895a5657cb01b6797f4f49001441929d33
+      linked: 'OpenSSL 3.5.1 1 Jul 2025 (Library: OpenSSL 3.5.1 1 Jul 2025)
+
+        PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+
+        nginx version: nginx/1.26.3'
+      negotiated: X25519MLKEM768
