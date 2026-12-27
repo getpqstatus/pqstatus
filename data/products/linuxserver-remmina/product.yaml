@@ -1,0 +1,67 @@
+id: linuxserver-remmina
+name: Remmina (linuxserver.io image)
+category: server
+homepage: https://docs.linuxserver.io/images/docker-remmina/
+description: >-
+  linuxserver/remmina (2.2M+ pulls): the Remmina remote-desktop client's desktop served to the
+  browser by a linuxserver.io remote-desktop base image, which terminates HTTPS on
+  CUSTOM_HTTPS_PORT (3001, the port the image exposes) with a self-signed certificate it
+  generates in /config/ssl. What is tested is that web server, not Remmina. The base changed
+  over time: rdesktop-web (Guacamole, plain HTTP on 3000 only) until 2023-04, baseimage-kasmvnc
+  with nginx and Ubuntu's OpenSSL from 1.4.2dfsg-1ubuntu1-ls45 (Ubuntu 22.04), Ubuntu 24.04
+  builds from 1.4.35, and baseimage-selkies on Ubuntu 26.04 "resolute" (Remmina from the Ubuntu
+  archive) from 1.4.40dfsg-2ubuntu1-ls218 (2026-06), per the image's Dockerfile.
+match:
+  docker: [linuxserver/remmina, lscr.io/linuxserver/remmina, ghcr.io/linuxserver/remmina]
+versions:
+  source: {type: dockerhub, repository: linuxserver/remmina}
+  # Immutable build tags <remmina><Ubuntu or PPA package version>-ls<build>, e.g.
+  # 1.4.35dfsg-0ubuntu5-ls119, 1.4.35ppa202404261332.recbc3c4eb.da7517dc35ubuntu24.04.1-ls176,
+  # 1.4.43dfsg-0ubuntu0.26.04.2-ls240. The moving <ver>, version-*, latest and per-architecture
+  # tags are left out. The ls build counter is one sequence across all releases.
+  include: '^\d+\.\d+\.\d+(dfsg|ppa)\S*-ls\d+$'
+  # The Ubuntu 24.04 PPA builds of 1.4.40 and 1.4.43 (ls177-ls217, 2025-09..2026-06) are left
+  # out: their tags ('dfsgppa...') sort after the later Ubuntu 26.04 builds of the same release
+  # ('dfsg-2ubuntu1', 'dfsg-0ubuntu0.26.04.2'), which would put build order backwards. They are
+  # Ubuntu 24.04 (OpenSSL 3.0) builds like the 1.4.35 PPA builds before them, which stay in.
+  exclude: '^1\.4\.4[03]dfsgppa'
+  variant_strip: '(dfsg|ppa).*$'
+  # 1.4.35 (ls119, 2024-08) is on Ubuntu 24.04 with OpenSSL 3.0, long before ML-KEM. The older
+  # 1.2.0 and 1.4.2 builds (ls1-ls118: rdesktop-web without HTTPS, then kasmvnc on Ubuntu
+  # 22.04 with OpenSSL 3.0) are left out: their build numbers cross digit lengths (ls9/ls10,
+  # ls99/ls100) within one tag prefix, which tag order can't sort.
+  min: "1.4.35"
+  # One minor (1.4) since then: the newest build is checked, and bisection over every build
+  # since 1.4.35 finds the first one that offers X25519MLKEM768.
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image build tags (linuxserver/remmina:<version>). The check starts the
+  image's own init (/init through sh) with CUSTOM_HTTPS_PORT=3001 set explicitly (every base
+  honours it) and probes 3001 with X25519MLKEM768 only. The default run changes nothing else.
+  The configured run, needed only when the default handshake fails, makes the documented nginx
+  change before init-nginx copies /defaults/default.conf: ssl_ecdh_curve
+  X25519MLKEM768:X25519:prime256v1:secp384r1 after the server's ssl_certificate_key line. An
+  OpenSSL that does not know the group makes nginx refuse the configuration
+  (SSL_CTX_set1_curves_list failed): the "unsupported" verdict. Images whose selkies bundle
+  serves HTTPS itself have no /defaults/default.conf and no group setting, so there the
+  default handshake is the whole answer. The system OpenSSL, the Ubuntu release and nginx's
+  version (if any) are recorded. Same check as linuxserver-firefox and linuxserver-blender.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/remmina:{version}"
+      port: 3001
+      entrypoint: /bin/sh
+      cmd: ["-c", "{{setup}} exec /init"]
+      env:
+        CUSTOM_HTTPS_PORT: "3001"
+      configured:
+        setup: >-
+          f=/defaults/default.conf;
+          if [ -f $f ]; then sed -i '/ssl_certificate_key/a\  ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;' $f; grep -n 'ssl_ecdh_curve' $f; fi;
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in the HTTPS server block of /defaults/default.conf (nginx-based images)"
+      config_rejected: 'SSL_CTX_set1_curves_list\(.*\) failed'
+      # The remote-desktop stack (X/Wayland, Remmina) starts alongside the web server.
+      wait: 120s
+      fingerprint: ["sh", "-c", "openssl version; grep PRETTY_NAME /etc/os-release; nginx -v 2>&1 || true"]
