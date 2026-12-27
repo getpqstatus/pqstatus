@@ -1,0 +1,16 @@
+product: jlesage-thunderbird
+version: v24.12.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-27T20:28:17+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: jlesage/thunderbird:v24.12.1
+      digest: sha256:8dca275ff82b70393f11d43fb20f48aa5864e63539f882378e4d4ee6fdce235e
+      linked: 'built with OpenSSL 3.3.2 3 Sep 2024
+
+        PRETTY_NAME="Alpine Linux v3.21"'
