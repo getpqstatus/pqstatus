@@ -1,0 +1,15 @@
+product: azurite
+version: 3.38.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-27T02:35:01+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: mcr.microsoft.com/azure-storage/azurite:3.38.0
+      digest: sha256:c26024d62bf4a5b88a40968afd217234c00e1fc9a4790dc6105d1ca7979f6eec
+      linked: node v22.23.4 openssl 3.5.9
+      negotiated: X25519MLKEM768

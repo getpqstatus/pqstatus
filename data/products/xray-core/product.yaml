@@ -1,0 +1,69 @@
+id: xray-core
+name: Xray-core (official container image)
+category: server
+homepage: https://github.com/XTLS/Xray-core
+description: >-
+  Xray-core, the Go network proxy (V2Ray fork) behind many VLESS/VMess/Trojan deployments,
+  in the project's own image ghcr.io/xtls/xray-core (built from each release tag with the
+  golang image of the day; 7M+ pulls more on the teddysun/xray mirror). An inbound with
+  streamSettings.security "tls" terminates TLS itself with Go's crypto/tls
+  (transport/internet/tls/config.go). tlsSettings.curvePreferences sets the groups: before
+  25.x it knows only curvep256/384/521, x25519 and x25519kyber768draft00; later releases map
+  x25519mlkem768 (and, from 26.x, every name Go knows). With no curvePreferences, Go's default
+  applies, which also depends on the go line in Xray's go.mod (GODEBUG tlsmlkem).
+match:
+  docker: [ghcr.io/xtls/xray-core, teddysun/xray]
+versions:
+  source: {type: oci, registry: ghcr.io, repository: xtls/xray-core}
+  # Release tags X.Y.Z (1.8.x, then CalVer YY.M.D from 24.9.7); latest, pre-release and
+  # sha256-* tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  # 24.12 (go.mod go 1.21.4, Go's default then without ML-KEM) is before any default or
+  # configurable X25519MLKEM768; the 1.8.x line is older still.
+  min: "24.12.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags (ghcr.io/xtls/xray-core:<version>). The check keeps the image's
+  entrypoint (the xray binary; /usr/bin/xray on chainguard/static in 24.x, /usr/local/bin/xray on
+  distroless later) and runs "xray run -c" with a mounted JSON config: one VLESS inbound on
+  0.0.0.0:8443 (a fixed client UUID, decryption none) over tcp with security tls and the shared
+  test certificate and key, and a freedom outbound. No proxied request is made: the probe only
+  completes the TLS handshake. The default run has no curvePreferences (Go's defaults as built);
+  the configured run sets "curvePreferences": ["X25519MLKEM768", "X25519"]. A release that does
+  not map that name logs "unsupported curve name" and keeps only X25519, so the PQ-only offer is
+  refused with an alert: the "unsupported" verdict. "xray version" (with its Go version) is
+  recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "ghcr.io/xtls/xray-core:{version}"
+      port: 8443
+      cmd: ["run", "-c", "/etc/pq-xray/config.json"]
+      files:
+        /etc/pq-xray/config.json: |
+          {
+            "log": {"loglevel": "warning"},
+            "inbounds": [{
+              "listen": "0.0.0.0",
+              "port": 8443,
+              "protocol": "vless",
+              "settings": {
+                "clients": [{"id": "6f4f6b9e-3c55-4a8f-9d43-0d5f4c1d7a11"}],
+                "decryption": "none"
+              },
+              "streamSettings": {
+                "network": "tcp",
+                "security": "tls",
+                "tlsSettings": {
+                  "certificates": [{"certificateFile": "/pq/cert.pem", "keyFile": "/pq/key.pem"}]{{curves}}
+                }
+              }
+            }],
+            "outbounds": [{"protocol": "freedom"}]
+          }
+      wait: 40s
+      configured:
+        curves: ', "curvePreferences": ["X25519MLKEM768", "X25519"]'
+      config_hint: '"curvePreferences": ["X25519MLKEM768", "X25519"] in streamSettings.tlsSettings'
+      fingerprint: ["xray", "version"]
