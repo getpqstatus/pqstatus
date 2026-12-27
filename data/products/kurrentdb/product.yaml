@@ -1,0 +1,47 @@
+id: kurrentdb
+name: KurrentDB (official Docker image)
+category: server
+homepage: https://www.kurrent.io
+description: >-
+  KurrentDB, the event-sourcing database formerly called EventStoreDB (renamed with 25.0 and
+  published as kurrentplatform/kurrentdb; the older eventstore/eventstore repository has 63M+
+  pulls). The node is secure by default: its HTTP/gRPC interface on 2113 is served over TLS
+  by Kestrel and .NET's SslStream, which on Linux uses the image's system OpenSSL (the .NET
+  runtime-deps base: Ubuntu jammy for 25.x on .NET 8, noble for 26.x on .NET 10). KurrentDB
+  has no TLS group or curve option, so PQ key exchange follows that OpenSSL's defaults.
+match:
+  docker: [kurrentplatform/kurrentdb, docker.kurrent.io/kurrent-latest/kurrentdb]
+versions:
+  source: {type: dockerhub, repository: kurrentplatform/kurrentdb}
+  # Release tags X.Y.Z; the moving X.Y, latest and lts tags and the per-architecture/base
+  # variants (-x64-8.0-jammy, -experimental-arm64-..., -bookworm-slim) are left out.
+  include: '^\d+\.\d+\.\d+$'
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags (kurrentplatform/kurrentdb:<version>). The check runs the
+  image's own binary (/opt/kurrentdb/KurrentDB, the image's entrypoint) as a single node with the
+  image's kurrentdb.conf, through sh only to copy the test certificate into its own directory
+  first: KurrentDB loads every .pem/.crt file of KURRENTDB_TRUSTED_ROOT_CERTIFICATES_PATH as a
+  certificate and refuses a directory that also holds the key. KURRENTDB_CERTIFICATE_FILE and
+  KURRENTDB_CERTIFICATE_PRIVATE_KEY_FILE point at the shared test certificate and key, and the
+  self-signed certificate is its own trusted root, which passes KurrentDB's certificate checks
+  (a root must be self-signed; the reserved node CN is taken from the certificate). No request
+  is made: the probe only completes the TLS handshake on 2113. KurrentDB has no group setting,
+  so there is no configured run: the default handshake is the whole answer. The image's libssl
+  package and OS are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "kurrentplatform/kurrentdb:{version}"
+      port: 2113
+      entrypoint: /bin/sh
+      cmd:
+        - "-c"
+        - "mkdir -p /tmp/pq-roots && cp /pq/cert.pem /tmp/pq-roots/root.crt && exec /opt/kurrentdb/KurrentDB"
+      env:
+        KURRENTDB_CERTIFICATE_FILE: /pq/cert.pem
+        KURRENTDB_CERTIFICATE_PRIVATE_KEY_FILE: /pq/key.pem
+        KURRENTDB_TRUSTED_ROOT_CERTIFICATES_PATH: /tmp/pq-roots
+      wait: 90s
+      fingerprint: ["sh", "-c", "dpkg-query -W -f='${Package} ${Version}\\n' 'libssl3*' 2>/dev/null; grep PRETTY_NAME /etc/os-release"]
