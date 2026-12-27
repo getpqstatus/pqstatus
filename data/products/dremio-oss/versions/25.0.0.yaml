@@ -1,0 +1,16 @@
+product: dremio-oss
+version: 25.0.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-27T02:33:23+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: dremio/dremio-oss:25.0.0
+      digest: sha256:00bd514012088bdbf7734f52ac15e5125da5c2e716ed6b0bdd624909b36f6253
+      linked: 'openjdk version "11.0.22" 2024-01-16
+
+        OpenJDK Runtime Environment Temurin-11.0.22+7 (build 11.0.22+7)'
