@@ -1,0 +1,16 @@
+product: jlesage-musicbrainz-picard
+version: v25.12.3
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-27T20:28:20+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: jlesage/musicbrainz-picard:v25.12.3
+      digest: sha256:3d61078b2eef5a0ef94c9adcadbecf4e24dc369ffdf1d8c9f1f7708e568463ef
+      linked: 'built with OpenSSL 3.3.5 30 Sep 2025
+
+        PRETTY_NAME="Alpine Linux v3.20"'
