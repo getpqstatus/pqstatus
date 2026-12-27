@@ -1,0 +1,70 @@
+id: mongooseim
+name: MongooseIM XMPP server (official Docker image)
+category: server
+homepage: https://www.erlang-solutions.com/products/mongooseim/
+description: >-
+  Erlang Solutions' XMPP server, written in Erlang. A c2s listener with tls.mode = "tls" serves
+  direct TLS (XEP-0368) to clients. Up to 6.3 the c2s listener used fast_tls by default, an
+  OpenSSL NIF linked against the image's system libssl; 6.4 removed fast_tls, so later releases
+  serve TLS through OTP's own ssl application (just_tls) with the Erlang/OTP release bundled in
+  the image. MongooseIM has no option for TLS key-exchange groups (only ciphers and versions),
+  so PQ key exchange follows the defaults of that TLS stack.
+match:
+  docker: [erlangsolutions/mongooseim]
+versions:
+  source: {type: dockerhub, repository: erlangsolutions/mongooseim}
+  # Release tags X.Y.Z; latest, mim-demo, PR-* and git-describe tags (6.5.0-189-g...) are left
+  # out. The 2.x-5.x tags were re-pushed in 2024 but use older configuration formats.
+  include: '^\d+\.\d+\.\d+$'
+  min: "6.3.0"   # Oct 2024, fast_tls on the image's Ubuntu libssl3 (OpenSSL 3.0): before any ML-KEM
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags (erlangsolutions/mongooseim:<version>). The check keeps the
+  image's /start.sh, which links /member/mongooseim.toml into the release's etc/ when that file
+  exists, and mounts a minimal mongooseim.toml there: one host (pqstatus.test, also the default
+  server domain) and a single c2s listener on 5223 with tls.mode = "tls" and tls.verify_mode =
+  "none" (so that the probe is not asked for a client certificate). The test certificate and key
+  are given the way each TLS stack takes them: up to 6.3 (fast_tls) one PEM file holding both
+  (tls.certfile, keyfile is a just_tls-only option there); from 6.4 (just_tls) tls.certfile and
+  tls.keyfile as separate files, which 6.6 requires (it refuses a certfile without keyfile because
+  OTP 28.1+ no longer reads a key concatenated to the certificate). A small shell wrapper writes
+  that file for the release under test and then runs the image's /start.sh. The probe only completes the TLS
+  handshake; no XMPP stream is opened. MongooseIM has no group setting, so only the default
+  handshake is tested: a release whose TLS stack does not offer X25519MLKEM768 by default is
+  "unsupported". The bundled ERTS directory (its version follows the OTP release), the image's
+  OS and its libssl3 package are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "erlangsolutions/mongooseim:{version}"
+      port: 5223
+      wait: 90s
+      entrypoint: /bin/bash
+      cmd: ["/pq-mim/start.sh"]
+      files:
+        /pq-mim/start.sh: |
+          set -e
+          # fast_tls (the c2s default up to 6.3) takes the certificate and key in one file;
+          # just_tls (the only c2s TLS module from 6.4) takes them separately.
+          case "{{version}}" in
+            6.0.*|6.1.*|6.2.*|6.3.*) tlsfiles='tls.certfile = "/pq/combined.pem"' ;;
+            *) tlsfiles='tls.certfile = "/pq/cert.pem"
+            tls.keyfile = "/pq/key.pem"' ;;
+          esac
+          cat > /member/mongooseim.toml <<TOML
+          [general]
+            loglevel = "info"
+            hosts = ["pqstatus.test"]
+            default_server_domain = "pqstatus.test"
+
+          [[listen.c2s]]
+            port = 5223
+            tls.mode = "tls"
+            tls.verify_mode = "none"
+            $tlsfiles
+          TOML
+          echo "pqstatus: /member/mongooseim.toml:" >&2
+          cat /member/mongooseim.toml >&2
+          exec /start.sh
+      fingerprint: ["sh", "-c", "ls -d /usr/lib/mongooseim/erts-*; grep PRETTY_NAME /etc/os-release; dpkg-query -W -f='${Package} ${Version}\\n' 'libssl3*' 2>/dev/null"]
