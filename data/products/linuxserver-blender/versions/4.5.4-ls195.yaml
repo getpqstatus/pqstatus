@@ -1,0 +1,22 @@
+product: linuxserver-blender
+version: 4.5.4-ls195
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-27T06:39:21+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/blender:4.5.4-ls195
+      digest: sha256:965ca7b2721280863efb0963e57a88d9ec933d53d263964c45e6573856960938
+      linked: 'OpenSSL 3.0.13 30 Jan 2024 (Library: OpenSSL 3.0.13 30 Jan 2024)
+
+        PRETTY_NAME="Ubuntu 24.04.3 LTS"
+
+        nginx version: nginx/1.24.0 (Ubuntu)'
+      note: server rejected the PQ group setting
+      log: ':39:03 [emerg] 1127#1127: SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed (SSL: error:0A080106:SSL routines::passed invalid argument:group ''X25519MLKEM768''
+        cannot be set)'

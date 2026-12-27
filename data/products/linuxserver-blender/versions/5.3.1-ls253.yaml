@@ -1,0 +1,19 @@
+product: linuxserver-blender
+version: 5.3.1-ls253
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-27T06:32:10+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/blender:5.3.1-ls253
+      digest: sha256:c6a5a8d8695b2cff3a6a7f25705e46e2bcc7893f0b46abf45114593e53d988d9
+      linked: 'OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+
+        PRETTY_NAME="Ubuntu 26.04.1 LTS"
+
+        sh: 1: nginx: not found'
+      negotiated: X25519MLKEM768
