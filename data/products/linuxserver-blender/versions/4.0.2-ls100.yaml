@@ -1,0 +1,21 @@
+product: linuxserver-blender
+version: 4.0.2-ls100
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-27T06:52:56+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/blender:4.0.2-ls100
+      digest: sha256:22995501a69358b98275f630be7e6084e527ba305f19cb1ac472fa591b89eea1
+      linked: 'OpenSSL 3.0.2 15 Mar 2022 (Library: OpenSSL 3.0.2 15 Mar 2022)
+
+        PRETTY_NAME="Ubuntu 22.04.2 LTS"
+
+        nginx version: nginx/1.18.0 (Ubuntu)'
+      note: server rejected the PQ group setting
+      log: 'nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed'

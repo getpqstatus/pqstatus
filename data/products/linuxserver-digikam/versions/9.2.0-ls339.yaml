@@ -1,0 +1,19 @@
+product: linuxserver-digikam
+version: 9.2.0-ls339
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-27T06:35:59+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/digikam:9.2.0-ls339
+      digest: sha256:5f5b5d080a874181c891058eb10275a7f5ad5497b53062a76fe217fa09a9f8e3
+      linked: 'OpenSSL 3.5.10 1 Dec 2026 (Library: OpenSSL 3.5.10 1 Dec 2026)
+
+        PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+
+        sh: 1: nginx: not found'
+      negotiated: X25519MLKEM768
