@@ -1,0 +1,19 @@
+product: linuxserver-remmina
+version: 1.4.40dfsg-2ubuntu1-ls220
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-27T08:35:26+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/remmina:1.4.40dfsg-2ubuntu1-ls220
+      digest: sha256:070abb3677c96501eee2f933802b6c1496cb88fd16201df061a9fa68cbda0fc7
+      linked: 'OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+
+        PRETTY_NAME="Ubuntu 26.04 LTS"
+
+        nginx version: nginx/1.28.3 (Ubuntu)'
+      negotiated: X25519MLKEM768
