@@ -1,0 +1,68 @@
+id: dremio-oss
+name: Dremio OSS (official Docker image)
+category: server
+homepage: https://www.dremio.com
+description: >-
+  Open-source lakehouse query engine (dremio/dremio-oss, 5.6M+ pulls). The coordinator's web
+  UI and REST API run on embedded Jetty on port 9047; with services.coordinator.web.ssl.enabled
+  in dremio.conf it serves them over HTTPS through the JDK's JSSE provider of the image's JDK
+  (the image is built FROM eclipse-temurin, distribution/docker/Dockerfile). Dremio has no TLS
+  group setting; the group list is the JDK's jdk.tls.namedGroups system property.
+match:
+  docker: [dremio/dremio-oss]
+versions:
+  source: {type: dockerhub, repository: dremio/dremio-oss}
+  # Release tags X.Y.Z; the moving X.Y and latest tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  # 24.0.0 (Feb 2023, Temurin 11) is long before JSSE's hybrid ML-KEM groups; older lines are
+  # left out to keep the matrix small.
+  min: "24.0.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are the image tags; the image tested is dremio/dremio-oss:<version>. The
+  check runs the image's own entrypoint (bin/dremio start-fg) from a wrapper that copies
+  /opt/dremio/conf to /tmp (the shipped conf directory is not writable by the dremio user),
+  appends services.coordinator.web.ssl.enabled: true and
+  services.coordinator.web.ssl.auto-certificate.enabled: true (Dremio's documented
+  self-signed certificate, generated at start; the probe does not verify certificates) to that
+  dremio.conf and points DREMIO_CONF_DIR at the copy. The single node keeps the image's
+  defaults (coordinator, master with embedded ZooKeeper, executor, data in /opt/dremio/data);
+  no query runs: the probe only completes the TLS handshake on 9047. The default run passes no
+  JVM option (the JDK's default named groups); the configured run sets
+  DREMIO_JAVA_SERVER_EXTRA_OPTS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1
+  (bin/dremio appends it to the server's JVM options). A JDK that does not know X25519MLKEM768
+  skips that name and refuses the PQ-only handshake with an alert, which is the "unsupported"
+  verdict. The image's java -version is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "dremio/dremio-oss:{version}"
+      port: 9047
+      entrypoint: /bin/bash
+      cmd: ["/tmp/pq/start.sh"]
+      env:
+        DREMIO_JAVA_SERVER_EXTRA_OPTS: "{{jvm}}"
+      files:
+        /tmp/pq/start.sh: |
+          set -e
+          h=${DREMIO_HOME:-/opt/dremio}
+          if [ ! -x "$h/bin/dremio" ] || [ ! -f "$h/conf/dremio.conf" ]; then
+            echo "pqstatus: no $h/bin/dremio or $h/conf/dremio.conf in this image" >&2
+            exit 1
+          fi
+          rm -rf /tmp/pq-conf
+          cp -r "$h/conf" /tmp/pq-conf
+          printf '\nservices.coordinator.web.ssl.enabled: true\nservices.coordinator.web.ssl.auto-certificate.enabled: true\n' >> /tmp/pq-conf/dremio.conf
+          export DREMIO_CONF_DIR=/tmp/pq-conf
+          echo "pqstatus: starting $h/bin/dremio start-fg with HTTPS on 9047" >&2
+          cd "$h"
+          exec "$h/bin/dremio" start-fg </dev/null
+      # The coordinator, embedded ZooKeeper and the KV store start within one to two minutes.
+      wait: 180s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "DREMIO_JAVA_SERVER_EXTRA_OPTS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1 (conf/dremio-env)"
+      fingerprint: ["sh", "-c", "java -version 2>&1 | head -2"]
