@@ -1,0 +1,40 @@
+id: azurite
+name: Azurite (Azure Storage emulator, official image)
+category: server
+homepage: https://github.com/Azure/Azurite
+description: >-
+  Microsoft's open-source Azure Storage emulator (Blob, Queue and Table APIs), published as
+  mcr.microsoft.com/azure-storage/azurite and used in countless CI pipelines and local
+  development setups. With --cert and --key (PEM) it serves its endpoints over HTTPS itself
+  through Node.js' https module, on the Node.js of the image's node:*-alpine base
+  (node:lts-alpine3.10 in 3.20, node:14 in 3.25, node:20 in 3.30, node:22 in 3.34 and later).
+  Azurite has no TLS group or curve option, so PQ key exchange follows that Node and its
+  OpenSSL defaults.
+match:
+  docker: [mcr.microsoft.com/azure-storage/azurite]
+versions:
+  source: {type: oci, registry: mcr.microsoft.com, repository: azure-storage/azurite}
+  # Release tags X.Y.Z; the -preview tags, the per-architecture -amd64/-arm64 tags and latest
+  # are left out.
+  include: '^\d+\.\d+\.\d+$'
+  # 3.20 (2022, Node on Alpine 3.10) is years before any hybrid key exchange in Node.
+  min: "3.20.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags (mcr.microsoft.com/azure-storage/azurite:<version>). The check
+  keeps the image's own command (azurite -l /data with the Blob, Queue and Table services bound
+  to 0.0.0.0) and adds Azurite's documented HTTPS options --cert /pq/cert.pem --key
+  /pq/key.pem (the shared test certificate), so every endpoint is HTTPS-only; the probe
+  completes the TLS handshake on the Blob endpoint, 10000. No storage request is made.
+  Azurite has no setting for TLS key-exchange groups, so there is no configured run: the default
+  handshake is the whole answer. The image's node and OpenSSL versions are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "mcr.microsoft.com/azure-storage/azurite:{version}"
+      port: 10000
+      cmd: ["azurite", "-l", "/data", "--blobHost", "0.0.0.0", "--queueHost", "0.0.0.0",
+            "--tableHost", "0.0.0.0", "--cert", "/pq/cert.pem", "--key", "/pq/key.pem"]
+      wait: 60s
+      fingerprint: ["node", "-p", "'node ' + process.version + ' openssl ' + process.versions.openssl"]

@@ -1,0 +1,14 @@
+product: azurite
+version: 3.30.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-27T02:36:15+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: mcr.microsoft.com/azure-storage/azurite:3.30.0
+      digest: sha256:01233a6593e2f2cb3e515731f83ca720454018b80e08207f18fa691b71bd054d
+      linked: node v20.10.0 openssl 3.0.12+quic
