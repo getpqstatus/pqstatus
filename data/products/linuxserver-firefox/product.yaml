@@ -1,0 +1,57 @@
+id: linuxserver-firefox
+name: Firefox (linuxserver.io image)
+category: server
+homepage: https://docs.linuxserver.io/images/docker-firefox/
+description: >-
+  linuxserver/firefox (2.2M+ pulls): the Firefox browser's desktop served to another browser
+  by a linuxserver.io remote-desktop base image, which terminates HTTPS on CUSTOM_HTTPS_PORT
+  (3001, the port the image exposes) with a self-signed certificate it generates in
+  /config/ssl. What is tested is that web server, not Firefox's own NSS client. The image
+  is built on linuxserver's baseimage-selkies (Ubuntu 24.04 and, from 2026, Ubuntu 26.04
+  "resolute"), the same base as linuxserver-calibre: nginx with Ubuntu's OpenSSL
+  (/defaults/default.conf, no ssl_ecdh_curve) in the older selkies builds, and the selkies 2.x
+  bundle serving HTTPS itself (--https-port/--https-cert/--https-key, no nginx) in the newer.
+match:
+  docker: [linuxserver/firefox, lscr.io/linuxserver/firefox, ghcr.io/linuxserver/firefox]
+versions:
+  source: {type: dockerhub, repository: linuxserver/firefox}
+  # Immutable build tags <epoch><firefox>build<n>-1xtradeb1.2404.1-ls<build> (Firefox from the
+  # xtradeb PPA, e.g. 1162.0.3build1-1xtradeb1.2404.1-ls148 = Firefox 162.0.3). The moving
+  # <ver>, version-*, latest, the short-lived kasm-* line and per-architecture tags are left
+  # out.
+  include: '^\d+\.\d+(\.\d+)?build\d+-\d+xtradeb\d+\.\d+\.\d+-ls\d+$'
+  variant_strip: 'build\d+-.*$'
+  # Firefox ships a major release every four weeks: the newest build per Firefox major is
+  # checked, and bisection over every build finds the first one that offers X25519MLKEM768.
+  select: latest-per-major
+notes: >-
+  Version strings are image build tags (linuxserver/firefox:<version>). The check starts the
+  image's own init (/init through sh) with CUSTOM_HTTPS_PORT=3001 set explicitly (every base
+  honours it) and probes 3001 with X25519MLKEM768 only. The default run changes nothing else.
+  The configured run, needed only when the default handshake fails, makes the documented nginx
+  change before init-nginx copies /defaults/default.conf: ssl_ecdh_curve
+  X25519MLKEM768:X25519:prime256v1:secp384r1 after the server's ssl_certificate_key line. An
+  OpenSSL that does not know the group makes nginx refuse the configuration
+  (SSL_CTX_set1_curves_list failed): the "unsupported" verdict. Images whose selkies bundle
+  serves HTTPS itself have no /defaults/default.conf and no group setting, so there the
+  default handshake is the whole answer. The system OpenSSL, the Ubuntu release and nginx's
+  version (if any) are recorded. Same check as linuxserver-calibre.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/firefox:{version}"
+      port: 3001
+      entrypoint: /bin/sh
+      cmd: ["-c", "{{setup}} exec /init"]
+      env:
+        CUSTOM_HTTPS_PORT: "3001"
+      configured:
+        setup: >-
+          f=/defaults/default.conf;
+          if [ -f $f ]; then sed -i '/ssl_certificate_key/a\  ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;' $f; grep -n 'ssl_ecdh_curve' $f; fi;
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in the HTTPS server block of /defaults/default.conf (nginx-based images)"
+      config_rejected: 'SSL_CTX_set1_curves_list\(.*\) failed'
+      # The remote-desktop stack (Wayland/X, Firefox) starts alongside the web server.
+      wait: 120s
+      fingerprint: ["sh", "-c", "openssl version; grep PRETTY_NAME /etc/os-release; nginx -v 2>&1 || true"]
