@@ -1,0 +1,16 @@
+product: jlesage-filezilla
+version: v24.12.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-27T12:31:10+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: jlesage/filezilla:v24.12.1
+      digest: sha256:7d64b8ba127aa9543a145ff9d46bfe15150c1f6c167af7cabbb7f7deceeb3112
+      linked: 'built with OpenSSL 3.3.2 3 Sep 2024
+
+        PRETTY_NAME="Alpine Linux v3.17"'
