@@ -1,0 +1,82 @@
+id: ubi8-openjdk-21
+name: Red Hat build of OpenJDK 21 (UBI 8 image)
+category: runtime
+homepage: https://github.com/jboss-container-images/openjdk
+description: >-
+  Red Hat's build of OpenJDK 21 in its freely redistributable UBI 8 runtime image
+  (registry.access.redhat.com/ubi8/openjdk-21), the JDK image of the OpenShift Java builds:
+  its JCA providers, under the image's system crypto policy. Red Hat maintains its own OpenJDK
+  builds and backports, so they are tested separately from Eclipse Temurin.
+match:
+  docker: [registry.access.redhat.com/ubi8/openjdk-21]
+versions:
+  source: {type: oci, registry: registry.access.redhat.com, repository: ubi8/openjdk-21}
+  # Image stream release tags (1.18 ... 1.23). The per-build tags (1.23-3, 1.23-3.<epoch>),
+  # the -source tags, the numeric build tags and "latest" are left out. Each 1.x tag points at
+  # the newest build of that image release; the JDK build that answered is recorded.
+  include: '^1\.\d+$'
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags (Red Hat's OpenJDK 21 image releases, not JDK versions; the
+  JDK build inside is printed as a DETAIL line). Each check runs a single-file Java program
+  with the image's own java launcher (source-file mode), overriding the image's s2i run
+  command. The JDK APIs take no seed, so no known-answer test is possible: the checks generate
+  a key pair through the standard JCA names (ML-KEM-768, ML-DSA-65), do a full round trip
+  (encapsulate/decapsulate, sign/verify) and require the FIPS 203/204 sizes (ML-KEM-768
+  ciphertext 1088 bytes, ML-DSA-65 signature 3309 bytes). A JDK without the algorithm throws
+  NoSuchAlgorithmException for the standard name, which is the "unsupported" verdict
+  (javax.crypto.KEM itself exists since JDK 21, so the program always compiles).
+capabilities:
+  ml-kem:
+    check:
+      type: docker-run
+      image: "registry.access.redhat.com/ubi8/openjdk-21:{version}"
+      files:
+        /src/Main.java: |
+          import java.security.*;
+          import java.util.Arrays;
+          import javax.crypto.KEM;
+
+          public class Main {
+            public static void main(String[] a) throws Exception {
+              System.out.println("PQSTATUS:DETAIL java=" + System.getProperty("java.runtime.version"));
+              KeyPair kp;
+              try { kp = KeyPairGenerator.getInstance("ML-KEM-768").generateKeyPair(); }
+              catch (NoSuchAlgorithmException e) { System.out.println("PQSTATUS:UNSUPPORTED " + e.getMessage()); return; }
+              KEM kem = KEM.getInstance("ML-KEM");
+              KEM.Encapsulated enc = kem.newEncapsulator(kp.getPublic()).encapsulate();
+              byte[] back = kem.newDecapsulator(kp.getPrivate()).decapsulate(enc.encapsulation()).getEncoded();
+              if (!Arrays.equals(enc.key().getEncoded(), back)) throw new RuntimeException("round-trip failed");
+              // No seeded key generation in the JCA API, so FIPS 203 sizes instead of a KAT.
+              if (enc.encapsulation().length != 1088) throw new RuntimeException("ciphertext size " + enc.encapsulation().length);
+              if (back.length != 32) throw new RuntimeException("shared secret size " + back.length);
+              System.out.println("PQSTATUS:DETAIL conformance=round-trip+fips-sizes");
+              System.out.println("PQSTATUS:SUPPORTED");
+            }
+          }
+      cmd: ["java", "/src/Main.java"]
+  ml-dsa:
+    check:
+      type: docker-run
+      image: "registry.access.redhat.com/ubi8/openjdk-21:{version}"
+      files:
+        /src/Main.java: |
+          import java.security.*;
+
+          public class Main {
+            public static void main(String[] a) throws Exception {
+              System.out.println("PQSTATUS:DETAIL java=" + System.getProperty("java.runtime.version"));
+              KeyPair kp;
+              try { kp = KeyPairGenerator.getInstance("ML-DSA-65").generateKeyPair(); }
+              catch (NoSuchAlgorithmException e) { System.out.println("PQSTATUS:UNSUPPORTED " + e.getMessage()); return; }
+              Signature s = Signature.getInstance("ML-DSA");
+              s.initSign(kp.getPrivate()); s.update("pqstatus".getBytes()); byte[] sig = s.sign();
+              s.initVerify(kp.getPublic()); s.update("pqstatus".getBytes());
+              if (!s.verify(sig)) throw new RuntimeException("verify failed");
+              // No seeded key generation in the JCA API, so the FIPS 204 size instead of a KAT.
+              if (sig.length != 3309) throw new RuntimeException("signature size " + sig.length);
+              System.out.println("PQSTATUS:DETAIL conformance=round-trip+fips-size");
+              System.out.println("PQSTATUS:SUPPORTED");
+            }
+          }
+      cmd: ["java", "/src/Main.java"]
