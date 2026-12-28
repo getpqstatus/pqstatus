@@ -1,0 +1,63 @@
+id: tigase
+name: Tigase XMPP Server (official Docker image)
+category: server
+homepage: https://tigase.net/xmpp-server/
+description: >-
+  XMPP server written in Java (tigase/tigase-xmpp-server). Its client and server-to-server
+  connections use the JDK's TLS (JSSE SSLEngine) on the JDK bundled in the image, so PQ key
+  exchange follows that JDK: its default named groups, or the ones set with the JDK's
+  jdk.tls.namedGroups system property. Tigase's own TLS settings cover protocols and cipher
+  suites, not groups.
+match:
+  docker: [tigase/tigase-xmpp-server]
+versions:
+  source: {type: dockerhub, repository: tigase/tigase-xmpp-server}
+  # Release tags <major>.<minor>.<patch>; the -enterprise, -free, -alpine, -dev and -SNAPSHOT
+  # variants and nightly/latest tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  # 8.0-8.2 images use an older /start.sh that always passes -R/-A (database root
+  # credentials) to the schema upgrade, which an embedded Derby database has none of; 8.3 and
+  # later only pass them when set. 8.3 (2023) is long before any JDK negotiates hybrid ML-KEM.
+  min: "8.3.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are Tigase XMPP Server releases (image tags). The image starts in setup
+  mode (web installer, no XMPP listeners) until etc/config.tdsl says otherwise, so the check
+  writes a minimal config.tdsl first: config-type default, virtual host pqstatus.test and the
+  embedded Apache Derby database (jdbc:derby:...;create=true, the jar ships in the image), which
+  the image's /start.sh copies over nothing (cp -n) and loads with tigase.sh upgrade-schema
+  before running the server. The probe connects to the client port 5223, which Tigase serves
+  with direct TLS (legacy SSL) on the default configuration, with the certificate Tigase
+  generates itself for the virtual host. No XMPP traffic is sent: the probe only completes the
+  TLS handshake. The default run adds no JVM option; the configured run sets
+  JAVA_TOOL_OPTIONS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1 (tigase.conf builds
+  JAVA_OPTIONS itself, so the JVM's own environment variable is used). A JDK that does not know
+  X25519MLKEM768 skips that name and refuses the PQ-only handshake, which is the "unsupported"
+  verdict. The bundled JDK is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "tigase/tigase-xmpp-server:{version}"
+      port: 5223
+      files:
+        /pqcfg/config.tdsl: |
+          'config-type' = 'default'
+          'default-virtual-host' = 'pqstatus.test'
+          admins = [ 'admin@pqstatus.test' ]
+          dataSource () {
+              default () {
+                  uri = 'jdbc:derby:/home/tigase/tigase-server/pqstatus-db;create=true'
+              }
+          }
+      entrypoint: /bin/bash
+      cmd: ["-c", "set -e; mkdir -p /home/tigase/tigase-server/etc; cp /pqcfg/config.tdsl /home/tigase/tigase-server/etc/config.tdsl; exec /bin/bash /start.sh"]
+      env:
+        JAVA_TOOL_OPTIONS: "{{jvm}}"
+      wait: 150s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1 (JVM option, e.g. JAVA_TOOL_OPTIONS)"
+      fingerprint: ["sh", "-c", "java -version 2>&1 | grep -v '^Picked up' | head -2"]
