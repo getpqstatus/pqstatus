@@ -1,0 +1,18 @@
+product: lightstreamer
+version: 7.2.2
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-28T22:48:10+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: lightstreamer:7.2.2
+      digest: sha256:c53778553f15729b209774be39498903b3df058de9867d388c3ff7598e142359
+      linked: 'openjdk version "11.0.32.1" 2026-08-18
+
+        OpenJDK Runtime Environment Temurin-11.0.32.1+1 (build 11.0.32.1+1)'
+      note: closes the connection when offered only post-quantum key exchange, while
+        a classical handshake (X25519) succeeds
