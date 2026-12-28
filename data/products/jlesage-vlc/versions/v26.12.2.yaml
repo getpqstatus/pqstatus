@@ -1,0 +1,16 @@
+product: jlesage-vlc
+version: v26.12.2
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-28T04:31:02+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: jlesage/vlc:v26.12.2
+      digest: sha256:43940e6c271323d55100e0d0f682bfbf96740b09a377c24cfd115df090af06ed
+      linked: 'built with OpenSSL 3.3.7 7 Apr 2026
+
+        PRETTY_NAME="Alpine Linux v3.25"'
