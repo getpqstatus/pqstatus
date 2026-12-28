@@ -1,0 +1,14 @@
+product: bitbucket
+version: 10.2.11
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-28T22:41:35+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: atlassian/bitbucket:10.2.11
+      digest: sha256:4f4a9f461447360d4c67a82e1eca5adca632e8f7562a03f9bcd8541b65498d8e
+      linked: openjdk version "21.0.13.1" 2026-11-17 LTS
