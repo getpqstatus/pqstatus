@@ -1,0 +1,16 @@
+product: jlesage-firefox-esr
+version: v26.12.2
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-28T00:32:21+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: jlesage/firefox-esr:v26.12.2
+      digest: sha256:32c4fd822e87a9289f89f5b69447cf970c8f3a7d1a86b8c0e9b317aea6148fde
+      linked: 'built with OpenSSL 3.3.7 7 Apr 2026
+
+        PRETTY_NAME="Alpine Linux v3.25"'
