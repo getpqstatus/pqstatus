@@ -1,0 +1,19 @@
+product: opensearch-data-prepper
+version: 2.14.1
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: -Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1 (JAVA_OPTS)
+    checked_at: '2026-12-28T16:34:16+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: opensearchproject/data-prepper:2.14.1
+      digest: sha256:1a75a32d49a8b36f798d7e6d8df7d8388cd65d34843123284d7f29f9dcc72de1
+      linked: 'openjdk version "17.0.18" 2026-01-20
+
+        armeria-1.32.5.jar netty-tcnative-boringssl-static-2.0.70.Final-linux-aarch_64.jar
+        netty-tcnative-boringssl-static-2.0.70.Final-linux-x86_64.jar netty-tcnative-bor'
+      negotiated: X25519MLKEM768

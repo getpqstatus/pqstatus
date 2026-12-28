@@ -1,0 +1,22 @@
+product: opensearch-data-prepper
+version: 2.10.3
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-28T16:40:19+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: opensearchproject/data-prepper:2.10.3
+      digest: sha256:4e07675f6ce39e69be16d22363500b4d923d8c94b519d217f15b97aaa913bf41
+      linked: 'openjdk version "17.0.15" 2025-04-15
+
+        armeria-1.29.0.jar netty-tcnative-boringssl-static-2.0.65.Final-linux-aarch_64.jar
+        netty-tcnative-boringssl-static-2.0.65.Final-linux-x86_64.jar netty-tcnative-bor'
+      note: server refused to start with the PQ group configured
+      log: 'pipeline] - Pipeline fully shutdown.
+
+        2026-12-28T16:38:53,447 [pqstatus-pipeline-sink-worker-2-thread-1] INFO  org.opensearch.dataprepper.pipeline.server.DataPrepperServer
+        - Data Prepper server stopped'
