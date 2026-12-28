@@ -1,0 +1,17 @@
+product: opensearch-data-prepper
+version: 2.2.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-28T14:47:57+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: opensearchproject/data-prepper:2.2.1
+      digest: sha256:76803aab7753135ba0494e7ddac348022e14c1ca6b6b1639e2f56880c4a539b3
+      linked: 'openjdk version "17.0.7" 2023-04-18
+
+        armeria-1.22.1.jar netty-tcnative-boringssl-static-2.0.56.Final-linux-aarch_64.jar
+        netty-tcnative-boringssl-static-2.0.56.Final-linux-x86_64.jar netty-tcnative-bori'
