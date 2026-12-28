@@ -18,7 +18,11 @@ versions:
   # Release tags <major>.<minor>.<patch>; floating 1, 2 and latest are left out, and 1.x
   # (a different configuration layout, before the http source's current options) too.
   include: '^\d+\.\d+\.\d+$'
-  min: "2.0.0"   # 2022-10, Temurin 17 and Armeria 1.19: long before hybrid ML-KEM groups
+  # 2.1.0 (2023-02, Temurin 17): long before hybrid ML-KEM groups. 2.0.x is left out: on
+  # GitHub's runner (PR #869) the 2.0.1 image exited during Spring context start-up with this
+  # same pipeline before 2021 opened, while 2.1.1 through 2.12.0 started and were certified
+  # unsupported, so the series still starts well before support.
+  min: "2.1.0"
   select: latest-patch-per-minor
 notes: >-
   Version strings are Data Prepper releases (image tags). The check runs the image's own command
