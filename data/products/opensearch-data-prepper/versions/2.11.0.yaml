@@ -1,0 +1,21 @@
+product: opensearch-data-prepper
+version: 2.11.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-28T16:37:55+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: opensearchproject/data-prepper:2.11.0
+      digest: sha256:45d644fe7ec1724866d22e8c5cb5ddca9f963a4c5ecff872048e93c45de001df
+      linked: 'openjdk version "17.0.15" 2025-04-15
+
+        armeria-1.29.0.jar netty-tcnative-boringssl-static-2.0.65.Final-linux-aarch_64.jar
+        netty-tcnative-boringssl-static-2.0.65.Final-linux-x86_64.jar netty-tcnative-bor'
+      note: server refused to start with the PQ group configured
+      log: tatus-pipeline-sink-worker-2-thread-1] WARN  org.opensearch.dataprepper.core.pipeline.Pipeline
+        - Pipeline [pqstatus-pipeline] - Workers did not terminate in PT30S, forcing
+        termination of sink workers.
