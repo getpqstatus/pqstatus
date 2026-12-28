@@ -1,0 +1,25 @@
+product: ubi8-openjdk-11
+version: '1.21'
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-28T20:29:36+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      java: 11.0.25+9-LTS
+      reason: ML-DSA-65 KeyPairGenerator not available
+      image: registry.access.redhat.com/ubi8/openjdk-11:1.21
+      digest: sha256:28b35eea470174a39befd8eb9250a3276b79a4f6e7dac7872d09722fc8fe9cd7
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-28T20:29:35+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      java: 11.0.25+9-LTS
+      reason: ML-KEM-768 KeyPairGenerator not available
+      image: registry.access.redhat.com/ubi8/openjdk-11:1.21
+      digest: sha256:28b35eea470174a39befd8eb9250a3276b79a4f6e7dac7872d09722fc8fe9cd7
