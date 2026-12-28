@@ -1,0 +1,16 @@
+product: jlesage-chromium
+version: v25.12.3
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-28T00:32:37+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: jlesage/chromium:v25.12.3
+      digest: sha256:ef7c73485f74a56925ccddfa8b7054c6c7dddb353d8ddf94bbcdc92875b76ada
+      linked: 'built with OpenSSL 3.3.5 30 Sep 2025
+
+        PRETTY_NAME="Alpine Linux v3.23"'
