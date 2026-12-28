@@ -1,0 +1,25 @@
+product: ubi9-openjdk-21
+version: '1.24'
+capabilities:
+  ml-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-28T16:37:48+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      java: 21.0.13.1+2-LTS
+      conformance: round-trip+fips-size
+      image: registry.access.redhat.com/ubi9/openjdk-21:1.24
+      digest: sha256:21ed6ad5742eea72852bc09bd859d7ce6207c5f4b868919acd0f48fc922442fd
+  ml-kem:
+    status: supported
+    method: certified
+    checked_at: '2026-12-28T16:37:47+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      java: 21.0.13.1+2-LTS
+      conformance: round-trip+fips-sizes
+      image: registry.access.redhat.com/ubi9/openjdk-21:1.24
+      digest: sha256:21ed6ad5742eea72852bc09bd859d7ce6207c5f4b868919acd0f48fc922442fd
