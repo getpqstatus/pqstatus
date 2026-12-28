@@ -1,0 +1,25 @@
+product: ubi8-openjdk-17
+version: '1.23'
+capabilities:
+  ml-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-28T18:31:19+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      java: 17.0.21.1+2-LTS
+      conformance: round-trip+fips-size
+      image: registry.access.redhat.com/ubi8/openjdk-17:1.23
+      digest: sha256:899ea52cb02365a2800211248929e5e5d31e6e21ea5076d3719da68d79c8c105
+  ml-kem:
+    status: supported
+    method: certified
+    checked_at: '2026-12-28T18:31:18+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      java: 17.0.21.1+2-LTS
+      conformance: round-trip+fips-sizes
+      image: registry.access.redhat.com/ubi8/openjdk-17:1.23
+      digest: sha256:899ea52cb02365a2800211248929e5e5d31e6e21ea5076d3719da68d79c8c105
