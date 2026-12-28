@@ -1,0 +1,81 @@
+id: bitbucket
+name: Bitbucket Data Center (official Docker image)
+category: server
+homepage: https://www.atlassian.com/software/bitbucket/enterprise
+description: >-
+  Atlassian's self-hosted Git server (atlassian/bitbucket, 5.7M+ pulls). Bitbucket is a Spring
+  Boot application with an embedded Apache Tomcat on the JDK of the image's Eclipse Temurin base
+  (/opt/java/openjdk), and Atlassian documents native HTTPS as server.ssl.* properties in
+  $BITBUCKET_HOME/shared/bitbucket.properties ("Secure Bitbucket with Tomcat using SSL"),
+  served by the JDK's JSSE. Post-quantum key exchange on that connector therefore follows the
+  bundled JDK: its default named groups, or the ones set with -Djdk.tls.namedGroups in
+  JVM_SUPPORT_RECOMMENDED_ARGS.
+match:
+  docker: [atlassian/bitbucket, atlassian/bitbucket-server]
+versions:
+  source: {type: dockerhub, repository: atlassian/bitbucket}
+  # Plain <major>.<minor>.<patch> tags are the default (Ubuntu) image, rebuilt in place; the
+  # -jdkN, -ubuntu-*, -ubi* variants and floating tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  # From the 8.19 Long Term Support line (Temurin 17), long before any JDK negotiates hybrid
+  # ML-KEM in TLS; 9.x/10.x images run Temurin 21 and 11.0 Temurin 25 (checked 2026-12-28).
+  # 6.x-8.18 images (older JDKs and startup scripts) are left out to keep the matrix small.
+  min: "8.19.0"
+  select: latest-patch-per-minor
+  # The Long Term Support lines get bugfix releases and image rebuilds alongside the latest line.
+  since_per: minor
+notes: >-
+  Version strings are Bitbucket releases (image tags). The check keeps the image's own startup
+  (tini and /entrypoint.py, which drops to the bitbucket user and runs the stripped
+  bin/exec-bitbucket-node.sh because SEARCH_ENABLED=false turns off the bundled OpenSearch,
+  which the TLS question does not need). Before that, a wrapper (as root) makes a PKCS #12
+  keystore with the bundled JDK's keytool and writes the documented properties to
+  $BITBUCKET_HOME/shared/bitbucket.properties: server.port=8443, server.ssl.enabled=true and the
+  keystore (no protocol, cipher or group setting, so the JDK defaults apply). No database or
+  license is configured, so Bitbucket stays on its setup wizard; the probe only completes the
+  TLS handshake, offering X25519MLKEM768 only. The default run sets no JVM option (the bundled
+  JDK's default named groups); the configured run sets
+  JVM_SUPPORT_RECOMMENDED_ARGS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1, which
+  bin/_exec-webapp.sh passes to the JVM. A JDK that does not know X25519MLKEM768 skips that name
+  and refuses the PQ-only handshake with an alert, which is the "unsupported" verdict. The
+  bundled JVM version is recorded. Git over SSH (7999, Apache MINA SSHD) is not tested yet.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "atlassian/bitbucket:{version}"
+      port: 8443
+      env:
+        SEARCH_ENABLED: "false"
+        JVM_SUPPORT_RECOMMENDED_ARGS: "{{jvm}}"
+      files:
+        /srv/pq-bitbucket.properties: |
+          # pqstatus: HTTPS on the embedded Tomcat (JSSE)
+          server.port=8443
+          server.ssl.enabled=true
+          server.ssl.key-store=/var/atlassian/application-data/bitbucket/shared/pqstatus.p12
+          server.ssl.key-store-type=PKCS12
+          server.ssl.key-store-password=pqstatus
+          server.ssl.key-password=pqstatus
+          server.ssl.key-alias=pqstatus
+        /srv/pq-start.sh: |
+          set -e
+          s="$BITBUCKET_HOME/shared"
+          mkdir -p "$s"
+          /opt/java/openjdk/bin/keytool -genkeypair -alias pqstatus -keyalg RSA -keysize 2048 \
+            -validity 7 -dname CN=pqstatus.test -storetype PKCS12 -keystore "$s/pqstatus.p12" \
+            -storepass pqstatus -keypass pqstatus
+          cp /srv/pq-bitbucket.properties "$s/bitbucket.properties"
+          chown -R "$RUN_UID:$RUN_GID" "$BITBUCKET_HOME"
+          exec /usr/bin/tini -- /entrypoint.py --log=INFO
+      entrypoint: /bin/sh
+      cmd: ["/srv/pq-start.sh"]
+      # Tomcat opens its connector once the Bitbucket web application has started (about a
+      # minute without a database); the probe's own limit is 180s.
+      wait: 170s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "JVM_SUPPORT_RECOMMENDED_ARGS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1 (server.ssl.* in bitbucket.properties)"
+      fingerprint: ["sh", "-c", "/opt/java/openjdk/bin/java -version 2>&1 | head -1"]
