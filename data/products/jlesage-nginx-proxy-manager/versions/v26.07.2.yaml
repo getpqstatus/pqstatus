@@ -1,0 +1,19 @@
+product: jlesage-nginx-proxy-manager
+version: v26.07.2
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-28T10:54:05+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: jlesage/nginx-proxy-manager:v26.07.2
+      digest: sha256:e9656601c010f7135a43ac24ce8a532cc22df922cd9c7695cab9c9b86570ced5
+      linked: 'built with OpenSSL 3.4.4
+
+        PRETTY_NAME="Alpine Linux v3.23"'
+      note: server rejected the PQ group setting
+      log: '[nginx       ] nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1")
+        failed'

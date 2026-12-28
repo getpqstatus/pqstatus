@@ -1,0 +1,17 @@
+product: jlesage-nginx-proxy-manager
+version: v26.12.1
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-28T10:42:02+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: jlesage/nginx-proxy-manager:v26.12.1
+      digest: sha256:34d8b00f59ccd49f0c310fb510f3e48c3cfa2b1838998f421ae65d630d882249
+      linked: 'built with OpenSSL 3.5.10
+
+        PRETTY_NAME="Alpine Linux v3.24"'
+      negotiated: X25519MLKEM768
