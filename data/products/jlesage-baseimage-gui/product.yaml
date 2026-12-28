@@ -1,0 +1,64 @@
+id: jlesage-baseimage-gui
+name: jlesage baseimage-gui (web UI HTTPS)
+category: server
+homepage: https://github.com/jlesage/docker-baseimage-gui
+description: >-
+  jlesage/baseimage-gui (1M+ pulls), the base image of every jlesage/* desktop-app image: it
+  serves the app's desktop to the browser through a web UI on 5800 (noVNC behind nginx), which
+  switches to HTTPS with SECURE_CONNECTION=1 (a self-signed certificate generated in
+  /config/certs at start). The nginx is built once, as a static binary against the build
+  image's Alpine OpenSSL (src/nginx/build.sh), in the common layer that every distro variant
+  (alpine-*, debian-*, ubuntu-*) copies in, so the TLS stack is the same whatever the variant;
+  the image's own openssl package only generates the certificate. Its nginx.conf allowed only
+  TLS 1.2 until v4.10.0 (2025-11), which enabled TLS 1.3. There is no setting for the TLS
+  version or key-exchange groups.
+match:
+  docker: [jlesage/baseimage-gui]
+versions:
+  source:
+    type: dockerhub
+    repository: jlesage/baseimage-gui
+    # One variant line stands for each release: ubuntu-18.04-v<ver> is the variant built for
+    # every v4 release (4.0.0 to today). The nginx under test is the shared static build, so the
+    # distro of the variant does not change the answer. Other variants, the moving
+    # <variant>-v4 / -v4.N tags and v1-v3 (a different web stack) are left out.
+    rewrite: [['^ubuntu-18\.04-v(\d+\.\d+\.\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  min: "4.0.0"     # 2022: the first release of the nginx-based web UI, years before any OpenSSL with ML-KEM
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are baseimage-gui releases; the image tested is
+  jlesage/baseimage-gui:ubuntu-18.04-v<version>. The base image runs no application of its own
+  (an app image adds /startapp.sh), so the check installs a /startapp.sh that only sleeps,
+  standing in for the app, and then execs the image's own /init with SECURE_CONNECTION=1;
+  nothing else changes. It also sets USE_DEFAULT_DH_PARAMS=1 so that releases older than v4.10
+  copy the bundled DH parameters instead of generating 2048-bit ones at start (minutes); DH
+  parameters only affect TLS 1.2 DHE cipher suites, never the TLS 1.3 key exchange. The image has
+  no TLS group or version setting, so there is no configured run: the default handshake with
+  X25519MLKEM768 only is the whole answer, and a TLS 1.2-only nginx refuses it like one whose
+  OpenSSL lacks the group. No request is made. nginx -V (the OpenSSL it was built with) and the
+  OS release are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "jlesage/baseimage-gui:ubuntu-18.04-v{version}"
+      port: 5800
+      entrypoint: /bin/sh
+      cmd: ["/tmp/pq/start.sh"]
+      env:
+        SECURE_CONNECTION: "1"
+        USE_DEFAULT_DH_PARAMS: "1"
+      files:
+        /tmp/pq/start.sh: |
+          set -e
+          # The stand-in application: the base image's app service runs /startapp.sh and the
+          # container stops when it exits, so it only sleeps. Mounted files are not
+          # executable, hence the copy.
+          printf '#!/bin/sh\nexec sleep 86400\n' > /startapp.sh
+          chmod 755 /startapp.sh
+          exec /init
+      # Certificate generation, then nginx starts alongside the X server and the app.
+      wait: 120s
+      fingerprint: ["sh", "-c", "nginx -V 2>&1 | grep -i -m1 'built with'; grep PRETTY_NAME /etc/os-release"]
