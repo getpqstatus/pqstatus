@@ -1,0 +1,25 @@
+product: ubi9-openjdk-17
+version: '1.24'
+capabilities:
+  ml-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-28T18:30:55+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      java: 17.0.21.1+2-LTS
+      conformance: round-trip+fips-size
+      image: registry.access.redhat.com/ubi9/openjdk-17:1.24
+      digest: sha256:7023aa75ffe938bb2ee41a030abcc38941108c477040b81fdc3d167dfc86787b
+  ml-kem:
+    status: supported
+    method: certified
+    checked_at: '2026-12-28T18:30:55+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      java: 17.0.21.1+2-LTS
+      conformance: round-trip+fips-sizes
+      image: registry.access.redhat.com/ubi9/openjdk-17:1.24
+      digest: sha256:7023aa75ffe938bb2ee41a030abcc38941108c477040b81fdc3d167dfc86787b
