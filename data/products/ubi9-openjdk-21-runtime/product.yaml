@@ -1,0 +1,46 @@
+id: ubi9-openjdk-21-runtime
+name: Red Hat build of OpenJDK 21 runtime (UBI 9 JRE image)
+category: runtime
+homepage: https://github.com/jboss-container-images/openjdk
+description: >-
+  Red Hat's build of OpenJDK 21 in its freely redistributable JRE-only UBI 9 image
+  (registry.access.redhat.com/ubi9/openjdk-21-runtime), the image OpenShift Java apps are
+  deployed on: its JCA providers, under the image's system crypto policy. It is a separate
+  image stream from ubi9/openjdk-21 (the JDK/builder image), released on its own tags.
+match:
+  docker: [registry.access.redhat.com/ubi9/openjdk-21-runtime]
+versions:
+  source: {type: oci, registry: registry.access.redhat.com, repository: ubi9/openjdk-21-runtime}
+  # Image stream release tags (1.17 ... 1.24; no 1.19). The per-build tags (1.24-3,
+  # 1.24-3.<epoch>), the -source tags, the numeric build tags and "latest" are left out. Each
+  # 1.x tag points at the newest build of that image release; the JDK build that answered is
+  # recorded.
+  include: '^1\.\d+$'
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags (Red Hat's OpenJDK 21 runtime image releases, not JDK
+  versions; the JDK build inside is printed as a DETAIL line). The image is a JRE without
+  javac, so the test programs (check/*.java, the same ones as ubi9-openjdk-21) are compiled
+  once with --release 21 in an Eclipse Temurin 21 JDK image and the class files run with the
+  runtime image's own java launcher, overriding its s2i run command: only the compiler
+  comes from elsewhere, every algorithm comes from the tested image's JCA providers. The JDK
+  APIs take no seed, so no known-answer test is possible: the checks generate a key pair
+  through the standard JCA names (ML-KEM-768, ML-DSA-65), do a full round trip
+  (encapsulate/decapsulate, sign/verify) and require the FIPS 203/204 sizes (ML-KEM-768
+  ciphertext 1088 bytes, ML-DSA-65 signature 3309 bytes). A JDK without the algorithm throws
+  NoSuchAlgorithmException for the standard name, which is the "unsupported" verdict
+  (javax.crypto.KEM exists since JDK 21).
+_check: &check
+  type: docker-run
+  image: "registry.access.redhat.com/ubi9/openjdk-21-runtime:{version}"
+  prebuild:
+    key: ubi9-openjdk-21-runtime-pqcheck-1
+    source: check
+    # Runs as root, so it can write the mounted /out directory.
+    image: eclipse-temurin:21-jdk
+    cmd: javac --release 21 -d /out /src/MlKem.java /src/MlDsa.java
+capabilities:
+  ml-kem:
+    check: {<<: *check, cmd: ["java", "-cp", "/build", "MlKem"]}
+  ml-dsa:
+    check: {<<: *check, cmd: ["java", "-cp", "/build", "MlDsa"]}
