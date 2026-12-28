@@ -1,0 +1,72 @@
+id: jlesage-nginx-proxy-manager
+name: Nginx Proxy Manager (jlesage image)
+category: server
+homepage: https://github.com/jlesage/docker-nginx-proxy-manager
+description: >-
+  jlesage/nginx-proxy-manager (52M+ pulls): jlesage's own build of Nginx Proxy Manager, not
+  jc21's image (the nginx-proxy-manager product). Its Dockerfile builds OpenResty (nginx) from
+  source on Alpine (src/openresty/build.sh) and runs it on jlesage/baseimage (Alpine) with the
+  image's Alpine OpenSSL, so the TLS stack differs from jc21's Debian-based OpenResty. Proxy
+  hosts are served on 4443 inside the container (NPM_HTTPS_PORT). NPM's server blocks never set
+  ssl_ecdh_curve, so nginx's default ("auto", OpenSSL's default group list) applies; a group
+  list can be set for every host through NPM's documented custom configuration hook
+  /data/nginx/custom/http_top.conf (/data is a link to /config in this image).
+match:
+  docker: [jlesage/nginx-proxy-manager]
+versions:
+  source: {type: dockerhub, repository: jlesage/nginx-proxy-manager}
+  # Release tags vYY.MM.N (from v23.03.1, the first release on baseimage v3 with /init and the
+  # /config layout); the v1.x releases (older baseimage, other layout) and latest are left out.
+  include: '^v\d{2}\.\d{2}\.\d+$'
+  # The newest release of each month (about 19 versions).
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags (jlesage/nginx-proxy-manager:<version>). The check starts the
+  image's own /init (jlesage's cinit: the init scripts, then nginx and the Node backend with its
+  default SQLite database) after copying two files into NPM's custom configuration folder
+  /config/nginx/custom, which the init scripts create alongside but never rewrite: http.conf
+  holds one TLS server on 4443 for pqstatus.test with the test certificate, shaped like the
+  server block NPM renders for a proxy host with a custom certificate (listen ssl, server_name,
+  ssl_certificate/_key and nothing else TLS-related); http_top.conf is empty in the default run.
+  The image's own default HTTPS server stays in place, so the probe's SNI pqstatus.test selects
+  the test host. The configured run puts ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1 in
+  http_top.conf (http level, so it also reaches the default server whose SSL context nginx
+  starts the handshake in). Builds whose OpenSSL doesn't know the group make nginx refuse the
+  configuration (SSL_CTX_set1_curves_list failed): the "unsupported" verdict. The OpenSSL nginx
+  was built with and the Alpine release are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "jlesage/nginx-proxy-manager:{version}"
+      port: 4443
+      files:
+        /etc/pqstatus/http.conf: |
+          server {
+            listen 4443 ssl;
+            server_name pqstatus.test;
+            ssl_certificate /pq/cert.pem;
+            ssl_certificate_key /pq/key.pem;
+            location / {
+              return 200 "ok\n";
+            }
+          }
+        /etc/pqstatus/http_top.conf: |
+          {{curves}}
+      # /config is a volume that the init scripts populate and take ownership of, so the files
+      # are copied in rather than mounted read-only there. exec keeps /init as PID 1.
+      entrypoint: sh
+      cmd:
+        - -c
+        - >-
+          mkdir -p /config/nginx/custom &&
+          cp /etc/pqstatus/http.conf /etc/pqstatus/http_top.conf /config/nginx/custom/ &&
+          exec /init
+      default:
+        curves: ""
+      configured:
+        curves: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;"
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1; in /config/nginx/custom/http_top.conf"
+      config_rejected: 'SSL_CTX_set1_curves_list\(.*\) failed'
+      wait: 120s
+      fingerprint: ["sh", "-c", "nginx -V 2>&1 | grep -io 'built with openssl [0-9.a-z]*'; grep PRETTY_NAME /etc/os-release"]
