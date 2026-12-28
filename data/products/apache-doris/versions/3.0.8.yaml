@@ -1,0 +1,11 @@
+product: apache-doris
+version: 3.0.8
+capabilities:
+  tls-hybrid-kex:
+    status: unknown
+    checked_at: '2026-12-28T10:58:09+00:00'
+    attempts: 1
+    last_error: "default config: server not reachable: dial tcp 127.0.0.1:49423: connect:\
+      \ connection refused wInstance(Constructor.java:480) ~[?:?]\n\tat com.sleepycat.je.dbi.DbEnvPool.loadRepImpl(DbEnvPool.java:261)\
+      \ ~[je-18.3.14-doris-SNAPSHOT.jar:18.3.14-doris-SNAPSHOT]\n\t... 12 more\npqstatus:\
+      \ FE rc=255 cause: java.l"
