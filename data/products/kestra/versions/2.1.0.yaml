@@ -1,0 +1,17 @@
+product: kestra
+version: 2.1.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-28T16:58:14+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: kestra/kestra:v2.1.0
+      digest: sha256:8c147902ddba73aa0937664325f5634746ee77dab413b31c427e166c5a339b93
+      linked: 'openjdk version "25.0.5.1" 2026-11-17 LTS
+
+        OpenJDK Runtime Environment Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS)'
+      negotiated: X25519MLKEM768
