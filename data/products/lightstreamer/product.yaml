@@ -1,0 +1,58 @@
+id: lightstreamer
+name: Lightstreamer Server (official Docker image)
+category: server
+homepage: https://lightstreamer.com/
+description: >-
+  Real-time messaging server written in Java. Its <https_server> listeners use the JDK's
+  TLS (JSSE) unless a different <TLS_provider> is configured, so PQ key exchange follows the
+  JDK the image bundles: Temurin 8 for 6.x, 11 for 7.0-7.2, 17 for 7.3 and 25 for 7.4 in the
+  plain tags (the images are rebuilt on the newest patch of each JDK line). Lightstreamer's TLS
+  settings cover protocols and cipher suites only; the group list is the JDK's
+  jdk.tls.namedGroups system property.
+match:
+  docker: [lightstreamer]
+versions:
+  source: {type: dockerhub, repository: library/lightstreamer}
+  # Plain release tags (6.0.1 .. 7.4.9). The -jdkN, -temurin and -base variants, the moving
+  # major/minor tags and the 8.0.0 alphas are left out.
+  include: '^\d+\.\d+\.\d+$'
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are Lightstreamer Server releases (plain image tags, which run the JDK line
+  the upstream image chose for that release). The image serves plain HTTP on 8080 only; its
+  HTTPS block is commented out. The check makes a JKS keystore with the image's own keytool in
+  the conf folder (owned by the image's user), appends one <https_server> on 8443 that uses it
+  to the image's own lightstreamer_conf.xml (no protocol, cipher or provider setting, so the
+  JDK defaults apply; the same element syntax works from 6.0 to 7.4), then runs the image's
+  entrypoint and ./LS.sh run with the stock DEMO license. No Lightstreamer traffic is sent: the
+  probe only completes the TLS handshake. The default run adds no JVM option; the configured run
+  sets JAVA_TOOL_OPTIONS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1 (JAVA_TOOL_OPTIONS
+  rather than JAVA_OPTS because 6.x's LS.sh overwrites JAVA_OPTS). A JDK that does not know
+  X25519MLKEM768 skips that name and refuses the PQ-only handshake, which is the "unsupported"
+  verdict. The bundled JDK is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "lightstreamer:{version}"
+      port: 8443
+      files:
+        /pqcfg/https.xml: |
+          <https_server name="pqstatus HTTPS Server">
+              <port>8443</port>
+              <keystore>
+                  <keystore_file>./pqstatus.jks</keystore_file>
+                  <keystore_password>pqstatus</keystore_password>
+              </keystore>
+          </https_server>
+      entrypoint: sh
+      cmd: ["-c", "set -e; C=/lightstreamer/conf; keytool -genkeypair -alias pqstatus -keyalg RSA -keysize 2048 -validity 7 -dname CN=pqstatus.test -storetype JKS -keystore $C/pqstatus.jks -storepass pqstatus -keypass pqstatus; awk 'FNR==NR{b=b $0 \"\\n\"; next} /<\\/lightstreamer_conf>/{printf \"%s\", b} {print}' /pqcfg/https.xml $C/lightstreamer_conf.xml > /tmp/pq_conf.xml; cat /tmp/pq_conf.xml > $C/lightstreamer_conf.xml; grep -c 'pqstatus HTTPS Server' $C/lightstreamer_conf.xml; cd /lightstreamer/bin/unix-like; exec /__cacert_entrypoint.sh ./LS.sh run"]
+      env:
+        JAVA_TOOL_OPTIONS: "{{jvm}}"
+      wait: 120s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1 (JAVA_TOOL_OPTIONS or JAVA_OPTS)"
+      fingerprint: ["sh", "-c", "java -version 2>&1 | grep -v -e '^NOTE' -e '^Picked up' | head -2"]
