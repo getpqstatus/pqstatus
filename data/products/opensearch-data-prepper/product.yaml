@@ -1,0 +1,65 @@
+id: opensearch-data-prepper
+name: OpenSearch Data Prepper (official Docker image)
+category: server
+homepage: https://opensearch.org/docs/latest/data-prepper/
+description: >-
+  Server-side data collector of the OpenSearch project (opensearchproject/data-prepper, 5M+
+  pulls). Its http source (log ingestion, port 2021) serves HTTPS through Armeria when the
+  pipeline sets ssl: true with ssl_certificate_file and ssl_key_file (PEM), the same options in
+  every 2.x release (HTTPSourceConfig in 2.0, BaseHttpServerConfig in 2.17). Armeria runs on
+  Netty with the BoringSSL of netty-tcnative when it finds it, otherwise the JDK's JSSE; every
+  2.x image ships Temurin 17. The source has no TLS group setting: the group list is the JDK's
+  jdk.tls.namedGroups system property (which Netty's OpenSSL engine also honours), passed in
+  JAVA_OPTS, which bin/data-prepper appends to the java command line.
+match:
+  docker: [opensearchproject/data-prepper]
+versions:
+  source: {type: dockerhub, repository: opensearchproject/data-prepper}
+  # Release tags <major>.<minor>.<patch>; floating 1, 2 and latest are left out, and 1.x
+  # (a different configuration layout, before the http source's current options) too.
+  include: '^\d+\.\d+\.\d+$'
+  # 2.1.0 (2023-02, Temurin 17): long before hybrid ML-KEM groups. 2.0.x is left out: on
+  # GitHub's runner (PR #869) the 2.0.1 image exited during Spring context start-up with this
+  # same pipeline before 2021 opened, while 2.1.1 through 2.12.0 started and were certified
+  # unsupported, so the series still starts well before support.
+  min: "2.1.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are Data Prepper releases (image tags). The check runs the image's own command
+  (bin/data-prepper, which reads pipelines/ and config/ from /usr/share/data-prepper) with one
+  pipeline mounted at pipelines/pipelines.yaml: an http source with ssl: true and the test
+  certificate and key from /pq, and a stdout sink, so no OpenSearch cluster is needed. The
+  image's default data-prepper-config.yaml (core API on 4900 with its bundled keystore) is left
+  as shipped. No request is made: the probe only completes the TLS handshake on 2021. The
+  default run sets no JAVA_OPTS (the default named groups of whichever TLS engine Armeria
+  uses); the configured run sets JAVA_OPTS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1.
+  An engine that does not know X25519MLKEM768 skips that name and refuses the PQ-only
+  handshake, which is the "unsupported" verdict. The Java version and the Armeria and
+  netty-tcnative jars in lib/ are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "opensearchproject/data-prepper:{version}"
+      port: 2021
+      env:
+        JAVA_OPTS: "{{jvm}}"
+      files:
+        /usr/share/data-prepper/pipelines/pipelines.yaml: |
+          pqstatus-pipeline:
+            source:
+              http:
+                port: 2021
+                ssl: true
+                ssl_certificate_file: /pq/cert.pem
+                ssl_key_file: /pq/key.pem
+            sink:
+              - stdout:
+      # JVM start, plugin scan, then the pipeline's source opens its port.
+      wait: 120s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1 (JAVA_OPTS)"
+      fingerprint: ["sh", "-c", "java -version 2>&1 | head -1; ls /usr/share/data-prepper/lib | grep -E '^(armeria-[0-9]|netty-tcnative-boringssl-static-[0-9])' | tr '\\n' ' '"]
