@@ -1,0 +1,19 @@
+product: linuxserver-kicad
+version: 10.0.8-r0-ls164
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-29T02:35:51+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/kicad:10.0.8-r0-ls164
+      digest: sha256:7112520223bdbb3209c146b98a844505886461878a7185bcd1e680761a504722
+      linked: 'OpenSSL 3.5.10 1 Dec 2026 (Library: OpenSSL 3.5.10 1 Dec 2026)
+
+        PRETTY_NAME="Alpine Linux v3.25"
+
+        sh: line 0: nginx: not found'
+      negotiated: X25519MLKEM768
