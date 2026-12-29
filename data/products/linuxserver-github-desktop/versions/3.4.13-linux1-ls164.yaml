@@ -1,0 +1,19 @@
+product: linuxserver-github-desktop
+version: 3.4.13-linux1-ls164
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-29T20:40:30+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/github-desktop:release-3.4.13-linux1-ls164
+      digest: sha256:876c15082feb32986ad4e055543c12e8d126416a8e6964d236a1f514fa34c9e7
+      linked: 'OpenSSL 3.5.1 1 Jul 2025 (Library: OpenSSL 3.5.1 1 Jul 2025)
+
+        PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+
+        nginx version: nginx/1.26.3'
+      negotiated: X25519MLKEM768
