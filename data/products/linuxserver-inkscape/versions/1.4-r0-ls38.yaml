@@ -1,0 +1,21 @@
+product: linuxserver-inkscape
+version: 1.4-r0-ls38
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-29T12:45:40+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/inkscape:1.4-r0-ls38
+      digest: sha256:03d8b890f89b7b133f0487bd278f33f806560eafe041f9b0e6099108523cbe0e
+      linked: 'OpenSSL 3.3.4 1 Jul 2025 (Library: OpenSSL 3.3.4 1 Jul 2025)
+
+        PRETTY_NAME="Alpine Linux v3.21"
+
+        nginx version: nginx/1.26.3'
+      note: server rejected the PQ group setting
+      log: 'nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed'
