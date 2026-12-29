@@ -1,0 +1,19 @@
+product: linuxserver-darktable
+version: 25.4.1-3-ls225
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-29T08:35:31+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/darktable:25.4.1-3-ls225
+      digest: sha256:bc5c1edad76f6456b2b3b3311a2c8802c7a9b231e939f86d7157ae4699fc1054
+      linked: 'OpenSSL 3.6.2 7 Apr 2026 (Library: OpenSSL 3.6.2 7 Apr 2026)
+
+        PRETTY_NAME="Arch Linux"
+
+        nginx version: nginx/1.30.0'
+      negotiated: X25519MLKEM768

@@ -1,0 +1,22 @@
+product: linuxserver-darktable
+version: 4.0.1-r2-ls99
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-29T08:37:49+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/darktable:4.0.1-r2-ls99
+      digest: sha256:0ade9922d44d3cd1485502565c4b1edaea98fe229685a80fa53e44662c3ae91e
+      linked: 'OpenSSL 3.0.8 7 Feb 2023 (Library: OpenSSL 3.0.8 7 Feb 2023)
+
+        PRETTY_NAME="Alpine Linux v3.17"
+
+        nginx version: nginx/1.22.1'
+      note: server rejected the PQ group setting
+      log: 'nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed (SSL: error:0A080106:SSL routines::passed invalid argument:group ''X25519MLKEM768''
+        cannot be set)'
