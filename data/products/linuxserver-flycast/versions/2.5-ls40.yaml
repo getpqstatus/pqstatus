@@ -1,0 +1,19 @@
+product: linuxserver-flycast
+version: 2.5-ls40
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-29T20:35:24+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/flycast:v2.5-ls40
+      digest: sha256:2f54d954c56fb566e8b8ea22b759eb82638f9b29b659a4a08e0819a93e320cbc
+      linked: 'OpenSSL 3.5.4 30 Sep 2025 (Library: OpenSSL 3.5.4 30 Sep 2025)
+
+        PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+
+        nginx version: nginx/1.26.3'
+      negotiated: X25519MLKEM768
