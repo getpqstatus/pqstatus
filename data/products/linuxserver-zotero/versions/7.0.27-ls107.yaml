@@ -1,0 +1,19 @@
+product: linuxserver-zotero
+version: 7.0.27-ls107
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-29T16:43:42+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/zotero:7.0.27-ls107
+      digest: sha256:9a477b54a7bf6af80a2a13d92cc8b7ce890294a6bcc7bd73d7350a26989e2226
+      linked: 'OpenSSL 3.5.1 1 Jul 2025 (Library: OpenSSL 3.5.1 1 Jul 2025)
+
+        PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+
+        nginx version: nginx/1.26.3'
+      negotiated: X25519MLKEM768
