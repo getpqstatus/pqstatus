@@ -1,0 +1,21 @@
+product: linuxserver-krita
+version: 5.2.6-r2-ls71
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-29T10:43:49+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/krita:5.2.6-r2-ls71
+      digest: sha256:e8b6d5dd2ff638af049dc984c29edb4f4b0bbc14c7fda5a091a894d662c889d6
+      linked: 'OpenSSL 3.3.3 11 Feb 2025 (Library: OpenSSL 3.3.3 11 Feb 2025)
+
+        PRETTY_NAME="Alpine Linux v3.21"
+
+        nginx version: nginx/1.26.3'
+      note: server rejected the PQ group setting
+      log: 'nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed'
