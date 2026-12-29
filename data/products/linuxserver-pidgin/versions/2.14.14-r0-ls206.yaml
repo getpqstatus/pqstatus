@@ -1,0 +1,19 @@
+product: linuxserver-pidgin
+version: 2.14.14-r0-ls206
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-29T22:41:10+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/pidgin:2.14.14-r0-ls206
+      digest: sha256:5ac40b02bae4a6d21516af295758f6c3e23600bacbfb91d31411efd92339b90c
+      linked: 'OpenSSL 3.5.1 1 Jul 2025 (Library: OpenSSL 3.5.1 1 Jul 2025)
+
+        PRETTY_NAME="Alpine Linux v3.22"
+
+        nginx version: nginx/1.28.0'
+      negotiated: X25519MLKEM768

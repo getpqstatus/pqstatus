@@ -1,0 +1,21 @@
+product: linuxserver-pidgin
+version: 2.14.13-r0-ls173
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-29T22:35:47+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/pidgin:2.14.13-r0-ls173
+      digest: sha256:0f4cd489171ed9074002075ece572230536c10a0bae17e64ef1456f327952b68
+      linked: 'OpenSSL 3.3.2 3 Sep 2024 (Library: OpenSSL 3.3.2 3 Sep 2024)
+
+        PRETTY_NAME="Alpine Linux v3.21"
+
+        nginx version: nginx/1.26.2'
+      note: server rejected the PQ group setting
+      log: 'nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed'
