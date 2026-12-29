@@ -1,0 +1,19 @@
+product: linuxserver-boinc
+version: 8.2.8dfsg202512070716ubuntu24.04.1-ls150
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-29T22:34:07+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/boinc:8.2.8dfsg202512070716ubuntu24.04.1-ls150
+      digest: sha256:95363d9dc497c2dc85df17000985a427e16f6f7ebeb9a319fde1eb8946645119
+      linked: 'OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+
+        PRETTY_NAME="Ubuntu 26.04.1 LTS"
+
+        sh: 1: nginx: not found'
+      negotiated: X25519MLKEM768

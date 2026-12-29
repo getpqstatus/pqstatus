@@ -1,0 +1,22 @@
+product: linuxserver-boinc
+version: 8.2.8dfsg202512070716ubuntu24.04.1-ls116
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-29T22:42:10+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/boinc:8.2.8dfsg202512070716ubuntu24.04.1-ls116
+      digest: sha256:94793d99c62f17b0970160ecda7a9c9b6cfaa498e164ba460da7b50d111383f1
+      linked: 'OpenSSL 3.0.13 30 Jan 2024 (Library: OpenSSL 3.0.13 30 Jan 2024)
+
+        PRETTY_NAME="Ubuntu 24.04.4 LTS"
+
+        nginx version: nginx/1.24.0 (Ubuntu)'
+      note: server rejected the PQ group setting
+      log: ':41:52 [emerg] 1433#1433: SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed (SSL: error:0A080106:SSL routines::passed invalid argument:group ''X25519MLKEM768''
+        cannot be set)'
