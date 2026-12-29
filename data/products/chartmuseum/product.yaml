@@ -1,0 +1,50 @@
+id: chartmuseum
+name: ChartMuseum (official container image)
+category: server
+homepage: https://github.com/helm/chartmuseum
+description: >-
+  Helm chart repository server written in Go (helm/chartmuseum). With --tls-cert and --tls-key
+  it serves its chart repository and API over HTTPS through Go's crypto/tls: the router calls
+  http.Server.ListenAndServeTLS with no tls.Config of its own (a Certificates/ClientCAs-only
+  config when --tls-ca-cert is set), so there is no curve setting and post-quantum key exchange
+  follows the Go toolchain of each image and the go version declared in go.mod (Go 1.24+
+  prefers X25519MLKEM768 unless GODEBUG tlsmlkem=0, the default for main modules that declare
+  an older go version).
+match:
+  docker: [ghcr.io/helm/chartmuseum, chartmuseum/chartmuseum]
+versions:
+  source: {type: oci, registry: ghcr.io, repository: helm/chartmuseum}
+  # Release tags v<major>.<minor>.<patch>; -rc tags, cosign .sig/.sbom tags, canary, pre and
+  # latest are left out. Docker Hub chartmuseum/chartmuseum stopped at v0.12.0 (2021); ghcr.io
+  # has v0.13.0 to v0.16.x. go.mod declared go 1.16-1.21 up to v0.16.3 and go 1.24.0
+  # (toolchain go1.24.1) from v0.16.4, so every 0.16 patch is kept to show where the default
+  # changes; about a dozen versions in all.
+  include: '^v\d+\.\d+\.\d+$'
+  min: "v0.13.0"
+  select: all
+notes: >-
+  Version strings are image tags (ghcr.io/helm/chartmuseum). Each image is Alpine with the
+  chartmuseum binary at /chartmuseum as its entrypoint, running as uid 1000, so the check passes
+  only arguments: --port=8443, --storage=local with --storage-local-rootdir=/tmp (a
+  storage backend is required to start; local storage needs no network; /tmp is used because it already exists and is writable, while the backend does not create a missing root directory) and
+  --tls-cert/--tls-key pointing at the test certificate, the documented way to enable TLS.
+  The probe offers X25519MLKEM768 only and completes the handshake; no chart is uploaded. The
+  default run leaves GODEBUG empty and shows the Go defaults of that build. The configured run
+  sets GODEBUG=tlsmlkem=1, Go's documented switch for X25519MLKEM768 (ChartMuseum has no curve
+  setting); builds whose Go has no ML-KEM ignore it and stay classical (the "unsupported"
+  verdict). "chartmuseum --version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "ghcr.io/helm/chartmuseum:{version}"
+      port: 8443
+      wait: 60s
+      env:
+        GODEBUG: "{{godebug}}"
+      cmd: ["--port=8443", "--storage=local", "--storage-local-rootdir=/tmp",
+            "--tls-cert=/pq/cert.pem", "--tls-key=/pq/key.pem"]
+      configured:
+        godebug: "tlsmlkem=1"
+      config_hint: "GODEBUG=tlsmlkem=1 in the ChartMuseum server's environment (no key-exchange setting of its own)"
+      fingerprint: ["/chartmuseum", "--version"]
