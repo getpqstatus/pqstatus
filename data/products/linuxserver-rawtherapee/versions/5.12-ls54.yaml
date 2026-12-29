@@ -1,0 +1,19 @@
+product: linuxserver-rawtherapee
+version: 5.12-ls54
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-29T16:41:09+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/rawtherapee:5.12-ls54
+      digest: sha256:a906f079293425b042a95574ccbb8039322b41d59b627e64a9f65ee98ac31405
+      linked: 'OpenSSL 3.5.1 1 Jul 2025 (Library: OpenSSL 3.5.1 1 Jul 2025)
+
+        PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+
+        nginx version: nginx/1.26.3'
+      negotiated: X25519MLKEM768
