@@ -1,0 +1,23 @@
+product: pingcap-pd
+version: v8.5.5
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-29T00:40:31+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: pingcap/pd:v8.5.5
+      digest: sha256:a043b91dc9a0ad8d1c2a2aa8b84ea3f28c2399f9245683cc83d1603b5ee1df9c
+      linked: 'Release Version: v8.5.5
+
+        Edition: Community
+
+        Git Commit Hash: 9c9a8c8a25684b3516e11bc92922df99302c9c46
+
+        Git Branch: HEAD
+
+        UTC Build Time:  2026-07-09 05:38:34'
+      negotiated: X25519MLKEM768
