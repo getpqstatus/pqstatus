@@ -1,0 +1,49 @@
+id: go2rtc
+name: go2rtc (official Docker image)
+category: server
+homepage: https://github.com/AlexxIT/go2rtc
+description: >-
+  Camera streaming server written in Go (AlexxIT/go2rtc). The api module's tls_listen with
+  tls_cert/tls_key serves the web UI and API over HTTPS through Go's crypto/tls, with a
+  tls.Config that sets only the certificate (no curve setting), so post-quantum key exchange
+  follows the Go toolchain each image was built with and the go version declared in go.mod
+  (Go 1.24+ prefers X25519MLKEM768 unless GODEBUG tlsmlkem=0, the default for main modules that
+  declare an older go version).
+match:
+  docker: [alexxit/go2rtc]
+versions:
+  source: {type: dockerhub, repository: alexxit/go2rtc}
+  # Release tags <major>.<minor>.<patch> (the default image); the -hardware, -rockchip and -slim
+  # variants, master*, latest* and 0.1-rc tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  # tls_listen exists from 1.6.0. Every release from 1.8.0 is kept (about 24): within the 1.9
+  # line the build moved from Go 1.21 to Go 1.25 (Dockerfile GO_VERSION) while go.mod declared
+  # go 1.20-1.23 until 1.9.13 (go 1.24.0), so the default and the configured result can change
+  # at any patch release.
+  min: "1.8.0"
+  select: all
+notes: >-
+  Version strings are image tags (alexxit/go2rtc). The images keep their own entrypoint (tini)
+  and the check replaces only the command: "go2rtc -config <inline JSON>", go2rtc's documented
+  way to pass the configuration as raw text instead of a file, with
+  {"api":{"tls_listen":":8443","tls_cert":"/pq/cert.pem","tls_key":"/pq/key.pem"}} (the
+  documented api keys for HTTPS) and no streams, so nothing connects to a camera. The probe
+  offers X25519MLKEM768 only on 8443 and completes the handshake. The default run leaves
+  GODEBUG empty and shows the Go defaults of that build. The configured run sets
+  GODEBUG=tlsmlkem=1, Go's documented switch for X25519MLKEM768 (go2rtc has no curve setting);
+  builds whose Go has no ML-KEM ignore it and stay classical (the "unsupported" verdict).
+  "go2rtc -version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "alexxit/go2rtc:{version}"
+      port: 8443
+      wait: 60s
+      env:
+        GODEBUG: "{{godebug}}"
+      cmd: ["go2rtc", "-config", '{"api":{"tls_listen":":8443","tls_cert":"/pq/cert.pem","tls_key":"/pq/key.pem"}}']
+      configured:
+        godebug: "tlsmlkem=1"
+      config_hint: "GODEBUG=tlsmlkem=1 in go2rtc's environment (no key-exchange setting of its own)"
+      fingerprint: ["go2rtc", "-version"]
