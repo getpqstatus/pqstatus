@@ -1,0 +1,53 @@
+id: pingcap-pd
+name: TiDB Placement Driver (pingcap/pd official Docker image)
+category: server
+homepage: https://github.com/tikv/pd
+description: >-
+  Placement Driver, the metadata and scheduling server of TiDB/TiKV, written in Go. Its client
+  port (gRPC and HTTP API on 2379) is served by an embedded etcd whose TLS settings come from
+  --cacert/--cert/--key ([security] cacert-path/cert-path/key-path). PD has no TLS group or
+  curve setting (only cipher-suite and CN options), so PQ key exchange follows the Go
+  toolchain and go.mod language version each release was built with (X25519MLKEM768 is on by
+  default from Go 1.24 for modules that declare go 1.24 or later).
+match:
+  docker: [pingcap/pd]
+versions:
+  source: {type: dockerhub, repository: pingcap/pd}
+  # Release tags v<major>.<minor>.<patch>; -pre, -fips, dated hotfix builds, betas, nightly,
+  # master and latest are left out.
+  include: '^v\d+\.\d+\.\d+$'
+  # v6.1 (2022, go 1.16 in go.mod) is long before ML-KEM in Go's defaults.
+  min: "v6.1.0"
+  select: latest-patch-per-minor
+  since_per: minor  # LTS lines (6.5, 7.1, 7.5, 8.1, 8.5) receive patch releases in parallel
+notes: >-
+  Version strings are image tags. The check runs a single PD member (the image's entrypoint
+  /pd-server) serving clients over TLS on https://0.0.0.0:2379, with peers on
+  https://localhost:2380 and a data dir under /tmp. PD connects to its own embedded etcd with
+  the same certificate, which only works when that certificate is trusted, so --cacert is the
+  self-signed test certificate itself (the advertised URLs use localhost, a SAN of the test
+  certificate). With a CA set, PD requires client certificates (mutual TLS); the server picks
+  the key-exchange group in its ServerHello, before it asks for a client certificate, so the
+  probe's handshake still shows the negotiated group. PD has no group setting, so only the
+  default handshake is tested: a release that does not offer X25519MLKEM768 by default is
+  "unsupported". Upstream's Dockerfile builds 8.5.0-8.5.4 with Go 1.23 and 8.5.5+ with Go
+  1.25 (go 1.25.x in go.mod). "pd-server -V" (release, git hash, build time) is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "pingcap/pd:{version}"
+      port: 2379
+      cmd:
+        - "--name=pd"
+        - "--data-dir=/tmp/pd"
+        - "--client-urls=https://0.0.0.0:2379"
+        - "--advertise-client-urls=https://localhost:2379"
+        - "--peer-urls=https://localhost:2380"
+        - "--advertise-peer-urls=https://localhost:2380"
+        - "--initial-cluster=pd=https://localhost:2380"
+        - "--cacert=/pq/cert.pem"
+        - "--cert=/pq/cert.pem"
+        - "--key=/pq/key.pem"
+      wait: 60s
+      fingerprint: ["/pd-server", "-V"]
