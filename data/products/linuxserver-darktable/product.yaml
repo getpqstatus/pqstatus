@@ -1,0 +1,63 @@
+id: linuxserver-darktable
+name: darktable (linuxserver.io image)
+category: server
+homepage: https://docs.linuxserver.io/images/docker-darktable/
+description: >-
+  linuxserver/darktable: the darktable photo workflow application's desktop served to the
+  browser by a linuxserver.io remote-desktop base image, which terminates HTTPS on
+  CUSTOM_HTTPS_PORT (3001, the port the image exposes) with a self-signed certificate it
+  generates in /config/ssl. What is tested is that web server, not darktable. The image moved
+  from Alpine to the KasmVNC base in March 2023, to Arch Linux in January 2024 and to
+  baseimage-selkies (Arch flavour, "HTTPS is now required") in July 2025; darktable comes from
+  pacman, so the tags carry Arch's package release and the web server uses Arch's OpenSSL.
+match:
+  docker: [linuxserver/darktable, lscr.io/linuxserver/darktable, ghcr.io/linuxserver/darktable]
+versions:
+  source: {type: dockerhub, repository: linuxserver/darktable}
+  # Immutable build tags; the ls build counter is one sequence across all releases:
+  # - 4.0.1-r2-ls89..ls104 (April 2023 - January 2024): Alpine with the KasmVNC base, the first
+  #   release whose builds all have an HTTPS listener (Alpine 3.17/3.18, OpenSSL 3.0/3.1, long
+  #   before ML-KEM). ls100..ls104 are left out: their tags sort before ls89..ls99.
+  # - <darktable>-<Arch pkgrel>-ls<build> (25.4.1-2-ls223 onwards, March 2026): Arch on
+  #   baseimage-selkies.
+  # The Arch builds from January 2024 to December 2025 are tagged by date (2024-01-19-ls105 ..
+  # 2025-07-12-ls222) and are left out: read as versions they would sort after every release.
+  # The moving <ver>, version-*, latest and per-architecture tags are left out too.
+  include: '^(4\.0\.1-r\d+|2\d\.\d+\.\d+-\d+)-ls\d+$'
+  exclude: '^4\.0\.1-r2-ls1\d\d$'
+  variant_strip: '(-r?\d+)?-ls\d+$'
+  # The newest build per darktable minor is checked (4.0, 25.4, 25.6), and bisection over every
+  # build finds the first one that offers X25519MLKEM768.
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image build tags (linuxserver/darktable:<version>, e.g. 25.6.2-2-ls235).
+  The check starts the image's own init (/init through sh) with CUSTOM_HTTPS_PORT=3001 set
+  explicitly (every base honours it) and probes 3001 with X25519MLKEM768 only. The default run
+  changes nothing else. The configured run, needed only when the default handshake fails, makes
+  the documented nginx change before init-nginx copies /defaults/default.conf: ssl_ecdh_curve
+  X25519MLKEM768:X25519:prime256v1:secp384r1 after the server's ssl_certificate_key line. An
+  OpenSSL that does not know the group makes nginx refuse the configuration
+  (SSL_CTX_set1_curves_list failed): the "unsupported" verdict. Images whose selkies bundle
+  serves HTTPS itself have no /defaults/default.conf and no group setting, so there the default
+  handshake is the whole answer. The system OpenSSL, the OS release and nginx's version (if any)
+  are recorded. Same check as linuxserver-kdenlive, linuxserver-wireshark and
+  linuxserver-blender.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/darktable:{version}"
+      port: 3001
+      entrypoint: /bin/sh
+      cmd: ["-c", "{{setup}} exec /init"]
+      env:
+        CUSTOM_HTTPS_PORT: "3001"
+      configured:
+        setup: >-
+          f=/defaults/default.conf;
+          if [ -f $f ]; then sed -i '/ssl_certificate_key/a\  ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;' $f; grep -n 'ssl_ecdh_curve' $f; fi;
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in the HTTPS server block of /defaults/default.conf (nginx-based images)"
+      config_rejected: 'SSL_CTX_set1_curves_list\(.*\) failed'
+      # The remote-desktop stack (X/Wayland, darktable) starts alongside the web server.
+      wait: 120s
+      fingerprint: ["sh", "-c", "openssl version; grep PRETTY_NAME /etc/os-release; nginx -v 2>&1 || true"]
