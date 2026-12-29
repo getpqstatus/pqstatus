@@ -1,0 +1,65 @@
+id: linuxserver-inkscape
+name: Inkscape (linuxserver.io image)
+category: server
+homepage: https://docs.linuxserver.io/images/docker-inkscape/
+description: >-
+  linuxserver/inkscape: the Inkscape vector editor's desktop served to the browser by a
+  linuxserver.io remote-desktop base image, which terminates HTTPS on CUSTOM_HTTPS_PORT (3001,
+  the port the image exposes) with a self-signed certificate it generates in /config/ssl. What
+  is tested is that web server, not Inkscape. The image (initial release 07.12.23) is built on
+  linuxserver's Alpine bases (Inkscape from Alpine's community repository, so the tags carry
+  Alpine's package release): baseimage-kasmvnc until July 2025, then baseimage-selkies on
+  Alpine 3.22 ("HTTPS is now required", 12.07.25) and later Alpine releases, so the web server
+  uses Alpine's OpenSSL.
+match:
+  docker: [linuxserver/inkscape, lscr.io/linuxserver/inkscape, ghcr.io/linuxserver/inkscape]
+versions:
+  source: {type: dockerhub, repository: linuxserver/inkscape}
+  # Immutable build tags <inkscape>-r<apk release>-ls<build>, e.g. 1.4.2-r8-ls116. The moving
+  # <ver>, version-*, latest and per-architecture tags are left out.
+  include: '^\d+\.\d+(\.\d+)?-r\d+-ls\d+$'
+  # The ls counter restarted twice in 2024 (1.3-r2-ls13/14 of February 2024 predate
+  # 1.3-r2-ls1, and 1.3.2-r6-ls1..ls7 of October-December 2024 follow 1.3.2-r6-ls33), so
+  # build order is only numeric from 1.4 on, except for two spots left out here: the 1.4-r0
+  # builds ls8/ls9 (December 2024) that would sort after ls38 (July 2025), and the two-digit
+  # 1.4.2-r8 builds (ls89..ls99) that would sort after ls100..ls116. The newest 1.3.2 build
+  # still sorts last in its release ("-r6-ls7" > "-r6-ls33"), and all 1.3.x builds ran on
+  # Alpine 3.19/3.20 with OpenSSL 3.1/3.3, long before ML-KEM.
+  exclude: '^(1\.4-r0-ls[89]|1\.4\.2-r8-ls\d\d)$'
+  variant_strip: '-r\d+-ls\d+$'
+  # Every build (first release 07.12.23) is on a base with an HTTPS listener on 3001.
+  min: "1.3"
+  # Two minors (1.3, 1.4): the newest build per minor is checked, and bisection over the
+  # weekly 1.4 builds finds the first one that offers X25519MLKEM768.
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image build tags (linuxserver/inkscape:<version>, e.g. 1.4.2-r8-ls116).
+  The check starts the image's own init (/init through sh) with CUSTOM_HTTPS_PORT=3001 set
+  explicitly (every base honours it) and probes 3001 with X25519MLKEM768 only. The default run
+  changes nothing else. The configured run, needed only when the default handshake fails, makes
+  the documented nginx change before init-nginx copies /defaults/default.conf: ssl_ecdh_curve
+  X25519MLKEM768:X25519:prime256v1:secp384r1 after the server's ssl_certificate_key line. An
+  OpenSSL that does not know the group makes nginx refuse the configuration
+  (SSL_CTX_set1_curves_list failed): the "unsupported" verdict. Images whose selkies bundle
+  serves HTTPS itself have no /defaults/default.conf and no group setting, so there the default
+  handshake is the whole answer. The system OpenSSL, the OS release and nginx's version (if any)
+  are recorded. Same check as linuxserver-wireshark.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/inkscape:{version}"
+      port: 3001
+      entrypoint: /bin/sh
+      cmd: ["-c", "{{setup}} exec /init"]
+      env:
+        CUSTOM_HTTPS_PORT: "3001"
+      configured:
+        setup: >-
+          f=/defaults/default.conf;
+          if [ -f $f ]; then sed -i '/ssl_certificate_key/a\  ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;' $f; grep -n 'ssl_ecdh_curve' $f; fi;
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in the HTTPS server block of /defaults/default.conf (nginx-based images)"
+      config_rejected: 'SSL_CTX_set1_curves_list\(.*\) failed'
+      # The remote-desktop stack (X/Wayland, Inkscape) starts alongside the web server.
+      wait: 120s
+      fingerprint: ["sh", "-c", "openssl version; grep PRETTY_NAME /etc/os-release; nginx -v 2>&1 || true"]
