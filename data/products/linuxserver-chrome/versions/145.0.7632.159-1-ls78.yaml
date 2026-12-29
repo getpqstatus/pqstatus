@@ -1,0 +1,19 @@
+product: linuxserver-chrome
+version: 145.0.7632.159-1-ls78
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-29T08:47:26+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/chrome:145.0.7632.159-1-ls78
+      digest: sha256:038cb427471f4bb69d322e5e7dda7ab41ada6f71f1d73791b77d5a28c9cacfa3
+      linked: 'OpenSSL 3.5.4 30 Sep 2025 (Library: OpenSSL 3.5.4 30 Sep 2025)
+
+        PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+
+        nginx version: nginx/1.26.3'
+      negotiated: X25519MLKEM768
