@@ -1,0 +1,19 @@
+product: linuxserver-filezilla
+version: 3.68.1-r0-ls207
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-29T06:51:19+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/filezilla:3.68.1-r0-ls207
+      digest: sha256:c339f9cf0f19b5fad5facee3b1af98d93c1864e5b1e01869d1469bed04ce91e8
+      linked: 'OpenSSL 3.5.1 1 Jul 2025 (Library: OpenSSL 3.5.1 1 Jul 2025)
+
+        PRETTY_NAME="Alpine Linux v3.22"
+
+        nginx version: nginx/1.28.0'
+      negotiated: X25519MLKEM768

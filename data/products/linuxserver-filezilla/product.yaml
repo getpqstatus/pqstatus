@@ -1,0 +1,66 @@
+id: linuxserver-filezilla
+name: FileZilla (linuxserver.io image)
+category: server
+homepage: https://docs.linuxserver.io/images/docker-filezilla/
+description: >-
+  linuxserver/filezilla: the FileZilla FTP/SFTP client served to the browser by a
+  linuxserver.io remote-desktop base image, which terminates HTTPS on CUSTOM_HTTPS_PORT (3001,
+  the port the image exposes) with a self-signed certificate it generates in /config/ssl. What
+  is tested is that web server, not FileZilla itself. The image was built on linuxserver's
+  Alpine bases (FileZilla from Alpine's community repository: the KasmVNC base from March 2023,
+  baseimage-selkies from July 2025, "HTTPS is now required") and moved to the Ubuntu Resolute
+  selkies base in May 2026, so the web server uses that distribution's OpenSSL.
+match:
+  docker: [linuxserver/filezilla, lscr.io/linuxserver/filezilla, ghcr.io/linuxserver/filezilla]
+versions:
+  source: {type: dockerhub, repository: linuxserver/filezilla}
+  # Immutable build tags <filezilla>-<package release>-ls<build>: -r<apk release> on the Alpine
+  # bases (3.68.1-r0-ls228), -<Ubuntu release> on the Ubuntu base (3.69.6-1-ls50). The moving
+  # <ver>, version-*, latest and per-architecture tags are left out.
+  include: '^\d+\.\d+\.\d+-r?\d+-ls\d+$'
+  # The ls counter restarted at ls1 in January 2026 while 3.68.1 was still current: those
+  # 3.68.1-r0-ls1..ls19 builds are newer than 3.68.1-r0-ls170..ls228 but sort before them, so
+  # they are left out to keep build order within 3.68.1. 3.64.0 is the one release whose
+  # builds span ls9x and ls1xx: the two-digit builds are left out for the same reason.
+  exclude: '^(3\.68\.1-r0-ls\d{1,2}|3\.64\.0-r0-ls\d\d)$'
+  variant_strip: '-r?\d+-ls\d+$'
+  # The image was rebased from the Guacamole rdesktop-web base (plain HTTP on 3000, no 3001)
+  # to KasmVNC on 18.03.23 (3.59.0-r0-ls80); 3.62.1 (April 2023) is the first release whose
+  # builds are all on a base with an HTTPS listener. Alpine 3.17/3.18 and OpenSSL 3.0/3.1 at
+  # that time: long before ML-KEM.
+  min: "3.62.1"
+  # The newest build per FileZilla minor is checked, and bisection over every build (each
+  # release is rebuilt weekly on the current base) finds the first one that offers
+  # X25519MLKEM768.
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image build tags (linuxserver/filezilla:<version>, e.g. 3.69.6-1-ls50).
+  The check starts the image's own init (/init through sh) with CUSTOM_HTTPS_PORT=3001 set
+  explicitly (every base honours it) and probes 3001 with X25519MLKEM768 only. The default run
+  changes nothing else. The configured run, needed only when the default handshake fails, makes
+  the documented nginx change before init-nginx copies /defaults/default.conf: ssl_ecdh_curve
+  X25519MLKEM768:X25519:prime256v1:secp384r1 after the server's ssl_certificate_key line. An
+  OpenSSL that does not know the group makes nginx refuse the configuration
+  (SSL_CTX_set1_curves_list failed): the "unsupported" verdict. Images whose selkies bundle
+  serves HTTPS itself have no /defaults/default.conf and no group setting, so there the default
+  handshake is the whole answer. The system OpenSSL, the OS release and nginx's version (if any)
+  are recorded. Same check as linuxserver-kicad, linuxserver-wireshark and linuxserver-blender.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/filezilla:{version}"
+      port: 3001
+      entrypoint: /bin/sh
+      cmd: ["-c", "{{setup}} exec /init"]
+      env:
+        CUSTOM_HTTPS_PORT: "3001"
+      configured:
+        setup: >-
+          f=/defaults/default.conf;
+          if [ -f $f ]; then sed -i '/ssl_certificate_key/a\  ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;' $f; grep -n 'ssl_ecdh_curve' $f; fi;
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in the HTTPS server block of /defaults/default.conf (nginx-based images)"
+      config_rejected: 'SSL_CTX_set1_curves_list\(.*\) failed'
+      # The remote-desktop stack (X/Wayland, FileZilla) starts alongside the web server.
+      wait: 120s
+      fingerprint: ["sh", "-c", "openssl version; grep PRETTY_NAME /etc/os-release; nginx -v 2>&1 || true"]
