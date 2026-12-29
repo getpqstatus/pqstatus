@@ -1,0 +1,43 @@
+id: fake-gcs-server
+name: fake-gcs-server (official Docker image)
+category: server
+homepage: https://github.com/fsouza/fake-gcs-server
+description: >-
+  Google Cloud Storage API emulator, written in Go (fsouza/fake-gcs-server), widely used in
+  CI. It serves HTTPS on 4443 by default (-scheme https); -cert-location and
+  -private-key-location load a supplied certificate into a crypto/tls config that sets only the
+  certificate (main.go createListener, earlier fakestorage's httptest StartTLS), with no group
+  or curve setting, so PQ key exchange follows the Go toolchain and go.mod language version
+  each release was built with (X25519MLKEM768 is on by default from Go 1.24 for modules that
+  declare go 1.24 or later).
+match:
+  docker: [fsouza/fake-gcs-server]
+versions:
+  source: {type: dockerhub, repository: fsouza/fake-gcs-server}
+  # Release tags <major>.<minor>.<patch>; the moving 1 / 1.x tags, latest and the single old
+  # v1.31.1 tag are left out.
+  include: '^\d+\.\d+\.\d+$'
+  # The 1.47.8 image (built 2024-02-07) exits at start with "listen tcp 0.0.0.0:4443: socket:
+  # function not implemented" on the runner, before any TLS; 1.47.7 stands for the 1.47 line.
+  exclude: '^1\.47\.8$'
+  # 1.40.0 (2022, built with Go 1.19, go 1.18 in go.mod) is long before ML-KEM in Go's
+  # defaults; -cert-location exists from 1.37.
+  min: "1.40.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The check keeps the image's entrypoint
+  (/bin/fake-gcs-server -data /data) and adds only "-scheme https -port 4443 -backend memory
+  -cert-location /pq/cert.pem -private-key-location /pq/key.pem", the documented way to serve
+  HTTPS with your own certificate. The probe only completes the TLS handshake on 4443.
+  fake-gcs-server has no TLS group or curve setting, so only the default handshake is tested:
+  a release that does not offer X25519MLKEM768 by default is "unsupported". Upstream's
+  Dockerfile builds 1.52.x with golang:1.23 and go 1.22.9 in go.mod, and 1.53.0 with
+  golang:1.25 and go 1.24.0, so the change is expected at 1.53. The image is alpine with no Go
+  toolchain, so no fingerprint command is run.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "fsouza/fake-gcs-server:{version}"
+      port: 4443
+      cmd: ["-scheme", "https", "-port", "4443", "-backend", "memory", "-cert-location", "/pq/cert.pem", "-private-key-location", "/pq/key.pem"]

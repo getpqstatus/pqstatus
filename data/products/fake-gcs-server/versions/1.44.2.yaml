@@ -1,0 +1,13 @@
+product: fake-gcs-server
+version: 1.44.2
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-29T02:35:28+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: fsouza/fake-gcs-server:1.44.2
+      digest: sha256:4b899606cf5bf2459780b9da51edd30b7281fd00de46856e516fe70f729738df
