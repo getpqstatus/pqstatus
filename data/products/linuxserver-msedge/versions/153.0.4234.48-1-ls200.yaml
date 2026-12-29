@@ -1,0 +1,19 @@
+product: linuxserver-msedge
+version: 153.0.4234.48-1-ls200
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-29T02:38:48+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/msedge:153.0.4234.48-1-ls200
+      digest: sha256:e581a986c663d99e9088623d6b1cc677d992cb544b2057083e5e8a746d06c535
+      linked: 'OpenSSL 3.5.7 9 Jun 2026 (Library: OpenSSL 3.5.7 9 Jun 2026)
+
+        PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+
+        nginx version: nginx/1.26.3'
+      negotiated: X25519MLKEM768
