@@ -1,0 +1,61 @@
+id: linuxserver-msedge
+name: Microsoft Edge (linuxserver.io image)
+category: server
+homepage: https://docs.linuxserver.io/images/docker-msedge/
+description: >-
+  linuxserver/msedge: the Microsoft Edge browser delivered to a web browser by a linuxserver.io
+  remote-desktop base image, which terminates HTTPS on CUSTOM_HTTPS_PORT (3001, the port the
+  image exposes) with a self-signed certificate it generates in /config/ssl. What is tested is
+  that web server, not the application. It is built on linuxserver's baseimage-selkies Debian
+  trixie flavour (Edge from Microsoft's apt repository), so the web server uses Debian's
+  OpenSSL; older builds were on earlier linuxserver.io base images (KasmVNC).
+match:
+  docker: [linuxserver/msedge, lscr.io/linuxserver/msedge, ghcr.io/linuxserver/msedge]
+versions:
+  source: {type: dockerhub, repository: linuxserver/msedge}
+  # Immutable build tags <edge>-<deb revision>-ls<build>, e.g. 159.0.4402.72-1-ls224; the ls
+  # build counter is one sequence across all releases. The moving <major>.0.<build>,
+  # version-*, latest and per-architecture tags are left out.
+  include: '^\d+\.\d+\.\d+\.\d+-\d+-ls\d+$'
+  # Two rebuilds of an older Edge after a newer one had shipped (144.0.3719.115-1-ls147 after
+  # 145.0.3800.58-1-ls146, 147.0.3912.60-1-ls162 after 147.0.3912.72-1-ls161) sort before
+  # builds made earlier, so they are left out to keep build order.
+  exclude: '^(144\.0\.3719\.115-1-ls147|147\.0\.3912\.60-1-ls162)$'
+  variant_strip: '-\d+-ls\d+$'
+  # Edge ships a major release every four weeks: the newest build per Edge major is checked
+  # (135, April 2025, onwards: 25 majors, starting before Debian trixie and its OpenSSL 3.5
+  # were released), and bisection over every build finds the first one that offers X25519MLKEM768.
+  min: "135.0"
+  select: latest-per-major
+notes: >-
+  Version strings are image build tags (linuxserver/msedge:<version>, e.g.
+  159.0.4402.72-1-ls224). The check starts the image's own init (/init through sh) with
+  CUSTOM_HTTPS_PORT=3001 set explicitly (every base honours it) and probes 3001 with
+  X25519MLKEM768 only. The default run changes nothing else. The configured run, needed only
+  when the default handshake fails, makes the documented nginx change before init-nginx copies
+  /defaults/default.conf: ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1 after the
+  server's ssl_certificate_key line. An OpenSSL that does not know the group makes nginx refuse
+  the configuration (SSL_CTX_set1_curves_list failed): the "unsupported" verdict. Images whose
+  selkies bundle serves HTTPS itself have no /defaults/default.conf and no group setting, so
+  there the default handshake is the whole answer. The system OpenSSL, the OS release and
+  nginx's version (if any) are recorded. Same check as linuxserver-kdenlive, linuxserver-firefox
+  and linuxserver-blender.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/msedge:{version}"
+      port: 3001
+      entrypoint: /bin/sh
+      cmd: ["-c", "{{setup}} exec /init"]
+      env:
+        CUSTOM_HTTPS_PORT: "3001"
+      configured:
+        setup: >-
+          f=/defaults/default.conf;
+          if [ -f $f ]; then sed -i '/ssl_certificate_key/a\  ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;' $f; grep -n 'ssl_ecdh_curve' $f; fi;
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in the HTTPS server block of /defaults/default.conf (nginx-based images)"
+      config_rejected: 'SSL_CTX_set1_curves_list\(.*\) failed'
+      # The remote-desktop stack (X/Wayland, Microsoft Edge) starts alongside the web server.
+      wait: 120s
+      fingerprint: ["sh", "-c", "openssl version; grep PRETTY_NAME /etc/os-release; nginx -v 2>&1 || true"]
