@@ -1,0 +1,22 @@
+product: linuxserver-cura
+version: 5.11.0-ls126
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-29T20:37:35+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/cura:5.11.0-ls126
+      digest: sha256:659a1e50709f02ba2d56ca9a76c619f4fc5a2d0f4952e8cb2a7f069a7617099e
+      linked: 'OpenSSL 3.0.13 30 Jan 2024 (Library: OpenSSL 3.0.13 30 Jan 2024)
+
+        PRETTY_NAME="Ubuntu 24.04.4 LTS"
+
+        nginx version: nginx/1.24.0 (Ubuntu)'
+      note: server rejected the PQ group setting
+      log: ':37:17 [emerg] 1168#1168: SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed (SSL: error:0A080106:SSL routines::passed invalid argument:group ''X25519MLKEM768''
+        cannot be set)'

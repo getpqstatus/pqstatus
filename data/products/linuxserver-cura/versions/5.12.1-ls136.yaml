@@ -1,0 +1,19 @@
+product: linuxserver-cura
+version: 5.12.1-ls136
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-29T21:00:23+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/cura:5.12.1-ls136
+      digest: sha256:33a3e6a455819a283ab11dfd4ec3b08c408a606f44438606aa6c3d257bf164d4
+      linked: 'OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+
+        PRETTY_NAME="Ubuntu 26.04 LTS"
+
+        nginx version: nginx/1.28.3 (Ubuntu)'
+      negotiated: X25519MLKEM768
