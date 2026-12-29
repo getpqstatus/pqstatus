@@ -1,0 +1,63 @@
+id: linuxserver-opera
+name: Opera (linuxserver.io image)
+category: server
+homepage: https://docs.linuxserver.io/images/docker-opera/
+description: >-
+  linuxserver/opera: the Opera browser delivered to a web browser by a linuxserver.io
+  remote-desktop base image, which terminates HTTPS on CUSTOM_HTTPS_PORT (3001, the port the
+  image exposes) with a self-signed certificate it generates in /config/ssl. What is tested is
+  that web server, not Opera's own TLS stack. The image moved from baseimage-kasmvnc (Debian
+  bullseye, then bookworm from February 2024) to baseimage-selkies Debian bookworm in July 2025
+  and to baseimage-selkies Debian trixie at the end of March 2026 (Opera from its .deb), so the
+  web server uses Debian's OpenSSL.
+match:
+  docker: [linuxserver/opera, lscr.io/linuxserver/opera, ghcr.io/linuxserver/opera]
+versions:
+  source: {type: dockerhub, repository: linuxserver/opera}
+  # Immutable build tags <opera>-ls<build>, e.g. 142.0.6098.63-ls313. The ls build counter
+  # restarted at ls1 with Opera 102 (August 2023), so the matrix starts at Opera 118 (April 2025,
+  # baseimage-kasmvnc on Debian bookworm), well after that restart. The moving
+  # <major>.0.<build>, version-*, latest and per-architecture tags are left out.
+  include: '^\d+\.\d+\.\d+\.\d+-ls\d+$'
+  # Three rebuilds of an older Opera after a newer one had shipped (119.0.5497.40-ls155 after
+  # 119.0.5497.56-ls154, 127.0.5778.125-ls233 after 128.0.5807.66-ls232, 135.0.5973.142-ls289
+  # after 136.0.6008.52-ls288) sort before builds made earlier, so they are left out to keep
+  # build order.
+  exclude: '^(119\.0\.5497\.40-ls155|127\.0\.5778\.125-ls233|135\.0\.5973\.142-ls289)$'
+  variant_strip: '-ls\d+$'
+  # Opera ships a major release every four weeks: the newest build per Opera major is checked
+  # (118 to 142: 25 majors, starting a year before the move to Debian trixie and its OpenSSL
+  # 3.5), and bisection over every build finds the first one that offers X25519MLKEM768.
+  min: "118.0"
+  select: latest-per-major
+notes: >-
+  Version strings are image build tags (linuxserver/opera:<version>, e.g. 142.0.6098.63-ls313). The
+  check starts the image's own init (/init through sh) with CUSTOM_HTTPS_PORT=3001 set
+  explicitly (every base honours it) and probes 3001 with X25519MLKEM768 only. The default run
+  changes nothing else. The configured run, needed only when the default handshake fails, makes
+  the documented nginx change before init-nginx copies /defaults/default.conf: ssl_ecdh_curve
+  X25519MLKEM768:X25519:prime256v1:secp384r1 after the server's ssl_certificate_key line. An
+  OpenSSL that does not know the group makes nginx refuse the configuration
+  (SSL_CTX_set1_curves_list failed): the "unsupported" verdict. Images whose selkies bundle
+  serves HTTPS itself have no /defaults/default.conf and no group setting, so there the default
+  handshake is the whole answer. The system OpenSSL, the OS release and nginx's version (if any)
+  are recorded. Same check as linuxserver-msedge and linuxserver-chrome.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/opera:{version}"
+      port: 3001
+      entrypoint: /bin/sh
+      cmd: ["-c", "{{setup}} exec /init"]
+      env:
+        CUSTOM_HTTPS_PORT: "3001"
+      configured:
+        setup: >-
+          f=/defaults/default.conf;
+          if [ -f $f ]; then sed -i '/ssl_certificate_key/a\  ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;' $f; grep -n 'ssl_ecdh_curve' $f; fi;
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in the HTTPS server block of /defaults/default.conf (nginx-based images)"
+      config_rejected: 'SSL_CTX_set1_curves_list\(.*\) failed'
+      # The remote-desktop stack (X/Wayland, Opera) starts alongside the web server.
+      wait: 120s
+      fingerprint: ["sh", "-c", "openssl version; grep PRETTY_NAME /etc/os-release; nginx -v 2>&1 || true"]
