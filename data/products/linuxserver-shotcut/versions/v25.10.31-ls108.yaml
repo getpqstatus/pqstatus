@@ -1,0 +1,19 @@
+product: linuxserver-shotcut
+version: v25.10.31-ls108
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-29T18:42:31+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/shotcut:v25.10.31-ls108
+      digest: sha256:cd156087a96dce3fc18f2753c30c07bc6a1337e71c78c901f47e1233ad2b611e
+      linked: 'OpenSSL 3.5.4 30 Sep 2025 (Library: OpenSSL 3.5.4 30 Sep 2025)
+
+        PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+
+        nginx version: nginx/1.26.3'
+      negotiated: X25519MLKEM768

@@ -1,0 +1,19 @@
+product: linuxserver-shotcut
+version: v26.2.26-ls124
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-29T18:40:13+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/shotcut:v26.2.26-ls124
+      digest: sha256:d0ca1e4f44b1f877b4a3478f71f8456987f3d152e5c1b6fb2403482be8c2872e
+      linked: 'OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+
+        PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+
+        nginx version: nginx/1.26.3'
+      negotiated: X25519MLKEM768
