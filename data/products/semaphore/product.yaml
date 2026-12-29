@@ -1,0 +1,52 @@
+id: semaphore
+name: Semaphore UI (official Docker image)
+category: server
+homepage: https://semaphoreui.com
+description: >-
+  Web UI and task runner for Ansible, Terraform/OpenTofu and scripts, written in Go
+  (semaphoreui/semaphore). From v2.12 it serves its web UI and API over HTTPS itself when
+  tls.enabled is set (SEMAPHORE_TLS_ENABLED, SEMAPHORE_TLS_CERT_FILE, SEMAPHORE_TLS_KEY_FILE),
+  through http.ListenAndServeTLS with no TLS config of its own, and it has no group or curve
+  setting, so PQ key exchange follows the Go toolchain and go.mod language version each
+  release was built with (X25519MLKEM768 is on by default from Go 1.24 for modules that
+  declare go 1.24 or later).
+match:
+  docker: [semaphoreui/semaphore]
+versions:
+  source: {type: dockerhub, repository: semaphoreui/semaphore}
+  # Release tags v<major>.<minor>.<patch>; -ansible*/-powershell* variants of the same build,
+  # betas, release candidates and latest are left out.
+  include: '^v\d+\.\d+\.\d+$'
+  # v2.12.0 is the first release with native TLS (built with Go 1.22, go 1.21.0 in go.mod),
+  # so it precedes any support; older releases cannot serve TLS at all.
+  min: "v2.12.0"
+  select: latest-patch-per-minor
+  since_per: minor  # 2.18 and 2.19 (and earlier lines) get patch releases in parallel
+notes: >-
+  Version strings are image tags. The check runs the image's own command (tini +
+  server-wrapper), the documented single-container start with BoltDB:
+  SEMAPHORE_DB_DIALECT=bolt and an admin user, which makes the wrapper run "semaphore setup"
+  and then "semaphore server". The TLS settings come from SEMAPHORE_TLS_ENABLED=true and
+  SEMAPHORE_TLS_CERT_FILE / SEMAPHORE_TLS_KEY_FILE pointing at the test certificate, which
+  Semaphore's environment loading applies over config.json; the UI then serves HTTPS on 3000.
+  The probe only completes the TLS handshake. Semaphore has no TLS group or curve setting, so
+  only the default handshake is tested: a release that does not offer X25519MLKEM768 by
+  default is "unsupported". Upstream's Dockerfile builds v2.12.x with golang:1.22 (go 1.21.0)
+  and v2.13.15/v2.14+ with golang:1.24 (go 1.24.0). "semaphore version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "semaphoreui/semaphore:{version}"
+      port: 3000
+      env:
+        SEMAPHORE_DB_DIALECT: bolt
+        SEMAPHORE_ADMIN: admin
+        SEMAPHORE_ADMIN_PASSWORD: pqstatus-test
+        SEMAPHORE_ADMIN_NAME: Admin
+        SEMAPHORE_ADMIN_EMAIL: admin@localhost
+        SEMAPHORE_TLS_ENABLED: "true"
+        SEMAPHORE_TLS_CERT_FILE: /pq/cert.pem
+        SEMAPHORE_TLS_KEY_FILE: /pq/key.pem
+      wait: 90s
+      fingerprint: ["/usr/local/bin/semaphore", "version"]
