@@ -1,0 +1,59 @@
+id: linuxserver-librewolf
+name: LibreWolf (linuxserver.io image)
+category: server
+homepage: https://docs.linuxserver.io/images/docker-librewolf/
+description: >-
+  linuxserver/librewolf: the LibreWolf browser delivered to a web browser by a linuxserver.io
+  remote-desktop base image, which terminates HTTPS on CUSTOM_HTTPS_PORT (3001, the port the
+  image exposes) with a self-signed certificate it generates in /config/ssl. What is tested is
+  that web server, not the application. It is built on linuxserver's baseimage-selkies Debian
+  trixie flavour (LibreWolf from its own apt repository), so the web server uses Debian's
+  OpenSSL; older builds were on earlier linuxserver.io base images (KasmVNC).
+match:
+  docker: [linuxserver/librewolf, lscr.io/linuxserver/librewolf, ghcr.io/linuxserver/librewolf]
+versions:
+  source: {type: dockerhub, repository: linuxserver/librewolf}
+  # Immutable build tags <librewolf>-<package release>-ls<build>, e.g. 162.0.1-1-ls217. The
+  # moving <ver>, version-*, latest and per-architecture tags are left out.
+  include: '^\d+\.\d+(\.\d+)?-\d+-ls\d+$'
+  # 144.0-1-ls99 sorts after 144.0-1-ls100..ls102 of the same release (two-digit build
+  # number), so it is left out to keep build order.
+  exclude: '^144\.0-1-ls99$'
+  variant_strip: '-\d+-ls\d+$'
+  # Two build lines shared the ls counter until ls26 (124.x..128.x next to 129.x..133.x), so
+  # tracking starts at 138 (May 2025, before Debian trixie and its OpenSSL 3.5 were
+  # released): the newest build per LibreWolf major is checked (25 majors), and bisection
+  # over every build finds the first one that offers X25519MLKEM768.
+  min: "138.0"
+  select: latest-per-major
+notes: >-
+  Version strings are image build tags (linuxserver/librewolf:<version>, e.g. 162.0.1-1-ls217).
+  The check starts the image's own init (/init through sh) with CUSTOM_HTTPS_PORT=3001 set
+  explicitly (every base honours it) and probes 3001 with X25519MLKEM768 only. The default run
+  changes nothing else. The configured run, needed only when the default handshake fails, makes
+  the documented nginx change before init-nginx copies /defaults/default.conf: ssl_ecdh_curve
+  X25519MLKEM768:X25519:prime256v1:secp384r1 after the server's ssl_certificate_key line. An
+  OpenSSL that does not know the group makes nginx refuse the configuration
+  (SSL_CTX_set1_curves_list failed): the "unsupported" verdict. Images whose selkies bundle
+  serves HTTPS itself have no /defaults/default.conf and no group setting, so there the default
+  handshake is the whole answer. The system OpenSSL, the OS release and nginx's version (if any)
+  are recorded. Same check as linuxserver-kdenlive, linuxserver-firefox and linuxserver-blender.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/librewolf:{version}"
+      port: 3001
+      entrypoint: /bin/sh
+      cmd: ["-c", "{{setup}} exec /init"]
+      env:
+        CUSTOM_HTTPS_PORT: "3001"
+      configured:
+        setup: >-
+          f=/defaults/default.conf;
+          if [ -f $f ]; then sed -i '/ssl_certificate_key/a\  ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;' $f; grep -n 'ssl_ecdh_curve' $f; fi;
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in the HTTPS server block of /defaults/default.conf (nginx-based images)"
+      config_rejected: 'SSL_CTX_set1_curves_list\(.*\) failed'
+      # The remote-desktop stack (X/Wayland, LibreWolf) starts alongside the web server.
+      wait: 120s
+      fingerprint: ["sh", "-c", "openssl version; grep PRETTY_NAME /etc/os-release; nginx -v 2>&1 || true"]
