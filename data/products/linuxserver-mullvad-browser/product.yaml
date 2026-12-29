@@ -1,0 +1,58 @@
+id: linuxserver-mullvad-browser
+name: Mullvad Browser (linuxserver.io image)
+category: server
+homepage: https://docs.linuxserver.io/images/docker-mullvad-browser/
+description: >-
+  linuxserver/mullvad-browser: the Mullvad Browser delivered to a web browser by a
+  linuxserver.io remote-desktop base image, which terminates HTTPS on CUSTOM_HTTPS_PORT (3001,
+  the port the image exposes) with a self-signed certificate it generates in /config/ssl. What
+  is tested is that web server, not the browser's own NSS. The image was built on
+  baseimage-kasmvnc (Ubuntu jammy, then noble from May 2025), moved to baseimage-selkies Ubuntu
+  noble in April 2026 and to baseimage-selkies Ubuntu 26.04 "resolute" in December 2026, so the
+  web server uses Ubuntu's OpenSSL.
+match:
+  docker: [linuxserver/mullvad-browser, lscr.io/linuxserver/mullvad-browser, ghcr.io/linuxserver/mullvad-browser]
+versions:
+  source: {type: dockerhub, repository: linuxserver/mullvad-browser}
+  # Immutable build tags <browser>-ls<build>, e.g. 16.0.4-ls218; the ls build counter is one
+  # sequence across all releases (a build number can repeat when a new release lands the same
+  # week). The matrix starts at 14.5 (April 2025, baseimage-kasmvnc on Ubuntu): from there every
+  # build number has three digits, so the tags sort in build order. The moving <ver>,
+  # version-*, latest and per-architecture tags are left out.
+  include: '^\d+\.\d+(\.\d+)?-ls\d+$'
+  variant_strip: '-ls\d+$'
+  # The newest build per minor is checked (14.5, 15.0, 16.0), and bisection over every build
+  # finds the first one that offers X25519MLKEM768.
+  min: "14.5"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image build tags (linuxserver/mullvad-browser:<version>, e.g. 16.0.4-ls218). The
+  check starts the image's own init (/init through sh) with CUSTOM_HTTPS_PORT=3001 set
+  explicitly (every base honours it) and probes 3001 with X25519MLKEM768 only. The default run
+  changes nothing else. The configured run, needed only when the default handshake fails, makes
+  the documented nginx change before init-nginx copies /defaults/default.conf: ssl_ecdh_curve
+  X25519MLKEM768:X25519:prime256v1:secp384r1 after the server's ssl_certificate_key line. An
+  OpenSSL that does not know the group makes nginx refuse the configuration
+  (SSL_CTX_set1_curves_list failed): the "unsupported" verdict. Images whose selkies bundle
+  serves HTTPS itself have no /defaults/default.conf and no group setting, so there the default
+  handshake is the whole answer. The system OpenSSL, the OS release and nginx's version (if any)
+  are recorded. Same check as linuxserver-firefox and linuxserver-msedge.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/mullvad-browser:{version}"
+      port: 3001
+      entrypoint: /bin/sh
+      cmd: ["-c", "{{setup}} exec /init"]
+      env:
+        CUSTOM_HTTPS_PORT: "3001"
+      configured:
+        setup: >-
+          f=/defaults/default.conf;
+          if [ -f $f ]; then sed -i '/ssl_certificate_key/a\  ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;' $f; grep -n 'ssl_ecdh_curve' $f; fi;
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in the HTTPS server block of /defaults/default.conf (nginx-based images)"
+      config_rejected: 'SSL_CTX_set1_curves_list\(.*\) failed'
+      # The remote-desktop stack (X/Wayland, Mullvad Browser) starts alongside the web server.
+      wait: 120s
+      fingerprint: ["sh", "-c", "openssl version; grep PRETTY_NAME /etc/os-release; nginx -v 2>&1 || true"]
