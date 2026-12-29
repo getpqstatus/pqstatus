@@ -1,0 +1,19 @@
+product: linuxserver-rustdesk
+version: 1.5.5-ls142
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-29T14:33:10+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/rustdesk:1.5.5-ls142
+      digest: sha256:09f8228940cc15e07e5b2496026d87238910b43913a77708661911f23a69e892
+      linked: 'OpenSSL 3.5.10 1 Dec 2026 (Library: OpenSSL 3.5.10 1 Dec 2026)
+
+        PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+
+        sh: 1: nginx: not found'
+      negotiated: X25519MLKEM768

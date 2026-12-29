@@ -1,0 +1,19 @@
+product: linuxserver-rustdesk
+version: 1.4.9-ls126
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-29T14:33:48+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/rustdesk:1.4.9-ls126
+      digest: sha256:926d824ca732a1ce33b87390f9a1d745ec7f9bf1d79dcbca47b663d1f3be4e73
+      linked: 'OpenSSL 3.5.7 9 Jun 2026 (Library: OpenSSL 3.5.7 9 Jun 2026)
+
+        PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+
+        nginx version: nginx/1.26.3'
+      negotiated: X25519MLKEM768
