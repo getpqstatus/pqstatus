@@ -1,0 +1,19 @@
+product: linuxserver-freecad
+version: 1.0.2-ls108
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-29T08:38:40+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/freecad:1.0.2-ls108
+      digest: sha256:0e67da06cdd61b80388e1d8436e46de5737335ce0903bb0e56579abd37c274f1
+      linked: 'OpenSSL 3.5.4 30 Sep 2025 (Library: OpenSSL 3.5.4 30 Sep 2025)
+
+        PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+
+        nginx version: nginx/1.26.3'
+      negotiated: X25519MLKEM768
