@@ -1,0 +1,17 @@
+product: go2rtc
+version: 1.9.10
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: GODEBUG=tlsmlkem=1 in go2rtc's environment (no key-exchange setting of
+      its own)
+    checked_at: '2026-12-29T04:31:00+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: alexxit/go2rtc:1.9.10
+      digest: sha256:95ce2ab22f2c7d8eb4dae42e0856b8480daf22c7c632f4a0489d442caf2df158
+      linked: go2rtc version 1.9.10 (df95ce3) linux/amd64
+      negotiated: X25519MLKEM768

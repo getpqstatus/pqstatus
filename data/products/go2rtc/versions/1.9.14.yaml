@@ -1,0 +1,15 @@
+product: go2rtc
+version: 1.9.14
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-29T04:30:46+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: alexxit/go2rtc:1.9.14
+      digest: sha256:675c318b23c06fd862a61d262240c9a63436b4050d177ffc68a32710d9e05bae
+      linked: go2rtc version 1.9.14 (b5948cf) linux/amd64
+      negotiated: X25519MLKEM768
