@@ -1,0 +1,22 @@
+product: linuxserver-audacity
+version: 3.7.7-ls260
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-29T12:59:59+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/audacity:3.7.7-ls260
+      digest: sha256:991ce6e31bc640a56ab5d8528103b6ad25d4c58fb71d5bcd30cdc95ba4b119a9
+      linked: 'OpenSSL 3.0.13 30 Jan 2024 (Library: OpenSSL 3.0.13 30 Jan 2024)
+
+        PRETTY_NAME="Ubuntu 24.04.4 LTS"
+
+        nginx version: nginx/1.24.0 (Ubuntu)'
+      note: server rejected the PQ group setting
+      log: ':59:41 [emerg] 1283#1283: SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed (SSL: error:0A080106:SSL routines::passed invalid argument:group ''X25519MLKEM768''
+        cannot be set)'
