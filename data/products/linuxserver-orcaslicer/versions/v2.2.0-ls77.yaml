@@ -1,0 +1,22 @@
+product: linuxserver-orcaslicer
+version: v2.2.0-ls77
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-29T14:37:46+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/orcaslicer:v2.2.0-ls77
+      digest: sha256:d758417b737784b5edee7415c4b62b6cd167d03a22bb04046b20720b8bbe8162
+      linked: 'OpenSSL 3.0.15 3 Sep 2024 (Library: OpenSSL 3.0.15 3 Sep 2024)
+
+        PRETTY_NAME="Debian GNU/Linux 12 (bookworm)"
+
+        nginx version: nginx/1.22.1'
+      note: server rejected the PQ group setting
+      log: ':37:28 [emerg] 1108#1108: SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed (SSL: error:0A080106:SSL routines::passed invalid argument:group ''X25519MLKEM768''
+        cannot be set)'

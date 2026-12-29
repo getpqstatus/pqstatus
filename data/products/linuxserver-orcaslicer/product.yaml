@@ -1,0 +1,63 @@
+id: linuxserver-orcaslicer
+name: OrcaSlicer (linuxserver.io image)
+category: server
+homepage: https://docs.linuxserver.io/images/docker-orcaslicer/
+description: >-
+  linuxserver/orcaslicer: the OrcaSlicer 3D-printing slicer's desktop served to the browser by a
+  linuxserver.io remote-desktop base image, which terminates HTTPS on CUSTOM_HTTPS_PORT (3001,
+  the port the image exposes) with a self-signed certificate it generates in /config/ssl. What
+  is tested is that web server, not OrcaSlicer. The image was built on baseimage-kasmvnc from
+  its first release (15.11.23), moved to baseimage-selkies on Ubuntu Noble on 15.09.25 ("HTTPS
+  is now required"), to Ubuntu resolute on 19.04.26 and to Debian trixie on 11.05.26, so the web
+  server uses the base distribution's OpenSSL.
+match:
+  docker: [linuxserver/orcaslicer, lscr.io/linuxserver/orcaslicer, ghcr.io/linuxserver/orcaslicer]
+versions:
+  source: {type: dockerhub, repository: linuxserver/orcaslicer}
+  # Immutable build tags v<orcaslicer>-ls<build> (v2.5.5-ls61). The moving v<ver>,
+  # version-*, latest, null-ls* and per-architecture tags are left out; the -beta lines are
+  # prereleases.
+  include: '^v\d+\.\d+\.\d+-ls\d+$'
+  # The ls counter restarted in February 2026 (v2.3.0-ls125 and v2.3.1-ls1..ls6 were built
+  # after v2.3.1-ls124), and string order puts -ls100/-ls101 before -ls78 and -ls7..9 after
+  # -ls23. Those builds are left out so build order within each release stays the build date
+  # order: v2.3.0-ls100/101/125, v2.3.1-ls1..ls6 and v2.3.2-ls7..ls9 (and, for the same
+  # one-digit/two-digit reason, v1.9.0-ls8/ls9).
+  exclude: '^v1\.9\.0-ls[89]$|^v2\.3\.0-ls1\d\d$|^v2\.3\.1-ls\d$|^v2\.3\.2-ls[789]$'
+  variant_strip: '-ls\d+$'
+  # Eight OrcaSlicer minors (1.8 .. 2.5): the newest build per minor is checked, and bisection
+  # over every build (each release is rebuilt weekly on the current base) finds the first one
+  # that offers X25519MLKEM768. The oldest builds (kasmvnc, Ubuntu jammy-era OpenSSL 3.0) come
+  # long before ML-KEM, so no min is needed.
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image build tags (linuxserver/orcaslicer:<version>, e.g. v2.5.5-ls61). The
+  check starts the image's own init (/init through sh) with CUSTOM_HTTPS_PORT=3001 set
+  explicitly (every base honours it) and probes 3001 with X25519MLKEM768 only. The default run
+  changes nothing else. The configured run, needed only when the default handshake fails, makes
+  the documented nginx change before init-nginx copies /defaults/default.conf: ssl_ecdh_curve
+  X25519MLKEM768:X25519:prime256v1:secp384r1 after the server's ssl_certificate_key line. An
+  OpenSSL that does not know the group makes nginx refuse the configuration
+  (SSL_CTX_set1_curves_list failed): the "unsupported" verdict. Images whose selkies bundle
+  serves HTTPS itself have no /defaults/default.conf and no group setting, so there the default
+  handshake is the whole answer. The system OpenSSL, the OS release and nginx's version (if any)
+  are recorded. Same check as linuxserver-krita and linuxserver-audacity.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/orcaslicer:{version}"
+      port: 3001
+      entrypoint: /bin/sh
+      cmd: ["-c", "{{setup}} exec /init"]
+      env:
+        CUSTOM_HTTPS_PORT: "3001"
+      configured:
+        setup: >-
+          f=/defaults/default.conf;
+          if [ -f $f ]; then sed -i '/ssl_certificate_key/a\  ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;' $f; grep -n 'ssl_ecdh_curve' $f; fi;
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in the HTTPS server block of /defaults/default.conf (nginx-based images)"
+      config_rejected: 'SSL_CTX_set1_curves_list\(.*\) failed'
+      # The remote-desktop stack (X/Wayland, OrcaSlicer) starts alongside the web server.
+      wait: 120s
+      fingerprint: ["sh", "-c", "openssl version; grep PRETTY_NAME /etc/os-release; nginx -v 2>&1 || true"]

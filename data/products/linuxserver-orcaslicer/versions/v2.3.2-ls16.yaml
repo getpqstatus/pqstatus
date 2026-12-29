@@ -1,0 +1,19 @@
+product: linuxserver-orcaslicer
+version: v2.3.2-ls16
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-29T14:55:06+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/orcaslicer:v2.3.2-ls16
+      digest: sha256:6c3627eec24b2d9716d53a42b059b51e4fdd3f7107172e26e252d77e32c3e804
+      linked: 'OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+
+        PRETTY_NAME="Ubuntu 26.04 LTS"
+
+        nginx version: nginx/1.28.3 (Ubuntu)'
+      negotiated: X25519MLKEM768
