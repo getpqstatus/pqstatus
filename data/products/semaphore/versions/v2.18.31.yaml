@@ -1,0 +1,11 @@
+product: semaphore
+version: v2.18.31
+capabilities:
+  tls-hybrid-kex:
+    status: unknown
+    checked_at: '2026-12-29T00:40:25+00:00'
+    attempts: 1
+    last_error: "default config: server not reachable: dial tcp 127.0.0.1:34285: connect:\
+      \ connection refused thub.com/spf13/cobra/command.go:1148 +0x46f\ngithub.com/spf13/cobra.(*Command).Execute(...)\n\
+      \t/go/src/semaphore/vendor/github.com/spf13/cobra/command.go:1071\ngithub.com/semaphoreui/semaphore/cli/cmd.Execute()\n\
+      \t"
