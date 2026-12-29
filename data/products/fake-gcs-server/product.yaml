@@ -17,6 +17,9 @@ versions:
   # Release tags <major>.<minor>.<patch>; the moving 1 / 1.x tags, latest and the single old
   # v1.31.1 tag are left out.
   include: '^\d+\.\d+\.\d+$'
+  # The 1.47.8 image (built 2024-02-07) exits at start with "listen tcp 0.0.0.0:4443: socket:
+  # function not implemented" on the runner, before any TLS; 1.47.7 stands for the 1.47 line.
+  exclude: '^1\.47\.8$'
   # 1.40.0 (2022, built with Go 1.19, go 1.18 in go.mod) is long before ML-KEM in Go's
   # defaults; -cert-location exists from 1.37.
   min: "1.40.0"
