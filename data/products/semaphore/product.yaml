@@ -24,8 +24,8 @@ versions:
   since_per: minor  # 2.18 and 2.19 (and earlier lines) get patch releases in parallel
 notes: >-
   Version strings are image tags. The check runs the image's own command (tini +
-  server-wrapper), the documented single-container start with BoltDB:
-  SEMAPHORE_DB_DIALECT=bolt and an admin user, which makes the wrapper run "semaphore setup"
+  server-wrapper), the documented single-container start with an embedded database (SQLite where the image's
+  server-wrapper knows it, BoltDB in older images, which predate SQLite) and an admin user, which makes the wrapper run "semaphore setup"
   and then "semaphore server". The TLS settings come from SEMAPHORE_TLS_ENABLED=true and
   SEMAPHORE_TLS_CERT_FILE / SEMAPHORE_TLS_KEY_FILE pointing at the test certificate, which
   Semaphore's environment loading applies over config.json; the UI then serves HTTPS on 3000.
@@ -39,8 +39,12 @@ capabilities:
       type: docker-tls-server
       image: "semaphoreui/semaphore:{version}"
       port: 3000
+      # tini as in the image, then the image's own server-wrapper. BoltDB was replaced by SQLite
+      # (sqlite appears in v2.16.x, bolt is gone from v2.18/v2.20 wrappers), so the embedded
+      # database is chosen from what this image's wrapper supports; the TLS setup is identical.
+      entrypoint: /sbin/tini
+      cmd: ["--", "sh", "-c", "if grep -q sqlite /usr/local/bin/server-wrapper; then export SEMAPHORE_DB_DIALECT=sqlite; else export SEMAPHORE_DB_DIALECT=bolt; fi; exec /usr/local/bin/server-wrapper"]
       env:
-        SEMAPHORE_DB_DIALECT: bolt
         SEMAPHORE_ADMIN: admin
         SEMAPHORE_ADMIN_PASSWORD: pqstatus-test
         SEMAPHORE_ADMIN_NAME: Admin
