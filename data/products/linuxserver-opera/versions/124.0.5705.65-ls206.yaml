@@ -1,0 +1,19 @@
+product: linuxserver-opera
+version: 124.0.5705.65-ls206
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-29T10:55:46+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/opera:124.0.5705.65-ls206
+      digest: sha256:25f6ecc771af8245e10a2296f79e07a39dfb22294ded126bdc928cc135960f9d
+      linked: 'OpenSSL 3.5.4 30 Sep 2025 (Library: OpenSSL 3.5.4 30 Sep 2025)
+
+        PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+
+        nginx version: nginx/1.26.3'
+      negotiated: X25519MLKEM768
