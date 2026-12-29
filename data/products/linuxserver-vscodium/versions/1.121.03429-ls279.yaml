@@ -1,0 +1,19 @@
+product: linuxserver-vscodium
+version: 1.121.03429-ls279
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-29T14:36:54+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/vscodium:1.121.03429-ls279
+      digest: sha256:2c6dd29cc4da6e20c9e4659bd2ee59448e85c8fd231ccad1fe9c0e3284550068
+      linked: 'OpenSSL 3.5.6 7 Apr 2026 (Library: OpenSSL 3.5.6 7 Apr 2026)
+
+        PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+
+        nginx version: nginx/1.26.3'
+      negotiated: X25519MLKEM768
