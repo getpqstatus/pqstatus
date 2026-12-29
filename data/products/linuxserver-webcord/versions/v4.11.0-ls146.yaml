@@ -1,0 +1,19 @@
+product: linuxserver-webcord
+version: v4.11.0-ls146
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-29T19:10:46+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/webcord:v4.11.0-ls146
+      digest: sha256:3653f230b3b169074448e425c2745a29769dac9575d17596a1479511d94cb9d3
+      linked: 'OpenSSL 3.5.1 1 Jul 2025 (Library: OpenSSL 3.5.1 1 Jul 2025)
+
+        PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+
+        nginx version: nginx/1.26.3'
+      negotiated: X25519MLKEM768

@@ -1,0 +1,62 @@
+id: linuxserver-thunderbird
+name: Thunderbird (linuxserver.io image)
+category: server
+homepage: https://docs.linuxserver.io/images/docker-thunderbird/
+description: >-
+  linuxserver/thunderbird: the Thunderbird mail client's desktop served to the browser by
+  linuxserver.io's baseimage-selkies, which terminates HTTPS on CUSTOM_HTTPS_PORT (3001, the
+  port the image exposes) with a self-signed certificate it generates in /config/ssl. What is
+  tested is that web server, not Thunderbird's own TLS stack (NSS). The image started on
+  02.12.25 on the selkies Ubuntu 24.04 (noble) base and was rebased to Ubuntu 26.04 (resolute)
+  on 31.05.26, so the web server uses Ubuntu's OpenSSL.
+match:
+  docker: [linuxserver/thunderbird, lscr.io/linuxserver/thunderbird, ghcr.io/linuxserver/thunderbird]
+versions:
+  source: {type: dockerhub, repository: linuxserver/thunderbird}
+  # Immutable build tags are the Mozilla Team PPA package version with the Debian epoch run
+  # into it and the ls build counter, e.g. 1153.9.0build1-0ubuntu0.24.04.1mt1-ls67 (epoch 1,
+  # Thunderbird 153.9.0; the PPA keeps its 24.04 version string after the resolute rebase).
+  # Every tag carries the same epoch, so they order by Thunderbird version, and the ls counter
+  # is one sequence across all releases. 1140.7.0build1-...-ls9 sorts after -ls10/-ls11 of the
+  # same package and is left out to keep build order (checked 2026-12-29: the remaining 69 tags
+  # sort in build order). The moving <ver>, version-*, latest and per-architecture tags are left
+  # out too.
+  include: '^\d+\.\d+\.\d+build\d+-0ubuntu[\d.]+mt\d+-ls\d+$'
+  exclude: '^1140\.7\.0build1-0ubuntu0\.24\.04\.1mt1-ls9$'
+  variant_strip: 'build\d+-0ubuntu[\d.]+mt\d+-ls\d+$'
+  # The newest build per Thunderbird minor is checked (140.5 .. 153.9: 13 versions), and
+  # bisection over every build finds the first one that offers X25519MLKEM768 (the resolute
+  # rebase falls inside 140.11).
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image build tags (linuxserver/thunderbird:<version>, e.g.
+  1153.9.0build1-0ubuntu0.24.04.1mt1-ls67).
+  The check starts the image's own init (/init through sh) with CUSTOM_HTTPS_PORT=3001 set
+  explicitly (every base honours it) and probes 3001 with X25519MLKEM768 only. The default run
+  changes nothing else. The configured run, needed only when the default handshake fails, makes
+  the documented nginx change before init-nginx copies /defaults/default.conf: ssl_ecdh_curve
+  X25519MLKEM768:X25519:prime256v1:secp384r1 after the server's ssl_certificate_key line. An
+  OpenSSL that does not know the group makes nginx refuse the configuration
+  (SSL_CTX_set1_curves_list failed): the "unsupported" verdict. Images whose selkies bundle
+  serves HTTPS itself have no /defaults/default.conf and no group setting, so there the default
+  handshake is the whole answer. The system OpenSSL, the OS release and nginx's version (if any)
+  are recorded. Same check as linuxserver-zotero and linuxserver-brave.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/thunderbird:{version}"
+      port: 3001
+      entrypoint: /bin/sh
+      cmd: ["-c", "{{setup}} exec /init"]
+      env:
+        CUSTOM_HTTPS_PORT: "3001"
+      configured:
+        setup: >-
+          f=/defaults/default.conf;
+          if [ -f $f ]; then sed -i '/ssl_certificate_key/a\  ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;' $f; grep -n 'ssl_ecdh_curve' $f; fi;
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in the HTTPS server block of /defaults/default.conf (nginx-based images)"
+      config_rejected: 'SSL_CTX_set1_curves_list\(.*\) failed'
+      # The remote-desktop stack (X/Wayland, Thunderbird) starts alongside the web server.
+      wait: 120s
+      fingerprint: ["sh", "-c", "openssl version; grep PRETTY_NAME /etc/os-release; nginx -v 2>&1 || true"]
