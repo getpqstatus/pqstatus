@@ -1,0 +1,19 @@
+product: linuxserver-mullvad-browser
+version: 15.0.12-ls183
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-29T10:49:09+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/mullvad-browser:15.0.12-ls183
+      digest: sha256:cc9c921148c462b68caacbb1a8bf58e501b3b61c1093ab0effb3c437d59f3c23
+      linked: 'OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+
+        PRETTY_NAME="Ubuntu 26.04 LTS"
+
+        nginx version: nginx/1.28.3 (Ubuntu)'
+      negotiated: X25519MLKEM768
