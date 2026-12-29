@@ -1,0 +1,17 @@
+product: chartmuseum
+version: v0.16.3
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: GODEBUG=tlsmlkem=1 in the ChartMuseum server's environment (no key-exchange
+      setting of its own)
+    checked_at: '2026-12-29T04:28:36+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: ghcr.io/helm/chartmuseum:v0.16.3
+      digest: sha256:c81f105c36823e92ade4fed4a8dbd2ab38d09146080f5a0c3b5c9cbcfd622afb
+      linked: ChartMuseum version 0.16.3 (build fce57c0)
+      negotiated: X25519MLKEM768
