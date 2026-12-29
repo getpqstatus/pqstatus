@@ -1,0 +1,19 @@
+product: linuxserver-librewolf
+version: 154.0.1-3-ls184
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-29T02:40:37+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/librewolf:154.0.1-3-ls184
+      digest: sha256:785e20c0c7876e642ff8a96fefe5ce0cb4325ecbf53d0e0642fe198a329c60da
+      linked: 'OpenSSL 3.5.7 9 Jun 2026 (Library: OpenSSL 3.5.7 9 Jun 2026)
+
+        PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+
+        nginx version: nginx/1.26.3'
+      negotiated: X25519MLKEM768
