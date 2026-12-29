@@ -1,0 +1,21 @@
+product: linuxserver-filezilla
+version: 3.68.1-r0-ls200
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-29T06:54:56+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/filezilla:3.68.1-r0-ls200
+      digest: sha256:be798575890c7ba8c9d2f1524386581de7c16767e6956b9b3c88420840ab7f86
+      linked: 'OpenSSL 3.3.4 1 Jul 2025 (Library: OpenSSL 3.3.4 1 Jul 2025)
+
+        PRETTY_NAME="Alpine Linux v3.21"
+
+        nginx version: nginx/1.26.3'
+      note: server rejected the PQ group setting
+      log: 'nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed'

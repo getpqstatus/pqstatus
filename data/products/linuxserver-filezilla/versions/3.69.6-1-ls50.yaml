@@ -1,0 +1,19 @@
+product: linuxserver-filezilla
+version: 3.69.6-1-ls50
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-29T06:37:33+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/filezilla:3.69.6-1-ls50
+      digest: sha256:598f588c0de57e68d87f8bbbb7a129fcebbdf4ffd7879eacb00bb58fc1074f23
+      linked: 'OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+
+        PRETTY_NAME="Ubuntu 26.04.1 LTS"
+
+        sh: 1: nginx: not found'
+      negotiated: X25519MLKEM768
