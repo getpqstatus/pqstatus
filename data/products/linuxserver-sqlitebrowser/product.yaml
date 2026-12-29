@@ -1,0 +1,64 @@
+id: linuxserver-sqlitebrowser
+name: DB Browser for SQLite (linuxserver.io image)
+category: server
+homepage: https://docs.linuxserver.io/images/docker-sqlitebrowser/
+description: >-
+  linuxserver/sqlitebrowser: the DB Browser for SQLite desktop served to the browser by a
+  linuxserver.io remote-desktop base image, which terminates HTTPS on CUSTOM_HTTPS_PORT (3001,
+  the port the image exposes) with a self-signed certificate it generates in /config/ssl. What
+  is tested is that web server, not DB Browser for SQLite. The image moved to linuxserver's
+  Alpine bases on 16.02.22, to the KasmVNC base on 18.03.23, to baseimage-selkies with Alpine
+  3.22 ("HTTPS IS NOW REQUIRED") on 12.07.25 and to Alpine 3.23 to 3.25 since, so the web server
+  uses Alpine's OpenSSL.
+match:
+  docker: [linuxserver/sqlitebrowser, lscr.io/linuxserver/sqlitebrowser, ghcr.io/linuxserver/sqlitebrowser]
+versions:
+  source: {type: dockerhub, repository: linuxserver/sqlitebrowser}
+  # Immutable build tags <sqlitebrowser>-r<apk release>-ls<build>, e.g. 3.13.1-r1-ls241; the
+  # older Ubuntu-based <ver>-<ppa build>ubuntu18.04.1-ls<n> tags, the moving <ver>, version-*,
+  # latest and per-architecture tags are left out.
+  include: '^\d+\.\d+\.\d+-r\d+-ls\d+$'
+  # 3.12.2-r1 and -r2 builds (February 2022 to April 2023) are on the Guacamole rdesktop-web
+  # base (plain HTTP on 3000, no 3001) up to the KasmVNC rebase on 18.03.23, and their ls counter
+  # restarted at ls1 in April 2022; 3.12.2-r3-ls41..ls99 sort after -ls100..ls127 (built
+  # later). All of these are left out, so 3.12.2-r3-ls100..ls127 (May to November 2024, KasmVNC
+  # on Alpine 3.19/3.20, OpenSSL 3.1/3.3: long before ML-KEM) start the matrix (checked
+  # 2026-12-29: the remaining 142 tags sort in build order).
+  exclude: '^3\.12\.2-r([12]-ls\d+|3-ls\d\d)$'
+  variant_strip: '-r\d+-ls\d+$'
+  # The newest build per minor is checked (3.12 and 3.13), and bisection over every build (each
+  # release is rebuilt weekly on the current base) finds the first one that offers
+  # X25519MLKEM768.
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image build tags (linuxserver/sqlitebrowser:<version>, e.g.
+  3.13.1-r1-ls241). The check starts the image's own init (/init through sh) with
+  CUSTOM_HTTPS_PORT=3001 set explicitly (every base honours it) and probes 3001 with
+  X25519MLKEM768 only. The default run changes nothing else. The configured run, needed only
+  when the default handshake fails, makes the documented nginx change before init-nginx copies
+  /defaults/default.conf: ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1 after the
+  server's ssl_certificate_key line. An OpenSSL that does not know the group makes nginx refuse
+  the configuration (SSL_CTX_set1_curves_list failed): the "unsupported" verdict. Images whose
+  selkies bundle serves HTTPS itself have no /defaults/default.conf and no group setting, so
+  there the default handshake is the whole answer. The system OpenSSL, the OS release and
+  nginx's version (if any) are recorded. Same check as linuxserver-filezilla and
+  linuxserver-pidgin.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/sqlitebrowser:{version}"
+      port: 3001
+      entrypoint: /bin/sh
+      cmd: ["-c", "{{setup}} exec /init"]
+      env:
+        CUSTOM_HTTPS_PORT: "3001"
+      configured:
+        setup: >-
+          f=/defaults/default.conf;
+          if [ -f $f ]; then sed -i '/ssl_certificate_key/a\  ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;' $f; grep -n 'ssl_ecdh_curve' $f; fi;
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in the HTTPS server block of /defaults/default.conf (nginx-based images)"
+      config_rejected: 'SSL_CTX_set1_curves_list\(.*\) failed'
+      # The remote-desktop stack (X/Wayland, DB Browser for SQLite) starts alongside the web server.
+      wait: 120s
+      fingerprint: ["sh", "-c", "openssl version; grep PRETTY_NAME /etc/os-release; nginx -v 2>&1 || true"]
