@@ -1,0 +1,22 @@
+product: linuxserver-webcord
+version: v4.7.1-ls56
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-29T18:52:53+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/webcord:v4.7.1-ls56
+      digest: sha256:f8bccac7b91bba6652a090626492c8c6894bdba119397fb7abde7800ae90f685
+      linked: 'OpenSSL 3.0.11 19 Sep 2023 (Library: OpenSSL 3.0.11 19 Sep 2023)
+
+        PRETTY_NAME="Debian GNU/Linux 12 (bookworm)"
+
+        nginx version: nginx/1.22.1'
+      note: server rejected the PQ group setting
+      log: '14#914: SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed (SSL: error:0A080106:SSL routines::passed invalid argument:group ''X25519MLKEM768''
+        cannot be set)'

@@ -1,0 +1,58 @@
+id: linuxserver-webcord
+name: WebCord (linuxserver.io image)
+category: server
+homepage: https://docs.linuxserver.io/images/docker-webcord/
+description: >-
+  linuxserver/webcord: the WebCord Discord client's desktop served to the browser by a
+  linuxserver.io remote-desktop base image, which terminates HTTPS on CUSTOM_HTTPS_PORT (3001,
+  the port the image exposes) with a self-signed certificate it generates in /config/ssl. What
+  is tested is that web server, not WebCord (Electron). The image started on 21.04.23 on the
+  KasmVNC base, was rebased to Debian bookworm on 06.01.24, moved to baseimage-selkies ("HTTPS
+  IS NOW REQUIRED") on 12.07.25 and to its Debian trixie flavour on 10.08.25, so the web server
+  uses the base's OpenSSL (Debian's today).
+match:
+  docker: [linuxserver/webcord, lscr.io/linuxserver/webcord, ghcr.io/linuxserver/webcord]
+versions:
+  source: {type: dockerhub, repository: linuxserver/webcord}
+  # Immutable build tags v<webcord>-ls<build>, e.g. v5.0.3-ls216; the ls build counter is one
+  # sequence across all releases. Within one release a one-digit (or two-digit) counter sorts
+  # after a longer one, so v4.2.0-ls2..ls9 and v4.10.2-ls94..ls99 are left out to keep build
+  # order (checked 2026-12-29: the remaining tags sort in build order). The moving <ver>,
+  # version-*, latest and per-architecture tags are left out too.
+  include: '^v\d+\.\d+\.\d+-ls\d+$'
+  exclude: '^(v4\.2\.0-ls[2-9]|v4\.10\.2-ls9\d)$'
+  variant_strip: '-ls\d+$'
+  # The newest build per WebCord minor is checked (v4.2 on KasmVNC .. v5.0: 14 versions), and
+  # bisection over every build finds the first one that offers X25519MLKEM768.
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image build tags (linuxserver/webcord:<version>, e.g. v5.0.3-ls216).
+  The check starts the image's own init (/init through sh) with CUSTOM_HTTPS_PORT=3001 set
+  explicitly (every base honours it) and probes 3001 with X25519MLKEM768 only. The default run
+  changes nothing else. The configured run, needed only when the default handshake fails, makes
+  the documented nginx change before init-nginx copies /defaults/default.conf: ssl_ecdh_curve
+  X25519MLKEM768:X25519:prime256v1:secp384r1 after the server's ssl_certificate_key line. An
+  OpenSSL that does not know the group makes nginx refuse the configuration
+  (SSL_CTX_set1_curves_list failed): the "unsupported" verdict. Images whose selkies bundle
+  serves HTTPS itself have no /defaults/default.conf and no group setting, so there the default
+  handshake is the whole answer. The system OpenSSL, the OS release and nginx's version (if any)
+  are recorded. Same check as linuxserver-zotero and linuxserver-brave.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/webcord:{version}"
+      port: 3001
+      entrypoint: /bin/sh
+      cmd: ["-c", "{{setup}} exec /init"]
+      env:
+        CUSTOM_HTTPS_PORT: "3001"
+      configured:
+        setup: >-
+          f=/defaults/default.conf;
+          if [ -f $f ]; then sed -i '/ssl_certificate_key/a\  ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;' $f; grep -n 'ssl_ecdh_curve' $f; fi;
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in the HTTPS server block of /defaults/default.conf (nginx-based images)"
+      config_rejected: 'SSL_CTX_set1_curves_list\(.*\) failed'
+      # The remote-desktop stack (X/Wayland, WebCord) starts alongside the web server.
+      wait: 120s
+      fingerprint: ["sh", "-c", "openssl version; grep PRETTY_NAME /etc/os-release; nginx -v 2>&1 || true"]

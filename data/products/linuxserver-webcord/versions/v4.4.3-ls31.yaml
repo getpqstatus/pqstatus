@@ -1,0 +1,21 @@
+product: linuxserver-webcord
+version: v4.4.3-ls31
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-29T19:00:37+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/webcord:v4.4.3-ls31
+      digest: sha256:6b347b999d114c7a2c18c59c6f9ead4e0526ebae7069d14fee1b9d890a59d561
+      linked: 'OpenSSL 1.1.1w  11 Sep 2023 (Library: OpenSSL 1.1.1n  15 Mar 2022)
+
+        PRETTY_NAME="Debian GNU/Linux 11 (bullseye)"
+
+        nginx version: nginx/1.18.0'
+      note: server rejected the PQ group setting
+      log: 'nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed'
