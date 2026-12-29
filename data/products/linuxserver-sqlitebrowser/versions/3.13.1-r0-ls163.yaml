@@ -1,0 +1,19 @@
+product: linuxserver-sqlitebrowser
+version: 3.13.1-r0-ls163
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-29T22:42:55+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/sqlitebrowser:3.13.1-r0-ls163
+      digest: sha256:6e7fbfa51281a8a14722673013f399d8a4409efa132ccc51aac0859f611a64ed
+      linked: 'OpenSSL 3.5.1 1 Jul 2025 (Library: OpenSSL 3.5.1 1 Jul 2025)
+
+        PRETTY_NAME="Alpine Linux v3.22"
+
+        nginx version: nginx/1.28.0'
+      negotiated: X25519MLKEM768
