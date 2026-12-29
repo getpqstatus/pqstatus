@@ -1,0 +1,64 @@
+id: linuxserver-boinc
+name: BOINC (linuxserver.io image)
+category: server
+homepage: https://docs.linuxserver.io/images/docker-boinc/
+description: >-
+  linuxserver/boinc: the BOINC volunteer-computing manager's desktop served to the browser by a
+  linuxserver.io remote-desktop base image, which terminates HTTPS on CUSTOM_HTTPS_PORT with a
+  self-signed certificate it generates in /config/ssl. What is tested is that web server, not
+  BOINC. The image moved to the KasmVNC base (Ubuntu jammy) on 03.04.23, to Ubuntu noble on
+  19.08.24, to baseimage-selkies ("HTTPS is now required", 8181 by default) on 07.07.25 and to
+  Ubuntu resolute on 19.04.26, so the web server uses the base's OpenSSL (Ubuntu's today).
+match:
+  docker: [linuxserver/boinc, lscr.io/linuxserver/boinc, ghcr.io/linuxserver/boinc]
+versions:
+  source: {type: dockerhub, repository: linuxserver/boinc}
+  # Immutable build tags <boinc>dfsg<PPA build stamp>ubuntu<series>-ls<build>, e.g.
+  # 8.2.8dfsg202512070716ubuntu24.04.1-ls150 (the BOINC package version from the PPA). Build
+  # suffixes compare as text, so a shorter ls counter sorts after a longer one within one
+  # package version: 7.24.1dfsg202403180929ubuntu22.04.1-ls6..ls9 and
+  # 8.2.8dfsg202512070716ubuntu24.04.1-ls96..ls99 are left out to keep build order (checked
+  # 2026-12-29: the remaining 143 tags from 7.24.1 sort in build order). The moving <ver>,
+  # version-*, latest and per-architecture tags are left out too.
+  include: '^\d+\.\d+\.\d+dfsg\d+ubuntu[\d.]+-ls\d+$'
+  exclude: '^(7\.24\.1dfsg202403180929ubuntu22\.04\.1-ls[6-9]|8\.2\.8dfsg202512070716ubuntu24\.04\.1-ls9\d)$'
+  variant_strip: 'dfsg\d+ubuntu[\d.]+-ls\d+$'
+  # Builds before 03.04.23 are on the Guacamole rdesktop-web base (plain HTTP on 3000, no
+  # HTTPS listener), and 7.20.5 builds span that rebase; 7.24.1 (February 2024, KasmVNC on
+  # jammy, OpenSSL 3.0) is the first release whose builds all serve HTTPS, long before ML-KEM.
+  min: "7.24.1"
+  # The newest build per BOINC minor is checked (7.24, 8.0, 8.2: three versions), and
+  # bisection over every build finds the first one that offers X25519MLKEM768.
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image build tags (linuxserver/boinc:<version>, e.g.
+  8.2.8dfsg202512070716ubuntu24.04.1-ls150). The check starts the image's own init (/init
+  through sh) with CUSTOM_HTTPS_PORT=3001 set explicitly (every base honours it; the selkies
+  image's own default is 8181) and probes 3001 with X25519MLKEM768 only. The default run
+  changes nothing else. The configured run, needed only when the default handshake fails, makes
+  the documented nginx change before init-nginx copies /defaults/default.conf: ssl_ecdh_curve
+  X25519MLKEM768:X25519:prime256v1:secp384r1 after the server's ssl_certificate_key line. An
+  OpenSSL that does not know the group makes nginx refuse the configuration
+  (SSL_CTX_set1_curves_list failed): the "unsupported" verdict. Images whose selkies bundle
+  serves HTTPS itself have no /defaults/default.conf and no group setting, so there the default
+  handshake is the whole answer. The system OpenSSL, the OS release and nginx's version (if any)
+  are recorded. Same check as linuxserver-cura and linuxserver-zotero.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/boinc:{version}"
+      port: 3001
+      entrypoint: /bin/sh
+      cmd: ["-c", "{{setup}} exec /init"]
+      env:
+        CUSTOM_HTTPS_PORT: "3001"
+      configured:
+        setup: >-
+          f=/defaults/default.conf;
+          if [ -f $f ]; then sed -i '/ssl_certificate_key/a\  ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;' $f; grep -n 'ssl_ecdh_curve' $f; fi;
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in the HTTPS server block of /defaults/default.conf (nginx-based images)"
+      config_rejected: 'SSL_CTX_set1_curves_list\(.*\) failed'
+      # The remote-desktop stack (X/Wayland, BOINC manager) starts alongside the web server.
+      wait: 120s
+      fingerprint: ["sh", "-c", "openssl version; grep PRETTY_NAME /etc/os-release; nginx -v 2>&1 || true"]

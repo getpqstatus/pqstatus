@@ -1,0 +1,21 @@
+product: linuxserver-boinc
+version: 7.24.1dfsg202403180929ubuntu22.04.1-ls15
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-29T22:39:27+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/boinc:7.24.1dfsg202403180929ubuntu22.04.1-ls15
+      digest: sha256:c4e91c6b652a1655c42d1efa1bf5865037276a299027a81fdc64cb5a1bcf7bb4
+      linked: 'OpenSSL 3.0.2 15 Mar 2022 (Library: OpenSSL 3.0.2 15 Mar 2022)
+
+        PRETTY_NAME="Ubuntu 22.04.4 LTS"
+
+        nginx version: nginx/1.18.0 (Ubuntu)'
+      note: server rejected the PQ group setting
+      log: 'nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed'
