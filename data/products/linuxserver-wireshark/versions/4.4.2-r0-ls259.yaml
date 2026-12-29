@@ -1,0 +1,21 @@
+product: linuxserver-wireshark
+version: 4.4.2-r0-ls259
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-29T06:43:03+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/wireshark:4.4.2-r0-ls259
+      digest: sha256:f3f540f6660e6b5fb98ae106b3a8293fae9829e4c0169dfcc19276899d549a6b
+      linked: 'OpenSSL 3.3.3 11 Feb 2025 (Library: OpenSSL 3.3.3 11 Feb 2025)
+
+        PRETTY_NAME="Alpine Linux v3.21"
+
+        nginx version: nginx/1.26.3'
+      note: server rejected the PQ group setting
+      log: 'nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed'
