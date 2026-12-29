@@ -1,0 +1,58 @@
+id: linuxserver-chrome
+name: Google Chrome (linuxserver.io image)
+category: server
+homepage: https://docs.linuxserver.io/images/docker-chrome/
+description: >-
+  linuxserver/chrome: the Google Chrome browser delivered to a web browser by a linuxserver.io
+  remote-desktop base image, which terminates HTTPS on CUSTOM_HTTPS_PORT (3001, the port the
+  image exposes) with a self-signed certificate it generates in /config/ssl. What is tested is
+  that web server, not Chrome (whose own BoringSSL is not involved). The image started in June
+  2025 on linuxserver's baseimage-selkies Debian bookworm flavour and was rebased to Debian
+  trixie on 22.09.25 (Chrome from Google's apt repository), so the web server uses Debian's
+  OpenSSL.
+match:
+  docker: [linuxserver/chrome, lscr.io/linuxserver/chrome, ghcr.io/linuxserver/chrome]
+versions:
+  source: {type: dockerhub, repository: linuxserver/chrome}
+  # Immutable build tags <chrome>-<deb revision>-ls<build>, e.g. 159.0.8154.112-1-ls147; the ls
+  # build counter is one sequence across all releases (checked 2026-12-29: all 146 such tags
+  # sort in build order). The first build (a1910ccb-ls1), the moving <ver>, version-*, latest
+  # and per-architecture tags are left out.
+  include: '^\d+\.\d+\.\d+\.\d+-\d+-ls\d+$'
+  variant_strip: '-\d+-ls\d+$'
+  # Chrome ships a major release every four weeks: the newest build per Chrome major is checked
+  # (137, June 2025, onwards: 23 majors, starting on Debian bookworm's OpenSSL 3.0), and
+  # bisection over every build finds the first one that offers X25519MLKEM768.
+  select: latest-per-major
+notes: >-
+  Version strings are image build tags (linuxserver/chrome:<version>, e.g.
+  159.0.8154.112-1-ls147). The check starts the image's own init (/init through sh) with
+  CUSTOM_HTTPS_PORT=3001 set explicitly (every base honours it) and probes 3001 with
+  X25519MLKEM768 only. The default run changes nothing else. The configured run, needed only
+  when the default handshake fails, makes the documented nginx change before init-nginx copies
+  /defaults/default.conf: ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1 after the
+  server's ssl_certificate_key line. An OpenSSL that does not know the group makes nginx refuse
+  the configuration (SSL_CTX_set1_curves_list failed): the "unsupported" verdict. Images whose
+  selkies bundle serves HTTPS itself have no /defaults/default.conf and no group setting, so
+  there the default handshake is the whole answer. The system OpenSSL, the OS release and
+  nginx's version (if any) are recorded. Same check as linuxserver-msedge, linuxserver-firefox
+  and linuxserver-kdenlive.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/chrome:{version}"
+      port: 3001
+      entrypoint: /bin/sh
+      cmd: ["-c", "{{setup}} exec /init"]
+      env:
+        CUSTOM_HTTPS_PORT: "3001"
+      configured:
+        setup: >-
+          f=/defaults/default.conf;
+          if [ -f $f ]; then sed -i '/ssl_certificate_key/a\  ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;' $f; grep -n 'ssl_ecdh_curve' $f; fi;
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in the HTTPS server block of /defaults/default.conf (nginx-based images)"
+      config_rejected: 'SSL_CTX_set1_curves_list\(.*\) failed'
+      # The remote-desktop stack (X/Wayland, Chrome) starts alongside the web server.
+      wait: 120s
+      fingerprint: ["sh", "-c", "openssl version; grep PRETTY_NAME /etc/os-release; nginx -v 2>&1 || true"]
