@@ -1,0 +1,14 @@
+product: scality-cloudserver
+version: 8.8.59
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-29T06:33:22+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: ghcr.io/scality/cloudserver:8.8.59
+      digest: sha256:ec7fee715959461cd9a9f443d536ce6e6ae103102e004ebe4a4f3ca5ef6b4592
+      linked: node v16.20.2 openssl 1.1.1v+quic

@@ -1,0 +1,49 @@
+id: scality-cloudserver
+name: Scality CloudServer (Zenko S3 server, official container image)
+category: server
+homepage: https://github.com/scality/cloudserver
+description: >-
+  Scality's open-source Amazon S3-compatible object storage server (formerly S3 Server, the S3
+  front end of Zenko), widely used as a local S3 endpoint in development and CI (zenko/cloudserver
+  on Docker Hub, 8M+ pulls; current releases on ghcr.io/scality/cloudserver). When config.json
+  has certFilePaths (key, cert, optional ca), lib/server.js serves the S3 API with Node.js'
+  https.createServer, passing only the certificates, Arsenal's TLS 1.2 cipher list and DH
+  parameters: there is no ecdhCurve or group option, so post-quantum key exchange follows the
+  Node.js of each image (node:16 slim in 7.x/8.x, node:22 bookworm-slim in 9.x) and its OpenSSL
+  defaults.
+match:
+  docker: [ghcr.io/scality/cloudserver, zenko/cloudserver]
+versions:
+  source: {type: oci, registry: ghcr.io, repository: scality/cloudserver}
+  # Release tags X.Y.Z only: commit-hash tags, -svc-base builder images, four-part rebuild tags
+  # (9.0.7.1) and the stray 8.80.41 tag are left out. zenko/cloudserver on Docker Hub stopped in
+  # 2022-2023, so ghcr.io is the only source of current releases.
+  include: '^\d+\.\d+\.\d+$'
+  exclude: '^8\.80\.'
+  # 7.10 (2021-2022, node 16 / OpenSSL 1.1.1 or 3.0) is years before any hybrid group in Node.
+  min: "7.10.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags (ghcr.io/scality/cloudserver:<version>). The check keeps the
+  image's entrypoint (docker-entrypoint.sh, which ends in exec "$@") and replaces the command with
+  a short shell step that uses the image's own jq to add certFilePaths
+  {"key": "/pq/key.pem", "cert": "/pq/cert.pem"} (the shared test certificate) to
+  /usr/src/app/config.json, the documented way to serve HTTPS, and then runs
+  "yarn run mem_backend" (S3BACKEND=mem node index.js), the documented single-process start
+  with in-memory metadata and data, so no metadata/data daemons or databases are needed. The
+  image's own SSL=true path is not used because it generates certificates with an openssl CLI
+  that the production image does not ship. The probe completes the TLS handshake on the S3 port,
+  8000; no S3 request is made. CloudServer has no setting for TLS key-exchange groups, so there
+  is no configured run: the default handshake is the whole answer. The image's node and OpenSSL
+  versions are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "ghcr.io/scality/cloudserver:{version}"
+      port: 8000
+      wait: 90s
+      env:
+        S3BACKEND: mem
+      cmd: ["bash", "-c", "cd /usr/src/app && jq '.certFilePaths = {\"key\": \"/pq/key.pem\", \"cert\": \"/pq/cert.pem\"}' config.json > /tmp/config.json && cp /tmp/config.json config.json && exec yarn run mem_backend"]
+      fingerprint: ["node", "-p", "'node ' + process.version + ' openssl ' + process.versions.openssl"]

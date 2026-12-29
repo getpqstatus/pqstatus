@@ -1,0 +1,19 @@
+product: linuxserver-wireshark
+version: 4.4.7-r0-ls273
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-29T06:43:36+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/wireshark:4.4.7-r0-ls273
+      digest: sha256:92344163786c63d3ad44ba73579f2e0d7afb3217c888dba3d0208b6086e028dc
+      linked: 'OpenSSL 3.5.2 5 Aug 2025 (Library: OpenSSL 3.5.2 5 Aug 2025)
+
+        PRETTY_NAME="Alpine Linux v3.22"
+
+        nginx version: nginx/1.28.0'
+      negotiated: X25519MLKEM768
