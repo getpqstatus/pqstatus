@@ -1,0 +1,22 @@
+product: linuxserver-brave
+version: 1.81.137-ls38
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-29T16:48:36+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/brave:1.81.137-ls38
+      digest: sha256:8a8988e52100d107c8fa40f588658ddfc6ee0fcc4bb6b54a6a736a4bb26b4e0d
+      linked: 'OpenSSL 3.0.17 1 Jul 2025 (Library: OpenSSL 3.0.17 1 Jul 2025)
+
+        PRETTY_NAME="Debian GNU/Linux 12 (bookworm)"
+
+        nginx version: nginx/1.22.1'
+      note: server rejected the PQ group setting
+      log: ':47:48 [emerg] 1265#1265: SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed (SSL: error:0A080106:SSL routines::passed invalid argument:group ''X25519MLKEM768''
+        cannot be set)'

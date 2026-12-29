@@ -1,0 +1,19 @@
+product: linuxserver-brave
+version: 1.93.138-ls124
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-29T16:37:46+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/brave:1.93.138-ls124
+      digest: sha256:6d802ee5af81427e93238b3a78f955555fb25d329a12c0ecc8301246664202ad
+      linked: 'OpenSSL 3.5.6 7 Apr 2026 (Library: OpenSSL 3.5.6 7 Apr 2026)
+
+        PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+
+        nginx version: nginx/1.26.3'
+      negotiated: X25519MLKEM768

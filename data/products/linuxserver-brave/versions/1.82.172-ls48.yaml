@@ -1,0 +1,19 @@
+product: linuxserver-brave
+version: 1.82.172-ls48
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-29T16:45:56+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/brave:1.82.172-ls48
+      digest: sha256:07a2c0a9393e3de3a2f0f681bf548b15d0ba72419d2296a33d72310cd498e44f
+      linked: 'OpenSSL 3.5.1 1 Jul 2025 (Library: OpenSSL 3.5.1 1 Jul 2025)
+
+        PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+
+        nginx version: nginx/1.26.3'
+      negotiated: X25519MLKEM768
