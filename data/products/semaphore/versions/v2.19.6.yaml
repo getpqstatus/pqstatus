@@ -1,0 +1,15 @@
+product: semaphore
+version: v2.19.6
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-29T02:44:34+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: semaphoreui/semaphore:v2.19.6
+      digest: sha256:59213289efd4dd304e221a476b78ef72d3dc2eb8dfd2204220f616d6e065844c
+      linked: v2.19.6-ff0cf4c-1785913997
+      negotiated: X25519MLKEM768

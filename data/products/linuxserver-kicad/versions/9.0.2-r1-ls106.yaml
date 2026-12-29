@@ -1,0 +1,19 @@
+product: linuxserver-kicad
+version: 9.0.2-r1-ls106
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-29T02:45:07+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/kicad:9.0.2-r1-ls106
+      digest: sha256:885fcfc81ffe9519cb542c7bedc92cbec534ef695e436ca87b4eb4cae092ddca
+      linked: 'OpenSSL 3.5.4 30 Sep 2025 (Library: OpenSSL 3.5.4 30 Sep 2025)
+
+        PRETTY_NAME="Alpine Linux v3.22"
+
+        nginx version: nginx/1.28.0'
+      negotiated: X25519MLKEM768
