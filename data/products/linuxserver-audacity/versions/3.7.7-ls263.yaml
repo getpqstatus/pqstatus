@@ -1,0 +1,19 @@
+product: linuxserver-audacity
+version: 3.7.7-ls263
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-29T12:56:27+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/audacity:3.7.7-ls263
+      digest: sha256:0e401408df5f5fd01d57b38f5e7cee539c95f21e10c9c77098405a14141898cc
+      linked: 'OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+
+        PRETTY_NAME="Ubuntu 26.04 LTS"
+
+        nginx version: nginx/1.28.3 (Ubuntu)'
+      negotiated: X25519MLKEM768
