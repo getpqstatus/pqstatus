@@ -1,0 +1,61 @@
+id: linuxserver-wireshark
+name: Wireshark (linuxserver.io image)
+category: server
+homepage: https://docs.linuxserver.io/images/docker-wireshark/
+description: >-
+  linuxserver/wireshark: the Wireshark network protocol analyzer served to the browser by a
+  linuxserver.io remote-desktop base image, which terminates HTTPS on CUSTOM_HTTPS_PORT (3001,
+  the port the image exposes) with a self-signed certificate it generates in /config/ssl. What
+  is tested is that web server, not Wireshark itself. The image is built on linuxserver's
+  Alpine bases (Wireshark from Alpine's community repository, so the tags carry Alpine's
+  package release): the KasmVNC base from March 2023 and baseimage-selkies from July 2025
+  ("HTTPS is now required"), so the web server uses Alpine's OpenSSL.
+match:
+  docker: [linuxserver/wireshark, lscr.io/linuxserver/wireshark, ghcr.io/linuxserver/wireshark]
+versions:
+  source: {type: dockerhub, repository: linuxserver/wireshark}
+  # Immutable build tags <wireshark>-r<apk release>-ls<build>, e.g. 4.6.11-r0-ls341; the ls
+  # build counter is one sequence across all releases. The moving <ver>, version-*, latest and
+  # per-architecture tags are left out.
+  include: '^\d+\.\d+\.\d+-r\d+-ls\d+$'
+  variant_strip: '-r\d+-ls\d+$'
+  # The image was rebased from the Guacamole rdesktop-web base (plain HTTP on 3000, no 3001)
+  # to KasmVNC on 18.03.23 (3.6.5-r1-ls136); 4.0.1 (April 2023) is the first release whose
+  # builds are all on a base with an HTTPS listener. Alpine 3.17/3.18 and OpenSSL 3.0/3.1 at
+  # that time: long before ML-KEM.
+  min: "4.0.1"
+  # The newest build per Wireshark minor is checked (4.0, 4.2, 4.4, 4.6), and bisection over
+  # every build (each release is rebuilt weekly on the current base) finds the first one that
+  # offers X25519MLKEM768.
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image build tags (linuxserver/wireshark:<version>, e.g. 4.6.11-r0-ls341).
+  The check starts the image's own init (/init through sh) with CUSTOM_HTTPS_PORT=3001 set
+  explicitly (every base honours it) and probes 3001 with X25519MLKEM768 only. The default run
+  changes nothing else. The configured run, needed only when the default handshake fails, makes
+  the documented nginx change before init-nginx copies /defaults/default.conf: ssl_ecdh_curve
+  X25519MLKEM768:X25519:prime256v1:secp384r1 after the server's ssl_certificate_key line. An
+  OpenSSL that does not know the group makes nginx refuse the configuration
+  (SSL_CTX_set1_curves_list failed): the "unsupported" verdict. Images whose selkies bundle
+  serves HTTPS itself have no /defaults/default.conf and no group setting, so there the default
+  handshake is the whole answer. The system OpenSSL, the OS release and nginx's version (if any)
+  are recorded. Same check as linuxserver-kicad, linuxserver-kdenlive and linuxserver-blender.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/wireshark:{version}"
+      port: 3001
+      entrypoint: /bin/sh
+      cmd: ["-c", "{{setup}} exec /init"]
+      env:
+        CUSTOM_HTTPS_PORT: "3001"
+      configured:
+        setup: >-
+          f=/defaults/default.conf;
+          if [ -f $f ]; then sed -i '/ssl_certificate_key/a\  ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;' $f; grep -n 'ssl_ecdh_curve' $f; fi;
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in the HTTPS server block of /defaults/default.conf (nginx-based images)"
+      config_rejected: 'SSL_CTX_set1_curves_list\(.*\) failed'
+      # The remote-desktop stack (X/Wayland, Wireshark) starts alongside the web server.
+      wait: 120s
+      fingerprint: ["sh", "-c", "openssl version; grep PRETTY_NAME /etc/os-release; nginx -v 2>&1 || true"]
