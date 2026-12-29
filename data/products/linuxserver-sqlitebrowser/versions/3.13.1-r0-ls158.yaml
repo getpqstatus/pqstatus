@@ -1,0 +1,21 @@
+product: linuxserver-sqlitebrowser
+version: 3.13.1-r0-ls158
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-29T22:45:41+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/sqlitebrowser:3.13.1-r0-ls158
+      digest: sha256:a3751f5c465c00be5c52ee8bc933558d4a21bb995fdb963ff6038149bf58e814
+      linked: 'OpenSSL 3.3.4 1 Jul 2025 (Library: OpenSSL 3.3.4 1 Jul 2025)
+
+        PRETTY_NAME="Alpine Linux v3.21"
+
+        nginx version: nginx/1.26.3'
+      note: server rejected the PQ group setting
+      log: 'nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed'
