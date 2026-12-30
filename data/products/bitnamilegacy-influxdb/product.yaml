@@ -1,0 +1,63 @@
+id: bitnamilegacy-influxdb
+name: InfluxDB (Bitnami legacy image, bitnamilegacy/influxdb)
+category: server
+homepage: https://github.com/bitnami/containers/tree/main/bitnami/influxdb
+description: >-
+  Bitnami's InfluxDB build (bitnamilegacy/influxdb; bitnami/influxdb had 8M+ pulls): frozen
+  copies of the Bitnami InfluxDB images, which Bitnami stopped publishing as versioned
+  bitnami/influxdb tags in August 2025. influxd is a Go program, so its HTTPS API uses Go's
+  crypto/tls as built into the binary Bitnami ships; InfluxDB has no curve or group setting.
+match:
+  docker: [bitnamilegacy/influxdb, bitnami/influxdb]
+versions:
+  source: {type: dockerhub, repository: bitnamilegacy/influxdb}
+  # Plain 1.x and 2.x tags (the newest rebuild of that release); the -debian-NN-rNN rebuilds,
+  # moving tags and the InfluxDB 3 (Core) tags, a different server with other settings, are
+  # left out.
+  include: '^[12]\.\d+\.\d+$'
+  min: "1.7.0"       # 2018, Go 1.11: long before Go's ML-KEM
+  select: latest-patch-per-minor
+  since_per: minor   # 1.8 and 2.x images were rebuilt in parallel
+notes: >-
+  Version strings are InfluxDB releases (image tags). The check bypasses Bitnami's entrypoint
+  and setup (which write a config file, create the initial user/organization and need
+  /bitnami/influxdb) and runs the image's own influxd as uid 1001 with HTTPS turned on through
+  influxd's documented environment settings of both lines, as in the influxdb product:
+  INFLUXDB_HTTP_HTTPS_ENABLED, INFLUXDB_HTTP_HTTPS_CERTIFICATE and
+  INFLUXDB_HTTP_HTTPS_PRIVATE_KEY for 1.x, INFLUXD_TLS_CERT and INFLUXD_TLS_KEY for 2.x; each
+  line ignores the other's variables. Data, WAL and metadata (1.x) and the bolt and engine paths
+  (2.x) go under /tmp because HOME is / for uid 1001. The key is a 0600 copy of the test key
+  under /tmp. No initial setup is run, so 2.x serves its API unconfigured, which is enough for
+  the handshake. InfluxDB has no curve or group setting, so there is no configured run: the
+  default handshake is the whole answer. "influxd version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "bitnamilegacy/influxdb:{version}"
+      port: 8086
+      env:
+        INFLUXDB_HTTP_HTTPS_ENABLED: "true"
+        INFLUXDB_HTTP_HTTPS_CERTIFICATE: /pq/cert.pem
+        INFLUXDB_HTTP_HTTPS_PRIVATE_KEY: /tmp/pqinflux/key.pem
+        INFLUXDB_HTTP_BIND_ADDRESS: ":8086"
+        INFLUXDB_REPORTING_DISABLED: "true"
+        INFLUXDB_META_DIR: /tmp/pqinflux/meta
+        INFLUXDB_DATA_DIR: /tmp/pqinflux/data
+        INFLUXDB_DATA_WAL_DIR: /tmp/pqinflux/wal
+        INFLUXD_TLS_CERT: /pq/cert.pem
+        INFLUXD_TLS_KEY: /tmp/pqinflux/key.pem
+        INFLUXD_HTTP_BIND_ADDRESS: ":8086"
+        INFLUXD_REPORTING_DISABLED: "true"
+        INFLUXD_BOLT_PATH: /tmp/pqinflux/influxd.bolt
+        INFLUXD_ENGINE_PATH: /tmp/pqinflux/engine
+      entrypoint: /bin/sh
+      cmd:
+        - -c
+        - >-
+          rm -rf /tmp/pqinflux && mkdir -p /tmp/pqinflux &&
+          cp /pq/key.pem /tmp/pqinflux/key.pem && chmod 600 /tmp/pqinflux/key.pem &&
+          cd /tmp/pqinflux &&
+          exec /opt/bitnami/influxdb/bin/influxd
+      wait: 90s
+      fingerprint: ["sh", "-c", "/opt/bitnami/influxdb/bin/influxd version 2>&1 | head -1"]

@@ -1,0 +1,14 @@
+product: bitnamilegacy-influxdb
+version: 2.3.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-30T20:30:51+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: bitnamilegacy/influxdb:2.3.0
+      digest: sha256:d5a9f3c2a98b942b30d1ebd8846e4e4386fd9cac4bbbcdc5920f3b55c96da8f5
+      linked: 'InfluxDB v2.3.0 (git: 090f681) build_date: 2026-12-30T20:30:51Z'
