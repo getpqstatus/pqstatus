@@ -1,0 +1,70 @@
+id: linuxserver-swag
+name: SWAG (linuxserver.io Secure Web Application Gateway image)
+category: server
+homepage: https://docs.linuxserver.io/general/swag/
+description: >-
+  linuxserver/swag (90M+ pulls): the reverse proxy image that bundles Alpine's nginx, certbot
+  and fail2ban on the linuxserver.io Alpine nginx base, linked against Alpine's system OpenSSL.
+  nginx serves the default site on 443 with the image's own ssl.conf (copied to
+  /config/nginx/ssl.conf from /defaults/nginx/ssl.conf.sample), whose ssl_ecdh_curve decides
+  the key-exchange groups: older builds name only classical groups (the Mozilla guideline's
+  X25519:prime256v1:secp384r1), newer ones X25519MLKEM768:X25519:prime256v1:secp384r1 since
+  the baseimage-alpine-nginx change of 2026. Every proxy-conf in SWAG includes that same ssl.conf.
+match:
+  docker: [linuxserver/swag, lscr.io/linuxserver/swag, ghcr.io/linuxserver/swag]
+versions:
+  source: {type: dockerhub, repository: linuxserver/swag}
+  # Immutable build tags <certbot>-ls<build> (SWAG is versioned by its bundled certbot, e.g.
+  # 5.12.1-ls512); the moving latest/version-* and per-architecture tags are left out. Images
+  # are rebuilt weekly with Alpine's current packages (OpenSSL included), so the newest build
+  # per certbot minor is tracked.
+  include: '^\d+\.\d+\.\d+-ls\d+$'
+  variant_strip: '-ls\d+$'
+  # 2.6.0 (2023, Alpine 3.18, OpenSSL 3.1) is long before ML-KEM in Alpine's OpenSSL, and its
+  # builds already use the s6-rc init-certbot-config/init-renew services the check replaces
+  # (since the rebase of 2023-01-20, 2.2.0-ls180); 25 versions.
+  min: "2.6.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image build tags (linuxserver/swag:<version>). SWAG normally requests a
+  Let's Encrypt certificate for URL at start and waits forever when it cannot get one, so the
+  check sets URL=pqstatus.test, replaces the init-certbot-config and init-renew oneshots with
+  a no-op (no certificate request or renewal) and places the test certificate and key as
+  /config/keys/cert.crt and cert.key, the files ssl.conf names (the base's init-keygen keeps
+  existing keys). Everything else (nginx, its default site and ssl.conf, fail2ban) starts as
+  shipped through the image's own /init. The default run probes 443 with X25519MLKEM768 only,
+  so it reflects the shipped ssl.conf. The configured run makes the documented change before
+  /init copies the sample into /config: ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1
+  in the default ssl.conf (replacing the image's ssl_ecdh_curve line, or adding one when it
+  has none). When Alpine's OpenSSL does not know the group, nginx refuses the configuration at
+  startup (SSL_CTX_set1_curves_list failed) while s6 keeps the container up: the
+  "unsupported" verdict. nginx's OpenSSL, the system openssl and certbot versions are
+  recorded. Same group check as linuxserver-nginx.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/swag:{version}"
+      port: 443
+      env:
+        URL: pqstatus.test
+        VALIDATION: http
+      entrypoint: /bin/sh
+      cmd:
+        - "-c"
+        - >-
+          for s in init-certbot-config init-renew; do
+          f=/etc/s6-overlay/s6-rc.d/$s/run;
+          if [ -f $f ]; then printf '#!/bin/sh\necho "pqstatus: %s skipped (test certificate in /config/keys)"\n' $s > $f; fi;
+          done;
+          mkdir -p /config/keys && cp /pq/cert.pem /config/keys/cert.crt && cp /pq/key.pem /config/keys/cert.key;
+          {{setup}} exec /init
+      configured:
+        setup: >-
+          f=/defaults/nginx/ssl.conf.sample;
+          c='ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;';
+          if grep -q '^ssl_ecdh_curve' $f; then sed -i "s/^ssl_ecdh_curve .*/$c/" $f; else echo "$c" >> $f; fi;
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in /config/nginx/ssl.conf"
+      config_rejected: 'SSL_CTX_set1_curves_list\(.*\) failed'
+      wait: 120s
+      fingerprint: ["sh", "-c", "nginx -V 2>&1 | grep -io 'built with openssl [0-9.a-z]*'; openssl version; certbot --version 2>&1"]
