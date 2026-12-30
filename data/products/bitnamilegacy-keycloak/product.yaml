@@ -1,0 +1,55 @@
+id: bitnamilegacy-keycloak
+name: Keycloak (Bitnami legacy image, bitnamilegacy/keycloak)
+category: server
+homepage: https://github.com/bitnami/containers/tree/main/bitnami/keycloak
+description: >-
+  Bitnami's Keycloak build (bitnamilegacy/keycloak; bitnami/keycloak had 32M+ pulls): frozen
+  copies of the Bitnami Keycloak images, which Bitnami stopped publishing as versioned
+  bitnami/keycloak tags in August 2025. Keycloak runs on Quarkus/Vert.x and terminates HTTPS
+  with JSSE from the JRE Bitnami ships in the image (/opt/bitnami/java, JAVA_HOME; Java 17 or
+  21 depending on the build), not the UBI OpenJDK of the official image. Keycloak has no TLS
+  group option of its own (https-protocols and https-cipher-suites only); the group list is the
+  JDK's jdk.tls.namedGroups system property, passed with JAVA_OPTS_APPEND.
+match:
+  docker: [bitnamilegacy/keycloak, bitnami/keycloak]
+versions:
+  source: {type: dockerhub, repository: bitnamilegacy/keycloak}
+  # Plain x.y.z tags (the newest rebuild of that release); the -debian-NN-rNN rebuilds and
+  # moving x / x.y tags are left out. Releases before 22 (WildFly-based up to 16, early
+  # Quarkus 17-21) are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "22.0.0"   # 2023, Bitnami JRE 17: long before JSSE's hybrid ML-KEM groups
+  select: latest-patch-per-minor
+  since_per: minor   # the 26.x lines were released and rebuilt in parallel
+notes: >-
+  Version strings are Keycloak releases (image tags). The check bypasses Bitnami's entrypoint
+  and run.sh (which write keycloak.conf from KEYCLOAK_* variables and expect a PostgreSQL
+  database) and starts the image's own /opt/bitnami/keycloak/bin/kc.sh (uid 1001,
+  JAVA_HOME=/opt/bitnami/java from the image) in development mode (start-dev: embedded H2
+  database, no hostname needed) with --https-certificate-file and
+  --https-certificate-key-file pointing at the test certificate and key, which enables the
+  HTTPS listener on 8443, the same as the keycloak product. No request is made: the probe only
+  completes the TLS handshake. The default run passes no JVM option (the JRE's default named
+  groups); the configured run sets
+  JAVA_OPTS_APPEND=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1. A JRE that does not
+  know X25519MLKEM768 ignores that name (JSSE skips unsupported groups) and refuses the PQ-only
+  handshake with an alert, which is the "unsupported" verdict. The Bitnami JRE version is
+  recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "bitnamilegacy/keycloak:{version}"
+      port: 8443
+      entrypoint: /opt/bitnami/keycloak/bin/kc.sh
+      cmd: ["start-dev", "--https-certificate-file=/pq/cert.pem", "--https-certificate-key-file=/pq/key.pem", "--https-port=8443"]
+      env:
+        JAVA_HOME: /opt/bitnami/java
+        JAVA_OPTS_APPEND: "{{jvm}}"
+      wait: 180s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "JAVA_OPTS_APPEND=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      fingerprint: ["sh", "-c", "/opt/bitnami/java/bin/java -version 2>&1 | head -2"]
