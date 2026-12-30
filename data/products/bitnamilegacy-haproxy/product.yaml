@@ -15,7 +15,10 @@ versions:
   # Plain x.y.z tags (the newest rebuild of that release); the -debian-NN-rNN rebuilds and
   # moving x.y tags are left out.
   include: '^\d+\.\d+\.\d+$'
-  min: "2.4.0"   # 2021, Debian 10 OpenSSL 1.1.1: before ML-KEM in any OpenSSL
+  # 2.5.0 (Nov 2021, Debian 11 OpenSSL 1.1.1) predates ML-KEM in any OpenSSL. The 2.4.x images
+  # are left out: bitnamilegacy/haproxy:2.4.8 is built without OpenSSL (its haproxy refuses
+  # "bind ... ssl" with "unknown keyword 'ssl'"), so there is no TLS stack to test.
+  min: "2.5.0"
   select: latest-patch-per-minor
   since_per: minor   # each minor line got its own image rebuilds
 notes: >-
