@@ -1,0 +1,17 @@
+product: acme-dns
+version: v2.0.2
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: GODEBUG=tlsmlkem=1 in the acme-dns server's environment (no key-exchange
+      setting of its own)
+    checked_at: '2026-12-30T02:33:09+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: joohoi/acme-dns:v2.0.2
+      digest: sha256:8d327df58b1c9f6361c76734f9761a108fa4f12cf7ca94440a0404a28f75de62
+      linked: go1.25.7
+      negotiated: X25519MLKEM768
