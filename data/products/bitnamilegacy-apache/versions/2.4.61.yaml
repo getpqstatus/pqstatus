@@ -1,0 +1,22 @@
+product: bitnamilegacy-apache
+version: 2.4.61
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-30T02:47:14+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: bitnamilegacy/apache:2.4.61
+      digest: sha256:31a824748ef1e9384ee366a29edd7dcc018348837702526129ffab5aecf68fbb
+      linked: 'Server version: Apache/2.4.61 (Unix) libssl3 3.0.13-1~deb12u1 debian
+        12.6'
+      note: server refused to start with the PQ group configured
+      log: 'ed invalid argument (group ''X25519MLKEM768'' cannot be set)
+
+        [Wed Dec 30 02:46:14.455978 2026] [ssl:emerg] [pid 1:tid 1] AH02312: Fatal
+        error initialising mod_ssl, exiting.
+
+        AH00016: Configuration Failed'
