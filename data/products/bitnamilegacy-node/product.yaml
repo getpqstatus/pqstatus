@@ -1,0 +1,108 @@
+id: bitnamilegacy-node
+name: Node.js (Bitnami legacy image, bitnamilegacy/node)
+category: runtime
+homepage: https://github.com/bitnami/containers/tree/main/bitnami/node
+description: >-
+  Bitnami's Node.js build (bitnamilegacy/node; bitnami/node had 39M+ pulls): frozen copies of
+  the Bitnami Node.js images (Debian 12 base), which Bitnami stopped publishing as versioned
+  bitnami/node tags in August 2025. node:crypto and node:tls are tested in the image itself;
+  the OpenSSL that Node reports (process.versions.openssl) is recorded with each result.
+match:
+  docker: [bitnamilegacy/node, bitnami/node]
+versions:
+  source: {type: dockerhub, repository: bitnamilegacy/node}
+  # Plain x.y.z tags (the newest rebuild of that release); the -debian-NN-rNN rebuilds and
+  # moving x / x.y tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  # 22.0.0 (Apr 2024) predates ML-KEM in any OpenSSL Node bundled; 22.x and 24.x keep the
+  # matrix at ~23 versions (Bitnami has no 19/21/23 release tags).
+  min: 22.0.0
+  select: latest-patch-per-minor
+  since_per: major   # LTS lines get backports (e.g. newer OpenSSL), so "since" is per major line
+notes: >-
+  Version strings are image tags; the image tested is bitnamilegacy/node:<version> (no
+  entrypoint, node on PATH from /opt/bitnami/node/bin). The checks are the same as the official
+  nodejs product's: ML-KEM-768 and ML-DSA-65 round-trips through node:crypto (Node's API takes
+  no seed, so no known-answer test is possible), and a node:tls server/client pair where the
+  client offers only X25519MLKEM768, first with the server's default groups, then with
+  ecdhCurve set.
+capabilities:
+  ml-kem:
+    check:
+      type: docker-run
+      image: "bitnamilegacy/node:{version}"
+      files:
+        /src/check.cjs: |
+          const crypto = require("node:crypto");
+          console.log("PQSTATUS:DETAIL openssl=" + process.versions.openssl);
+          let kp;
+          try { kp = crypto.generateKeyPairSync("ml-kem-768"); }
+          catch (e) { console.log("PQSTATUS:UNSUPPORTED " + (e.code || e.message)); process.exit(0); }
+          if (typeof crypto.encapsulate !== "function") { console.log("PQSTATUS:UNSUPPORTED no crypto.encapsulate"); process.exit(0); }
+          const r = crypto.encapsulate(kp.publicKey);
+          const back = crypto.decapsulate(kp.privateKey, r.ciphertext);
+          if (!Buffer.from(back).equals(Buffer.from(r.sharedKey))) throw new Error("round-trip failed");
+          console.log("PQSTATUS:DETAIL conformance=round-trip (OpenSSL backend)");
+          console.log("PQSTATUS:SUPPORTED");
+      cmd:
+      - node
+      - /src/check.cjs
+  ml-dsa:
+    check:
+      type: docker-run
+      image: "bitnamilegacy/node:{version}"
+      files:
+        /src/check.cjs: |
+          const crypto = require("node:crypto");
+          console.log("PQSTATUS:DETAIL openssl=" + process.versions.openssl);
+          let kp;
+          try { kp = crypto.generateKeyPairSync("ml-dsa-65"); }
+          catch (e) { console.log("PQSTATUS:UNSUPPORTED " + (e.code || e.message)); process.exit(0); }
+          const msg = Buffer.from("pqstatus");
+          const sig = crypto.sign(null, msg, kp.privateKey);
+          if (!crypto.verify(null, msg, kp.publicKey, sig)) throw new Error("verify failed");
+          console.log("PQSTATUS:DETAIL conformance=round-trip (OpenSSL backend)");
+          console.log("PQSTATUS:SUPPORTED");
+      cmd:
+      - node
+      - /src/check.cjs
+  tls-hybrid-kex:
+    check:
+      type: docker-run
+      image: "bitnamilegacy/node:{version}"
+      files:
+        /src/check.cjs: |
+          const tls = require("node:tls"), fs = require("node:fs");
+          console.log("PQSTATUS:DETAIL openssl=" + process.versions.openssl);
+          const key = fs.readFileSync("/pq/key.pem"), cert = fs.readFileSync("/pq/cert.pem");
+          // Server uses the given options; client offers ONLY X25519MLKEM768.
+          function attempt(serverOpts) {
+            return new Promise((resolve) => {
+              let srv;
+              try { srv = tls.createServer({ key, cert, minVersion: "TLSv1.3", ...serverOpts }, (s) => s.end()); }
+              catch (e) { return resolve({ ok: false, err: e.message }); }
+              srv.on("tlsClientError", () => {});
+              srv.listen(0, "127.0.0.1", () => {
+                let c;
+                const done = (r) => { try { srv.close(); } catch {} resolve(r); };
+                try {
+                  c = tls.connect({ port: srv.address().port, host: "127.0.0.1", rejectUnauthorized: false,
+                                    minVersion: "TLSv1.3", ecdhCurve: "X25519MLKEM768" }, () => { c.end(); done({ ok: true }); });
+                } catch (e) { return done({ ok: false, err: e.message }); }
+                c.on("error", (e) => done({ ok: false, err: e.message }));
+              });
+            });
+          }
+          (async () => {
+            if ((await attempt({})).ok) { console.log("PQSTATUS:DEFAULT=true"); console.log("PQSTATUS:SUPPORTED"); return; }
+            const r = await attempt({ ecdhCurve: "X25519MLKEM768:X25519:P-256" });
+            if (r.ok) {
+              console.log("PQSTATUS:DEFAULT=false");
+              console.log("PQSTATUS:CONFIG=tls.createServer({ ecdhCurve: 'X25519MLKEM768:X25519:P-256' })");
+              console.log("PQSTATUS:SUPPORTED"); return;
+            }
+            console.log("PQSTATUS:UNSUPPORTED " + (r.err || ""));
+          })();
+      cmd:
+      - node
+      - /src/check.cjs
