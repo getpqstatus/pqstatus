@@ -1,0 +1,25 @@
+product: openjdk
+version: 11.0.16
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-30T02:38:44+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      java: 11.0.16+8
+      reason: ML-DSA-65 KeyPairGenerator not available
+      image: openjdk:11.0.16
+      digest: sha256:99bac5bf83633e3c7399aed725c8415e7b569b54e03e4599e580fc9cdb7c21ab
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-30T02:38:43+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      java: 11.0.16+8
+      reason: ML-KEM-768 KeyPairGenerator not available
+      image: openjdk:11.0.16
+      digest: sha256:99bac5bf83633e3c7399aed725c8415e7b569b54e03e4599e580fc9cdb7c21ab

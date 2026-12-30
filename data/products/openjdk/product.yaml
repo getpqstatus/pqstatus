@@ -1,0 +1,99 @@
+id: openjdk
+name: OpenJDK (official openjdk Docker image)
+category: runtime
+homepage: https://jdk.java.net
+description: >-
+  The JDK builds from jdk.java.net (Oracle's OpenJDK builds) in the official library/openjdk
+  image (2.6B+ pulls), tested through the JDK's own security providers (JCA): ML-KEM
+  (JEP 496) and ML-DSA (JEP 497) arrived in JDK 24. The image was deprecated in 2022: its
+  last general-availability tags are 11.0.16, 17.0.2 and 18.0.2.1, and since then it carries
+  only early-access builds (<feature>-ea-<build>), which are prereleases and are not tracked.
+  Users of openjdk:<GA tag> are on one of the releases below.
+match:
+  docker: [openjdk]
+versions:
+  source:
+    type: dockerhub
+    repository: library/openjdk
+    # The repository has ~17,000 tags, almost all early-access builds; every GA tag has a
+    # ".0." in it (11.0.16, 18.0.2.1), the EA tags (28-ea-29) never do.
+    name_filter: ".0."
+  # GA release tags x.y.z[.w]; the -jdk/-jre/-slim/-buster/-oraclelinux/-windowsservercore
+  # variants of the same build are left out.
+  include: '^\d+\.\d+\.\d+(\.\d+)?$'
+  min: "11"   # the checks run as single-file source programs (java Main.java, JDK 11+)
+  select: latest-per-major   # 11.0.16, 12.0.2 ... 17.0.2, 18.0.2.1: one image per feature release
+notes: >-
+  Version strings are image tags (openjdk:<version>). Each check runs a single-file Java
+  program with the image's java launcher against the JDK's default providers. ML-KEM:
+  KeyPairGenerator ML-KEM-768, then a javax.crypto.KEM encapsulate/decapsulate round trip
+  that must agree on the shared secret with a 1088-byte ciphertext (the FIPS 203 size for
+  ML-KEM-768); javax.crypto.KEM only exists from JDK 21, so it is reached by reflection and the
+  program still compiles on the JDK 11-18 images. ML-DSA: KeyPairGenerator ML-DSA-65, a
+  signature that must be 3309 bytes (the FIPS 204 size) and verify. The JDK offers no seeded
+  key generation, so there is no known-answer test; the checks say so. "Unsupported" is the
+  JDK's own NoSuchAlgorithmException for the algorithm name. The java.runtime.version of
+  the image's JDK is recorded.
+capabilities:
+  ml-kem:
+    check:
+      type: docker-run
+      image: "openjdk:{version}"
+      files:
+        /src/Main.java: |
+          import java.security.*;
+          import java.util.Arrays;
+          import javax.crypto.SecretKey;
+
+          public class Main {
+            public static void main(String[] a) throws Exception {
+              System.out.println("PQSTATUS:DETAIL java=" + System.getProperty("java.runtime.version"));
+              KeyPair kp;
+              try { kp = KeyPairGenerator.getInstance("ML-KEM-768").generateKeyPair(); }
+              catch (NoSuchAlgorithmException e) { System.out.println("PQSTATUS:UNSUPPORTED " + e.getMessage()); return; }
+              // javax.crypto.KEM (JDK 21+) by reflection, so this file also compiles on JDK 11-18.
+              Class<?> kemC = Class.forName("javax.crypto.KEM");
+              Object kem = kemC.getMethod("getInstance", String.class).invoke(null, "ML-KEM");
+              Object encr = kemC.getMethod("newEncapsulator", PublicKey.class).invoke(kem, kp.getPublic());
+              Object enc = Class.forName("javax.crypto.KEM$Encapsulator").getMethod("encapsulate").invoke(encr);
+              Class<?> encC = Class.forName("javax.crypto.KEM$Encapsulated");
+              byte[] ct = (byte[]) encC.getMethod("encapsulation").invoke(enc);
+              SecretKey k1 = (SecretKey) encC.getMethod("key").invoke(enc);
+              Object decr = kemC.getMethod("newDecapsulator", PrivateKey.class).invoke(kem, kp.getPrivate());
+              SecretKey k2 = (SecretKey) Class.forName("javax.crypto.KEM$Decapsulator")
+                  .getMethod("decapsulate", byte[].class).invoke(decr, (Object) ct);
+              // No seeded key generation in the JCA API, so no known-answer test: FIPS 203 sizes
+              // and a round trip instead.
+              if (ct.length != 1088) throw new RuntimeException("ML-KEM-768 ciphertext is " + ct.length + " bytes, not 1088");
+              if (!Arrays.equals(k1.getEncoded(), k2.getEncoded())) throw new RuntimeException("round-trip failed");
+              System.out.println("PQSTATUS:DETAIL conformance=round-trip+fips-sizes (no seeded keygen in the JCA API)");
+              System.out.println("PQSTATUS:SUPPORTED");
+            }
+          }
+      cmd: ["java", "/src/Main.java"]
+  ml-dsa:
+    check:
+      type: docker-run
+      image: "openjdk:{version}"
+      files:
+        /src/Main.java: |
+          import java.security.*;
+
+          public class Main {
+            public static void main(String[] a) throws Exception {
+              System.out.println("PQSTATUS:DETAIL java=" + System.getProperty("java.runtime.version"));
+              KeyPair kp;
+              try { kp = KeyPairGenerator.getInstance("ML-DSA-65").generateKeyPair(); }
+              catch (NoSuchAlgorithmException e) { System.out.println("PQSTATUS:UNSUPPORTED " + e.getMessage()); return; }
+              Signature s = Signature.getInstance("ML-DSA");
+              s.initSign(kp.getPrivate()); s.update("pqstatus".getBytes()); byte[] sig = s.sign();
+              // No seeded key generation in the JCA API, so no known-answer test: the FIPS 204
+              // signature size and a verify instead.
+              if (sig.length != 3309) throw new RuntimeException("ML-DSA-65 signature is " + sig.length + " bytes, not 3309");
+              s.initVerify(kp.getPublic()); s.update("pqstatus".getBytes());
+              if (!s.verify(sig)) throw new RuntimeException("verify failed");
+              System.out.println("PQSTATUS:DETAIL conformance=round-trip+fips-sizes (no seeded keygen in the JCA API)");
+              System.out.println("PQSTATUS:SUPPORTED");
+            }
+          }
+      cmd: ["java", "/src/Main.java"]
