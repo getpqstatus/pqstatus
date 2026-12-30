@@ -1,0 +1,16 @@
+product: bitnamilegacy-influxdb
+version: 2.0.9
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-30T20:31:14+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: bitnamilegacy/influxdb:2.0.9
+      digest: sha256:96aa3cd957ae21cb89fa490964505a33734aa0776e5a2545061e31d48f4b3058
+      linked: 'time="2026-12-30T20:31:14Z" level=error msg="failed to create cache
+        directory. /.cache/snowflake, err: mkdir /.cache: permission denied. ignored\n"
+        func="gosnowflake.(*defaultLogger).Errorf" file="log'
