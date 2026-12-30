@@ -1,0 +1,24 @@
+product: bitnamilegacy-consul
+version: 1.21.4
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-30T10:42:13+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: bitnamilegacy/consul:1.21.4
+      digest: sha256:33ae872fc99dc6dfc3514c2e21543bcc74ba05007c19e86e46d7f491fd82d2dd
+      linked: 'Consul v1.21.4
+
+        Revision 59b8b90
+
+        Build Date 2025-08-13T12:03:12Z
+
+        Protocol 2 spoken by default, understands 2 to 3 (agent will automatically
+        use protocol >2 when speaking to compatible agents)
+
+
+        debian 1'
