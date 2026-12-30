@@ -1,0 +1,58 @@
+id: linuxserver-ombi
+name: Ombi (linuxserver.io image)
+category: server
+homepage: https://docs.linuxserver.io/images/docker-ombi/
+description: >-
+  linuxserver/ombi (970M+ pulls): Ombi, the media request portal for Plex/Emby/Jellyfin, an
+  ASP.NET Core app (.NET 6/8) on the LinuxServer Ubuntu base image (focal until May 2022, jammy from then, noble from
+  July 2024). Ombi binds the URL given with --host through UseUrls on Kestrel, and Kestrel
+  serves an https:// URL with the certificate from its Kestrel:Certificates:Default
+  configuration, terminating TLS with .NET's SslStream on the image's system OpenSSL (Ubuntu's
+  libssl1.1 or libssl3). Neither Ombi nor Kestrel has a TLS key-exchange group setting, so PQ key exchange
+  is on exactly when that OpenSSL offers X25519MLKEM768 by default.
+match:
+  docker: [linuxserver/ombi, lscr.io/linuxserver/ombi, ghcr.io/linuxserver/ombi]
+versions:
+  source: {type: dockerhub, repository: linuxserver/ombi}
+  # Immutable stable build tags v<ombi>-ls<build>, e.g. v4.53.10-ls283; the development
+  # (-development, development-v*), version-*, latest and per-architecture tags are left out.
+  # Within one Ombi release the -ls builds are image rebuilds on a newer base; the -ls counter
+  # keeps its digit length inside every release kept here (checked 2026-12-30), so text order
+  # is build order.
+  include: '^v\d+\.\d+\.\d+-ls\d+$'
+  variant_strip: '-ls\d+$'
+  # 4.16 (2022, .NET 6 on Ubuntu focal/jammy with OpenSSL 1.1/3.0) is long before ML-KEM in any
+  # Ubuntu OpenSSL; it already has the --host/--storage command line used by today's image.
+  min: "v4.16.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image build tags (linuxserver/ombi:<version>). Before the image's own
+  /init (s6-overlay) runs, the check rewrites Ombi's service script (s6-rc.d/svc-ombi/run since
+  the s6 v3 migration in September 2022, services.d/ombi/run before) so Ombi is started with
+  --host https://*:3579 instead of http://*:3579, and sets
+  Kestrel__Certificates__Default__Path / __KeyPath to the test certificate and its EC P-256
+  PKCS#8 key (PEM). Host.CreateDefaultBuilder loads unprefixed environment variables into the
+  app configuration and ConfigureWebHostDefaults binds its Kestrel section, so Kestrel uses that
+  default certificate for the https URL. Ombi then creates its SQLite databases in /config as
+  usual. The probe offers X25519MLKEM768 only and completes the handshake on 3579 without a
+  request. There is no group setting, so there is no configured run. Ubuntu's libssl package
+  and the .NET runtime Ombi ships with are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/ombi:{version}"
+      port: 3579
+      env:
+        Kestrel__Certificates__Default__Path: /pq/cert.pem
+        Kestrel__Certificates__Default__KeyPath: /pq/key.pem
+      entrypoint: /bin/sh
+      cmd:
+        - "-c"
+        - >-
+          for f in /etc/s6-overlay/s6-rc.d/svc-ombi/run /etc/services.d/ombi/run; do
+          if [ -f "$f" ]; then sed -i 's#--host http://\*:3579#--host https://*:3579#' "$f"; grep -n -- '--host' "$f"; fi;
+          done;
+          exec /init
+      wait: 150s
+      fingerprint: ["sh", "-c", "dpkg-query -W 'libssl1*' 'libssl3*' 2>/dev/null | tr '\\n' ' '; grep PRETTY_NAME /etc/os-release; cat /app/ombi/Ombi.deps.json /opt/ombi/Ombi.deps.json 2>/dev/null | grep -aoE 'Microsoft.NETCore.App.Runtime.linux-x64/[0-9.]+' | head -1"]

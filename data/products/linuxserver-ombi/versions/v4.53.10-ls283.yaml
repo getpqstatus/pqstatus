@@ -1,0 +1,15 @@
+product: linuxserver-ombi
+version: v4.53.10-ls283
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-30T00:39:59+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/ombi:v4.53.10-ls283
+      digest: sha256:d493ea6aeeb50f92e22c6c0c9ef70b630b0b2cc7446aa999b056631bb3c115cc
+      linked: "libssl3\t libssl3t64:amd64\t3.0.13-0ubuntu3.18 PRETTY_NAME=\"Ubuntu\
+        \ 24.04.5 LTS\""
