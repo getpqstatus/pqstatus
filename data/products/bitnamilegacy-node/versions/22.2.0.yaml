@@ -1,0 +1,36 @@
+product: bitnamilegacy-node
+version: 22.2.0
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-30T06:38:49+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      openssl: 3.0.13+quic
+      reason: ERR_INVALID_ARG_VALUE
+      image: bitnamilegacy/node:22.2.0
+      digest: sha256:7cf36c4e8ab21879094cf2c845bc1197ba6944945f54a7b7309adfc876228a08
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-30T06:38:49+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      openssl: 3.0.13+quic
+      reason: ERR_INVALID_ARG_VALUE
+      image: bitnamilegacy/node:22.2.0
+      digest: sha256:7cf36c4e8ab21879094cf2c845bc1197ba6944945f54a7b7309adfc876228a08
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-30T06:38:49+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      openssl: 3.0.13+quic
+      reason: Failed to set ECDH curve
+      image: bitnamilegacy/node:22.2.0
+      digest: sha256:7cf36c4e8ab21879094cf2c845bc1197ba6944945f54a7b7309adfc876228a08
