@@ -1,0 +1,16 @@
+product: bitnamilegacy-envoy
+version: 1.33.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: 'common_tls_context.tls_params.ecdh_curves: [X25519MLKEM768, X25519, P-256]'
+    checked_at: '2026-12-30T08:42:19+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: bitnamilegacy/envoy:1.33.0
+      digest: sha256:5a4cd65a370e85fb1071f5ebc9a5d75e169e5ad0cfa2afa7651ec00d48c15d77
+      linked: '/opt/bitnami/envoy/bin/envoy  version: b0f43d67aa25c1b03c97186a200cc187f4c22db3/1.33.0/Modified/RELEASE/BoringSSL'
+      negotiated: X25519MLKEM768

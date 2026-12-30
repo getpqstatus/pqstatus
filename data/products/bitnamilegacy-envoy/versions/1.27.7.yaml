@@ -1,0 +1,19 @@
+product: bitnamilegacy-envoy
+version: 1.27.7
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-30T08:39:05+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: bitnamilegacy/envoy:1.27.7
+      digest: sha256:2f9fe9acd63784075a896f07f1c586afa9318d26c8325a50c6472cbf2b43056b
+      linked: '/opt/bitnami/envoy/bin/envoy  version: 66d96c5f712d95a57b9b99ec3c31860a5738a344/1.27.7/Modified/RELEASE/BoringSSL'
+      note: server refused to start with the PQ group configured
+      log: 'rce/server/server.cc:134] error initializing config ''  /etc/envoy/envoy.yaml'':
+        Failed to initialize ECDH curves X25519MLKEM768:X25519:P-256
+
+        Failed to initialize ECDH curves X25519MLKEM768:X25519:P-256'
