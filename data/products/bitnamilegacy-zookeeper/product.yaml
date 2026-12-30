@@ -1,0 +1,57 @@
+id: bitnamilegacy-zookeeper
+name: Apache ZooKeeper (Bitnami legacy image, bitnamilegacy/zookeeper)
+category: server
+homepage: https://github.com/bitnami/containers/tree/main/bitnami/zookeeper
+description: >-
+  Bitnami's ZooKeeper build (bitnamilegacy/zookeeper; bitnami/zookeeper had 337M+ pulls): frozen
+  copies of the Bitnami ZooKeeper images, which Bitnami stopped publishing as versioned
+  bitnami/zookeeper tags in August 2025. The TLS client port (secureClientPort, on the Netty
+  connection factory) uses JSSE from the Bitnami JRE bundled in the image (JRE 11 in the 3.9
+  Debian 12 build), so PQ key exchange follows that JRE. ZooKeeper has no TLS group setting of
+  its own; the group list is the JDK's jdk.tls.namedGroups system property, passed with JVMFLAGS.
+match:
+  docker: [bitnamilegacy/zookeeper, bitnami/zookeeper]
+versions:
+  source: {type: dockerhub, repository: bitnamilegacy/zookeeper}
+  # Plain x.y.z tags (the newest rebuild of that release); the -debian-NN-rNN rebuilds and
+  # moving x.y tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "3.6.0"   # PEM key stores (ssl.keyStore.type=PEM) exist from ZooKeeper 3.6
+  select: latest-patch-per-minor
+  since_per: minor   # each minor line got its own image rebuilds
+notes: >-
+  The check runs the image's own entrypoint and run.sh with Bitnami's documented TLS settings:
+  ZOO_TLS_CLIENT_ENABLE=yes makes libzookeeper.sh drop the plain clientPort and write
+  client.secure, secureClientPort (ZOO_TLS_PORT_NUMBER, 3181 by default), the Netty connection
+  factory and the key store (ZOO_TLS_CLIENT_KEYSTORE_FILE/_TYPE: the test certificate and its
+  unencrypted PKCS#8 key as a PEM key store, no password) into zoo.cfg, with
+  ZOO_TLS_CLIENT_AUTH=none so no client certificate is requested. ALLOW_EMPTY_PASSWORD=yes is
+  Bitnami's required switch for a server without SASL authentication. No ZooKeeper request is
+  made: the probe only completes the TLS handshake. The default run passes no JVM option (the
+  JRE's default named groups); the configured run sets
+  JVMFLAGS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1, which Bitnami writes to
+  java.env for zkServer.sh. A JRE that does not know X25519MLKEM768 ignores that name (JSSE skips
+  unsupported groups) and refuses the PQ-only handshake with an alert, which is the
+  "unsupported" verdict. The JRE version is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "bitnamilegacy/zookeeper:{version}"
+      port: 3181
+      wait: 90s
+      env:
+        ALLOW_EMPTY_PASSWORD: "yes"
+        ZOO_TLS_CLIENT_ENABLE: "yes"
+        ZOO_TLS_CLIENT_AUTH: "none"
+        ZOO_TLS_CLIENT_KEYSTORE_FILE: /pq/combined.pem
+        ZOO_TLS_CLIENT_KEYSTORE_TYPE: PEM
+        ZOO_TLS_CLIENT_TRUSTSTORE_FILE: /pq/cert.pem
+        ZOO_TLS_CLIENT_TRUSTSTORE_TYPE: PEM
+        JVMFLAGS: "{{jvm}}"
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "JVMFLAGS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      fingerprint: ["sh", "-c", "/opt/bitnami/java/bin/java -version 2>&1 | sed -n 2p; echo debian $(cat /etc/debian_version)"]
