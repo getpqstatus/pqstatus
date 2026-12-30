@@ -1,0 +1,16 @@
+product: bitnamilegacy-logstash
+version: 8.17.4
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-30T22:32:25+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: bitnamilegacy/logstash:8.17.4
+      digest: sha256:1ea0ce6d2e1a747adbdb841bc86e4fac83366b19dabb40d911a272e934679b81
+      linked: 'openjdk version "17.0.14" 2025-01-21 LTS
+
+        OpenJDK Runtime Environment (build 17.0.14+10-LTS)'
