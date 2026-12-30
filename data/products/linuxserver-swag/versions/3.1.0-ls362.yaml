@@ -1,0 +1,21 @@
+product: linuxserver-swag
+version: 3.1.0-ls362
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-30T00:52:15+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/swag:3.1.0-ls362
+      digest: sha256:37b6b78e0b9db48f0b38c8bd6286992404e78bc8aa924cadbd7438bf17ee22c8
+      linked: 'built with OpenSSL 3.3.2
+
+        OpenSSL 3.3.2 3 Sep 2024 (Library: OpenSSL 3.3.2 3 Sep 2024)
+
+        certbot 3.1.0'
+      note: server rejected the PQ group setting
+      log: '2026/12/30 00:51:41 [emerg] 1134#1134: SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed'

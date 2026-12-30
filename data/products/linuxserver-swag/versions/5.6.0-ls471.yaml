@@ -1,0 +1,20 @@
+product: linuxserver-swag
+version: 5.6.0-ls471
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in /config/nginx/ssl.conf
+    checked_at: '2026-12-30T00:41:39+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/swag:5.6.0-ls471
+      digest: sha256:d775eb8598d7918296b7c547a1dff7cc59f972f099e3f29682d8bd393d8e2e1b
+      linked: 'built with OpenSSL 3.5.7
+
+        OpenSSL 3.5.7 9 Jun 2026 (Library: OpenSSL 3.5.7 9 Jun 2026)
+
+        certbot 5.6.0'
+      negotiated: X25519MLKEM768
