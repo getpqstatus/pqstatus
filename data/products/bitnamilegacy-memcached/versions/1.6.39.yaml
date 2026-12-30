@@ -1,0 +1,16 @@
+product: bitnamilegacy-memcached
+version: 1.6.39
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-30T04:33:12+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: bitnamilegacy/memcached:1.6.39
+      digest: sha256:095333b3708c31243f0cd527900108632b848041f69f10bf589b579a186fc725
+      linked: 'memcached 1.6.39
+
+        libssl3 3.0.16-1~deb12u1'
