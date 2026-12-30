@@ -1,0 +1,11 @@
+product: bitnamilegacy-elasticsearch
+version: 9.1.2
+capabilities:
+  tls-hybrid-kex:
+    status: unknown
+    checked_at: '2026-12-30T16:33:35+00:00'
+    attempts: 1
+    last_error: "default config: server not reachable: dial tcp 127.0.0.1:39905: connect:\
+      \ connection refused asticsearch.server@9.1.2/org.elasticsearch.node.NodeConstruction.prepareConstruction(NodeConstruction.java:289)\n\
+      \t... 4 more\n\nERROR: Elasticsearch did not exit normally - check the logs\
+      \ at /opt/bitnami/elastic"
