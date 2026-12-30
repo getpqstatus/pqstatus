@@ -1,0 +1,16 @@
+product: bitnamilegacy-keycloak
+version: 23.0.7
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-30T16:40:17+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: bitnamilegacy/keycloak:23.0.7
+      digest: sha256:9596e39ee28105274379903db57aee298ab9f3292aa96797fda2aeaabcc38326
+      linked: 'openjdk version "17.0.10" 2024-01-16 LTS
+
+        OpenJDK Runtime Environment (build 17.0.10+13-LTS)'
