@@ -1,0 +1,101 @@
+id: bitnamilegacy-cassandra
+name: Apache Cassandra (Bitnami legacy image, bitnamilegacy/cassandra)
+category: server
+homepage: https://github.com/bitnami/containers/tree/main/bitnami/cassandra
+description: >-
+  Bitnami's Cassandra build (bitnamilegacy/cassandra; bitnami/cassandra had 70M+ pulls): frozen
+  copies of the Bitnami Cassandra images, which Bitnami stopped publishing as versioned
+  bitnami/cassandra tags in August 2025. With client_encryption_options enabled the CQL native
+  transport (port 9042) terminates TLS through Netty, which uses the netty-tcnative BoringSSL
+  engine shipped in Cassandra's lib/ directory when it loads, otherwise JSSE from the Bitnami
+  JRE bundled in the image. Cassandra has no TLS group setting of its own; the group list is the
+  JDK's jdk.tls.namedGroups system property (which Netty's OpenSSL engine also reads), passed
+  with JVM_EXTRA_OPTS.
+match:
+  docker: [bitnamilegacy/cassandra, bitnami/cassandra]
+versions:
+  source: {type: dockerhub, repository: bitnamilegacy/cassandra}
+  # Plain x.y.z tags (the newest rebuild of that release); the -debian-NN-rNN rebuilds and
+  # moving x.y tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "4.0.0"    # 2021, netty-tcnative 2.0.36 (BoringSSL of 2020): before hybrid ML-KEM groups
+  select: latest-patch-per-minor
+  since_per: minor   # 4.0, 4.1 and 5.0 were released and rebuilt in parallel
+notes: >-
+  Version strings are Cassandra releases (image tags). The check bypasses Bitnami's env-driven
+  entrypoint (libcassandra.sh rewrites cassandra.yaml from CASSANDRA_* variables) and runs
+  /opt/bitnami/cassandra/bin/cassandra -f on a minimal cassandra.yaml of its own, loaded with
+  -Dcassandra.config, like the cassandra product: a single node on 127.0.0.1 with the native
+  transport on 9042 and client_encryption_options enabled, not optional, without client
+  authentication. The image runs as uid 1001, so data, commit log, hints and saved caches go
+  under /tmp; if the image's conf/ directory is empty (older builds filled it at first start),
+  the start script copies Bitnami's conf.default/ into it first for cassandra-env.sh and the
+  jvm options files. The key store is a PKCS12 file made at startup with the bundled JRE's
+  keytool (a fresh self-signed P-256 key for pqstatus.test); the heap is capped at 1G. No CQL
+  request is made: the probe only completes the TLS handshake. The default run passes no group
+  setting (Netty's default groups); the configured run adds
+  -Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1 to JVM_EXTRA_OPTS. An engine that does
+  not know X25519MLKEM768 drops the name and refuses the PQ-only handshake, which is the
+  "unsupported" verdict. The JRE and the netty-tcnative jar are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "bitnamilegacy/cassandra:{version}"
+      port: 9042
+      entrypoint: /bin/bash
+      cmd: ["/etc/cassandra-pq/start.sh"]
+      env:
+        MAX_HEAP_SIZE: "1G"
+        HEAP_NEWSIZE: "256M"
+        CASSANDRA_LOG_DIR: /tmp/cassandra-pq/logs
+        JVM_EXTRA_OPTS: "-Dcassandra.config=file:///etc/cassandra-pq/cassandra.yaml {{jvm}}"
+      files:
+        /etc/cassandra-pq/start.sh: |
+          set -e
+          export PATH="/opt/bitnami/java/bin:/opt/bitnami/cassandra/bin:$PATH"
+          export JAVA_HOME=/opt/bitnami/java
+          home=/opt/bitnami/cassandra
+          if [ ! -f "$home/conf/cassandra-env.sh" ] && [ -d "$home/conf.default" ]; then
+            cp -r "$home/conf.default/." "$home/conf/"
+          fi
+          mkdir -p /tmp/cassandra-pq/data /tmp/cassandra-pq/commitlog /tmp/cassandra-pq/hints \
+            /tmp/cassandra-pq/saved_caches /tmp/cassandra-pq/logs
+          keytool -genkeypair -alias pqstatus -keyalg EC -keysize 256 -dname CN=pqstatus.test \
+            -validity 7 -keystore /tmp/cassandra-pq.p12 -storetype PKCS12 -storepass pqstatus -keypass pqstatus
+          exec "$home/bin/cassandra" -R -f
+        /etc/cassandra-pq/cassandra.yaml: |
+          cluster_name: pqstatus
+          num_tokens: 16
+          partitioner: org.apache.cassandra.dht.Murmur3Partitioner
+          endpoint_snitch: SimpleSnitch
+          commitlog_sync: periodic
+          commitlog_sync_period_in_ms: 10000
+          data_file_directories:
+            - /tmp/cassandra-pq/data
+          commitlog_directory: /tmp/cassandra-pq/commitlog
+          hints_directory: /tmp/cassandra-pq/hints
+          saved_caches_directory: /tmp/cassandra-pq/saved_caches
+          seed_provider:
+            - class_name: org.apache.cassandra.locator.SimpleSeedProvider
+              parameters:
+                - seeds: "127.0.0.1"
+          listen_address: 127.0.0.1
+          rpc_address: 0.0.0.0
+          broadcast_rpc_address: 127.0.0.1
+          start_native_transport: true
+          native_transport_port: 9042
+          client_encryption_options:
+            enabled: true
+            optional: false
+            keystore: /tmp/cassandra-pq.p12
+            keystore_password: pqstatus
+            store_type: PKCS12
+            require_client_auth: false
+      wait: 150s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "JVM_EXTRA_OPTS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      fingerprint: ["sh", "-c", "/opt/bitnami/java/bin/java -version 2>&1 | sed -n 2p; ls /opt/bitnami/cassandra/lib | grep -m1 -o 'netty-tcnative-boringssl-static-[0-9.]*Final'"]
