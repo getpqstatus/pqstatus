@@ -1,0 +1,65 @@
+id: bitnamilegacy-fluentd
+name: Fluentd (Bitnami legacy image, bitnamilegacy/fluentd)
+category: server
+homepage: https://github.com/bitnami/containers/tree/main/bitnami/fluentd
+description: >-
+  Bitnami's Fluentd build (bitnamilegacy/fluentd; bitnami/fluentd had 62M+ pulls): frozen copies
+  of the Bitnami Fluentd images, which Bitnami stopped publishing as versioned bitnami/fluentd
+  tags in August 2025. Bitnami installs Fluentd as a gem (GEM_HOME /opt/bitnami/fluentd) on its
+  own Ruby in /opt/bitnami/ruby, on a Debian base (11 for 1.16.0, 12 afterwards), a separate
+  build from fluent/fluentd. Its forward input (in_forward, port 24224) terminates TLS with
+  <transport tls>, built on Ruby's openssl extension. Fluentd pins the protocol to TLS 1.2 unless
+  the configuration says otherwise (`version` defaults to TLSv1_2 and sets both min and max), and
+  it has no setting for key-exchange groups: hybrid ML-KEM needs TLS 1.3, so it is off by
+  default and available only when TLS 1.3 is allowed and the OpenSSL Ruby is linked against
+  offers X25519MLKEM768.
+match:
+  docker: [bitnamilegacy/fluentd, bitnami/fluentd]
+versions:
+  source: {type: dockerhub, repository: bitnamilegacy/fluentd}
+  # Plain x.y.z tags (the newest rebuild of that release); the -debian-NN-rNN rebuilds and
+  # moving x.y tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "1.16.0"   # 2023, Debian 11/12 OpenSSL 1.1.1/3.0: long before ML-KEM in OpenSSL
+  select: latest-patch-per-minor
+  since_per: minor   # each minor line got its own image rebuilds (1.16 is the LTS line)
+notes: >-
+  Version strings are Fluentd releases (image tags bitnamilegacy/fluentd:<version>). The check
+  bypasses Bitnami's entrypoint.sh/run.sh and starts the image's own fluentd (on the image PATH,
+  /opt/bitnami/fluentd/bin, uid 1001) with `-c /srv/fluent.conf`: a forward input on 24224
+  using <transport tls> and the test certificate (cert_path/private_key_path), and a null
+  output. Same check as the fluentd product: the default run sets nothing else, so fluentd's TLS
+  1.2 pin applies; the probe offers only TLS 1.3 with post-quantum groups, which a TLS 1.2-only
+  server rejects with a protocol_version alert: not supported by default. The configured run
+  adds `version TLSv1_3` (the documented setting; fluentd has no groups option, so the groups
+  are the defaults of the linked OpenSSL). A build whose OpenSSL doesn't offer X25519MLKEM768
+  then still fails the PQ-only handshake: "unsupported". The fluentd version, the OpenSSL Ruby
+  is linked against and the Debian release are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "bitnamilegacy/fluentd:{version}"
+      port: 24224
+      entrypoint: fluentd
+      files:
+        /srv/fluent.conf: |
+          <source>
+            @type forward
+            port 24224
+            bind 0.0.0.0
+            <transport tls>
+              cert_path /pq/cert.pem
+              private_key_path /pq/key.pem
+              {{tls}}
+            </transport>
+          </source>
+          <match **>
+            @type null
+          </match>
+      cmd: ["-c", "/srv/fluent.conf"]
+      configured:
+        tls: "version TLSv1_3"
+      config_hint: "<transport tls> version TLSv1_3 (fluentd has no groups setting; the linked OpenSSL's defaults apply)"
+      wait: 60s
+      fingerprint: ["sh", "-c", "fluentd --version; ruby -ropenssl -e 'print OpenSSL::OPENSSL_LIBRARY_VERSION'; echo; echo debian $(cat /etc/debian_version)"]
