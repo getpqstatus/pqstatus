@@ -1,0 +1,16 @@
+product: bitnamilegacy-zookeeper
+version: 3.8.4
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-30T10:34:45+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: bitnamilegacy/zookeeper:3.8.4
+      digest: sha256:4d450d4b1dab610e1012993d2ea78ba00a516b63e74214a57fef40c060ce4986
+      linked: 'OpenJDK Runtime Environment (build 11.0.25+11-LTS)
+
+        debian 12.8'
