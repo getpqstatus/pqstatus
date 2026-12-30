@@ -1,0 +1,25 @@
+product: openjdk
+version: 14.0.2
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-30T02:38:20+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      java: 14.0.2+12-46
+      reason: ML-DSA-65 KeyPairGenerator not available
+      image: openjdk:14.0.2
+      digest: sha256:285998e4fbab7907f11212c3ee2e70827b92481a5afb333bd31585dc0962df31
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-30T02:38:19+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      java: 14.0.2+12-46
+      reason: ML-KEM-768 KeyPairGenerator not available
+      image: openjdk:14.0.2
+      digest: sha256:285998e4fbab7907f11212c3ee2e70827b92481a5afb333bd31585dc0962df31
