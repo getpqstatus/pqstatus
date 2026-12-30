@@ -1,0 +1,14 @@
+product: bitnamilegacy-php-fpm
+version: 8.3.14
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-30T18:34:20+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: bitnamilegacy/php-fpm:8.3.14
+      digest: sha256:aa7ccfbbc97fcccecfc7928eaf28315f0676264c7e94b85b4ef23ccfb78e1f66
+      linked: 8.3.14 OpenSSL 3.0.13 30 Jan 2024
