@@ -1,0 +1,45 @@
+id: bitnamilegacy-consul
+name: HashiCorp Consul (Bitnami legacy image, bitnamilegacy/consul)
+category: server
+homepage: https://github.com/bitnami/containers/tree/main/bitnami/consul
+description: >-
+  Bitnami's Consul build (bitnamilegacy/consul; bitnami/consul had 13M+ pulls): frozen copies of
+  the Bitnami Consul images, which Bitnami stopped publishing as versioned bitnami/consul tags in
+  August 2025. Bitnami compiles consul itself into /opt/bitnami/consul/bin on a Debian base, a
+  separate build from hashicorp/consul. Its HTTPS API listener uses Go crypto/tls with no curve
+  setting (the tls stanza takes tls_min_version, tls_cipher_suites, certificates and verification
+  options only), so PQ key exchange follows the Go toolchain and go.mod language version of the
+  build (X25519MLKEM768 is on by default from Go 1.24 for modules that declare go 1.24 or later).
+match:
+  docker: [bitnamilegacy/consul, bitnami/consul]
+versions:
+  source: {type: dockerhub, repository: bitnamilegacy/consul}
+  # Plain x.y.z tags (the newest rebuild of that release); the -debian-NN-rNN rebuilds and
+  # moving x.y tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "1.15.0"     # early 2023, Go 1.20: long before Go's default ML-KEM
+  select: latest-patch-per-minor
+  since_per: minor  # each minor line got its own image rebuilds
+notes: >-
+  Version strings are Consul releases (image tags bitnamilegacy/consul:<version>). Bitnami's
+  entrypoint.sh/run.sh generate a server configuration from CONSUL_* variables, so the check
+  sets the entrypoint to the image's own binary, /opt/bitnami/consul/bin/consul (uid 1001), and
+  runs a single dev-mode agent ("agent -dev -client 0.0.0.0") with one extra config file: the
+  HTTPS API on port 8501 (ports.https) with the test certificate and key in tls.https (not
+  tls.defaults: that would also turn on TLS for the dev agent's plaintext ports.grpc listener,
+  which Consul 1.14+ refuses at startup). No client certificate is required (verify_incoming
+  stays off). Consul has no group or curve setting, so there is no configured run: the default
+  handshake is the whole answer. "consul version" and the Debian release are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "bitnamilegacy/consul:{version}"
+      port: 8501
+      wait: 60s
+      entrypoint: /opt/bitnami/consul/bin/consul
+      files:
+        /etc/pq/consul.json: |
+          {"ports": {"https": 8501}, "tls": {"https": {"cert_file": "/pq/cert.pem", "key_file": "/pq/key.pem"}}}
+      cmd: ["agent", "-dev", "-client", "0.0.0.0", "-config-file", "/etc/pq/consul.json"]
+      fingerprint: ["sh", "-c", "/opt/bitnami/consul/bin/consul version; echo debian $(cat /etc/debian_version)"]
