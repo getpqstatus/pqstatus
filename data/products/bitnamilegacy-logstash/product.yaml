@@ -1,0 +1,79 @@
+id: bitnamilegacy-logstash
+name: Logstash (Bitnami legacy image, bitnamilegacy/logstash)
+category: server
+homepage: https://github.com/bitnami/containers/tree/main/bitnami/logstash
+description: >-
+  Bitnami's Logstash build (bitnamilegacy/logstash; bitnami/logstash had 5.1M+ pulls): frozen
+  copies of the Bitnami Logstash images, which Bitnami stopped publishing as versioned
+  bitnami/logstash tags in August 2025. Unlike the official image, Bitnami runs Logstash on its
+  own JRE (/opt/bitnami/java, set as LS_JAVA_HOME by Bitnami's run.sh; Java 17 even in the
+  9.1.2 build) instead of the JDK Elastic bundles, so the http input's HTTPS (Netty with an
+  SSLContext from JSSE) follows that Bitnami JRE. The http input has no TLS group setting of
+  its own; the group list is the JDK's jdk.tls.namedGroups system property, passed with
+  LS_JAVA_OPTS.
+match:
+  docker: [bitnamilegacy/logstash, bitnami/logstash]
+versions:
+  source: {type: dockerhub, repository: bitnamilegacy/logstash}
+  # Plain x.y.z tags (the newest rebuild of that release); the -debian-NN-rNN rebuilds and
+  # moving x / x.y tags are left out. Like the logstash product, it starts at 8.15, whose
+  # bundled http input takes ssl_enabled (older inputs only know the deprecated ssl option).
+  include: '^\d+\.\d+\.\d+$'
+  min: "8.15.0"   # 2024, Bitnami JRE 17: long before JSSE's hybrid ML-KEM groups
+  select: latest-patch-per-minor
+  since_per: minor   # 8.x and 9.x were released and rebuilt in parallel
+notes: >-
+  Version strings are Logstash releases (image tags). The check bypasses Bitnami's entrypoint
+  and setup (which write pipeline and logstash.yml files under /opt/bitnami/logstash and
+  /bitnami from LOGSTASH_* variables) and starts the image's own
+  /opt/bitnami/logstash/bin/logstash as uid 1001 with LS_JAVA_HOME=/opt/bitnami/java (exactly
+  what Bitnami's run.sh exports), the image's config directory as path.settings, path.data
+  under /tmp, and -f pointing at a mounted pipeline that has one http input on port 8443 with
+  ssl_enabled and the test certificate and key (PEM, PKCS#8, as the plugin requires) and a
+  stdout output, so no Elasticsearch is needed (legacy X-Pack monitoring is off by default and
+  the official image's XPACK_MONITORING_ENABLED variable is not read here). Same
+  pipeline as the logstash product. No request is made: the probe only completes the TLS
+  handshake. The default run passes no JVM option beyond a 512 MB heap (the JRE's default
+  named groups); the configured run adds -Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1
+  to LS_JAVA_OPTS. A JRE that does not know X25519MLKEM768 skips that name and refuses the
+  PQ-only handshake with an alert, which is the "unsupported" verdict. The Bitnami JRE version
+  is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "bitnamilegacy/logstash:{version}"
+      port: 8443
+      files:
+        /etc/pq/pipeline.conf: |
+          input {
+            http {
+              host => "0.0.0.0"
+              port => 8443
+              ssl_enabled => true
+              ssl_certificate => "/pq/cert.pem"
+              ssl_key => "/pq/key.pem"
+            }
+          }
+          output {
+            stdout { codec => dots }
+          }
+      env:
+        LS_JAVA_HOME: /opt/bitnami/java
+        LS_JAVA_OPTS: "-Xms512m -Xmx512m {{jvm}}"
+      entrypoint: /bin/sh
+      cmd:
+        - -c
+        - >-
+          rm -rf /tmp/pqls && mkdir -p /tmp/pqls/data &&
+          exec /opt/bitnami/logstash/bin/logstash
+          --path.settings /opt/bitnami/logstash/config
+          --path.data /tmp/pqls/data
+          -f /etc/pq/pipeline.conf
+      wait: 150s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1 (LS_JAVA_OPTS, or config/jvm.options)"
+      fingerprint: ["sh", "-c", "/opt/bitnami/java/bin/java -version 2>&1 | grep -v '^NOTE' | head -2"]
