@@ -1,0 +1,101 @@
+id: acme-dns
+name: acme-dns (official Docker image)
+category: server
+homepage: https://github.com/joohoi/acme-dns
+description: >-
+  Limited DNS server with a REST API for ACME DNS-01 challenges, written in Go. With
+  [api] tls = "cert" it serves its registration/update API over HTTPS with Go's crypto/tls
+  (http.Server.ListenAndServeTLS with tls_cert_fullchain / tls_cert_privkey). Its tls.Config
+  sets only MinVersion TLS 1.2, so there is no curve setting: post-quantum key exchange follows
+  the Go toolchain each image was built with and the go version declared in go.mod (Go 1.24+
+  offers X25519MLKEM768 by default only when the main module declares go 1.24 or later;
+  acme-dns 2.0 declares go 1.23.0, so the GODEBUG default tlsmlkem=0 applies unless overridden).
+match:
+  docker: [joohoi/acme-dns]
+versions:
+  source: {type: dockerhub, repository: joohoi/acme-dns}
+  # Release tags v<major>.<minor>[.<patch>]; latest is left out. Images up to v1.0 were built
+  # by Dockerfile (git clone + go build in golang:alpine, binary at /root/acme-dns); v2.0.1 and
+  # v2.0.2 (2026) by GoReleaser with Go "stable" and Dockerfile.release
+  # (/usr/local/bin/acme-dns). v1.1 and v2.0 have no image. About five versions in all.
+  include: '^v\d+\.\d+(\.\d+)?$'
+  # The v2.0.1 image cannot start: its /usr/local/bin/acme-dns is a glibc-linked binary
+  # (interpreter /lib64/ld-linux-x86-64.so.2) on an Alpine base, so exec fails with "not
+  # found" before acme-dns runs. Upstream replaced it 37 minutes later with v2.0.2, whose
+  # binary is statically linked. That one image can never give a verdict; v1.0 and v2.0.2,
+  # on either side of it, are tested.
+  exclude: '^v2\.0\.1$'
+  min: "v0.6"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags (joohoi/acme-dns). The check replaces the entrypoint with
+  /bin/sh to write the config: the sqlite driver name changed from "sqlite3" (mattn/go-sqlite3,
+  up to v1.x) to "sqlite" (glebarez/go-sqlite, v2), so the script picks the engine from the
+  driver compiled into the binary, writes /tmp/acme-dns.cfg from the mounted template and runs
+  acme-dns -c on it. The config enables tls = "cert" with the test certificate on port 8443,
+  a sqlite database in /tmp and the DNS listener on 127.0.0.1:53/udp (required to start;
+  not probed). The probe offers X25519MLKEM768 only and completes the handshake. The default
+  run leaves GODEBUG empty and shows the defaults of that build. The configured run sets
+  GODEBUG=tlsmlkem=1, Go's documented switch for X25519MLKEM768 (acme-dns has no curve
+  setting); builds whose Go has no ML-KEM ignore it and stay classical (the "unsupported"
+  verdict). The Go version embedded in the binary is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "joohoi/acme-dns:{version}"
+      port: 8443
+      wait: 60s
+      env:
+        GODEBUG: "{{godebug}}"
+      files:
+        /etc/pqstatus/acme-dns.cfg.in: |
+          [general]
+          listen = "127.0.0.1:53"
+          protocol = "udp"
+          domain = "auth.pqstatus.test"
+          nsname = "auth.pqstatus.test"
+          nsadmin = "admin.pqstatus.test"
+          records = [
+              "auth.pqstatus.test. A 127.0.0.1",
+              "auth.pqstatus.test. NS auth.pqstatus.test.",
+          ]
+          debug = false
+
+          [database]
+          engine = "@ENGINE@"
+          connection = "/tmp/acme-dns.db"
+
+          [api]
+          ip = "0.0.0.0"
+          disable_registration = false
+          autocert_port = "80"
+          port = "8443"
+          tls = "cert"
+          tls_cert_privkey = "/pq/key.pem"
+          tls_cert_fullchain = "/pq/cert.pem"
+          acme_cache_dir = "/tmp/api-certs"
+          notification_email = ""
+          corsorigins = [
+              "*"
+          ]
+          use_header = false
+          header_name = "X-Forwarded-For"
+
+          [logconfig]
+          loglevel = "debug"
+          logtype = "stdout"
+          logformat = "text"
+      entrypoint: /bin/sh
+      cmd:
+        - "-c"
+        - >-
+          BIN=$(command -v acme-dns || echo /root/acme-dns);
+          if grep -q glebarez/go-sqlite "$BIN"; then ENGINE=sqlite; else ENGINE=sqlite3; fi;
+          echo "pqstatus: $BIN, sqlite engine $ENGINE";
+          sed "s/@ENGINE@/$ENGINE/" /etc/pqstatus/acme-dns.cfg.in > /tmp/acme-dns.cfg &&
+          exec "$BIN" -c /tmp/acme-dns.cfg
+      configured:
+        godebug: "tlsmlkem=1"
+      config_hint: "GODEBUG=tlsmlkem=1 in the acme-dns server's environment (no key-exchange setting of its own)"
+      fingerprint: ["/bin/sh", "-c", "grep -o -m1 'go1\\.[0-9][0-9]*\\.[0-9][0-9]*' \"$(command -v acme-dns || echo /root/acme-dns)\" | head -1"]
