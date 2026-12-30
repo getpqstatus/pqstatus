@@ -1,0 +1,91 @@
+id: bitnamilegacy-apache
+name: Apache HTTP Server (Bitnami legacy image, bitnamilegacy/apache)
+category: server
+homepage: https://github.com/bitnami/containers/tree/main/bitnami/apache
+description: >-
+  Bitnami's Apache httpd build (bitnamilegacy/apache): frozen copies of the Bitnami Apache
+  images, which Bitnami stopped publishing as versioned bitnami/apache tags (72M+ pulls) in
+  August 2025. Bitnami compiles httpd into /opt/bitnami/apache; its mod_ssl.so is linked
+  against the Debian base's system libssl (libssl.so.3, OpenSSL 3.0.x on Debian 12; checked in
+  the 2.4.65 layer, nothing under /opt/bitnami bundles its own libssl). The image's HTTPS site
+  (conf/bitnami/bitnami-ssl.conf, port 8443) sets SSLProtocol, SSLHonorCipherOrder and
+  SSLCipherSuite but no SSLOpenSSLConfCmd Groups, so its key-exchange groups are that
+  OpenSSL's defaults.
+match:
+  docker: [bitnamilegacy/apache, bitnami/apache]
+versions:
+  source: {type: dockerhub, repository: bitnamilegacy/apache}
+  # Plain x.y.z tags (the newest rebuild of that release); the -debian-NN-rNN rebuilds and the
+  # moving 2.4 and latest tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  # One release branch (2.4.x), so every patch image is its own build: 2.4.58 (Oct 2023) to
+  # 2.4.65 (the last, Aug 2025), all on Debian 12 OpenSSL 3.0, before ML-KEM in any OpenSSL.
+  min: "2.4.58"
+  select: all
+notes: >-
+  Version strings are httpd releases (image tags bitnamilegacy/apache:<version>). Bitnami's
+  entrypoint scripts rewrite the configuration and generate their own certificate, so the
+  check bypasses them and starts the image's own /opt/bitnami/apache/bin/httpd, as the image's
+  uid 1001, with a generated httpd.conf: the image's mpm_event, unixd, authz_core,
+  socache_shmcb and ssl modules and one VirtualHost on 8443 (Bitnami's HTTPS port) that
+  carries the SSLProtocol, SSLHonorCipherOrder and SSLCipherSuite lines of the image's own
+  conf/bitnami/bitnami-ssl.conf as they are; only the certificate and key point at the test
+  certificate. The check fails loudly if that file or the modules are missing. The default
+  run shows the base OpenSSL's default groups; the configured run adds SSLOpenSSLConfCmd
+  Groups X25519MLKEM768:X25519:P-256, which mod_ssl refuses at startup when its OpenSSL
+  doesn't know the group (the "unsupported" verdict). httpd -v, the OpenSSL mod_ssl loads and
+  the Debian release are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "bitnamilegacy/apache:{version}"
+      port: 8443
+      entrypoint: /bin/sh
+      cmd: ["/tmp/pqstatus/start.sh"]
+      files:
+        /tmp/pqstatus/start.sh: |
+          set -e
+          r=/opt/bitnami/apache
+          src=$r/conf/bitnami/bitnami-ssl.conf
+          if ! grep -qE '^[[:space:]]*SSLProtocol' "$src"; then
+            echo "pqstatus: $src missing or without SSLProtocol" >&2
+            exit 1
+          fi
+          m=$r/modules
+          for x in mpm_event unixd authz_core socache_shmcb ssl; do
+            if [ ! -f "$m/mod_$x.so" ]; then
+              echo "pqstatus: $m/mod_$x.so not found" >&2
+              ls "$m" >&2 || true
+              exit 1
+            fi
+          done
+          c=/tmp/pq-httpd.conf
+          {
+            echo "ServerRoot \"$r\""
+            for x in mpm_event unixd authz_core socache_shmcb ssl; do
+              echo "LoadModule ${x}_module $m/mod_$x.so"
+            done
+            echo 'ServerName localhost'
+            echo 'Listen 8443'
+            echo 'PidFile /tmp/pq-httpd.pid'
+            echo 'DefaultRuntimeDir /tmp'
+            echo 'ErrorLog /proc/self/fd/2'
+            echo 'LogLevel notice'
+            echo 'DocumentRoot "/tmp"'
+            # The image's own TLS settings, taken as they are.
+            grep -E '^[[:space:]]*SSL(Protocol|HonorCipherOrder|CipherSuite)[[:space:]]' "$src"
+            echo '<VirtualHost *:8443>'
+            echo '  SSLEngine on'
+            echo '  SSLCertificateFile /pq/cert.pem'
+            echo '  SSLCertificateKeyFile /pq/key.pem'
+            echo '  {{groups}}'
+            echo '</VirtualHost>'
+          } > "$c"
+          exec $r/bin/httpd -f "$c" -DFOREGROUND
+      configured:
+        groups: "SSLOpenSSLConfCmd Groups X25519MLKEM768:X25519:P-256"
+      config_hint: "SSLOpenSSLConfCmd Groups X25519MLKEM768:X25519:P-256 (in the VirtualHost of conf/bitnami/bitnami-ssl.conf)"
+      config_rejected: "SSLOpenSSLConfCmd Groups .* failed|group 'X25519MLKEM768' cannot be set"
+      wait: 60s
+      fingerprint: ["sh", "-c", "/opt/bitnami/apache/bin/httpd -v 2>&1 | head -1 | tr '\\n' ' '; dpkg-query -W -f '${Package} ${Version} ' 'libssl3*' 2>/dev/null; echo debian $(cat /etc/debian_version)"]
