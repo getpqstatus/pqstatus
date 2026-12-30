@@ -1,0 +1,50 @@
+id: bitnamilegacy-kibana
+name: Kibana (Bitnami legacy image, bitnamilegacy/kibana)
+category: server
+homepage: https://github.com/bitnami/containers/tree/main/bitnami/kibana
+description: >-
+  Bitnami's Kibana build (bitnamilegacy/kibana; bitnami/kibana had 30M+ pulls): frozen copies
+  of the Bitnami Kibana images, which Bitnami stopped publishing as versioned bitnami/kibana
+  tags in August 2025. Bitnami installs the Kibana distribution with its bundled Node.js
+  (/opt/bitnami/kibana/node) on a Debian base, so with server.ssl.enabled the HTTP server (hapi
+  on node:https) terminates TLS with the OpenSSL compiled into that Node.js. Kibana passes
+  certificates, protocols and cipher suites to Node but no ecdhCurve and has no TLS group
+  setting, so PQ key exchange follows the default groups of the bundled Node.js and OpenSSL.
+match:
+  docker: [bitnamilegacy/kibana, bitnami/kibana]
+versions:
+  source: {type: dockerhub, repository: bitnamilegacy/kibana}
+  # Plain x.y.z tags (the newest rebuild of that release); the -debian-NN-rNN rebuilds and
+  # moving x / x.y tags are left out. 7.x and older are left out like in the kibana product.
+  include: '^\d+\.\d+\.\d+$'
+  min: "8.10.0"   # 2023, bundled Node 18 with OpenSSL 3.0: long before ML-KEM in OpenSSL
+  select: latest-patch-per-minor
+  since_per: minor   # 8.x and 9.x were released and rebuilt in parallel
+notes: >-
+  Version strings are Kibana releases (image tags). The check bypasses Bitnami's entrypoint
+  and setup (which rewrite kibana.yml from KIBANA_* variables and wait for Elasticsearch) and
+  starts the image's own /opt/bitnami/kibana/bin/kibana (uid 1001) on its own
+  config/kibana.yml: server.host 0.0.0.0, port 5601, server.ssl.enabled with the test
+  certificate and key, telemetry off. No Elasticsearch is started: Kibana still opens its HTTP
+  server and answers "Kibana server is not ready yet", and no request is made anyway, the
+  probe only completes the TLS handshake. Kibana has no group or curve setting, so there is no
+  configured run: the default handshake is the whole answer, and a bundled OpenSSL without
+  X25519MLKEM768 answers the PQ-only handshake with a handshake_failure alert. The bundled
+  Node.js and OpenSSL versions are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "bitnamilegacy/kibana:{version}"
+      port: 5601
+      entrypoint: /opt/bitnami/kibana/bin/kibana
+      files:
+        /opt/bitnami/kibana/config/kibana.yml: |
+          server.host: "0.0.0.0"
+          server.port: 5601
+          server.ssl.enabled: true
+          server.ssl.certificate: /pq/cert.pem
+          server.ssl.key: /pq/key.pem
+          telemetry.enabled: false
+      wait: 150s
+      fingerprint: ["sh", "-c", "/opt/bitnami/kibana/node/bin/node -p 'process.version + \" openssl \" + process.versions.openssl' 2>/dev/null || for n in /opt/bitnami/kibana/node/*/bin/node; do [ -x \"$n\" ] && exec \"$n\" -p 'process.version + \" openssl \" + process.versions.openssl'; done"]
