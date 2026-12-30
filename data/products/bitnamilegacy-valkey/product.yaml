@@ -1,0 +1,42 @@
+id: bitnamilegacy-valkey
+name: Valkey (Bitnami legacy image, bitnamilegacy/valkey)
+category: server
+homepage: https://github.com/bitnami/containers/tree/main/bitnami/valkey
+description: >-
+  Bitnami's Valkey build (bitnamilegacy/valkey; bitnami/valkey had 3.6M+ pulls): frozen copies
+  of the Bitnami Valkey images, which Bitnami stopped publishing as versioned bitnami/valkey tags
+  in August 2025. Valkey is built with TLS against the Debian 12 base's system libssl. Valkey has
+  no setting for TLS key-exchange groups, so it uses the OpenSSL defaults of the image: PQ is on
+  exactly when the image's OpenSSL enables it.
+match:
+  docker: [bitnamilegacy/valkey, bitnami/valkey]
+versions:
+  source: {type: dockerhub, repository: bitnamilegacy/valkey}
+  # Plain x.y.z tags (the newest rebuild of that release); the -debian-NN-rNN rebuilds and
+  # moving x.y tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "7.2.0"   # the first Valkey release line (2024, Debian 12 OpenSSL 3.0: no ML-KEM)
+  select: latest-patch-per-minor
+  since_per: minor   # each minor line got its own image rebuilds
+notes: >-
+  The check runs the image's own entrypoint and run.sh with Bitnami's documented TLS settings
+  (VALKEY_TLS_ENABLED=yes, VALKEY_TLS_CERT_FILE/KEY_FILE/CA_FILE, VALKEY_TLS_AUTH_CLIENTS=no,
+  ALLOW_EMPTY_PASSWORD=yes), so with VALKEY_TLS_PORT_NUMBER at its default Bitnami serves TLS
+  only, on 6379 (README: "When enabling TLS, conventional standard traffic is disabled by
+  default"). The default run is the only run: Valkey offers no group setting. The Valkey
+  version and the image's libssl package are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "bitnamilegacy/valkey:{version}"
+      port: 6379
+      wait: 60s
+      env:
+        ALLOW_EMPTY_PASSWORD: "yes"
+        VALKEY_TLS_ENABLED: "yes"
+        VALKEY_TLS_CERT_FILE: /pq/cert.pem
+        VALKEY_TLS_KEY_FILE: /pq/key.pem
+        VALKEY_TLS_CA_FILE: /pq/cert.pem
+        VALKEY_TLS_AUTH_CLIENTS: "no"
+      fingerprint: ["sh", "-c", "valkey-server --version | grep -o 'v=[0-9.]*'; dpkg-query -W -f='${db:Status-Abbrev} ${Package} ${Version}\\n' 'libssl*' 2>/dev/null | awk '/^ii/{print $2, $3}'"]
