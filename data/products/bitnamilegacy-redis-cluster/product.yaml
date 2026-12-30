@@ -1,0 +1,44 @@
+id: bitnamilegacy-redis-cluster
+name: Redis Cluster (Bitnami legacy image, bitnamilegacy/redis-cluster)
+category: server
+homepage: https://github.com/bitnami/containers/tree/main/bitnami/redis-cluster
+description: >-
+  Bitnami's Redis Cluster build (bitnamilegacy/redis-cluster; bitnami/redis-cluster had 274M+
+  pulls): frozen copies of the Bitnami Redis Cluster images, which Bitnami stopped publishing as
+  versioned bitnami/redis-cluster tags in August 2025. Redis is compiled with TLS against the
+  Debian base's system libssl (1.1.1 on Debian 11, 3.0 on Debian 12). Redis has no setting for
+  TLS key-exchange groups, so it uses the OpenSSL defaults of the image: PQ is on exactly when
+  the image's OpenSSL enables it.
+match:
+  docker: [bitnamilegacy/redis-cluster, bitnami/redis-cluster]
+versions:
+  source: {type: dockerhub, repository: bitnamilegacy/redis-cluster}
+  # Plain x.y.z tags (the newest rebuild of that release); the -debian-NN-rNN rebuilds and
+  # moving x.y tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "6.2.0"   # 2021, Debian 10/11 OpenSSL 1.1.1: before ML-KEM in any OpenSSL
+  select: latest-patch-per-minor
+  since_per: minor   # each minor line got its own image rebuilds
+notes: >-
+  Bitnami's cluster scripts need several nodes (REDIS_NODES, a creator node that runs
+  redis-cli --cluster create), which one container cannot provide, so the check starts the
+  image's own redis-server binary directly as one cluster-mode node: cluster-enabled yes,
+  plain port off (port 0) and TLS on 6379 with the test certificate (tls-cert-file,
+  tls-key-file, tls-ca-cert-file) and tls-auth-clients no. A lone cluster node accepts
+  connections (its cluster state is just "fail"), and the probe only completes the TLS
+  handshake, which is the same OpenSSL context Bitnami's own TLS settings (REDIS_TLS_ENABLED)
+  would configure. The default run is the only run: Redis offers no group setting. The Redis
+  version and the image's libssl package are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "bitnamilegacy/redis-cluster:{version}"
+      port: 6379
+      wait: 60s
+      entrypoint: redis-server
+      cmd: ["--port", "0", "--tls-port", "6379", "--tls-cert-file", "/pq/cert.pem",
+            "--tls-key-file", "/pq/key.pem", "--tls-ca-cert-file", "/pq/cert.pem",
+            "--tls-auth-clients", "no", "--cluster-enabled", "yes", "--dir", "/tmp",
+            "--protected-mode", "no"]
+      fingerprint: ["sh", "-c", "redis-server --version | grep -o 'v=[0-9.]*'; dpkg-query -W -f='${db:Status-Abbrev} ${Package} ${Version}\\n' 'libssl*' 2>/dev/null | awk '/^ii/{print $2, $3}'"]

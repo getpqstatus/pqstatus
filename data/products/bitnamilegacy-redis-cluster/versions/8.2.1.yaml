@@ -1,0 +1,16 @@
+product: bitnamilegacy-redis-cluster
+version: 8.2.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-30T08:33:07+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: bitnamilegacy/redis-cluster:8.2.1
+      digest: sha256:00cd760641dc73dca95826e6be8fa2b02b844086c0e1d2314bec0f78c69aefaa
+      linked: 'v=8.2.1
+
+        libssl3 3.0.17-1~deb12u2'
