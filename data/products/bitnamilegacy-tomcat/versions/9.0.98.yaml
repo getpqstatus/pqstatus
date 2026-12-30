@@ -1,0 +1,20 @@
+product: bitnamilegacy-tomcat
+version: 9.0.98
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-30T14:40:17+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: bitnamilegacy/tomcat:9.0.98
+      digest: sha256:f7769cb0475ac8e9e3e69dab3e1a7defe9b357bc6f24d33493dab5d3bc6d1bf1
+      linked: 'Server number:  9.0.98.0
+
+        JVM Version:    21.0.5+11-LTS
+
+        libtcnative-1.so
+
+        libssl3 3.0.15-1~deb12u1'
