@@ -1,0 +1,16 @@
+product: bitnamilegacy-valkey
+version: 7.2.7
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-30T06:29:11+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: bitnamilegacy/valkey:7.2.7
+      digest: sha256:c46979d3bd5c59efc0459709bfb76606d7d6a9d81c2f779faab8d59900e58e59
+      linked: 'v=7.2.7
+
+        libssl3 3.0.15-1~deb12u1'
