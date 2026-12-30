@@ -1,0 +1,90 @@
+id: bitnamilegacy-neo4j
+name: Neo4j Community (Bitnami legacy image, bitnamilegacy/neo4j)
+category: server
+homepage: https://github.com/bitnami/containers/tree/main/bitnami/neo4j
+description: >-
+  Bitnami's Neo4j build (bitnamilegacy/neo4j; bitnami/neo4j had 14M+ pulls): frozen copies of
+  the Bitnami Neo4j Community images, which Bitnami stopped publishing as versioned
+  bitnami/neo4j tags in August 2025. Unlike the official image, Bitnami runs Neo4j on its own
+  JRE (/opt/bitnami/java; Java 17 even in the 5.26.11 build), so the HTTPS connector (Jetty on
+  JSSE, configured from the dbms.ssl.policy.https SSL policy) follows that Bitnami JRE. Neo4j
+  has no TLS group setting of its own (the policy only has tls_versions and ciphers); the
+  group list is the JDK's jdk.tls.namedGroups system property, passed with
+  server.jvm.additional. The policy's tls_versions defaults to TLSv1.2 only, and the hybrid
+  ML-KEM groups exist only in TLS 1.3, so enabling PQ also needs tls_versions=TLSv1.3.
+match:
+  docker: [bitnamilegacy/neo4j, bitnami/neo4j]
+versions:
+  source: {type: dockerhub, repository: bitnamilegacy/neo4j}
+  # Plain x.y.z tags (the newest rebuild of that release); the -debian-NN-rNN rebuilds and
+  # moving tags are left out. 3.x and 4.x use the older dbms.connector.* setting names.
+  include: '^\d+\.\d+\.\d+$'
+  min: "5.1.0"       # Nov 2022, Bitnami JRE 17: long before JSSE's hybrid ML-KEM groups
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are Neo4j releases (image tags, Community edition). The check bypasses
+  Bitnami's entrypoint and setup (which rewrite neo4j.conf from NEO4J_* variables, set a
+  password and keep data under /bitnami) and starts the image's own
+  /opt/bitnami/neo4j/bin/neo4j console as uid 1001 with NEO4J_CONF pointing at a fresh
+  neo4j.conf under /tmp. That file keeps the server.jvm.additional lines of the image's own
+  neo4j.conf (Bitnami's JVM flags) and sets everything else the official neo4j product sets
+  through its entrypoint: authentication off, all listeners on 0.0.0.0, the data (with the
+  default transactions and dumps below it), logs, run and import directories under /tmp, a
+  512 MB heap, and the HTTPS connector
+  (7473) enabled with the dbms.ssl.policy.https policy pointing at the test certificate and
+  key in /pq (no client certificate requested). No request is made: the probe only completes
+  the TLS handshake. The default run sets nothing else (the policy's default tls_versions
+  TLSv1.2 and the JRE's default named groups; the harmless -Dpqstatus.run=default only keeps
+  the added server.jvm.additional line non-empty in both runs); the configured run sets
+  dbms.ssl.policy.https.tls_versions=TLSv1.3 and server.jvm.additional
+  -Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1. A JRE that does not know
+  X25519MLKEM768 skips that name and refuses the PQ-only handshake with an alert, which is
+  the "unsupported" verdict. The Neo4j and Bitnami JRE versions are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "bitnamilegacy/neo4j:{version}"
+      port: 7473
+      entrypoint: /bin/bash
+      cmd:
+        - -c
+        - >-
+          rm -rf /tmp/pqneo && mkdir -p /tmp/pqneo/conf /tmp/pqneo/data /tmp/pqneo/logs
+          /tmp/pqneo/run /tmp/pqneo/import &&
+          { grep '^server.jvm.additional=' /opt/bitnami/neo4j/conf/neo4j.conf || true; } > /tmp/pqneo/conf/neo4j.conf &&
+          printf '%s\n'
+          'server.default_listen_address=0.0.0.0'
+          'dbms.security.auth_enabled=false'
+          'server.directories.data=/tmp/pqneo/data'
+          'server.directories.logs=/tmp/pqneo/logs'
+          'server.directories.run=/tmp/pqneo/run'
+          'server.directories.import=/tmp/pqneo/import'
+          'server.memory.heap.initial_size=512m'
+          'server.memory.heap.max_size=512m'
+          'server.memory.pagecache.size=128m'
+          'server.bolt.enabled=true'
+          'server.http.enabled=true'
+          'server.https.enabled=true'
+          'dbms.ssl.policy.https.enabled=true'
+          'dbms.ssl.policy.https.base_directory=/pq'
+          'dbms.ssl.policy.https.private_key=key.pem'
+          'dbms.ssl.policy.https.public_certificate=cert.pem'
+          'dbms.ssl.policy.https.client_auth=NONE'
+          'dbms.ssl.policy.https.tls_versions={{tls}}'
+          'server.jvm.additional={{jvm}}'
+          >> /tmp/pqneo/conf/neo4j.conf &&
+          exec /opt/bitnami/neo4j/bin/neo4j console
+      env:
+        JAVA_HOME: /opt/bitnami/java
+        NEO4J_HOME: /opt/bitnami/neo4j
+        NEO4J_CONF: /tmp/pqneo/conf
+      wait: 150s
+      default:
+        tls: TLSv1.2
+        jvm: "-Dpqstatus.run=default"
+      configured:
+        tls: TLSv1.3
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "dbms.ssl.policy.https.tls_versions=TLSv1.3 and server.jvm.additional=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      fingerprint: ["sh", "-c", "/opt/bitnami/neo4j/bin/neo4j --version 2>/dev/null | head -1; /opt/bitnami/java/bin/java -version 2>&1 | grep -v '^NOTE' | head -2"]
