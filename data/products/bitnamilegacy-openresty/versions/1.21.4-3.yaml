@@ -1,0 +1,24 @@
+product: bitnamilegacy-openresty
+version: 1.21.4-3
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-30T18:38:29+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: bitnamilegacy/openresty:1.21.4-3
+      digest: sha256:4fdc29f6be5ea398bd746529e1878ed720610507baa8557e5f6c665c2126b6a3
+      linked: 'openresty/1.21.4.3
+
+        built with OpenSSL 1.1.1n
+
+        debian 11.8'
+      note: server refused to start with the PQ group configured
+      log: '2026/12/30 18:37:49 [emerg] 1#1: SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1")
+        failed
+
+        nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1")
+        failed'
