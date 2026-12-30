@@ -1,0 +1,77 @@
+id: bitnamilegacy-elasticsearch
+name: Elasticsearch (Bitnami legacy image, bitnamilegacy/elasticsearch)
+category: server
+homepage: https://github.com/bitnami/containers/tree/main/bitnami/elasticsearch
+description: >-
+  Bitnami's Elasticsearch build (bitnamilegacy/elasticsearch; bitnami/elasticsearch had 117M+
+  pulls): frozen copies of the Bitnami Elasticsearch images, which Bitnami stopped publishing as
+  versioned bitnami/elasticsearch tags in August 2025. Unlike the official image, Bitnami runs
+  Elasticsearch on its own JRE (/opt/bitnami/java, set as ES_JAVA_HOME; Java 21 in the last
+  builds) instead of the JDK Elastic bundles, so the HTTPS layer (xpack.security.http.ssl,
+  Netty with an SSLContext from JSSE) follows that Bitnami JRE. Elasticsearch has no TLS group
+  setting of its own; the group list is the JDK's jdk.tls.namedGroups system property, passed
+  with ES_JAVA_OPTS.
+match:
+  docker: [bitnamilegacy/elasticsearch, bitnami/elasticsearch]
+versions:
+  source: {type: dockerhub, repository: bitnamilegacy/elasticsearch}
+  # Plain x.y.z tags (the newest rebuild of that release); the -debian-NN-rNN rebuilds and
+  # moving x / x.y tags are left out. 7.x is left out like in the elasticsearch product.
+  include: '^\d+\.\d+\.\d+$'
+  min: "8.10.0"   # 2023, Bitnami JRE 17/21: long before JSSE's hybrid ML-KEM groups
+  select: latest-patch-per-minor
+  since_per: minor   # 8.x and 9.x were released and rebuilt in parallel
+notes: >-
+  Version strings are Elasticsearch releases (image tags). The check bypasses Bitnami's
+  entrypoint and setup (which rewrite elasticsearch.yml from ELASTICSEARCH_* variables and, with
+  security on, also require transport TLS material) and starts the image's own
+  /opt/bitnami/elasticsearch/bin/elasticsearch (uid 1001, ES_JAVA_HOME=/opt/bitnami/java from
+  the image) with a private copy of the image's config directory (ES_PATH_CONF under /tmp, with
+  an empty elasticsearch.yml so Bitnami's path.data/path.logs under /bitnami and
+  /opt/bitnami, which the first attempt could not use without the setup scripts, are not read;
+  data and logs go to /tmp) as a single node (discovery.type=single-node, which also skips the production
+  bootstrap checks) with security on and HTTPS on 9200 bound to all interfaces:
+  xpack.security.http.ssl.certificate and .key point at copies of the test certificate and key
+  in that config directory's pq/ (Elasticsearch only reads key material from its config directory), and machine
+  learning is off to keep the node small. No request is made: the probe only completes the TLS
+  handshake. The default run passes no JVM option beyond the 512 MB heap (the JRE's default
+  named groups); the configured run adds -Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1
+  to ES_JAVA_OPTS. A JRE that does not know X25519MLKEM768 skips that name and refuses the
+  PQ-only handshake with an alert, which is the "unsupported" verdict. The Bitnami JRE version
+  is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "bitnamilegacy/elasticsearch:{version}"
+      port: 9200
+      env:
+        ES_JAVA_HOME: /opt/bitnami/java
+        ES_JAVA_OPTS: "-Xms512m -Xmx512m {{jvm}}"
+      entrypoint: /bin/sh
+      cmd:
+        - -c
+        - >-
+          rm -rf /tmp/pqes && mkdir -p /tmp/pqes/data /tmp/pqes/logs &&
+          cp -r /opt/bitnami/elasticsearch/config /tmp/pqes/config &&
+          : > /tmp/pqes/config/elasticsearch.yml &&
+          mkdir -p /tmp/pqes/config/pq &&
+          cp /pq/cert.pem /pq/key.pem /tmp/pqes/config/pq/ &&
+          ES_PATH_CONF=/tmp/pqes/config
+          exec /opt/bitnami/elasticsearch/bin/elasticsearch
+          -Epath.data=/tmp/pqes/data
+          -Epath.logs=/tmp/pqes/logs
+          -Ediscovery.type=single-node
+          -Ehttp.host=0.0.0.0
+          -Expack.security.enabled=true
+          -Expack.security.http.ssl.enabled=true
+          -Expack.security.http.ssl.certificate=pq/cert.pem
+          -Expack.security.http.ssl.key=pq/key.pem
+          -Expack.ml.enabled=false
+      wait: 150s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1 (ES_JAVA_OPTS, or a file in config/jvm.options.d)"
+      fingerprint: ["sh", "-c", "/opt/bitnami/java/bin/java -version 2>&1 | head -2"]
