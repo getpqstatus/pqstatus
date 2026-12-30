@@ -1,0 +1,18 @@
+product: bitnamilegacy-clickhouse
+version: 23.3.22
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-30T22:47:08+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: bitnamilegacy/clickhouse:23.3.22
+      digest: sha256:528905b3dda8d0301ff5326faa3f1ac430d5cb94ea65c6f0889c87fda2ec5181
+      linked: ClickHouse server version 23.3.22.3 (official build).
+      note: server refused to start with the PQ group configured
+      log: 'Application: DB::Exception: Listen [0.0.0.0]:8443 failed: Poco::Exception.
+        Code: 1000, e.code() = 0, SSL context exception: Unknown ECDH curve name:
+        X25519MLKEM768 (version 23.3.22.3 (official build))'
