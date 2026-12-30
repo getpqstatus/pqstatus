@@ -1,0 +1,90 @@
+id: bitnamilegacy-java
+name: Java (Bitnami legacy image, bitnamilegacy/java)
+category: runtime
+homepage: https://github.com/bitnami/containers/tree/main/bitnami/java
+description: >-
+  Bitnami's OpenJDK build (bitnamilegacy/java; bitnami/java had 2.9M+ pulls): frozen copies of
+  the Bitnami Java images (Debian 12 base, a full JDK in /opt/bitnami/java), which Bitnami
+  stopped publishing as versioned bitnami/java tags in August 2025. Bitnami builds its own JDK
+  and bundles the same JDK in its Java application images (Tomcat, Kafka, Elasticsearch...),
+  so its JCA providers are tested here separately from Eclipse Temurin.
+match:
+  docker: [bitnamilegacy/java, bitnami/java]
+versions:
+  source: {type: dockerhub, repository: bitnamilegacy/java}
+  # Release tags <jdk version>-<build> (21.0.7-9, 24.0.2-12); the -debian-NN-rNN rebuilds and
+  # the moving major tags are left out. Every JDK update is tracked (select: all), because
+  # ML-KEM/ML-DSA could arrive in an update release of an LTS line: JDK 21, 22 and 24 give 15
+  # versions. JDK 17 and older are left out: javax.crypto.KEM (used by the ML-KEM check) only
+  # exists since JDK 21, so the program would not compile there.
+  include: '^\d+\.\d+\.\d+-\d+$'
+  min: "21.0.0"   # Sept 2023, long before ML-KEM/ML-DSA in any OpenJDK (JDK 24, March 2025)
+  select: all
+  since_per: major   # the 21 LTS line, 22 and 24 were updated in parallel
+notes: >-
+  Version strings are image tags (<jdk version>-<build>); the JDK build that answered is
+  printed as a DETAIL line. Each check runs a single-file Java program with the image's own
+  java launcher in source-file mode (entrypoint java, bypassing Bitnami's welcome-banner
+  entrypoint script; the image ships javac and jdk.compiler, checked in the 21.0.7-9 layers).
+  The checks are the ubi9-openjdk-21 product's: the JDK APIs take no seed, so no known-answer
+  test is possible; they generate a key pair through the standard JCA names (ML-KEM-768,
+  ML-DSA-65), do a full round trip (encapsulate/decapsulate, sign/verify) and require the FIPS
+  203/204 sizes (ML-KEM-768 ciphertext 1088 bytes, ML-DSA-65 signature 3309 bytes). A JDK
+  without the algorithm throws NoSuchAlgorithmException for the standard name, which is the
+  "unsupported" verdict.
+capabilities:
+  ml-kem:
+    check:
+      type: docker-run
+      image: "bitnamilegacy/java:{version}"
+      files:
+        /src/Main.java: |
+          import java.security.*;
+          import java.util.Arrays;
+          import javax.crypto.KEM;
+
+          public class Main {
+            public static void main(String[] a) throws Exception {
+              System.out.println("PQSTATUS:DETAIL java=" + System.getProperty("java.runtime.version"));
+              KeyPair kp;
+              try { kp = KeyPairGenerator.getInstance("ML-KEM-768").generateKeyPair(); }
+              catch (NoSuchAlgorithmException e) { System.out.println("PQSTATUS:UNSUPPORTED " + e.getMessage()); return; }
+              KEM kem = KEM.getInstance("ML-KEM");
+              KEM.Encapsulated enc = kem.newEncapsulator(kp.getPublic()).encapsulate();
+              byte[] back = kem.newDecapsulator(kp.getPrivate()).decapsulate(enc.encapsulation()).getEncoded();
+              if (!Arrays.equals(enc.key().getEncoded(), back)) throw new RuntimeException("round-trip failed");
+              // No seeded key generation in the JCA API, so FIPS 203 sizes instead of a KAT.
+              if (enc.encapsulation().length != 1088) throw new RuntimeException("ciphertext size " + enc.encapsulation().length);
+              if (back.length != 32) throw new RuntimeException("shared secret size " + back.length);
+              System.out.println("PQSTATUS:DETAIL conformance=round-trip+fips-sizes");
+              System.out.println("PQSTATUS:SUPPORTED");
+            }
+          }
+      entrypoint: java
+      cmd: ["/src/Main.java"]
+  ml-dsa:
+    check:
+      type: docker-run
+      image: "bitnamilegacy/java:{version}"
+      files:
+        /src/Main.java: |
+          import java.security.*;
+
+          public class Main {
+            public static void main(String[] a) throws Exception {
+              System.out.println("PQSTATUS:DETAIL java=" + System.getProperty("java.runtime.version"));
+              KeyPair kp;
+              try { kp = KeyPairGenerator.getInstance("ML-DSA-65").generateKeyPair(); }
+              catch (NoSuchAlgorithmException e) { System.out.println("PQSTATUS:UNSUPPORTED " + e.getMessage()); return; }
+              Signature s = Signature.getInstance("ML-DSA");
+              s.initSign(kp.getPrivate()); s.update("pqstatus".getBytes()); byte[] sig = s.sign();
+              s.initVerify(kp.getPublic()); s.update("pqstatus".getBytes());
+              if (!s.verify(sig)) throw new RuntimeException("verify failed");
+              // No seeded key generation in the JCA API, so the FIPS 204 size instead of a KAT.
+              if (sig.length != 3309) throw new RuntimeException("signature size " + sig.length);
+              System.out.println("PQSTATUS:DETAIL conformance=round-trip+fips-size");
+              System.out.println("PQSTATUS:SUPPORTED");
+            }
+          }
+      entrypoint: java
+      cmd: ["/src/Main.java"]
