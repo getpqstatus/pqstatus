@@ -1,0 +1,25 @@
+product: bitnamilegacy-haproxy
+version: 2.9.12
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-30T10:39:46+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: bitnamilegacy/haproxy:2.9.12
+      digest: sha256:1493d78ea239eb897c2fa52b37f26361831bbf9486045c29e7c31d6429fa8612
+      linked: 'Built with OpenSSL version : OpenSSL 3.0.15 3 Sep 2024
+
+        Running on OpenSSL version : OpenSSL 3.0.15 3 Sep 2024
+
+        debian 12.8'
+      note: server refused to start with the PQ group configured
+      log: '9].
+
+        Proxy ''fe'': unable to set SSL curves list to ''X25519MLKEM768:X25519:P-256''
+        for bind '':8443'' at [/bitnami/haproxy/conf/haproxy.cfg:9].
+
+        [ALERT]    (1) : config : Fatal errors found in configuration.'
