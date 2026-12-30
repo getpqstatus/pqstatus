@@ -6,7 +6,7 @@ description: >-
   Bitnami's NATS Server build (bitnamilegacy/nats; bitnami/nats had 48M+ pulls): frozen copies
   of the Bitnami NATS images, which Bitnami stopped publishing as versioned bitnami/nats tags
   in August 2025. Bitnami compiles nats-server itself, with its own Go toolchain, into
-  /opt/bitnami/nats/bin on a Debian base, a separate build from library/nats. Client TLS is Go
+  /opt/bitnami/nats/bin on a Debian base (2.11+; 2.10.x images are scratch-based), a separate build from library/nats. Client TLS is Go
   crypto/tls with nats-server's own curve list (defaultCurvePreferences() when
   curve_preferences is not set); the X25519MLKEM768 name is accepted in curve_preferences only
   from 2.12, and older releases refuse to start with "unrecognized curve preference".
@@ -23,23 +23,23 @@ versions:
   select: latest-patch-per-minor
   since_per: minor   # each minor line got its own image rebuilds
 notes: >-
-  Version strings are NATS Server releases (image tags bitnamilegacy/nats:<version>). Older
-  images start through Bitnami's entrypoint.sh/run.sh and newer ones run nats-server directly,
-  so the check sets the entrypoint to the image's own binary, /opt/bitnami/nats/bin/nats-server
-  (uid 1001), with a config file that enables client TLS on 4222 with the test certificate and
+  Version strings are NATS Server releases (image tags bitnamilegacy/nats:<version>). Every
+  image in the matrix starts nats-server directly as uid 1001: the 2.10.x images are
+  scratch-based with ENTRYPOINT /nats-server, the 2.11.x ones Debian-based with ENTRYPOINT
+  nats-server on PATH (/opt/bitnami/nats/bin). So the check keeps the image's own entrypoint
+  and passes --config with a config file that enables client TLS on 4222 with the test certificate and
   handshake_first: true, so the TLS handshake starts immediately instead of after the plaintext
   INFO line (the probe speaks plain TLS). The default run sets no curve_preferences, so it shows
   that build's default curve list. The configured run sets
   curve_preferences: ["X25519MLKEM768", "X25519"]; releases that don't know the name exit with
   "unrecognized curve preference" (the "unsupported" verdict). "nats-server --version" and the
-  Debian release are recorded.
+  Debian release are recorded where the image has a shell (not the scratch-based 2.10.x ones).
 capabilities:
   tls-hybrid-kex:
     check:
       type: docker-tls-server
       image: "bitnamilegacy/nats:{version}"
       port: 4222
-      entrypoint: /opt/bitnami/nats/bin/nats-server
       files:
         /etc/pq/nats.conf: |
           port: 4222
