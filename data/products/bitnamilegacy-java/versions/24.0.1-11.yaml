@@ -1,0 +1,25 @@
+product: bitnamilegacy-java
+version: 24.0.1-11
+capabilities:
+  ml-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-30T18:32:44+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      java: 24.0.1+11
+      conformance: round-trip+fips-size
+      image: bitnamilegacy/java:24.0.1-11
+      digest: sha256:a58e77af98f86b8fc15cefa358cc28d3a644e4b872d3e7aad49cf2ec5ca4b409
+  ml-kem:
+    status: supported
+    method: certified
+    checked_at: '2026-12-30T18:32:43+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      java: 24.0.1+11
+      conformance: round-trip+fips-sizes
+      image: bitnamilegacy/java:24.0.1-11
+      digest: sha256:a58e77af98f86b8fc15cefa358cc28d3a644e4b872d3e7aad49cf2ec5ca4b409

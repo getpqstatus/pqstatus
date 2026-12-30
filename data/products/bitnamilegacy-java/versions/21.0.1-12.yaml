@@ -1,0 +1,25 @@
+product: bitnamilegacy-java
+version: 21.0.1-12
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-30T18:36:07+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      java: 21.0.1+12-LTS
+      reason: ML-DSA-65 KeyPairGenerator not available
+      image: bitnamilegacy/java:21.0.1-12
+      digest: sha256:e6aae04e8b77d02696e5f2a92333d28ce34493b72c98d923267cc0ee5c4faf5f
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-30T18:36:06+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      java: 21.0.1+12-LTS
+      reason: ML-KEM-768 KeyPairGenerator not available
+      image: bitnamilegacy/java:21.0.1-12
+      digest: sha256:e6aae04e8b77d02696e5f2a92333d28ce34493b72c98d923267cc0ee5c4faf5f
