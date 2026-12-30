@@ -1,0 +1,14 @@
+product: bitnamilegacy-rabbitmq
+version: 3.12.14
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-30T04:34:31+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: bitnamilegacy/rabbitmq:3.12.14
+      digest: sha256:8d6e76bd0d38c2578d1088d9c7067e0da4a76835dd750fa81c0e966ac75a6005
+      linked: RabbitMQ 3.12.14, OTP 26.2.5
