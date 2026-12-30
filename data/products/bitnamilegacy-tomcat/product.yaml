@@ -1,0 +1,77 @@
+id: bitnamilegacy-tomcat
+name: Apache Tomcat (Bitnami legacy image, bitnamilegacy/tomcat)
+category: server
+homepage: https://github.com/bitnami/containers/tree/main/bitnami/tomcat
+description: >-
+  Bitnami's Tomcat build (bitnamilegacy/tomcat; bitnami/tomcat had 9.6M+ pulls): frozen copies
+  of the Bitnami Tomcat images, which Bitnami stopped publishing as versioned bitnami/tomcat
+  tags in August 2025. Bitnami's setenv.sh puts Tomcat's lib/ directory on LD_LIBRARY_PATH to
+  load the Tomcat Native library shipped there, so with the AprLifecycleListener an HTTPS
+  connector uses Tomcat's OpenSSL implementation (the image's libssl, Debian 12 OpenSSL 3.0 in
+  the last builds); where tcnative does not load, the connector falls back to JSSE from the
+  Bitnami JRE bundled in the image. The group list is the groups attribute of SSLHostConfig.
+match:
+  docker: [bitnamilegacy/tomcat, bitnami/tomcat]
+versions:
+  source: {type: dockerhub, repository: bitnamilegacy/tomcat}
+  # Plain x.y.z tags (the newest rebuild of that release); the -debian-NN-rNN rebuilds and
+  # moving x.y tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "9.0.0"    # 2018, Debian OpenSSL 1.1: long before hybrid ML-KEM groups
+  select: latest-patch-per-minor
+  since_per: minor   # 9.0, 10.1 and 11.0 were released and rebuilt in parallel
+notes: >-
+  Version strings are Tomcat releases (image tags). The check bypasses Bitnami's entrypoint and
+  setup.sh (which edit server.xml from TOMCAT_* variables) and runs
+  /opt/bitnami/tomcat/bin/catalina.sh run (which sources Bitnami's setenv.sh) on its own
+  conf/server.xml, the same as the tomcat product: the stock listeners (including
+  AprLifecycleListener, which loads tcnative and so selects the OpenSSL implementation), one
+  NIO connector on 8443 with SSLEnabled and an SSLHostConfig whose Certificate is the test
+  certificate and key in PEM (certificateFile / certificateKeyFile), and an empty localhost
+  Host. No request is made: the probe only completes the TLS handshake. The default run has no
+  groups attribute (the TLS library's default group list); the configured run sets
+  groups="X25519MLKEM768,x25519,secp256r1". An OpenSSL without ML-KEM refuses that Groups
+  command, Tomcat logs "OpenSSLConf failed command" and the connector does not start
+  (config_rejected); a Tomcat without the groups attribute or without that group name ignores
+  it with a warning and the PQ-only handshake fails with an alert. Both are the "unsupported"
+  verdict. Tomcat, JRE, libssl and the tcnative library present in lib/ are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "bitnamilegacy/tomcat:{version}"
+      port: 8443
+      entrypoint: /opt/bitnami/tomcat/bin/catalina.sh
+      cmd: ["run"]
+      env:
+        JAVA_HOME: /opt/bitnami/java
+      files:
+        /opt/bitnami/tomcat/conf/server.xml: |
+          <?xml version="1.0" encoding="UTF-8"?>
+          <Server port="-1" shutdown="SHUTDOWN">
+            <Listener className="org.apache.catalina.startup.VersionLoggerListener" />
+            <Listener className="org.apache.catalina.core.AprLifecycleListener" />
+            <Listener className="org.apache.catalina.core.JreMemoryLeakPreventionListener" />
+            <Listener className="org.apache.catalina.core.ThreadLocalLeakPreventionListener" />
+            <Service name="Catalina">
+              <Connector port="8443" protocol="org.apache.coyote.http11.Http11NioProtocol"
+                         SSLEnabled="true" maxThreads="20">
+                <SSLHostConfig {{groups}}>
+                  <Certificate certificateFile="/pq/cert.pem"
+                               certificateKeyFile="/pq/key.pem" type="EC" />
+                </SSLHostConfig>
+              </Connector>
+              <Engine name="Catalina" defaultHost="localhost">
+                <Host name="localhost" appBase="/tmp" unpackWARs="false" autoDeploy="false"
+                      deployOnStartup="false" />
+              </Engine>
+            </Service>
+          </Server>
+      wait: 90s
+      default:
+        groups: ""
+      configured:
+        groups: 'groups="X25519MLKEM768,x25519,secp256r1"'
+      config_hint: '<SSLHostConfig groups="X25519MLKEM768,x25519,secp256r1">'
+      config_rejected: 'OpenSSLConf failed command \(name \[Groups\]|Could not apply OpenSSLConf|Error setting group list'
+      fingerprint: ["sh", "-c", "/opt/bitnami/tomcat/bin/version.sh 2>/dev/null | grep -E 'Server number|JVM Version'; ls /opt/bitnami/tomcat/lib | grep -m1 tcnative; dpkg-query -W -f '${Package} ${Version}\\n' 'libssl3*' 'libssl1*' 2>/dev/null | grep -v '^$' | head -2"]
