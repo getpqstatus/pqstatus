@@ -1,0 +1,14 @@
+product: acme-dns
+version: v0.6
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-30T00:40:15+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: joohoi/acme-dns:v0.6
+      digest: sha256:42e308ad1b753562fc7787a1bd2e9ba92f626c7d7f6f69f85930e16fe60062cf
+      linked: go1.9.2
