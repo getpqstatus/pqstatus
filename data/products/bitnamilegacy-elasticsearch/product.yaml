@@ -26,10 +26,13 @@ notes: >-
   entrypoint and setup (which rewrite elasticsearch.yml from ELASTICSEARCH_* variables and, with
   security on, also require transport TLS material) and starts the image's own
   /opt/bitnami/elasticsearch/bin/elasticsearch (uid 1001, ES_JAVA_HOME=/opt/bitnami/java from
-  the image) as a single node (discovery.type=single-node, which also skips the production
+  the image) with a private copy of the image's config directory (ES_PATH_CONF under /tmp, with
+  an empty elasticsearch.yml so Bitnami's path.data/path.logs under /bitnami and
+  /opt/bitnami, which the first attempt could not use without the setup scripts, are not read;
+  data and logs go to /tmp) as a single node (discovery.type=single-node, which also skips the production
   bootstrap checks) with security on and HTTPS on 9200 bound to all interfaces:
   xpack.security.http.ssl.certificate and .key point at copies of the test certificate and key
-  in config/pq (Elasticsearch only reads key material from its config directory), and machine
+  in that config directory's pq/ (Elasticsearch only reads key material from its config directory), and machine
   learning is off to keep the node small. No request is made: the probe only completes the TLS
   handshake. The default run passes no JVM option beyond the 512 MB heap (the JRE's default
   named groups); the configured run adds -Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1
@@ -49,9 +52,15 @@ capabilities:
       cmd:
         - -c
         - >-
-          mkdir -p /opt/bitnami/elasticsearch/config/pq &&
-          cp /pq/cert.pem /pq/key.pem /opt/bitnami/elasticsearch/config/pq/ &&
+          rm -rf /tmp/pqes && mkdir -p /tmp/pqes/data /tmp/pqes/logs &&
+          cp -r /opt/bitnami/elasticsearch/config /tmp/pqes/config &&
+          : > /tmp/pqes/config/elasticsearch.yml &&
+          mkdir -p /tmp/pqes/config/pq &&
+          cp /pq/cert.pem /pq/key.pem /tmp/pqes/config/pq/ &&
+          ES_PATH_CONF=/tmp/pqes/config
           exec /opt/bitnami/elasticsearch/bin/elasticsearch
+          -Epath.data=/tmp/pqes/data
+          -Epath.logs=/tmp/pqes/logs
           -Ediscovery.type=single-node
           -Ehttp.host=0.0.0.0
           -Expack.security.enabled=true
