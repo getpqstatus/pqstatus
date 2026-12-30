@@ -1,0 +1,64 @@
+id: bitnamilegacy-rabbitmq
+name: RabbitMQ (Bitnami legacy image, bitnamilegacy/rabbitmq)
+category: server
+homepage: https://github.com/bitnami/containers/tree/main/bitnami/rabbitmq
+description: >-
+  Bitnami's RabbitMQ build (bitnamilegacy/rabbitmq; bitnami/rabbitmq had 659M+ pulls): frozen
+  copies of the Bitnami RabbitMQ images, which Bitnami stopped publishing as versioned
+  bitnami/rabbitmq tags in August 2025. Its TLS listeners use Erlang/OTP's ssl application from
+  the OTP release Bitnami bundles in /opt/bitnami/erlang, so PQ key exchange follows that OTP
+  release: x25519mlkem768 is an ssl group from OTP 28.3 on. The group list is set with
+  supported_groups in the TLS options (advanced.config).
+match:
+  docker: [bitnamilegacy/rabbitmq, bitnami/rabbitmq]
+versions:
+  source: {type: dockerhub, repository: bitnamilegacy/rabbitmq}
+  # Plain x.y.z tags (the newest rebuild of that release); the -debian-NN-rNN rebuilds and
+  # moving x.y and latest tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "3.12.0"     # 2023, OTP 25/26: long before OTP's ML-KEM groups (28.3)
+  select: latest-patch-per-minor   # 3.12.14, 3.13.7, 4.0.9, 4.1.3
+  since_per: minor  # the minor lines were patched and rebuilt in parallel
+notes: >-
+  Version strings are image tags. The check runs the image's own entrypoint and run.sh with
+  Bitnami's documented TLS settings (RABBITMQ_SSL_CERTFILE/KEYFILE/CACERTFILE,
+  RABBITMQ_SSL_VERIFY=verify_none, RABBITMQ_SSL_FAIL_IF_NO_PEER_CERT=no), so Bitnami's setup
+  writes listeners.ssl.default = 5671 and the ssl_options into rabbitmq.conf. Bitnami has no
+  setting for TLS groups, so RABBITMQ_ADVANCED_CONFIG_FILE points at an advanced.config that
+  repeats the same listener and ssl_options (advanced.config replaces the whole ssl_options
+  key). The default run sets no group list (OTP's default groups); the configured run adds
+  {supported_groups, [x25519mlkem768, x25519, secp256r1]}. An OTP release without that group
+  rejects the option when the listener starts, so the broker fails to boot (the "unsupported"
+  verdict). The RabbitMQ version and the bundled OTP release are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "bitnamilegacy/rabbitmq:{version}"
+      port: 5671
+      files:
+        /pq-rabbitmq/advanced.config: |
+          [
+            {rabbit, [
+              {ssl_listeners, [5671]},
+              {ssl_options, [{certfile, "/pq/cert.pem"},
+                             {keyfile, "/pq/key.pem"},
+                             {cacertfile, "/pq/cert.pem"},
+                             {verify, verify_none},
+                             {fail_if_no_peer_cert, false}{{groups}}]}
+            ]}
+          ].
+      env:
+        RABBITMQ_SSL_CERTFILE: /pq/cert.pem
+        RABBITMQ_SSL_KEYFILE: /pq/key.pem
+        RABBITMQ_SSL_CACERTFILE: /pq/cert.pem
+        RABBITMQ_SSL_VERIFY: verify_none
+        RABBITMQ_SSL_FAIL_IF_NO_PEER_CERT: "no"
+        RABBITMQ_ADVANCED_CONFIG_FILE: /pq-rabbitmq/advanced.config
+      wait: 160s   # first boot starts the broker twice (user setup, then run.sh); below the probe's 180s limit
+      default:
+        groups: ""
+      configured:
+        groups: ", {supported_groups, [x25519mlkem768, x25519, secp256r1]}"
+      config_hint: "{supported_groups, [x25519mlkem768, x25519, secp256r1]} in rabbit ssl_options (advanced.config)"
+      fingerprint: ["sh", "-c", "echo \"RabbitMQ $APP_VERSION, OTP $(cat /opt/bitnami/erlang/lib/erlang/releases/*/OTP_VERSION 2>/dev/null)\""]
