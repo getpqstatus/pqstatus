@@ -1,0 +1,14 @@
+product: bitnamilegacy-kibana
+version: 8.13.4
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-30T16:43:12+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: bitnamilegacy/kibana:8.13.4
+      digest: sha256:bd82bce60d0ff32218b1d03ce7528e431450d822c7625ce647021eb890d3f24c
+      linked: v20.12.2 openssl 3.0.13+quic
