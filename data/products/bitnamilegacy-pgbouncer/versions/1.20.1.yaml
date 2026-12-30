@@ -1,0 +1,22 @@
+product: bitnamilegacy-pgbouncer
+version: 1.20.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-30T12:41:16+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: bitnamilegacy/pgbouncer:1.20.1
+      digest: sha256:b07dd4d461d61490ba5cba3b24083c9556ffb8fbed43dc51a5f511f2814d75cd
+      linked: 'PgBouncer 1.20.1
+
+        libssl1.1 1.1.1w-0+deb11u1
+
+        debian 11.8'
+      note: server refused to start with the PQ group configured
+      log: '2026-12-30 12:40:16.463 UTC [1] ERROR invalid client_tls_ecdhecurve: X25519MLKEM768
+
+        2026-12-30 12:40:16.463 UTC [1] FATAL TLS setup failed'

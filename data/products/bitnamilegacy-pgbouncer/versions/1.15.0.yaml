@@ -1,0 +1,18 @@
+product: bitnamilegacy-pgbouncer
+version: 1.15.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-30T12:45:36+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: bitnamilegacy/pgbouncer:1.15.0
+      digest: sha256:3082a68c2dfe8ba905ef524f4e8e63dee9d605d40360decca516c028becc8b7a
+      linked: 'PgBouncer 1.15.0
+
+        libssl1.1 1.1.1d-0+deb10u6
+
+        debian 10.10'
