@@ -1,0 +1,20 @@
+product: bitnamilegacy-etcd
+version: 3.6.4
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-30T04:33:14+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: bitnamilegacy/etcd:3.6.4
+      digest: sha256:c86c06f1ce6a08b6df21eb7a9655b1818778b64c85b5cbb8413ebf7534789730
+      linked: 'etcd Version: 3.6.4
+
+        Git SHA: 5400cdc
+
+        Go Version: go1.23.11
+
+        Go OS/Arch: linux/amd64'

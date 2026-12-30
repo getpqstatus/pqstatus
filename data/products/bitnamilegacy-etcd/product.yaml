@@ -1,0 +1,46 @@
+id: bitnamilegacy-etcd
+name: etcd (Bitnami legacy image, bitnamilegacy/etcd)
+category: server
+homepage: https://github.com/bitnami/containers/tree/main/bitnami/etcd
+description: >-
+  Bitnami's etcd build (bitnamilegacy/etcd; bitnami/etcd had 140M+ pulls): frozen copies of the
+  Bitnami etcd images, which Bitnami stopped publishing as versioned bitnami/etcd tags in August
+  2025. etcd's client TLS listener uses Go's crypto/tls with no curve setting (only a minimum
+  TLS version and optional cipher suites), so PQ key exchange follows the Go toolchain and
+  go.mod language version of the etcd binary in each image (X25519MLKEM768 is on by default
+  from Go 1.24 for modules that declare go 1.24 or later).
+match:
+  docker: [bitnamilegacy/etcd, bitnami/etcd]
+versions:
+  source: {type: dockerhub, repository: bitnamilegacy/etcd}
+  # Plain x.y.z tags (the newest rebuild of that release); the -debian-NN-rNN rebuilds and
+  # moving x.y and latest tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "3.4.0"       # 2019, Go 1.12: years before ML-KEM in crypto/tls
+  select: latest-patch-per-minor   # 3.4.35, 3.5.21, 3.6.4
+  since_per: minor   # 3.4, 3.5 and 3.6 were patched and rebuilt in parallel
+notes: >-
+  Version strings are image tags. Bitnami's entrypoint and run.sh changed layout over the years
+  (/entrypoint.sh with cmd etcd up to 3.4.x, /opt/bitnami/scripts/etcd/ later) and its setup
+  starts etcd in the background for authentication setup, so the check runs the image's own
+  /opt/bitnami/etcd/bin/etcd directly as the image user (uid 1001), with a fresh data dir in
+  /tmp and the client listener on https://0.0.0.0:2379 with the test certificate and key (no
+  client certificate required), as in the etcd product. etcd has no group or curve setting, so
+  there is no configured run: the default handshake is the whole answer. "etcd --version"
+  (which names the Go version) is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "bitnamilegacy/etcd:{version}"
+      port: 2379
+      entrypoint: /opt/bitnami/etcd/bin/etcd
+      cmd:
+        - "--name=pq"
+        - "--data-dir=/tmp/pq.etcd"
+        - "--listen-client-urls=https://0.0.0.0:2379"
+        - "--advertise-client-urls=https://127.0.0.1:2379"
+        - "--cert-file=/pq/cert.pem"
+        - "--key-file=/pq/key.pem"
+      wait: 60s
+      fingerprint: ["/opt/bitnami/etcd/bin/etcd", "--version"]
