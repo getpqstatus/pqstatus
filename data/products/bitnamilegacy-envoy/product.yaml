@@ -1,0 +1,62 @@
+id: bitnamilegacy-envoy
+name: Envoy Proxy (Bitnami legacy image, bitnamilegacy/envoy)
+category: server
+homepage: https://github.com/bitnami/containers/tree/main/bitnami/envoy
+description: >-
+  Bitnami's Envoy build (bitnamilegacy/envoy; bitnami/envoy had 24M+ pulls): frozen copies of
+  the Bitnami Envoy images, which Bitnami stopped publishing as versioned bitnami/envoy tags in
+  August 2025. Envoy statically links its own BoringSSL, so PQ support follows the Envoy release
+  (not the Debian base) and Envoy's own default ECDH curve list.
+match:
+  docker: [bitnamilegacy/envoy, bitnami/envoy]
+versions:
+  source: {type: dockerhub, repository: bitnamilegacy/envoy}
+  # Plain x.y.z tags (the newest rebuild of that release); the -debian-NN-rNN rebuilds and
+  # moving x.y tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "1.24.0"   # the oldest line on bitnamilegacy (2022, Debian 11): long before ML-KEM in BoringSSL
+  select: latest-patch-per-minor
+  since_per: minor   # release branches got patch releases and image rebuilds in parallel
+notes: >-
+  The image's entrypoint is the envoy binary itself (/opt/bitnami/envoy/bin/envoy, user 1001),
+  so the check passes its own bootstrap with -c: one static listener on 8443 that answers with
+  the direct_response network filter, behind a DownstreamTlsContext with the test certificate
+  and TLS 1.3 as the minimum. The default run leaves tls_params.ecdh_curves unset (Envoy's
+  built-in default list); the configured run sets ecdh_curves [X25519MLKEM768, X25519, P-256].
+  An Envoy whose BoringSSL does not know the group name refuses the bootstrap and exits, which
+  the harness records as "server refused to start with the PQ group configured" (the same image
+  started with the default config). The Envoy version line is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "bitnamilegacy/envoy:{version}"
+      port: 8443
+      cmd: ["-c", "/etc/envoy/envoy.yaml", "--log-level", "warn"]
+      files:
+        /etc/envoy/envoy.yaml: |
+          static_resources:
+            listeners:
+            - name: pq
+              address: {socket_address: {address: 0.0.0.0, port_value: 8443}}
+              filter_chains:
+              - filters:
+                - name: envoy.filters.network.direct_response
+                  typed_config:
+                    "@type": type.googleapis.com/envoy.extensions.filters.network.direct_response.v3.Config
+                    response: {inline_string: "ok"}
+                transport_socket:
+                  name: envoy.transport_sockets.tls
+                  typed_config:
+                    "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.DownstreamTlsContext
+                    common_tls_context:
+                      tls_params:
+                        tls_minimum_protocol_version: TLSv1_3
+                        {{curves}}
+                      tls_certificates:
+                      - certificate_chain: {filename: /pq/cert.pem}
+                        private_key: {filename: /pq/key.pem}
+      configured:
+        curves: "ecdh_curves: [X25519MLKEM768, X25519, P-256]"
+      config_hint: "common_tls_context.tls_params.ecdh_curves: [X25519MLKEM768, X25519, P-256]"
+      fingerprint: ["/opt/bitnami/envoy/bin/envoy", "--version"]
