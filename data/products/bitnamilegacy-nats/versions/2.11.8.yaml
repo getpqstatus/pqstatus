@@ -1,0 +1,17 @@
+product: bitnamilegacy-nats
+version: 2.11.8
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-30T10:41:05+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: bitnamilegacy/nats:2.11.8
+      digest: sha256:fa0cfba6034a94453dc687aa5c5514f89efa029c09c83620365c444207268df3
+      linked: 'OCI runtime exec failed: exec failed: unable to start container process:
+        exec: "sh": executable file not found in $PATH'
+      note: server refused to start with the PQ group configured
+      log: 'nats-server: /etc/pq/nats.conf:6:24: unrecognized curve preference X25519MLKEM768'
