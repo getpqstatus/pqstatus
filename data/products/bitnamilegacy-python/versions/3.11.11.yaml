@@ -1,0 +1,18 @@
+product: bitnamilegacy-python
+version: 3.11.11
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-30T06:36:21+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: bitnamilegacy/python:3.11.11
+      digest: sha256:8339c18d82551e75605f8b0291aedd2d910946f2cfc19985a736b1a146a465d6
+      linked: OpenSSL 3.0.15 3 Sep 2024
+      note: server refused to start with the PQ group configured
+      log: "cent call last):\n  File \"/srv/server.py\", line 7, in <module>\n   \
+        \ ctx.set_groups(\"X25519MLKEM768:X25519:secp256r1\")\n    ^^^^^^^^^^^^^^\n\
+        AttributeError: 'SSLContext' object has no attribute 'set_groups'"
