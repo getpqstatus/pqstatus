@@ -1,0 +1,46 @@
+id: bitnamilegacy-grafana
+name: Grafana (Bitnami legacy image, bitnamilegacy/grafana)
+category: server
+homepage: https://github.com/bitnami/containers/tree/main/bitnami/grafana
+description: >-
+  Bitnami's Grafana build (bitnamilegacy/grafana; bitnami/grafana had 72M+ pulls): frozen copies
+  of the Bitnami Grafana images, which Bitnami stopped publishing as versioned bitnami/grafana
+  tags in August 2025. Bitnami compiles Grafana itself into /opt/bitnami/grafana on a Debian 12
+  base, a separate build from grafana/grafana. With protocol = https Grafana's HTTP server uses
+  crypto/tls with no curve or group setting, so PQ key exchange follows the Go toolchain and the
+  go.mod language version of each release (X25519MLKEM768 is on by default from Go 1.24 for
+  modules that declare go 1.24 or later; upstream v11.6.0 declares go 1.23.7, v12.0.0 go 1.24.2).
+match:
+  docker: [bitnamilegacy/grafana, bitnami/grafana]
+versions:
+  source: {type: dockerhub, repository: bitnamilegacy/grafana}
+  # Plain x.y.z tags (the newest rebuild of that release); the -debian-NN-rNN rebuilds and
+  # moving x.y tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "11.0.0"     # May 2024, go 1.21.10 in go.mod: before Go's default ML-KEM
+  select: latest-patch-per-minor
+  since_per: minor  # each minor line got its own image rebuilds
+notes: >-
+  Version strings are Grafana releases (image tags bitnamilegacy/grafana:<version>). The check
+  runs the image's own entrypoint.sh and run.sh (uid 1001; SQLite, port 3000), which start
+  "grafana server" with Bitnami's grafana.ini; HTTPS is turned on through Grafana's own
+  documented environment overrides GF_SERVER_PROTOCOL=https, GF_SERVER_CERT_FILE and
+  GF_SERVER_CERT_KEY pointing at the test certificate and key (Bitnami's setup.sh leaves GF_*
+  variables to Grafana). Grafana runs its database migrations before it listens, hence the longer
+  wait. Grafana has no curve or group setting, so there is no configured run: the default
+  handshake is the whole answer. "grafana --version", the Go release embedded in the binary and
+  the Debian release are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "bitnamilegacy/grafana:{version}"
+      port: 3000
+      env:
+        GF_SERVER_PROTOCOL: https
+        GF_SERVER_CERT_FILE: /pq/cert.pem
+        GF_SERVER_CERT_KEY: /pq/key.pem
+        GF_ANALYTICS_REPORTING_ENABLED: "false"
+        GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      wait: 120s
+      fingerprint: ["sh", "-c", "grafana --version 2>&1 | head -1; grep -a -o -m1 'go1\\.[0-9]*\\.[0-9]*' /opt/bitnami/grafana/bin/grafana | head -1; echo debian $(cat /etc/debian_version)"]

@@ -1,0 +1,19 @@
+product: bitnamilegacy-grafana
+version: 12.1.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-30T12:36:39+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: bitnamilegacy/grafana:12.1.0
+      digest: sha256:ebff9da642d1e1822505f5d1e802cd6ce02b0adca29aacb3467f1cd55faf1cb8
+      linked: 'grafana version 12.1.0-pre
+
+        go1.24.5
+
+        debian 12.11'
+      negotiated: X25519MLKEM768
