@@ -1,0 +1,22 @@
+product: linuxserver-swag
+version: 2.10.0-ls303
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-30T00:58:49+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/swag:2.10.0-ls303
+      digest: sha256:abfff782b78e95383fb9d4140780292b0bb9a3894480afc157272f2481f298af
+      linked: 'built with OpenSSL 3.1.4
+
+        OpenSSL 3.1.5 30 Jan 2024 (Library: OpenSSL 3.1.5 30 Jan 2024)
+
+        certbot 2.10.0'
+      note: server rejected the PQ group setting
+      log: 'nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed (SSL: error:0A080106:SSL routines::passed invalid argument:group ''X25519MLKEM768''
+        cannot be set)'

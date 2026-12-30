@@ -1,0 +1,19 @@
+product: linuxserver-swag
+version: 5.8.0-ls495
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-30T00:41:06+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/swag:5.8.0-ls495
+      digest: sha256:705de71e24e98f3a2907664d6ae37a83d85001748abedf0d10904b928f191029
+      linked: 'built with OpenSSL 3.5.9
+
+        OpenSSL 3.5.9 29 Sep 2026 (Library: OpenSSL 3.5.9 29 Sep 2026)
+
+        certbot 5.8.0'
+      negotiated: X25519MLKEM768
