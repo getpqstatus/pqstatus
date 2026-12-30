@@ -1,0 +1,16 @@
+product: bitnamilegacy-cassandra
+version: 5.0.3
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-30T14:38:38+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: bitnamilegacy/cassandra:5.0.3
+      digest: sha256:961b8f9e8031185b10073d1fa9f82614c443bcebfbf5ffcf8bd40344cbceb9e6
+      linked: 'OpenJDK Runtime Environment (build 11.0.26+9-LTS)
+
+        netty-tcnative-boringssl-static-2.0.61.Final'
