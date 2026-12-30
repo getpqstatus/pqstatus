@@ -1,0 +1,15 @@
+product: linuxserver-ombi
+version: v4.47.1-ls240
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-30T00:40:10+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/ombi:v4.47.1-ls240
+      digest: sha256:8bf174e9675736d1ef39ead16e3012282962f72a7272284069f4c2a343d23bed
+      linked: "libssl3\t libssl3t64:amd64\t3.0.13-0ubuntu3.6 PRETTY_NAME=\"Ubuntu\
+        \ 24.04.3 LTS\""

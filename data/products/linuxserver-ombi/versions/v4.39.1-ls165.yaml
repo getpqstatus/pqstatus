@@ -1,0 +1,14 @@
+product: linuxserver-ombi
+version: v4.39.1-ls165
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-30T00:40:45+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/ombi:v4.39.1-ls165
+      digest: sha256:ad3f58265269caba90574fd4bd811ed11bb0375c6135058ee41e7f750b03b360
+      linked: "libssl3:amd64\t3.0.2-0ubuntu1.10 PRETTY_NAME=\"Ubuntu 22.04.2 LTS\""
