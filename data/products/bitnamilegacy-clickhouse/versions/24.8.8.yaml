@@ -1,0 +1,18 @@
+product: bitnamilegacy-clickhouse
+version: 24.8.8
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-30T22:40:27+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: bitnamilegacy/clickhouse:24.8.8
+      digest: sha256:c96ab46dd6ffc09e2254b9e99e04aa171b8ef05916b3b10db64477043e39ad39
+      linked: ClickHouse server version 24.8.8.17 (official build).
+      note: server refused to start with the PQ group configured
+      log: "kHouseServer(int, char**) @ 0x000000000d322406\n10. main @ 0x0000000007da856e\n\
+        11. ? @ 0x00007f7d310d124a\n12. ? @ 0x00007f7d310d1305\n13. _start @ 0x00000000061d302e\n\
+        \ (version 24.8.8.17 (official build))"

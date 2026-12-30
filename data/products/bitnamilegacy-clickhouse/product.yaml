@@ -1,0 +1,70 @@
+id: bitnamilegacy-clickhouse
+name: ClickHouse server (Bitnami legacy image, bitnamilegacy/clickhouse)
+category: server
+homepage: https://github.com/bitnami/containers/tree/main/bitnami/clickhouse
+description: >-
+  Bitnami's ClickHouse build (bitnamilegacy/clickhouse; bitnami/clickhouse had 4.2M+ pulls):
+  frozen copies of the Bitnami ClickHouse images, which Bitnami stopped publishing as
+  versioned bitnami/clickhouse tags in August 2025. ClickHouse statically links its own
+  OpenSSL and serves HTTPS and the secure native port through its fork of Poco NetSSL. The
+  only key-exchange setting there is openSSL.server.ecdhCurve, which Poco's Context::initECDH
+  looks up as one EC curve (default prime256v1) and installs with SSL_CTX_set_tmp_ecdh, so a
+  hybrid ML-KEM group name cannot be configured there ("Unknown ECDH curve name"); whether the
+  default handshake offers one depends on the OpenSSL build bundled with each release.
+match:
+  docker: [bitnamilegacy/clickhouse, bitnami/clickhouse]
+versions:
+  source: {type: dockerhub, repository: bitnamilegacy/clickhouse}
+  # Plain x.y.z tags (the newest rebuild of that release) of the LTS lines only (.3 and .8),
+  # like the clickhouse product; the monthly stable lines, the -debian-NN-rNN rebuilds and the
+  # moving tags are left out to keep the matrix small.
+  include: '^\d+\.(3|8)\.\d+$'
+  min: "23.3.0"   # 2023 LTS: long before hybrid ML-KEM groups in OpenSSL
+  select: latest-patch-per-minor
+  since_per: minor
+notes: >-
+  Version strings are ClickHouse releases (image tags), LTS lines only. The check runs the
+  image's own Bitnami entrypoint and default command (setup, then clickhouse-server with
+  Bitnami's config.xml and --listen_host=0.0.0.0) with ALLOW_EMPTY_PASSWORD=yes (Bitnami's
+  setup refuses to start without a password otherwise) and mounts
+  /opt/bitnami/clickhouse/etc/config.d/pqstatus.xml: https_port 8443 and openSSL.server
+  certificateFile and privateKeyFile pointing at the test certificate and key. No request is
+  made: the probe only completes the TLS handshake. The default run sets no ecdhCurve (Poco
+  installs prime256v1); the configured run sets <ecdhCurve>X25519MLKEM768</ecdhCurve>. Poco
+  looks that name up as an EC curve, finds none and refuses it ("Unknown ECDH curve name"):
+  either the server does not start or the HTTPS listener fails, and the log line is the
+  "unsupported" verdict (config_rejected). Bitnami already logs to the console; the config
+  file lowers the level from trace to warning so the server's own error stays in the
+  container log tail the check reads. The ClickHouse version is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "bitnamilegacy/clickhouse:{version}"
+      port: 8443
+      files:
+        /opt/bitnami/clickhouse/etc/config.d/pqstatus.xml: |
+          <clickhouse>
+            <logger>
+              <console>1</console>
+              <level>warning</level>
+            </logger>
+            <https_port>8443</https_port>
+            <openSSL>
+              <server>
+                <certificateFile>/pq/cert.pem</certificateFile>
+                <privateKeyFile>/pq/key.pem</privateKeyFile>
+                {{curve}}
+              </server>
+            </openSSL>
+          </clickhouse>
+      env:
+        ALLOW_EMPTY_PASSWORD: "yes"
+      wait: 120s
+      default:
+        curve: ""
+      configured:
+        curve: "<ecdhCurve>X25519MLKEM768</ecdhCurve>"
+      config_hint: "<openSSL><server><ecdhCurve>X25519MLKEM768</ecdhCurve></server></openSSL>"
+      config_rejected: "Unknown ECDH curve name|Cannot create ECDH curve"
+      fingerprint: ["/opt/bitnami/clickhouse/bin/clickhouse-server", "--version"]
