@@ -1,0 +1,18 @@
+product: bitnamilegacy-fluentd
+version: 1.19.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-30T12:38:34+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: bitnamilegacy/fluentd:1.19.0
+      digest: sha256:3e149d6a31e5e1107f64dd6da4a827b85656f165ee6f24186dea3e07812135d0
+      linked: 'fluentd 1.19.0
+
+        OpenSSL 3.0.16 11 Feb 2025
+
+        debian 12.11'
