@@ -1,0 +1,18 @@
+product: bitnamilegacy-cassandra
+version: 5.0.5
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: JVM_EXTRA_OPTS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1
+    checked_at: '2026-12-30T14:37:12+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: bitnamilegacy/cassandra:5.0.5
+      digest: sha256:dee44839be6c0d35cb57b6eca6e396261c29b721f8989450e9cb8e4a414147f1
+      linked: 'OpenJDK Runtime Environment (build 11.0.28+12-LTS)
+
+        netty-tcnative-boringssl-static-2.0.70.Final'
+      negotiated: X25519MLKEM768
