@@ -1,0 +1,49 @@
+id: bitnamilegacy-mongodb
+name: MongoDB (Bitnami legacy image, bitnamilegacy/mongodb)
+category: server
+homepage: https://github.com/bitnami/containers/tree/main/bitnami/mongodb
+description: >-
+  Bitnami's MongoDB images (bitnamilegacy/mongodb): frozen copies of the Bitnami MongoDB
+  builds, which Bitnami stopped publishing as versioned bitnami/mongodb tags (1.7B+ pulls) in
+  August 2025. mongod lives in /opt/bitnami/mongodb on a Debian base (Debian 10 for 4.2, 11
+  for 5.0, 12 for the 2025 rebuilds of 6.0 to 8.0) and does its direct TLS on the
+  wire-protocol port with that base's system OpenSSL. mongod has no setting for TLS
+  key-exchange groups (ECDHE groups are left to SSL_CTX_set_ecdh_auto), so PQ is on exactly
+  when that OpenSSL enables it by default.
+match:
+  docker: [bitnamilegacy/mongodb, bitnami/mongodb]
+versions:
+  source: {type: dockerhub, repository: bitnamilegacy/mongodb}
+  # Plain x.y.z tags (the newest rebuild of that release); the -debian-NN-rNN rebuilds and
+  # moving x.y and latest tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "4.2.0"       # --tlsMode/--tls* options exist from 4.2; OpenSSL 1.1.1, no ML-KEM
+  select: latest-patch-per-minor   # 4.2.21, 4.4.15, 5.0.24, 6.0.13, 7.0.15, 8.0.13
+  since_per: minor   # the minor lines were patched and rebuilt in parallel
+notes: >-
+  Version strings are MongoDB releases (image tags bitnamilegacy/mongodb:<version>). Bitnami's
+  entrypoint scripts write their own mongod.conf and wait for initialisation, so the check
+  bypasses them and runs the image's own /opt/bitnami/mongodb/bin/mongod, as the image's uid
+  1001, with a fresh database in /tmp, --tlsMode requireTLS, the test certificate and key
+  (--tlsCertificateKeyFile /pq/combined.pem), the same self-signed certificate as --tlsCAFile
+  (mongod refuses TLS without a chain of trust) and --tlsAllowConnectionsWithoutCertificates,
+  so the probe needs no client certificate. These are the flags of the mongodb product. There
+  is no group setting and therefore no configured run: the default handshake is the whole
+  answer. "mongod --version" (which names the OpenSSL it runs with) and the Debian release are
+  recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "bitnamilegacy/mongodb:{version}"
+      port: 27017
+      entrypoint: /bin/sh
+      cmd:
+        - "-c"
+        - >-
+          mkdir -p /tmp/pq-db &&
+          exec /opt/bitnami/mongodb/bin/mongod --dbpath /tmp/pq-db --bind_ip_all --port 27017
+          --tlsMode requireTLS --tlsCertificateKeyFile /pq/combined.pem --tlsCAFile /pq/cert.pem
+          --tlsAllowConnectionsWithoutCertificates
+      wait: 60s
+      fingerprint: ["sh", "-c", "/opt/bitnami/mongodb/bin/mongod --version | grep -E 'db version|\"running\"'; echo debian $(cat /etc/debian_version)"]

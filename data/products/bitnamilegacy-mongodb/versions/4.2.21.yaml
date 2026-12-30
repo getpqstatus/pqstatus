@@ -1,0 +1,18 @@
+product: bitnamilegacy-mongodb
+version: 4.2.21
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-30T02:51:48+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: bitnamilegacy/mongodb:4.2.21
+      digest: sha256:04bee427f916fd5dc0007fa539128c2a997e8ec44a9e7f80469919d5e5f60dc3
+      linked: 'db version v4.2.21
+
+        debian 10.12'
+      note: closes the connection when offered only post-quantum key exchange, while
+        a classical handshake (X25519) succeeds
