@@ -1,0 +1,16 @@
+product: bitnamilegacy-kafka
+version: 3.8.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-30T14:32:12+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: bitnamilegacy/kafka:3.8.1
+      digest: sha256:945bed29b8a1026d1c27fe1440ba039910746a49e7b6f17708960aed4f99157b
+      linked: 'OpenJDK Runtime Environment (build 17.0.13+12-LTS)
+
+        debian 12.8'
