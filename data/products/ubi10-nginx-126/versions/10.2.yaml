@@ -1,0 +1,23 @@
+product: ubi10-nginx-126
+version: '10.2'
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-31T10:32:49+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: registry.access.redhat.com/ubi10/nginx-126:10.2
+      digest: sha256:903aca1f9fa61c438f3629b35e5e66bbeac25e370608c9875cf996123dfb62e1
+      linked: 'built with OpenSSL 3.5.5
+
+        running with OpenSSL 3.5.8
+
+        nginx-1.26.3-6.el10_2.7.x86_64
+
+        openssl-libs-3.5.8-2.el10_2.x86_64
+
+        DEFAULT'
+      negotiated: X25519MLKEM768

@@ -1,0 +1,23 @@
+product: ubi10-nginx-126
+version: '10.0'
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-31T10:33:41+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: registry.access.redhat.com/ubi10/nginx-126:10.0
+      digest: sha256:f2845297b141d1ce5214d404474f7925c1eb0b490b3bc514ae97399a5e16b9e4
+      linked: 'built with OpenSSL 3.2.2
+
+        nginx-1.26.3-1.el10.x86_64
+
+        openssl-libs-3.2.2-16.el10_0.4.x86_64
+
+        DEFAULT'
+      note: server refused to start with the PQ group configured
+      log: 'nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1")
+        failed'
