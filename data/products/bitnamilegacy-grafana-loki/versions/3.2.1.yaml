@@ -1,0 +1,20 @@
+product: bitnamilegacy-grafana-loki
+version: 3.2.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-31T02:37:10+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: bitnamilegacy/grafana-loki:3.2.1
+      digest: sha256:42cc92dc8b48d90a59339023ff60968496c980f1992d61e8fe0cc4eaa751f909
+      linked: "loki, version 3.2.1 (branch: HEAD, revision: 3c386cc5)\n  build user:\
+        \       root@0ce1241202fe\n  build date:       2024-11-07T00:31:10Z\n  go\
+        \ version:       go1.22.9\n  platform:         linux/amd64\n  tag"
+      note: server refused to start with the PQ group configured
+      log: 'flag provided but not defined: -server.tls-curve-preferences
+
+        Run with -help to get list of available parameters'
