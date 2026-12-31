@@ -143,13 +143,16 @@ capabilities:
           }
       setup: |
         cargo generate-lockfile --quiet
-        core=$(cargo pkgid mls-rs-core | sed 's/.*[@#]//')
+        # The mls-rs-core that mls-rs itself uses (a release's other crates, e.g. 0.46.0's
+        # mls-rs-identity-x509, may pull an older mls-rs-core into the lockfile too).
+        core=$(cargo tree -p mls-rs --depth 1 -e normal --prefix none | awk '$1=="mls-rs-core"{print substr($2,2)}')
+        test -n "$core"
         read -r awslc feat < <(curl -fsSL https://index.crates.io/ml/s-/mls-rs-crypto-awslc | python3 pick.py "$core")
         if [ -n "$feat" ]; then dep="{ version = \"=$awslc\", features = [\"post-quantum\"] }"; else dep="\"=$awslc\""; fi
         sed -i "/^\[dependencies\]/a mls-rs-crypto-awslc = $dep" Cargo.toml
         echo "mls-rs-core $core, mls-rs-crypto-awslc $awslc ${feat:-without post-quantum}" | tee provider.txt
         cargo generate-lockfile --quiet
-        test "$(grep -c '^name = "mls-rs-core"$' Cargo.lock)" = 1
+        test "$(cargo tree -p mls-rs-crypto-awslc --depth 1 -e normal --prefix none | awk '$1=="mls-rs-core"{print substr($2,2)}')" = "$core"
         cargo build --quiet --release
       timeout: 120
       code: |
