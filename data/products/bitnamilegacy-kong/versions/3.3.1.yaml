@@ -1,0 +1,22 @@
+product: bitnamilegacy-kong
+version: 3.3.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-31T06:37:17+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: bitnamilegacy/kong:3.3.1
+      digest: sha256:65b8474cc5c8f2c7114658339d3a0ca70232a89a0ead82b75d113a2e270c0ae5
+      linked: 'init_worker_by_lua:53: in function <init_worker_by_lua:51>
+
+        built with OpenSSL 1.1.1n
+
+        libssl.so.1.1 => /opt/bitnami/kong/openssl/lib/libssl.so.1.1'
+      note: server refused to start with the PQ group configured
+      log: "SL_CTX_set1_curves_list(\"X25519MLKEM768:X25519:prime256v1\") failed\n\
+        nginx: configuration file /opt/bitnami/kong/server/nginx.conf test failed\n\
+        \n\n  Run with --v (verbose) or --vv (debug) for more details"

@@ -1,0 +1,73 @@
+id: bitnamilegacy-kong
+name: Kong Gateway OSS (Bitnami legacy image, bitnamilegacy/kong)
+category: server
+homepage: https://github.com/bitnami/containers/tree/main/bitnami/kong
+description: >-
+  Bitnami's Kong build (bitnamilegacy/kong; bitnami/kong had 1.9M+ pulls): frozen copies of
+  the Bitnami Kong images, which Bitnami stopped publishing as versioned bitnami/kong tags in
+  August 2025. Kong runs on Bitnami's own OpenResty build (/opt/bitnami/kong/openresty) on a
+  Debian 12 base, not Kong Inc.'s packages, so PQ key exchange follows the OpenSSL that
+  nginx binary was built with and loads (recorded), which may differ from the official
+  image's bundled OpenSSL.
+match:
+  docker: [bitnamilegacy/kong, bitnami/kong]
+versions:
+  source: {type: dockerhub, repository: bitnamilegacy/kong}
+  # Plain x.y.z tags (the newest rebuild of that release); the -debian-NN-rNN rebuilds and the
+  # moving x / x.y tags are left out. 1.x/2.x are left out like in the kong product.
+  include: '^\d+\.\d+\.\d+$'
+  # 3.5.0 is left out: that Bitnami image ships no OpenResty at all (no openresty/bin/resty,
+  # no LuaJIT, no openresty/nginx/sbin/nginx; only a plain /opt/bitnami/nginx), so the kong CLI
+  # (#!/usr/bin/env resty) cannot run and Kong never starts; the image cannot answer either way.
+  exclude: '^3\.5\.0$'
+  # 3.1 (2022, long before OpenSSL's hybrid ML-KEM groups in 3.5). 3.0.x is left out: Bitnami's
+  # 3.0.1 OpenResty build lacks the lua-resty-lmdb module Kong 3.0 requires, so its nginx
+  # refuses Kong's own nginx.conf ("unknown directive lmdb_environment_path") and Kong never
+  # starts in any mode; that image cannot answer the question either way.
+  min: "3.1.0"
+  select: latest-patch-per-minor
+  since_per: minor   # the frozen images of every line were rebuilt in parallel
+notes: >-
+  Version strings are Kong releases (image tags). The check keeps Bitnami's entrypoint (which
+  copies the default kong.conf into /opt/bitnami/kong/conf) but runs Kong the way Bitnami's
+  run.sh does, kong start -c /opt/bitnami/kong/conf/kong.conf -p /opt/bitnami/kong/server,
+  without Bitnami's setup.sh, whose database wait loop (kong migrations list) is meant for
+  PostgreSQL. Kong runs DB-less (KONG_DATABASE=off) in the foreground (KONG_NGINX_DAEMON=off)
+  with one TLS proxy listener (KONG_PROXY_LISTEN 0.0.0.0:8443 ssl) and the test certificate
+  as its default certificate (KONG_SSL_CERT/KONG_SSL_CERT_KEY); Kong's own KONG_* environment
+  variables override kong.conf. No request is made: the probe only completes the TLS
+  handshake. Kong is pinned to Bitnami's OpenResty (KONG_OPENRESTY_PATH) because some images
+  put a separate plain nginx first on PATH. The group list is set through Kong's nginx directive injection
+  (KONG_NGINX_PROXY_SSL_ECDH_CURVE becomes ssl_ecdh_curve in the proxy server block), as in
+  the kong product. The default run sets it to "auto", nginx's own default (OpenSSL's
+  default groups), so it reflects the build's defaults; the configured run sets
+  X25519MLKEM768:X25519:prime256v1, which an OpenSSL that doesn't know the group refuses at
+  startup (the "unsupported" verdict). The Kong version and the OpenSSL nginx was built with
+  and loads are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "bitnamilegacy/kong:{version}"
+      port: 8443
+      cmd: ["kong", "start", "-c", "/opt/bitnami/kong/conf/kong.conf", "-p", "/opt/bitnami/kong/server"]
+      wait: 90s
+      env:
+        KONG_DATABASE: "off"
+        # Pin Kong to Bitnami's OpenResty (never a plain nginx that some images add to PATH).
+        KONG_OPENRESTY_PATH: /opt/bitnami/kong/openresty
+        KONG_NGINX_DAEMON: "off"
+        KONG_PROXY_LISTEN: "0.0.0.0:8443 ssl"
+        KONG_ADMIN_LISTEN: "127.0.0.1:8001"
+        KONG_SSL_CERT: /pq/cert.pem
+        KONG_SSL_CERT_KEY: /pq/key.pem
+        KONG_PROXY_ACCESS_LOG: /dev/stdout
+        KONG_PROXY_ERROR_LOG: /dev/stderr
+        KONG_NGINX_PROXY_SSL_ECDH_CURVE: "{{curves}}"
+      default:
+        curves: "auto"
+      configured:
+        curves: "X25519MLKEM768:X25519:prime256v1"
+      config_hint: "nginx_proxy_ssl_ecdh_curve = X25519MLKEM768:X25519:prime256v1 (kong.conf; env KONG_NGINX_PROXY_SSL_ECDH_CURVE)"
+      config_rejected: "SSL_CTX_set1_curves_list|SSL_CTX_set1_groups_list|Unknown group|unknown curve"
+      fingerprint: ["sh", "-c", "kong version 2>&1 | tail -1; /opt/bitnami/kong/openresty/nginx/sbin/nginx -V 2>&1 | grep -io 'built with openssl [0-9.a-z]*'; ldd /opt/bitnami/kong/openresty/nginx/sbin/nginx 2>/dev/null | grep -o 'libssl[^ ]* => [^ ]*' | head -1"]
