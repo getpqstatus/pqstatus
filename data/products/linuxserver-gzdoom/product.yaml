@@ -1,0 +1,62 @@
+id: linuxserver-gzdoom
+name: GZDoom (linuxserver.io image)
+category: server
+homepage: https://docs.linuxserver.io/images/docker-gzdoom/
+description: >-
+  linuxserver/gzdoom: the GZDoom source port's desktop served to the browser by a linuxserver.io
+  remote-desktop base image, which terminates HTTPS on CUSTOM_HTTPS_PORT (3001, the port the
+  image exposes) with a self-signed certificate it generates in /config/ssl. What is tested is
+  that web server, not GZDoom. The image started on 04.07.25 on baseimage-selkies (Ubuntu
+  Noble) and moved to Ubuntu resolute on 19.04.26, so the web server uses Ubuntu's OpenSSL.
+match:
+  docker: [linuxserver/gzdoom, lscr.io/linuxserver/gzdoom, ghcr.io/linuxserver/gzdoom]
+versions:
+  source:
+    type: dockerhub
+    repository: linuxserver/gzdoom
+    # Immutable build tags are g<gzdoom>-ls<build> (g4.14.2-ls1 .. g4.14.2-ls90); the leading g
+    # is dropped so versions parse (image tag g{version}). The moving <ver>, version-*, latest
+    # and per-architecture tags are dropped by the rewrite.
+    rewrite: [['^g(\d+\.\d+\.\d+-ls\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+-ls\d+$'
+  # Build suffixes compare as text, so 4.14.2-ls1..ls9 would sort after -ls10..ls90: they are
+  # left out to keep build order (checked 2026-12-31: the remaining 81 tags sort in build order).
+  exclude: '^4\.14\.2-ls\d$'
+  variant_strip: '-ls\d+$'
+  # Only one GZDoom release so far (4.14.2), rebuilt weekly on the current base: its newest build
+  # is checked and bisection over every build finds the first one that offers X25519MLKEM768
+  # (expected across the Noble -> resolute rebase, OpenSSL 3.0 -> 3.5+).
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image build tags (linuxserver/gzdoom:g<version>, e.g. g4.14.2-ls90 for
+  4.14.2-ls90).
+  The check starts the image's own init (/init through sh) with
+  CUSTOM_HTTPS_PORT=3001 set explicitly (every base honours it) and probes 3001 with
+  X25519MLKEM768 only. The default run changes nothing else. The configured run, needed only
+  when the default handshake fails, makes the documented nginx change before init-nginx copies
+  /defaults/default.conf: ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1 after the
+  server's ssl_certificate_key line. An OpenSSL that does not know the group makes nginx refuse
+  the configuration (SSL_CTX_set1_curves_list failed): the "unsupported" verdict. Images whose
+  selkies bundle serves HTTPS itself have no /defaults/default.conf and no group setting, so
+  there the default handshake is the whole answer. The system OpenSSL, the OS release and
+  nginx's version (if any) are recorded. Same check as linuxserver-bambustudio and linuxserver-orcaslicer.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/gzdoom:g{version}"
+      port: 3001
+      entrypoint: /bin/sh
+      cmd: ["-c", "{{setup}} exec /init"]
+      env:
+        CUSTOM_HTTPS_PORT: "3001"
+      configured:
+        setup: >-
+          f=/defaults/default.conf;
+          if [ -f $f ]; then sed -i '/ssl_certificate_key/a\  ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;' $f; grep -n 'ssl_ecdh_curve' $f; fi;
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in the HTTPS server block of /defaults/default.conf (nginx-based images)"
+      config_rejected: 'SSL_CTX_set1_curves_list\(.*\) failed'
+      # The remote-desktop stack (X/Wayland, GZDoom) starts alongside the web server.
+      wait: 120s
+      fingerprint: ["sh", "-c", "openssl version; grep PRETTY_NAME /etc/os-release; nginx -v 2>&1 || true"]
