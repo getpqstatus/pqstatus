@@ -1,0 +1,22 @@
+product: linuxserver-spotube
+version: v4.0.2-ls77
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-31T22:44:11+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/spotube:v4.0.2-ls77
+      digest: sha256:08697b61ee7e511d5803b8c6051b517f9ed5217db5d44a238197f617745476fe
+      linked: 'OpenSSL 3.0.17 1 Jul 2025 (Library: OpenSSL 3.0.17 1 Jul 2025)
+
+        PRETTY_NAME="Debian GNU/Linux 12 (bookworm)"
+
+        nginx version: nginx/1.22.1'
+      note: server rejected the PQ group setting
+      log: ':43:52 [emerg] 1329#1329: SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed (SSL: error:0A080106:SSL routines::passed invalid argument:group ''X25519MLKEM768''
+        cannot be set)'
