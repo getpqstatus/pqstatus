@@ -1,0 +1,23 @@
+product: ubi8-go-toolset
+version: 1.27.5
+capabilities:
+  ml-kem:
+    status: supported
+    method: certified
+    checked_at: '2026-12-31T12:27:56+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: FIPS 203 known-answer test
+      image: registry.access.redhat.com/ubi8/go-toolset:1.27.5
+      digest: sha256:6aa38a30d0ef7e4f1fb219c32d6ac84e01a9314c7be205248f93b4c4cab576bf
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-31T12:28:08+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: registry.access.redhat.com/ubi8/go-toolset:1.27.5
+      digest: sha256:6aa38a30d0ef7e4f1fb219c32d6ac84e01a9314c7be205248f93b4c4cab576bf
