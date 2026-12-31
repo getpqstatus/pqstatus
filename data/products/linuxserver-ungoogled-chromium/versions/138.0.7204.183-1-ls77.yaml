@@ -1,0 +1,22 @@
+product: linuxserver-ungoogled-chromium
+version: 138.0.7204.183-1-ls77
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-31T16:52:39+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/ungoogled-chromium:138.0.7204.183-1-ls77
+      digest: sha256:5600b33116c61b1d9ca33db34611b484be3d85d1dcbee95a31407922b006edaf
+      linked: 'OpenSSL 3.0.17 1 Jul 2025 (Library: OpenSSL 3.0.17 1 Jul 2025)
+
+        PRETTY_NAME="Debian GNU/Linux 12 (bookworm)"
+
+        nginx version: nginx/1.22.1'
+      note: server rejected the PQ group setting
+      log: ':52:21 [emerg] 1395#1395: SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed (SSL: error:0A080106:SSL routines::passed invalid argument:group ''X25519MLKEM768''
+        cannot be set)'
