@@ -1,0 +1,57 @@
+id: camunda-zeebe
+name: Camunda Zeebe broker gateway (official Docker image)
+category: server
+homepage: https://camunda.com/platform/zeebe/
+description: >-
+  Workflow engine of Camunda 8, in the official camunda/zeebe image (18M+ pulls). The image
+  starts a standalone broker with its embedded gateway, whose gRPC API (port 26500) serves TLS
+  when zeebe.broker.gateway.security.enabled is set with a PEM certificate chain and private
+  key. The gateway is a grpc-java Netty server, and the image ships netty-tcnative-boringssl-static,
+  so TLS is terminated by the BoringSSL bundled in that netty-tcnative jar (Netty's OpenSSL
+  provider), not by the JDK's JSSE. Zeebe has no TLS group setting of its own; Netty's OpenSSL
+  provider takes its default group list from the jdk.tls.namedGroups system property, passed
+  with JAVA_OPTS.
+match:
+  docker: [camunda/zeebe]
+versions:
+  source: {type: dockerhub, repository: camunda/zeebe}
+  # Release tags <major>.<minor>.<patch>; alpha, rc, SNAPSHOT, floating and -<arch> tags are left out.
+  include: '^8\.\d+\.\d+$'
+  # 8.2 (2023) bundles netty-tcnative 2.0.66, before BoringSSL's X25519MLKEM768 was reachable
+  # through Netty; 8.8 bundles 2.0.86.
+  min: "8.2.0"
+  select: latest-patch-per-minor
+  # 8.6, 8.7 and 8.8 get patch releases in parallel (8.6.47, 8.7.49 and 8.8.51 in Dec 2026).
+  since_per: minor
+notes: >-
+  Version strings are image tags (Zeebe releases). The check starts the image with its own
+  entrypoint (a single broker with the embedded gateway, no other container) and turns on gateway
+  TLS with ZEEBE_BROKER_GATEWAY_SECURITY_ENABLED=true, ZEEBE_BROKER_GATEWAY_SECURITY_CERTIFICATECHAINPATH
+  and ZEEBE_BROKER_GATEWAY_SECURITY_PRIVATEKEYPATH pointing at the run's test certificate and
+  PKCS#8 key (/pq/cert.pem, /pq/key.pem; the gateway reads PEM directly). The probe offers
+  X25519MLKEM768 only on 26500 and completes the handshake without a gRPC request (the gateway
+  selects h2 by ALPN but does not require the client to offer it). The default run sets no JVM
+  option; the configured run adds JAVA_OPTS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1,
+  which Netty's OpenSSL provider applies as its default group list (Netty skips names the bundled
+  BoringSSL does not know, so a BoringSSL without the hybrid group refuses the PQ-only offer:
+  the "unsupported" verdict). The bundled netty-tcnative jar and the JDK version are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "camunda/zeebe:{version}"
+      port: 26500
+      env:
+        ZEEBE_BROKER_GATEWAY_NETWORK_HOST: "0.0.0.0"
+        ZEEBE_BROKER_GATEWAY_NETWORK_PORT: "26500"
+        ZEEBE_BROKER_GATEWAY_SECURITY_ENABLED: "true"
+        ZEEBE_BROKER_GATEWAY_SECURITY_CERTIFICATECHAINPATH: /pq/cert.pem
+        ZEEBE_BROKER_GATEWAY_SECURITY_PRIVATEKEYPATH: /pq/key.pem
+        JAVA_OPTS: "{{jvm}}"
+      wait: 150s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "JAVA_OPTS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      fingerprint: ["sh", "-c", "ls /usr/local/zeebe/lib | grep -o 'netty-tcnative-boringssl-static-[0-9.]*Final' | head -1; java -version 2>&1 | head -1"]
