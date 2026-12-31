@@ -1,0 +1,30 @@
+product: liboqs-java
+version: 0.1.0
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-31T18:43:13+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      liboqs: 0.3.0
+      reason: no ML-DSA-65 mechanism in this release (MechanismNotSupportedError)
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-31T18:43:13+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      liboqs: 0.3.0
+      reason: no ML-KEM-768 mechanism in this release (MechanismNotSupportedError)
+  slh-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-31T18:43:13+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      liboqs: 0.3.0
+      reason: no SLH_DSA_PURE_SHAKE_128S mechanism in this release (MechanismNotSupportedError)

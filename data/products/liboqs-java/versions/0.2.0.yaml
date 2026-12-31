@@ -1,0 +1,32 @@
+product: liboqs-java
+version: 0.2.0
+capabilities:
+  ml-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-31T18:41:26+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      liboqs: 0.12.0
+      conformance: round trip and FIPS 204 signature size (no seeded key generation
+        in the binding)
+  ml-kem:
+    status: supported
+    method: certified
+    checked_at: '2026-12-31T18:41:26+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      liboqs: 0.12.0
+      conformance: round trip and FIPS 203 sizes (no seeded key generation in this
+        release)
+  slh-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-31T18:41:26+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      liboqs: 0.12.0
+      reason: no SLH_DSA_PURE_SHAKE_128S mechanism in this release (MechanismNotSupportedError)
