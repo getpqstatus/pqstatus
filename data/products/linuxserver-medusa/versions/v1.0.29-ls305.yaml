@@ -1,0 +1,15 @@
+product: linuxserver-medusa
+version: v1.0.29-ls305
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-31T14:37:44+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/medusa:v1.0.29-ls305
+      digest: sha256:1c1c6fcea9a8017811c580fb8778dd5f22fc9baa9a99f71e09e5bad2a5c3b48c
+      linked: 3.12.16 OpenSSL 3.5.10 1 Dec 2026
+      negotiated: X25519MLKEM768
