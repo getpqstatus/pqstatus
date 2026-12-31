@@ -1,0 +1,81 @@
+id: bitnamilegacy-grafana-loki
+name: Grafana Loki (Bitnami legacy image, bitnamilegacy/grafana-loki)
+category: server
+homepage: https://github.com/bitnami/containers/tree/main/bitnami/grafana-loki
+description: >-
+  Bitnami's Grafana Loki build (bitnamilegacy/grafana-loki; bitnami/grafana-loki had 1.7M+
+  pulls): frozen copies of the Bitnami Loki images, which Bitnami stopped publishing as
+  versioned bitnami/grafana-loki tags in August 2025. Bitnami compiles Loki itself (Debian 12
+  base), so the Go toolchain may differ from Grafana's official image. Loki's HTTP server
+  (grafana/dskit) serves TLS with Go's crypto/tls; with no -server.tls-curve-preferences the Go
+  defaults apply, so PQ key exchange follows the Go toolchain and go.mod language version of
+  each build.
+match:
+  docker: [bitnamilegacy/grafana-loki, bitnami/grafana-loki]
+versions:
+  source: {type: dockerhub, repository: bitnamilegacy/grafana-loki}
+  # Plain x.y.z tags (the newest rebuild of that release); the -debian-NN-rNN rebuilds, the
+  # sha256-* signature tags and latest are left out.
+  include: '^\d+\.\d+\.\d+$'
+  # 3.0 (Apr 2024, Go 1.21/1.22 builds): long before Go's default ML-KEM. 2.x is left out: the
+  # check's config uses the 3.x tsdb/v13 schema, which 2.x releases do not all accept.
+  min: "3.0.0"
+  select: latest-patch-per-minor
+  since_per: minor  # release lines received patches (and Bitnami rebuilds) in parallel
+notes: >-
+  Version strings are Loki releases (image tags). Bitnami's image ships no Loki configuration
+  (its default command points at /bitnami/grafana-loki/conf/loki.yaml, which the Helm chart
+  mounts), so the check mounts a single-binary configuration equivalent to the official
+  image's /etc/loki/local-config.yaml for 3.x (in-memory ring, filesystem storage under /tmp,
+  tsdb schema v13) and starts the image's own /opt/bitnami/grafana-loki/bin/loki as the image
+  user (uid 1001) with -server.http-tls-cert-path and -server.http-tls-key-path pointing at the
+  test certificate and key, as in the loki product. No request is made: the probe only
+  completes the TLS handshake on 3100. The default run adds only -log.level=info (Loki's
+  default, as a no-op placeholder), so it shows the Go defaults of that build. The configured
+  run adds -server.tls-curve-preferences=X25519MLKEM768,X25519; releases whose dskit lacks the
+  flag or the name refuse it and Loki exits (the "unsupported" verdict). "loki -version"
+  (which names the Go version) is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "bitnamilegacy/grafana-loki:{version}"
+      port: 3100
+      files:
+        /etc/pqstatus/loki.yaml: |
+          auth_enabled: false
+          server:
+            http_listen_port: 3100
+            grpc_listen_port: 9096
+          common:
+            instance_addr: 127.0.0.1
+            path_prefix: /tmp/loki
+            storage:
+              filesystem:
+                chunks_directory: /tmp/loki/chunks
+                rules_directory: /tmp/loki/rules
+            replication_factor: 1
+            ring:
+              kvstore:
+                store: inmemory
+          schema_config:
+            configs:
+              - from: 2020-10-24
+                store: tsdb
+                object_store: filesystem
+                schema: v13
+                index:
+                  prefix: index_
+                  period: 24h
+          ruler:
+            alertmanager_url: http://localhost:9093
+      entrypoint: /opt/bitnami/grafana-loki/bin/loki
+      cmd: ["-config.file=/etc/pqstatus/loki.yaml", "-server.http-tls-cert-path=/pq/cert.pem",
+            "-server.http-tls-key-path=/pq/key.pem", "{{curves}}"]
+      wait: 60s
+      default:
+        curves: "-log.level=info"
+      configured:
+        curves: "-server.tls-curve-preferences=X25519MLKEM768,X25519"
+      config_hint: "-server.tls-curve-preferences=X25519MLKEM768,X25519 (server: tls_curve_preferences)"
+      fingerprint: ["/opt/bitnami/grafana-loki/bin/loki", "-version"]
