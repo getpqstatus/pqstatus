@@ -1,0 +1,83 @@
+id: bitnamilegacy-opensearch
+name: OpenSearch (Bitnami legacy image, bitnamilegacy/opensearch)
+category: server
+homepage: https://github.com/bitnami/containers/tree/main/bitnami/opensearch
+description: >-
+  Bitnami's OpenSearch build (bitnamilegacy/opensearch; 4.7M+ pulls): frozen copies of the
+  Bitnami OpenSearch images, which Bitnami stopped publishing as versioned bitnami/opensearch
+  tags in August 2025. Unlike the official image, Bitnami runs OpenSearch on its own JRE
+  (/opt/bitnami/java, set as OPENSEARCH_JAVA_HOME) instead of the JDK OpenSearch bundles, so
+  the Security plugin's HTTPS layer (Netty with an SSLContext from JSSE) follows that Bitnami
+  JRE. The plugin sets TLS protocols and cipher suites but has no TLS group setting; the group
+  list is the JDK's jdk.tls.namedGroups system property, passed with OPENSEARCH_JAVA_OPTS.
+match:
+  docker: [bitnamilegacy/opensearch, bitnami/opensearch]
+versions:
+  source: {type: dockerhub, repository: bitnamilegacy/opensearch}
+  # Plain x.y.z tags (the newest rebuild of that release); the -debian-NN-rNN rebuilds and the
+  # moving x / x.y tags are left out. 1.x is left out like in the opensearch product.
+  include: '^\d+\.\d+\.\d+$'
+  min: "2.11.0"   # 2023, Bitnami JRE 17/21: long before JSSE's hybrid ML-KEM groups
+  select: latest-patch-per-minor
+  since_per: minor   # 2.x and 3.x were released and rebuilt in parallel
+notes: >-
+  Version strings are OpenSearch releases (image tags). The check bypasses Bitnami's entrypoint
+  and setup (which rewrite opensearch.yml from OPENSEARCH_* variables, keep the Security plugin
+  disabled unless OPENSEARCH_ENABLE_SECURITY is set and then also want admin certificates and a
+  securityadmin bootstrap) and starts the image's own /opt/bitnami/opensearch/bin/opensearch
+  (uid 1001, OPENSEARCH_JAVA_HOME=/opt/bitnami/java from the image) with a private copy of the
+  image's config directory (OPENSEARCH_PATH_CONF under /tmp, with an empty opensearch.yml so
+  Bitnami's paths and security switches are not read; data and logs go to /tmp) as a single
+  node (discovery.type=single-node, which also skips the production bootstrap checks). The
+  Security plugin (plugins/opensearch-security, shipped in the image) is configured with -E
+  settings: HTTPS on 9200 bound to all interfaces with the test certificate and its PKCS#8 key,
+  copied into the config directory's pq/ (the plugin only reads key material from there), and
+  the same pair for the mandatory transport TLS (the certificate is also the trusted CA; a
+  single node opens no transport connection). The security index is not initialized, which
+  does not stop the HTTPS listener. No request is made: the probe only completes the TLS
+  handshake. The default run passes no JVM option beyond the 512 MB heap (the JRE's default
+  named groups); the configured run adds -Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1
+  to OPENSEARCH_JAVA_OPTS. A JRE that does not know X25519MLKEM768 skips that name and refuses
+  the PQ-only handshake with an alert, which is the "unsupported" verdict. The Bitnami JRE
+  version is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "bitnamilegacy/opensearch:{version}"
+      port: 9200
+      env:
+        OPENSEARCH_JAVA_HOME: /opt/bitnami/java
+        DISABLE_PERFORMANCE_ANALYZER_AGENT_CLI: "true"
+        OPENSEARCH_JAVA_OPTS: "-Xms512m -Xmx512m {{jvm}}"
+      entrypoint: /bin/sh
+      cmd:
+        - -c
+        - >-
+          rm -rf /tmp/pqos && mkdir -p /tmp/pqos/data /tmp/pqos/logs &&
+          cp -r /opt/bitnami/opensearch/config /tmp/pqos/config &&
+          : > /tmp/pqos/config/opensearch.yml &&
+          mkdir -p /tmp/pqos/config/pq &&
+          cp /pq/cert.pem /pq/key.pem /tmp/pqos/config/pq/ &&
+          OPENSEARCH_PATH_CONF=/tmp/pqos/config
+          exec /opt/bitnami/opensearch/bin/opensearch
+          -Epath.data=/tmp/pqos/data
+          -Epath.logs=/tmp/pqos/logs
+          -Ediscovery.type=single-node
+          -Enetwork.host=0.0.0.0
+          -Eplugins.security.disabled=false
+          -Eplugins.security.ssl.http.enabled=true
+          -Eplugins.security.ssl.http.pemcert_filepath=pq/cert.pem
+          -Eplugins.security.ssl.http.pemkey_filepath=pq/key.pem
+          -Eplugins.security.ssl.http.pemtrustedcas_filepath=pq/cert.pem
+          -Eplugins.security.ssl.transport.pemcert_filepath=pq/cert.pem
+          -Eplugins.security.ssl.transport.pemkey_filepath=pq/key.pem
+          -Eplugins.security.ssl.transport.pemtrustedcas_filepath=pq/cert.pem
+          -Eplugins.security.ssl.transport.enforce_hostname_verification=false
+      wait: 150s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1 (OPENSEARCH_JAVA_OPTS, or a file in config/jvm.options.d)"
+      fingerprint: ["sh", "-c", "/opt/bitnami/java/bin/java -version 2>&1 | head -2"]
