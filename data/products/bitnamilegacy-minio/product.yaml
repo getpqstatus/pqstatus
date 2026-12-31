@@ -1,0 +1,55 @@
+id: bitnamilegacy-minio
+name: MinIO (Bitnami legacy image, bitnamilegacy/minio)
+category: server
+homepage: https://github.com/bitnami/containers/tree/main/bitnami/minio
+description: >-
+  Bitnami's MinIO build (bitnamilegacy/minio; bitnami/minio had 58M+ pulls): frozen copies of
+  the Bitnami MinIO images, which Bitnami stopped publishing as versioned bitnami/minio tags in
+  August 2025 (MinIO itself stopped publishing images on Docker Hub, so these frozen tags are
+  among the last versioned MinIO images there). MinIO's S3 API serves TLS with Go's crypto/tls
+  and has no curve or group setting, so PQ key exchange follows the Go toolchain and go.mod
+  language version of the minio binary Bitnami built (X25519MLKEM768 is on by default from Go
+  1.24 for modules that declare go 1.24 or later).
+match:
+  docker: [bitnamilegacy/minio, bitnami/minio]
+versions:
+  source: {type: dockerhub, repository: bitnamilegacy/minio}
+  # Plain YYYY.M.D tags (MinIO's RELEASE dates; the newest rebuild of that release); the -rNN
+  # rebuilds, the sha256-* signature tags and the moving year tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  # Mid-2024 (Go 1.22 builds): months before Go's default ML-KEM (Go 1.24, Feb 2025).
+  min: "2024.6.0"
+  select: latest-patch-per-minor   # the last release of each month: 14 versions
+notes: >-
+  Version strings are MinIO release dates as Bitnami tags them (RELEASE.2025-07-23T... is
+  2025.7.23). The check bypasses Bitnami's entrypoint and setup (which wait for and configure
+  the server through the mc client) and starts the image's own /opt/bitnami/minio/bin/minio as
+  the image user (uid 1001): a single-drive server on /tmp/pqminio/data with the API on 9000
+  and the console on 9001, and a certs directory (--certs-dir) holding copies of the test
+  certificate and key as public.crt and private.key, which makes MinIO serve HTTPS.
+  MINIO_ROOT_USER/MINIO_ROOT_PASSWORD are throwaway values MinIO requires to start. No S3
+  request is made: the probe only completes the TLS handshake on 9000. MinIO has no group
+  setting, so there is no configured run: the default handshake is the whole answer.
+  "minio --version" (which names the Go version) is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "bitnamilegacy/minio:{version}"
+      port: 9000
+      env:
+        MINIO_ROOT_USER: pqstatus
+        MINIO_ROOT_PASSWORD: "pqstatus-c3rtify-2026"
+      entrypoint: /bin/sh
+      cmd:
+        - -c
+        - >-
+          mkdir -p /tmp/pqminio/certs /tmp/pqminio/data &&
+          cp /pq/cert.pem /tmp/pqminio/certs/public.crt &&
+          cp /pq/key.pem /tmp/pqminio/certs/private.key &&
+          exec /opt/bitnami/minio/bin/minio server
+          --certs-dir /tmp/pqminio/certs
+          --address :9000 --console-address :9001
+          /tmp/pqminio/data
+      wait: 60s
+      fingerprint: ["/opt/bitnami/minio/bin/minio", "--version"]
