@@ -1,0 +1,97 @@
+id: rcgen
+name: rcgen (Rust X.509 certificate generator)
+category: library
+homepage: https://github.com/rustls/rcgen
+description: >-
+  Rust crate for generating X.509 certificates, CSRs and key pairs (used throughout the rustls
+  ecosystem for test and self-signed certificates). Tested with its aws-lc-rs backend: can it
+  generate an ML-DSA-65 key pair and a self-signed certificate signed with ML-DSA-65?
+match:
+  crates: [rcgen]
+versions:
+  source: {type: crates, package: rcgen}
+  # 0.14.0..0.14.3 predate the PKCS_ML_DSA_* algorithms: they are the "before" releases.
+  min: "0.14.0"
+  select: all
+notes: >-
+  Version strings are crate versions. rcgen exposes ML-DSA as rcgen::PKCS_ML_DSA_44/65/87 with
+  the aws_lc_rs_unstable feature (0.14.4 and later); earlier releases have neither the feature
+  nor the constant, so the check enables aws_lc_rs there and the build fails on the missing
+  constant (reported unsupported). rcgen has no seeded key generation, so no known-answer test
+  is possible: the check parses the generated certificate with an independent DER parser
+  (x509-parser) and requires the FIPS 204 / RFC 9881 encoding: signature and key algorithm OID
+  2.16.840.1.101.3.4.3.18 (id-ml-dsa-65) with absent parameters, a 1952-byte public key and a
+  3309-byte signature, and that the signature over the TBSCertificate verifies with the
+  certificate's own public key (aws-lc-rs ML_DSA_65 verification).
+capabilities:
+  ml-dsa:
+    check:
+      type: script
+      cache_key: rcgen
+      setup_timeout: 2400
+      files:
+        Cargo.toml: |
+          [package]
+          name = "pqcheck"
+          version = "0.0.0"
+          edition = "2021"
+          publish = false
+          [dependencies]
+          rcgen = { version = "={{version}}", default-features = false, features = ["aws_lc_rs_unstable"] }
+          aws-lc-rs = { version = "1", features = ["unstable"] }
+          x509-parser = "=0.17.0"
+          [workspace]
+        src/main.rs: |
+          // pqstatus check for rcgen: generate an ML-DSA-65 key pair and a self-signed
+          // certificate, then check it with an independent parser. rcgen has no seeded key
+          // generation, so FIPS 204 conformance is shown by the encoding (OID, absent
+          // parameters), the FIPS 204 sizes (public key 1952, signature 3309) and a verification
+          // of the certificate signature with aws-lc-rs's ML-DSA-65 verifier.
+          use aws_lc_rs::signature::UnparsedPublicKey;
+          use aws_lc_rs::unstable::signature::ML_DSA_65;
+          use x509_parser::prelude::*;
+
+          const ID_ML_DSA_65: &str = "2.16.840.1.101.3.4.3.18";
+
+          fn main() {
+              let kp = rcgen::KeyPair::generate_for(&rcgen::PKCS_ML_DSA_65).expect("rcgen ML-DSA-65 key generation failed");
+              let params = rcgen::CertificateParams::new(vec!["pqstatus.test".to_string()]).unwrap();
+              let cert = params.self_signed(&kp).expect("rcgen could not sign with ML-DSA-65");
+              let der = cert.der().to_vec();
+
+              let (_, x) = X509Certificate::from_der(&der).expect("certificate does not parse");
+              let sig_oid = x.signature_algorithm.algorithm.to_id_string();
+              let spki_oid = x.public_key().algorithm.algorithm.to_id_string();
+              let params_absent = x.signature_algorithm.parameters.is_none() && x.public_key().algorithm.parameters.is_none();
+              let pk = x.public_key().subject_public_key.data.to_vec();
+              let sig = x.signature_value.data.to_vec();
+              let tbs = x.tbs_certificate.as_ref().to_vec();
+              println!("PQSTATUS:DETAIL sig_oid={sig_oid}");
+              println!("PQSTATUS:DETAIL spki_oid={spki_oid}");
+              println!("PQSTATUS:DETAIL pk_len={}", pk.len());
+              println!("PQSTATUS:DETAIL sig_len={}", sig.len());
+
+              if sig_oid != ID_ML_DSA_65 || spki_oid != ID_ML_DSA_65 || !params_absent {
+                  println!("PQSTATUS:UNSUPPORTED certificate is not encoded as id-ml-dsa-65 (sig {sig_oid}, key {spki_oid}, parameters absent: {params_absent})");
+                  return;
+              }
+              if pk.len() != 1952 || sig.len() != 3309 {
+                  println!("PQSTATUS:UNSUPPORTED ML-DSA-65 sizes are pk={} sig={}, not the FIPS 204 1952/3309", pk.len(), sig.len());
+                  return;
+              }
+              if UnparsedPublicKey::new(&ML_DSA_65, &pk).verify(&tbs, &sig).is_err() {
+                  println!("PQSTATUS:UNSUPPORTED the ML-DSA-65 certificate signature does not verify");
+                  return;
+              }
+              println!("PQSTATUS:DETAIL conformance=id-ml-dsa-65 encoding, FIPS 204 sizes, signature verified");
+              println!("PQSTATUS:SUPPORTED");
+          }
+      setup: |
+        case "$VERSION" in
+          0.14.[0-3]) sed -i 's/"aws_lc_rs_unstable"/"aws_lc_rs"/' Cargo.toml ;;
+        esac
+        cargo build --quiet --release
+        test -x target/release/pqcheck
+      setup_unsupported: "cannot find value `PKCS_ML_DSA_65` in crate `rcgen`|no `PKCS_ML_DSA_65` in the root"
+      timeout: 120
+      code: ./target/release/pqcheck
