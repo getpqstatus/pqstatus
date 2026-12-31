@@ -1,0 +1,14 @@
+product: bitnamilegacy-couchdb
+version: 3.2.2
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-31T00:33:35+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: bitnamilegacy/couchdb:3.2.2
+      digest: sha256:94f4e6336bc41d1afbc5c93c690d8c798ff869dfd5161fe5a0d93ed0764bee6d
+      linked: erts-12.3.2.7 lib/crypto-5.0.6.3 lib/ssl-10.7.3.5
