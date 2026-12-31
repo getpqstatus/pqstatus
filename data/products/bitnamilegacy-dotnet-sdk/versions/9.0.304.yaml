@@ -1,0 +1,39 @@
+product: bitnamilegacy-dotnet-sdk
+version: 9.0.304
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-31T06:35:06+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      runtime: .NET 9.0.8
+      openssl: '0x30000110'
+      reason: no System.Security.Cryptography.MLDsa in this runtime
+      image: bitnamilegacy/dotnet-sdk:9.0.304
+      digest: sha256:dcc695a0031a28c789eceba72a459cc2368414199f5e8c93a341b1be40143f77
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-31T06:35:06+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      runtime: .NET 9.0.8
+      openssl: '0x30000110'
+      reason: no System.Security.Cryptography.MLKem in this runtime
+      image: bitnamilegacy/dotnet-sdk:9.0.304
+      digest: sha256:dcc695a0031a28c789eceba72a459cc2368414199f5e8c93a341b1be40143f77
+  slh-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-31T06:35:07+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      runtime: .NET 9.0.8
+      openssl: '0x30000110'
+      reason: no System.Security.Cryptography.SlhDsa in this runtime
+      image: bitnamilegacy/dotnet-sdk:9.0.304
+      digest: sha256:dcc695a0031a28c789eceba72a459cc2368414199f5e8c93a341b1be40143f77
