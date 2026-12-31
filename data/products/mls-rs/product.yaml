@@ -1,0 +1,159 @@
+id: mls-rs
+name: mls-rs (Rust crate)
+category: library
+homepage: https://github.com/awslabs/mls-rs
+description: >-
+  AWS Labs' Rust implementation of the Messaging Layer Security protocol (RFC 9420), with
+  pluggable crypto providers. Its AWS-LC provider (mls-rs-crypto-awslc, cargo feature
+  post-quantum, from 0.14) adds the ML-KEM cipher suites (ML_KEM_512/768/1024 and the X-Wing
+  hybrid ML_KEM_768_X25519), whose HPKE uses ML-KEM as the KEM. Each mls-rs release is built from
+  crates.io with the newest provider release made for the same mls-rs-core, and tested through
+  mls-rs's own CryptoProvider API.
+match:
+  crates: [mls-rs]
+versions:
+  source: {type: crates, package: mls-rs}
+  # Pre-releases are left out. min 0.40.0 starts well before the provider's post-quantum feature
+  # (mls-rs-core 0.20.1 / mls-rs-crypto-awslc 0.14.0, January 2025), so the boundary is tested.
+  include: '^\d+\.\d+\.\d+$'
+  min: "0.40.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are mls-rs crate versions. mls-rs ships no crypto itself: the check pairs each
+  release with the newest mls-rs-crypto-awslc release whose mls-rs-core requirement matches the
+  mls-rs-core that mls-rs resolves to (read from the crates.io index), turns on the provider's
+  post-quantum feature when it has one, and records both versions. Through mls-rs's
+  CryptoProvider / CipherSuiteProvider API it then (1) takes the CipherSuite::ML_KEM_768
+  provider, generates a key pair, seals and opens an HPKE message and checks the FIPS 203 sizes
+  (encapsulation key 1184 bytes, enc 1088); and (2) derives a key pair from the 64-byte ikm
+  00..3f with kem_derive and requires its public key to equal the one a FIPS 203 reference
+  (libcrux-ml-kem, itself checked against the seed 00..3f known answer) generates from the same
+  seed, either directly or after the RFC 9180 DeriveKeyPair step the release applies (dkp_prk),
+  so a pre-final Kyber cannot pass; a derivation matching neither is inconclusive, not a
+  verdict. Releases without ML_KEM_768 in CipherSuite fail to compile with that error (the
+  "unsupported" verdict). ML-KEM is never on by default: it needs the provider's post-quantum
+  feature and the ML-KEM cipher suite chosen for the group.
+capabilities:
+  ml-kem:
+    check:
+      type: script
+      cache_key: mls-rs
+      setup_timeout: 2400
+      setup_unsupported: "no associated (item|function or constant) named `ML_KEM_768` found"
+      files:
+        Cargo.toml: |
+          [package]
+          name = "pqcheck"
+          version = "0.0.0"
+          edition = "2021"
+          publish = false
+          [dependencies]
+          mls-rs = "={{version}}"
+          sha2 = "0.10"
+          hkdf = "0.12"
+          libcrux-ml-kem = "=0.0.12"
+          [workspace]
+        pick.py: |
+          # Newest non-yanked mls-rs-crypto-awslc release whose mls-rs-core requirement accepts the
+          # given mls-rs-core version (0.x: same minor), from the crates.io sparse index on stdin.
+          import json, re, sys
+          core = sys.argv[1].split(".")
+          def key(v):
+              return [int(x) for x in re.findall(r"\d+", v.split("-")[0])]
+          best = None
+          for line in sys.stdin:
+              e = json.loads(line)
+              if e.get("yanked") or "-" in e["vers"]:
+                  continue
+              req = next((d["req"] for d in e["deps"] if d["name"] == "mls-rs-core" and d.get("kind", "normal") == "normal"), None)
+              m = re.match(r"^[\^=~]?\s*(\d+)\.(\d+)", req or "")
+              if not m or [m.group(1), m.group(2)] != core[:2]:
+                  continue
+              feats = {**e.get("features", {}), **e.get("features2", {})}
+              if best is None or key(e["vers"]) > key(best[0]):
+                  best = (e["vers"], "post-quantum" in feats)
+          if best is None:
+              sys.exit("no mls-rs-crypto-awslc release for mls-rs-core " + sys.argv[1])
+          print(best[0], "post-quantum" if best[1] else "")
+        src/main.rs: |
+          // pqstatus check for mls-rs: the ML-KEM-768 MLS cipher suite (CipherSuite::ML_KEM_768) of the
+          // mls-rs-crypto-awslc provider, through mls-rs's own CryptoProvider/CipherSuiteProvider API.
+          use hkdf::Hkdf;
+          use libcrux_ml_kem::mlkem768;
+          use mls_rs::{CipherSuite, CipherSuiteProvider, CryptoProvider};
+          use mls_rs_crypto_awslc::AwsLcCryptoProvider;
+          use sha2::{Digest, Sha256};
+
+          const KAT: &str = "0b7934c83125c788995e2ba6bd761e33046b3e40571be53e023309a29f398cc9";
+
+          fn hex(b: &[u8]) -> String { b.iter().map(|x| format!("{x:02x}")).collect() }
+
+          fn reference_ek(seed: &[u8]) -> Vec<u8> {
+              let s: [u8; 64] = seed.try_into().unwrap();
+              mlkem768::generate_key_pair(s).public_key().as_slice().to_vec()
+          }
+
+          fn main() {
+              // The reference (libcrux-ml-kem) must itself give the FIPS 203 final known answer.
+              let seed: Vec<u8> = (0u8..64).collect();
+              assert_eq!(hex(&Sha256::digest(reference_ek(&seed))), KAT, "reference ML-KEM-768 fails the FIPS 203 known answer");
+
+              let provider = AwsLcCryptoProvider::new();
+              let Some(cs) = provider.cipher_suite_provider(CipherSuite::ML_KEM_768) else {
+                  println!("PQSTATUS:UNSUPPORTED the provider has no cipher suite provider for ML_KEM_768");
+                  return;
+              };
+
+              // 1. HPKE round trip through the suite, with FIPS 203 sizes.
+              let (sk, pk) = cs.kem_generate().expect("ML-KEM-768 key generation failed");
+              let ct = cs.hpke_seal(&pk, b"pqstatus", None, b"hello mls").expect("HPKE seal failed");
+              let pt = cs.hpke_open(&ct, &sk, &pk, b"pqstatus", None).expect("HPKE open failed");
+              assert_eq!(&pt[..], b"hello mls", "HPKE round trip returned other plaintext");
+              let (ek_len, enc_len) = (pk.as_ref().len(), ct.kem_output.len());
+              println!("PQSTATUS:DETAIL ek_len={ek_len}");
+              println!("PQSTATUS:DETAIL enc_len={enc_len}");
+              if ek_len != 1184 || enc_len != 1088 {
+                  println!("PQSTATUS:UNSUPPORTED ML-KEM-768 sizes are ek={ek_len} enc={enc_len}, not the FIPS 203 1184/1088");
+                  return;
+              }
+
+              // 2. Derived key pair against the reference. kem_derive either passes a 64-byte ikm to the
+              // ML-KEM key generation as the seed d||z, or (RFC 9180 DeriveKeyPair) first takes
+              // dkp_prk = LabeledExtract("", "dkp_prk", ikm) with suite_id "KEM" || 0x000f (the suite's
+              // KEM id) and HKDF-SHA256, which the ML-KEM KEM expands to the 64-byte seed with
+              // HKDF-Expand(prk, "", 64). Either way the public key must equal the reference's.
+              let (_, dpk) = cs.kem_derive(&seed).expect("kem_derive failed");
+              let mut labeled = b"HPKE-v1KEM\x00\x0fdkp_prk".to_vec();
+              labeled.extend_from_slice(&seed);
+              let (prk, _) = Hkdf::<Sha256>::extract(Some(&[]), &labeled);
+              let mut expanded = [0u8; 64];
+              Hkdf::<Sha256>::from_prk(&prk).unwrap().expand(&[], &mut expanded).unwrap();
+              let derivation = if dpk.as_ref() == reference_ek(&seed).as_slice() {
+                  "seed"
+              } else if dpk.as_ref() == reference_ek(&expanded).as_slice() {
+                  "dkp_prk"
+              } else {
+                  // Not a verdict: an unknown derivation cannot tell a draft Kyber from ML-KEM.
+                  println!("derived key matches neither known derivation: {}", hex(&Sha256::digest(dpk.as_ref())));
+                  std::process::exit(2);
+              };
+              println!("PQSTATUS:DETAIL derivation={derivation}");
+              println!("PQSTATUS:DETAIL conformance=FIPS 203 match with a known-answer-checked reference");
+              println!("PQSTATUS:SUPPORTED");
+          }
+      setup: |
+        cargo generate-lockfile --quiet
+        core=$(cargo pkgid mls-rs-core | sed 's/.*[@#]//')
+        read -r awslc feat < <(curl -fsSL https://index.crates.io/ml/s-/mls-rs-crypto-awslc | python3 pick.py "$core")
+        if [ -n "$feat" ]; then dep="{ version = \"=$awslc\", features = [\"post-quantum\"] }"; else dep="\"=$awslc\""; fi
+        sed -i "/^\[dependencies\]/a mls-rs-crypto-awslc = $dep" Cargo.toml
+        echo "mls-rs-core $core, mls-rs-crypto-awslc $awslc ${feat:-without post-quantum}" | tee provider.txt
+        cargo generate-lockfile --quiet
+        test "$(grep -c '^name = "mls-rs-core"$' Cargo.lock)" = 1
+        cargo build --quiet --release
+      timeout: 120
+      code: |
+        read -r _ core _ awslc rest < provider.txt
+        echo "PQSTATUS:DETAIL provider=mls-rs-crypto-awslc ${awslc%,} (mls-rs-core ${core%,})"
+        echo "PQSTATUS:CONFIG=mls-rs-crypto-awslc = { features = [\"post-quantum\"] }; CipherSuite::ML_KEM_768"
+        ./target/release/pqcheck
