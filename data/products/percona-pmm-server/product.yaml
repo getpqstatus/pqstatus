@@ -1,0 +1,46 @@
+id: percona-pmm-server
+name: Percona Monitoring and Management server 3 (official Docker image)
+category: server
+homepage: https://www.percona.com/software/database-tools/percona-monitoring-and-management
+description: >-
+  Database monitoring platform (percona/pmm-server, 15M+ pulls). PMM 3 runs every component in
+  one Oracle Linux 9 container under supervisord, with nginx in front of Grafana, pmm-managed and
+  VictoriaMetrics serving the UI and the agents' API over HTTPS on 8443. nginx terminates TLS
+  with the image's system OpenSSL (Oracle Linux openssl-libs, under the system crypto policy),
+  so PQ key exchange follows the Oracle Linux release each PMM image is built on. PMM's own
+  nginx configuration (conf.d/pmm-ssl.conf, conf.d/pmm.conf) sets no ssl_ecdh_curve.
+match:
+  docker: [percona/pmm-server]
+versions:
+  source: {type: dockerhub, repository: percona/pmm-server}
+  # PMM 3 release tags only: PMM 2 serves HTTPS on 443 as root and is a different image layout.
+  include: '^3\.\d+\.\d+$'
+  min: "3.0.0"    # Jan 2025, Oracle Linux 9.5 with OpenSSL 3.2: before ML-KEM in OpenSSL
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags (PMM releases). The check runs the image with its own command
+  (/opt/entrypoint.sh, which initialises /srv, generates nginx's self-signed certificate,
+  runs nginx -t and execs supervisord) and no other container. The probe offers
+  X25519MLKEM768 only on 8443 and completes the handshake without a request; PMM's generated
+  self-signed certificate is used as is (the probe does not verify it). The default run adds
+  nothing. The configured run mounts /etc/nginx/conf.d/zz-pqstatus.conf with
+  ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1 at http level (nginx.conf includes conf.d/*.conf
+  inside http, and PMM's 8443 server block sets no curve of its own, so it inherits it). An
+  OpenSSL that does not know the group makes nginx -t fail, the entrypoint exits and the
+  container stops: the server refused the PQ setting ("unsupported"). The openssl-libs and
+  nginx packages are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "percona/pmm-server:{version}"
+      port: 8443
+      files:
+        /etc/nginx/conf.d/zz-pqstatus.conf: |
+          {{groups}}
+      wait: 170s
+      configured:
+        groups: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;"
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1; (in an nginx conf.d file)"
+      config_rejected: 'SSL_CTX_set1_curves_list\(.*\) failed'
+      fingerprint: ["sh", "-c", "rpm -q openssl-libs nginx 2>/dev/null | tr '\\n' ' '"]
