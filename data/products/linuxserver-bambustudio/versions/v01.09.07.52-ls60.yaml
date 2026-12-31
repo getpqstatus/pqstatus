@@ -1,0 +1,22 @@
+product: linuxserver-bambustudio
+version: v01.09.07.52-ls60
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-31T23:00:18+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/bambustudio:v01.09.07.52-ls60
+      digest: sha256:80193d99437478bc5cd7c4fe8a8e861ac14424d1d35c715dce9f39dbdd7135b6
+      linked: 'OpenSSL 3.0.15 3 Sep 2024 (Library: OpenSSL 3.0.15 3 Sep 2024)
+
+        PRETTY_NAME="Debian GNU/Linux 12 (bookworm)"
+
+        nginx version: nginx/1.22.1'
+      note: server rejected the PQ group setting
+      log: ':00:00 [emerg] 1052#1052: SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed (SSL: error:0A080106:SSL routines::passed invalid argument:group ''X25519MLKEM768''
+        cannot be set)'

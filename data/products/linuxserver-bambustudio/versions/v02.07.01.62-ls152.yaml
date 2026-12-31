@@ -1,0 +1,19 @@
+product: linuxserver-bambustudio
+version: v02.07.01.62-ls152
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-31T22:36:52+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/bambustudio:v02.07.01.62-ls152
+      digest: sha256:1b82630b4263c27a03654952ff36dc0f05de0e906d5be442b78a107aac1d2c35
+      linked: 'OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+
+        PRETTY_NAME="Ubuntu 26.04 LTS"
+
+        nginx version: nginx/1.28.3 (Ubuntu)'
+      negotiated: X25519MLKEM768
