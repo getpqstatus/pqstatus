@@ -1,0 +1,16 @@
+product: bitnamilegacy-couchdb
+version: 3.4.3
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-31T00:33:08+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: bitnamilegacy/couchdb:3.4.3
+      digest: sha256:31bfa1398a96a1c003fac737253a1e60ed227ee97413fca4fa3cdce3b3748157
+      linked: erts-13.2.2.14 lib/crypto-5.1.4.3 lib/ssl-10.9.1.7 /opt/bitnami/erlang/lib/erlang/releases/25
+        /opt/bitnami/erlang/lib/erlang/releases/RELEASES /opt/bitnami/erlang/lib/erlang/releases/RELEASES.src
+        /opt
