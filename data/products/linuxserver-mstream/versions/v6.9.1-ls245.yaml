@@ -1,0 +1,15 @@
+product: linuxserver-mstream
+version: v6.9.1-ls245
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-31T16:34:48+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/mstream:v6.9.1-ls245
+      digest: sha256:02a57c3054f8a632af1c087118ece9a68b7d9d8ca193a4067005f27a529670b7
+      linked: v24.14.1 openssl 3.5.6
+      negotiated: X25519MLKEM768
