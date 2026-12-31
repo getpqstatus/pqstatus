@@ -1,0 +1,70 @@
+id: bitnamilegacy-openldap
+name: OpenLDAP slapd (Bitnami legacy image, bitnamilegacy/openldap)
+category: server
+homepage: https://github.com/bitnami/containers/tree/main/bitnami/openldap
+description: >-
+  Bitnami's OpenLDAP build (bitnamilegacy/openldap; bitnami/openldap had 31M+ pulls): frozen
+  copies of the Bitnami OpenLDAP images, which Bitnami stopped publishing as versioned
+  bitnami/openldap tags in August 2025. Bitnami compiles OpenLDAP itself (/opt/bitnami/openldap)
+  against the Debian base's OpenSSL (libssl.so.3 on Debian 12), so LDAPS key exchange follows
+  that OpenSSL. slapd's group list is TLSECName (olcTLSECName in cn=config), which the OpenSSL
+  backend passes to OpenSSL's group list and which slapd refuses at startup when OpenSSL does
+  not know a name ("TLS: could not set EC name").
+match:
+  docker: [bitnamilegacy/openldap, bitnami/openldap]
+versions:
+  source: {type: dockerhub, repository: bitnamilegacy/openldap}
+  # Plain x.y.z tags (the newest rebuild of that release); the -debian-NN-rNN rebuilds, the
+  # sha256-* signature tags and latest are left out.
+  include: '^\d+\.\d+\.\d+$'
+  # 2.5 (2021, Debian 10/11 OpenSSL 1.1/3.0): long before OpenSSL's hybrid ML-KEM groups.
+  # 2.4 is left out: its OpenSSL backend reads TLSECName as a single curve name, so it could
+  # not take the group list at all.
+  min: "2.5.0"
+  select: latest-patch-per-minor
+  since_per: minor  # 2.5 (LTS) and 2.6 were patched and rebuilt in parallel
+notes: >-
+  Version strings are OpenLDAP releases (image tags). The check bypasses Bitnami's entrypoint and
+  setup (which build a cn=config tree from LDAP_* variables and offer no setting for
+  TLSECName) and starts the image's own /opt/bitnami/openldap/sbin/slapd as the image user
+  (uid 1001) in the foreground (-d 256) with a mounted minimal slapd.conf: the core schema, an
+  ldif database under /tmp, TLSCertificateFile/TLSCertificateKeyFile pointing at the test
+  certificate and key, and a single LDAPS listener (ldaps://0.0.0.0:1636/, Bitnami's LDAPS
+  port). No LDAP request is made: the probe only completes the TLS handshake. The default run
+  sets no TLSECName (OpenSSL's default groups); the configured run adds TLSECName
+  X25519MLKEM768:X25519:prime256v1, which an OpenSSL that does not know the group makes
+  slapd refuse at startup (the "unsupported" verdict). slapd -VV and the Debian libssl
+  package are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "bitnamilegacy/openldap:{version}"
+      port: 1636
+      files:
+        /etc/pqstatus/slapd.conf: |
+          include /opt/bitnami/openldap/etc/schema/core.schema
+          pidfile /tmp/pqldap/slapd.pid
+          argsfile /tmp/pqldap/slapd.args
+          TLSCertificateFile /pq/cert.pem
+          TLSCertificateKeyFile /pq/key.pem
+          {{ecname}}
+          database ldif
+          directory /tmp/pqldap/db
+          suffix "dc=pqstatus,dc=test"
+          rootdn "cn=admin,dc=pqstatus,dc=test"
+      entrypoint: /bin/sh
+      cmd:
+        - -c
+        - >-
+          mkdir -p /tmp/pqldap/db &&
+          exec /opt/bitnami/openldap/sbin/slapd -d 256
+          -f /etc/pqstatus/slapd.conf -h ldaps://0.0.0.0:1636/
+      wait: 60s
+      default:
+        ecname: "# TLSECName not set (OpenSSL default groups)"
+      configured:
+        ecname: "TLSECName X25519MLKEM768:X25519:prime256v1"
+      config_hint: "olcTLSECName: X25519MLKEM768:X25519:prime256v1 (cn=config; TLSECName in slapd.conf)"
+      config_rejected: "could not (set|use) EC name"
+      fingerprint: ["sh", "-c", "/opt/bitnami/openldap/sbin/slapd -VV 2>&1 | head -1; dpkg-query -W 'libssl*' 2>/dev/null | head -2"]

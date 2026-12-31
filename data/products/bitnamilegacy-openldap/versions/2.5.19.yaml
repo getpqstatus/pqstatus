@@ -1,0 +1,23 @@
+product: bitnamilegacy-openldap
+version: 2.5.19
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-31T02:37:58+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: bitnamilegacy/openldap:2.5.19
+      digest: sha256:bcc839957b1f49b75ca000482e417344568b6992ade6e8ea9bb4d193b0210bec
+      linked: "@(#) $OpenLDAP: slapd 2.5.19 (Nov 26 2024 23:27:14) $\nlibssl3:amd64\t\
+        3.0.15-1~deb12u1"
+      note: server refused to start with the PQ group configured
+      log: '1_lib.c:751
+
+        6b35bfca.047f80d7 0x7efd54dd5740 main: TLS init def ctx failed: -1
+
+        6b35bfca.0481253d 0x7efd54dd5740 slapd stopped.
+
+        6b35bfca.04816b12 0x7efd54dd5740 connections_destroy: nothing to destroy.'
