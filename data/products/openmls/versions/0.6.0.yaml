@@ -1,0 +1,13 @@
+product: openmls
+version: 0.6.0
+released: '2024-09-04'
+capabilities:
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-31T12:53:15+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: 'error[E0599]: no variant, associated function, or constant named `MLS_128_MLKEM768_AES256GCM_SHA384_Ed25519`
+        found for enum `Ciphersuite` in the current scope'
