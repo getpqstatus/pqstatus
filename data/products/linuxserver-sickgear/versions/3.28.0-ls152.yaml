@@ -1,0 +1,14 @@
+product: linuxserver-sickgear
+version: 3.28.0-ls152
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-31T14:41:32+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/sickgear:release_3.28.0-ls152
+      digest: sha256:8a5bce45dfe7e1fe24651332e34b2305f80e338404f965c64325dcebb244b20f
+      linked: 3.10.11 OpenSSL 3.0.8 7 Feb 2023
