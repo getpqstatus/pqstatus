@@ -1,0 +1,16 @@
+product: bitnamilegacy-wildfly
+version: 35.0.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-31T00:33:37+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: bitnamilegacy/wildfly:35.0.1
+      digest: sha256:dcd8be1bdadb97fcdc1845a4de89d90795bcb182bc1ed88af8e553f156a42c50
+      linked: 'openjdk version "21.0.6" 2025-01-21 LTS
+
+        OpenJDK Runtime Environment (build 21.0.6+10-LTS)'
