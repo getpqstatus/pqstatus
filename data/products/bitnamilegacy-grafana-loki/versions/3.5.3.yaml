@@ -1,0 +1,17 @@
+product: bitnamilegacy-grafana-loki
+version: 3.5.3
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-31T02:33:38+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: bitnamilegacy/grafana-loki:3.5.3
+      digest: sha256:57f9d8de7679dc5ea181fbc8a90852baa1fc938043f58fd35ca0b8b3b509cdd9
+      linked: "loki, version 3.5.3 (branch: HEAD, revision: af52a690)\n  build user:\
+        \       root@0413330d08f3\n  build date:       2025-07-23T10:06:23Z\n  go\
+        \ version:       go1.24.5\n  platform:         linux/amd64\n  tag"
+      negotiated: X25519MLKEM768
