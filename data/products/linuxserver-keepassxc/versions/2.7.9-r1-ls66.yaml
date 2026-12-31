@@ -1,0 +1,21 @@
+product: linuxserver-keepassxc
+version: 2.7.9-r1-ls66
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-31T16:45:17+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/keepassxc:2.7.9-r1-ls66
+      digest: sha256:d742044e844ec102f5a228bce5b07d7c175ced7f8227ba1c05c48126d3ea797d
+      linked: 'OpenSSL 3.3.3 11 Feb 2025 (Library: OpenSSL 3.3.3 11 Feb 2025)
+
+        PRETTY_NAME="Alpine Linux v3.21"
+
+        nginx version: nginx/1.26.3'
+      note: server rejected the PQ group setting
+      log: 'nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed'
