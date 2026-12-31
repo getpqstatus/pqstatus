@@ -1,0 +1,12 @@
+product: rustls-webpki
+version: 0.103.2
+released: '2025-05-05'
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-31T08:41:38+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: 'error[E0425]: cannot find value `ML_DSA_65` in module `webpki::aws_lc_rs`'
