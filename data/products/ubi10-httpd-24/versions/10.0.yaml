@@ -1,0 +1,27 @@
+product: ubi10-httpd-24
+version: '10.0'
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-31T10:38:21+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: registry.access.redhat.com/ubi10/httpd-24:10.0
+      digest: sha256:2d2b3fcadddd2fd907b0f0f833bc4f3ccb98cb28c5096d5c36bea0ebe19f73a0
+      linked: 'httpd-2.4.63-1.el10_0.2.x86_64
+
+        mod_ssl-2.4.63-1.el10_0.2.x86_64
+
+        openssl-libs-3.2.2-16.el10_0.4.x86_64
+
+        DEFAULT'
+      note: server refused to start with the PQ group configured
+      log: 'oups X25519MLKEM768:X25519:P-256" failed for localhost:443
+
+        [Thu Dec 31 10:37:41.941922 2026] [ssl:emerg] [pid 1:tid 1] AH02312: Fatal
+        error initialising mod_ssl, exiting.
+
+        AH00016: Configuration Failed'
