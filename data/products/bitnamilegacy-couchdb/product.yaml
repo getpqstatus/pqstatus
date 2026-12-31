@@ -1,0 +1,56 @@
+id: bitnamilegacy-couchdb
+name: Apache CouchDB (Bitnami legacy image, bitnamilegacy/couchdb)
+category: server
+homepage: https://github.com/bitnami/containers/tree/main/bitnami/couchdb
+description: >-
+  Bitnami's CouchDB build (bitnamilegacy/couchdb; bitnami/couchdb had 1M+ pulls): frozen
+  copies of the Bitnami CouchDB images, which Bitnami stopped publishing as versioned
+  bitnami/couchdb tags in August 2025. Bitnami builds CouchDB with its own Erlang/OTP
+  component (/opt/bitnami/erlang), not the erts of Apache's Debian package, so PQ key
+  exchange on the HTTPS listener (port 6984, [ssl] enable = true, mochiweb on OTP's ssl
+  application) follows that OTP release (x25519mlkem768 is an ssl group from OTP 28.3 on).
+  CouchDB has no TLS group setting ([ssl] passes cert/key files, ciphers, tls_versions and,
+  in 3.5, the TLS 1.2 ecc_curves list), so only the default can be tested.
+match:
+  docker: [bitnamilegacy/couchdb, bitnami/couchdb]
+versions:
+  source: {type: dockerhub, repository: bitnamilegacy/couchdb}
+  # Plain x.y.z tags (the newest rebuild of that release); the -debian-NN-rNN rebuilds and the
+  # moving x / x.y tags are left out. 2.3.1 and 3.0/3.1 are left out like in the couchdb
+  # product (no [ssl] enable switch in 2.x; old Erlang releases in 3.0/3.1).
+  include: '^\d+\.\d+\.\d+$'
+  min: "3.2.0"   # 2021: years before OTP's ML-KEM groups (28.3)
+  select: latest-patch-per-minor
+  since_per: minor   # the frozen images of every line were rebuilt in parallel
+notes: >-
+  Version strings are CouchDB releases (image tags). The check copies an ini file into
+  /opt/bitnami/couchdb/etc/local.d (the place Bitnami's README names for extra
+  configuration) that turns on the HTTPS listener on 6984 with the test certificate and key
+  (no client certificate requested: verify_ssl_certificates stays false), then hands over to
+  the image's own entrypoint and run.sh, which set the admin user from COUCHDB_USER and
+  COUCHDB_PASSWORD (Bitnami's setup refuses to start without a password) and start CouchDB.
+  The ini file is copied instead of mounted because CouchDB writes runtime config changes to
+  the last ini file of its chain. No CouchDB request is made: the probe only completes the
+  TLS handshake. Only the default configuration is tested, since there is no group setting.
+  The bundled erts and ssl application versions and the Bitnami Erlang/OTP release are
+  recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "bitnamilegacy/couchdb:{version}"
+      port: 6984
+      env:
+        COUCHDB_USER: admin
+        COUCHDB_PASSWORD: pqstatus
+      files:
+        /srv/pqstatus.ini: |
+          [ssl]
+          enable = true
+          port = 6984
+          cert_file = /pq/cert.pem
+          key_file = /pq/key.pem
+      entrypoint: /bin/sh
+      cmd: ["-c", "mkdir -p /opt/bitnami/couchdb/etc/local.d && cp /srv/pqstatus.ini /opt/bitnami/couchdb/etc/local.d/zz-pqstatus.ini && exec /opt/bitnami/scripts/couchdb/entrypoint.sh /opt/bitnami/scripts/couchdb/run.sh"]
+      wait: 120s
+      fingerprint: ["sh", "-c", "cd /opt/bitnami/couchdb && ls -d erts-* lib/ssl-* lib/crypto-* 2>/dev/null | tr '\\n' ' '; ls -d /opt/bitnami/erlang/lib/erlang/releases/* 2>/dev/null | tr '\\n' ' '"]
