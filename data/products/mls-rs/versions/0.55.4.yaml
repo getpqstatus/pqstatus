@@ -1,0 +1,17 @@
+product: mls-rs
+version: 0.55.4
+released: '2026-08-19'
+capabilities:
+  ml-kem:
+    status: supported
+    method: certified
+    config: mls-rs-crypto-awslc = { features = ["post-quantum"] }; CipherSuite::ML_KEM_768
+    checked_at: '2026-12-31T12:42:27+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      provider: mls-rs-crypto-awslc 0.28.2 (mls-rs-core 0.27.0)
+      ek_len: '1184'
+      enc_len: '1088'
+      derivation: dkp_prk
+      conformance: FIPS 203 match with a known-answer-checked reference
