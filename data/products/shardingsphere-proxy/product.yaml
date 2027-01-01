@@ -1,0 +1,65 @@
+id: shardingsphere-proxy
+name: Apache ShardingSphere-Proxy (official Docker image)
+category: server
+homepage: https://shardingsphere.apache.org/
+description: >-
+  Apache ShardingSphere-Proxy, the database sharding/middleware proxy that speaks the MySQL and
+  PostgreSQL wire protocols, in the official apache/shardingsphere-proxy image. With
+  proxy-frontend-ssl-enabled it answers a PostgreSQL client's SSLRequest and upgrades the
+  connection to TLS (from 5.4.0; 5.3 answers every SSLRequest with 'N'). The frontend is a
+  Netty server and the distribution ships netty-tcnative-boringssl-static (from 5.4.0), so
+  Netty's default provider is OpenSSL and TLS is terminated by that bundled BoringSSL, not by
+  the image's JDK. ShardingSphere has no TLS group setting of its own (only protocol versions
+  and ciphers); Netty's OpenSSL provider takes its default group list from the
+  jdk.tls.namedGroups system property.
+match:
+  docker: [apache/shardingsphere-proxy]
+versions:
+  source: {type: dockerhub, repository: apache/shardingsphere-proxy}
+  # Release tags 5.0.0 .. 5.5.3 (checked 2027-01-01); latest is left out.
+  include: '^\d+\.\d+\.\d+$'
+  # PostgreSQL frontend TLS exists from 5.4.0 (July 2023, netty-tcnative from before
+  # BoringSSL's X25519MLKEM768), so the oldest release certifies the "before support" side.
+  min: "5.4.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The check mounts a global.yaml (the image reads
+  /opt/shardingsphere-proxy/conf) that sets proxy-frontend-database-protocol-type: PostgreSQL,
+  proxy-frontend-ssl-enabled: true and a test user, with no logical database and the default
+  standalone mode, so no backend database is needed. The proxy generates its own self-signed
+  RSA certificate. The probe sends a PostgreSQL SSLRequest on 3307, then offers
+  X25519MLKEM768 only and completes the handshake. The default run sets no group option; the
+  configured run sets JAVA_TOOL_OPTIONS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1
+  (read by the JVM itself, whatever the start script does), which Netty's OpenSSL provider
+  applies as its default group list (Netty skips names the bundled BoringSSL does not know, so
+  a BoringSSL without the hybrid group refuses the PQ-only offer: the "unsupported" verdict).
+  The bundled netty-tcnative jar and the JDK version are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "apache/shardingsphere-proxy:{version}"
+      port: 3307
+      starttls: postgres
+      env:
+        JAVA_TOOL_OPTIONS: "{{jvm}}"
+      files:
+        /opt/shardingsphere-proxy/conf/global.yaml: |
+          authority:
+            users:
+              - user: root@%
+                password: root
+                admin: true
+            privilege:
+              type: ALL_PERMITTED
+          props:
+            proxy-frontend-database-protocol-type: PostgreSQL
+            proxy-frontend-ssl-enabled: true
+            proxy-frontend-ssl-version: TLSv1.2,TLSv1.3
+      wait: 120s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "JAVA_TOOL_OPTIONS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1 (with proxy-frontend-ssl-enabled: true)"
+      fingerprint: ["sh", "-c", "ls /opt/shardingsphere-proxy/lib | grep -o 'netty-tcnative-boringssl-static-[0-9.]*Final' | head -1; java -version 2>&1 | head -1"]
