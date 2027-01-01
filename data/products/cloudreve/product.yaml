@@ -1,0 +1,44 @@
+id: cloudreve
+name: Cloudreve (official Docker image)
+category: server
+homepage: https://cloudreve.org
+description: >-
+  Self-hosted cloud storage / file sharing server written in Go. When the [SSL] section of its
+  conf.ini names a certificate, it serves HTTPS itself on SSL.Listen with net/http's
+  ListenAndServeTLS (application/application.go) and no TLS configuration of its own: no curve
+  or group setting. PQ key exchange therefore follows the Go toolchain and the go.mod language
+  version of each release (go 1.23.0 up to 4.9, go 1.25.0 from 4.12, go 1.26 by 4.20), since Go
+  enables X25519MLKEM768 by default only for modules that declare go 1.24 or later.
+match:
+  docker: [cloudreve/cloudreve]
+versions:
+  source: {type: dockerhub, repository: cloudreve/cloudreve}
+  # Release tags only: the -amd64/-arm64/-armv* per-architecture tags, -beta pre-releases and
+  # the moving v4/latest tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  # Cloudreve 4 (4.0.0, 2025, go 1.23.0) onwards: 3.x had a different layout (conf.ini beside
+  # the binary, no CR_CONF_ environment overrides). 4.0..4.20 is 21 minors.
+  min: "4.0.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are Cloudreve releases (cloudreve/cloudreve:<version>). The check keeps the
+  image's entrypoint and sets the [SSL] section through Cloudreve 4's documented environment
+  overrides (pkg/conf: CR_CONF_<Section>.<Key> entries are merged over conf.ini):
+  CR_CONF_SSL.CertPath and CR_CONF_SSL.KeyPath name the test certificate and CR_CONF_SSL.Listen
+  is :443 (the default, the port the image exposes). With a certificate set the server listens
+  only with TLS, on the default SQLite database, so no other container is needed. It probes 443
+  with X25519MLKEM768 only. Cloudreve has no group setting, so there is no configured run: the
+  default handshake is the whole answer. The binary's Go build info is not readable without
+  tools, so the image's OS release is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "cloudreve/cloudreve:{version}"
+      port: 443
+      env:
+        CR_CONF_SSL.Listen: ":443"
+        CR_CONF_SSL.CertPath: /pq/cert.pem
+        CR_CONF_SSL.KeyPath: /pq/key.pem
+      wait: 90s
+      fingerprint: ["sh", "-c", "grep PRETTY_NAME /etc/os-release"]
