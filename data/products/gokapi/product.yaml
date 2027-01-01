@@ -1,0 +1,58 @@
+id: gokapi
+name: Gokapi (official Docker image)
+category: server
+homepage: https://github.com/Forceu/Gokapi
+description: >-
+  Self-hosted file-sharing server written in Go. With UseSsl set in its config.json it serves
+  HTTPS itself with net/http's ListenAndServeTLS (internal/webserver/Webserver.go) on a
+  self-signed certificate it generates in the config directory, and it has no TLS configuration
+  of its own: no curve or group setting. PQ key exchange therefore follows the Go toolchain of
+  each image (golang:1.22.3 up to v1.9.x, 1.23.4 in v1.9.6, 1.24.0 from v2.0.0, 1.25/1.26 later)
+  and the go.mod language version (go 1.23 in v1.9.6, go 1.24.0 from v2.0.0), since Go enables
+  X25519MLKEM768 by default only from 1.24 for modules that declare go 1.24 or later.
+match:
+  docker: [f0rc3/gokapi]
+versions:
+  source:
+    type: dockerhub
+    repository: f0rc3/gokapi
+    # Release tags are v<version> (v1.0.0 .. v2.2.4, checked 2027-01-01); latest, latest-dev and
+    # the pasteSupport feature build are dropped by the rewrite.
+    rewrite: [['^v(\d+\.\d+\.\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  # v1.9.0 (2024-07, golang:1.22.3) is the first release with the config layout used below
+  # (DatabaseUrl, ConfigVersion 21) that every later release still loads, and it comes before
+  # the Go 1.24 switch in v2.0.0. v1.9 .. v2.2 is 4 minors.
+  min: "1.9.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are Gokapi releases; the image tested is f0rc3/gokapi:v<version>. A first start
+  without config.json runs Gokapi's interactive web setup, so the check writes a minimal
+  config.json (internal authentication for user admin, SQLite database in /app/data, Port
+  :53842, UseSsl true, ConfigVersion 22, which v1.9.x loads without upgrading and v2.x requires),
+  creates the admin with Gokapi's documented non-interactive flag --deployment-password (it
+  exits after setting the password), then starts /app/gokapi as the image's run.sh does. Gokapi
+  generates its own self-signed certificate (ssl.crt/ssl.key) and serves HTTPS on 53842, the
+  port the image exposes, probed with X25519MLKEM768 only. Gokapi has no group setting, so there
+  is no configured run: the default handshake is the whole answer. "gokapi --version" (which
+  prints the Go version the binary was built with) is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "f0rc3/gokapi:v{version}"
+      port: 53842
+      entrypoint: /bin/sh
+      cmd:
+        - -c
+        - >-
+          mkdir -p /app/config /app/data &&
+          printf '%s\n' '{"Authentication":{"Method":0,"SaltAdmin":"pqstatusSaltAdmin0123456789abcdef","SaltFiles":"pqstatusSaltFiles0123456789abcdef","Username":"admin","OAuthRecheckInterval":168},"Port":":53842","ServerUrl":"https://localhost:53842/","RedirectUrl":"https://github.com/Forceu/Gokapi/","PublicName":"Gokapi","DataDir":"/app/data","DatabaseUrl":"sqlite:///app/data/gokapi.sqlite","ConfigVersion":22,"LengthId":15,"MaxFileSizeMB":102400,"MaxMemory":50,"ChunkSize":45,"MaxParallelUploads":4,"Encryption":{"Level":0,"Cipher":null,"Salt":"","Checksum":"","ChecksumSalt":""},"UseSsl":true,"PicturesAlwaysLocal":false,"SaveIp":false,"IncludeFilename":false}' > /app/config/config.json &&
+          cd /app && /app/gokapi --deployment-password pqstatus-test-password;
+          exec /app/gokapi
+      env:
+        GOKAPI_CONFIG_DIR: /app/config
+        GOKAPI_DATA_DIR: /app/data
+      wait: 60s
+      fingerprint: ["sh", "-c", "/app/gokapi --version 2>&1 | grep -E 'Gokapi v|Go Version' | tr '\\n' ' '"]

@@ -1,0 +1,22 @@
+product: linuxserver-pcsx2
+version: 2.6.3-ls60
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2027-01-01T08:43:21+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/pcsx2:2.6.3-ls60
+      digest: sha256:0a4eb413265ae64877e51224291d7940ca15e973be30a8ac68c70094cee841a0
+      linked: 'OpenSSL 3.0.13 30 Jan 2024 (Library: OpenSSL 3.0.13 30 Jan 2024)
+
+        PRETTY_NAME="Ubuntu 24.04.4 LTS"
+
+        nginx version: nginx/1.24.0 (Ubuntu)'
+      note: server rejected the PQ group setting
+      log: ':43:02 [emerg] 1100#1100: SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed (SSL: error:0A080106:SSL routines::passed invalid argument:group ''X25519MLKEM768''
+        cannot be set)'

@@ -1,0 +1,39 @@
+product: bitnamilegacy-aspnet-core
+version: 9.0.8
+capabilities:
+  ml-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-31T06:36:43+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      runtime: .NET 9.0.8
+      openssl: '0x30000110'
+      reason: no System.Security.Cryptography.MLDsa in this runtime
+      image: bitnamilegacy/aspnet-core:9.0.8
+      digest: sha256:58c7213231d1f5c9baa95759b4af3ab670fdf1ff66a6f85afe46ce9c28579b63
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-31T06:36:42+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      runtime: .NET 9.0.8
+      openssl: '0x30000110'
+      reason: no System.Security.Cryptography.MLKem in this runtime
+      image: bitnamilegacy/aspnet-core:9.0.8
+      digest: sha256:58c7213231d1f5c9baa95759b4af3ab670fdf1ff66a6f85afe46ce9c28579b63
+  slh-dsa:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-31T06:36:43+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      runtime: .NET 9.0.8
+      openssl: '0x30000110'
+      reason: no System.Security.Cryptography.SlhDsa in this runtime
+      image: bitnamilegacy/aspnet-core:9.0.8
+      digest: sha256:58c7213231d1f5c9baa95759b4af3ab670fdf1ff66a6f85afe46ce9c28579b63

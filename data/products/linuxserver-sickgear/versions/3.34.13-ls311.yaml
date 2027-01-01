@@ -1,0 +1,15 @@
+product: linuxserver-sickgear
+version: 3.34.13-ls311
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-31T14:40:41+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/sickgear:release_3.34.13-ls311
+      digest: sha256:56df9f7edec1fcb9067916bdcc49c80baaccadf7506452aec494843723fe7827
+      linked: 3.12.12 OpenSSL 3.5.5 27 Jan 2026
+      negotiated: X25519MLKEM768

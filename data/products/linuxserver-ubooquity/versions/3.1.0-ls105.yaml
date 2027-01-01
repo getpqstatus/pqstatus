@@ -1,0 +1,16 @@
+product: linuxserver-ubooquity
+version: 3.1.0-ls105
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2027-01-01T10:34:58+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/ubooquity:3.1.0-ls105
+      digest: sha256:388c2fc891cc232a0a388c24bfd3745b8f079087503f79f0160ce2e9bc12737d
+      linked: 'openjdk version "17.0.19" 2026-04-21
+
+        PRETTY_NAME="Alpine Linux v3.22"'

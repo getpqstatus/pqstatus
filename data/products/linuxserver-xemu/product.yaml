@@ -1,0 +1,62 @@
+id: linuxserver-xemu
+name: xemu (linuxserver.io image)
+category: server
+homepage: https://docs.linuxserver.io/images/docker-xemu/
+description: >-
+  linuxserver/xemu: the xemu Xbox emulator's desktop served to the browser by the
+  linuxserver.io baseimage-selkies remote-desktop base, which terminates HTTPS on
+  CUSTOM_HTTPS_PORT (3001, the port the image exposes) with a self-signed certificate it
+  generates in /config/ssl. What is tested is that web server, not xemu. The image started on
+  24.06.25 on baseimage-selkies Ubuntu Noble (xemu from its release AppImage) and was rebased to
+  Ubuntu resolute on 09.05.26 (docker-xemu b23f364, first build v0.8.134-ls67), so the web
+  server uses Ubuntu's OpenSSL (3.0 on Noble, 3.5+ on resolute).
+match:
+  docker: [linuxserver/xemu, lscr.io/linuxserver/xemu, ghcr.io/linuxserver/xemu]
+versions:
+  source: {type: dockerhub, repository: linuxserver/xemu}
+  # Immutable build tags are v<xemu version>-ls<build>: v0.8.90-ls7 .. v0.8.134-ls101 (checked
+  # 2027-01-01). Consecutive xemu releases share build numbers (v0.8.92-ls10 and v0.8.93-ls10),
+  # which is fine since the xemu version orders first. The moving <ver>, version-*, latest and
+  # per-architecture tags are left out.
+  include: '^v\d+\.\d+\.\d+-ls\d+$'
+  # Build suffixes compare as text: v0.8.92-ls10 would sort before ls7..ls9 and v0.8.134-ls100+
+  # before ls67..ls99. v0.8.134-ls58 is a Noble build of February 2026 (a pre-release pin) that
+  # would sort before the May rebase builds. Those are left out; v0.8.134-ls67..ls99 are kept
+  # because they contain the resolute rebase that bisection must find, so the newest tracked
+  # build is v0.8.134-ls99 until build numbers can be ordered numerically.
+  exclude: '^v0\.8\.92-ls10$|^v0\.8\.134-ls(58|\d\d\d)$'
+  variant_strip: '-ls\d+$'
+  # Every xemu release is 0.8.x, so one version is checked (the newest build); bisection over
+  # the older builds finds the first that offers X25519MLKEM768 (expected at v0.8.134-ls67).
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image build tags (linuxserver/xemu:<version>).
+  The check starts the image's own init (/init through sh) with
+  CUSTOM_HTTPS_PORT=3001 set explicitly (every base honours it) and probes 3001 with
+  X25519MLKEM768 only. The default run changes nothing else. The configured run, needed only
+  when the default handshake fails, makes the documented nginx change before init-nginx copies
+  /defaults/default.conf: ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1 after the
+  server's ssl_certificate_key line. An OpenSSL that does not know the group makes nginx refuse
+  the configuration (SSL_CTX_set1_curves_list failed): the "unsupported" verdict. Images whose
+  selkies bundle serves HTTPS itself have no /defaults/default.conf and no group setting, so
+  there the default handshake is the whole answer. The system OpenSSL, the OS release and
+  nginx's version (if any) are recorded. Same check as linuxserver-pcsx2 and linuxserver-mame.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/xemu:{version}"
+      port: 3001
+      entrypoint: /bin/sh
+      cmd: ["-c", "{{setup}} exec /init"]
+      env:
+        CUSTOM_HTTPS_PORT: "3001"
+      configured:
+        setup: >-
+          f=/defaults/default.conf;
+          if [ -f $f ]; then sed -i '/ssl_certificate_key/a\  ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;' $f; grep -n 'ssl_ecdh_curve' $f; fi;
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in the HTTPS server block of /defaults/default.conf (nginx-based images)"
+      config_rejected: 'SSL_CTX_set1_curves_list\(.*\) failed'
+      # The remote-desktop stack (X/Wayland, xemu) starts alongside the web server.
+      wait: 120s
+      fingerprint: ["sh", "-c", "openssl version; grep PRETTY_NAME /etc/os-release; nginx -v 2>&1 || true"]

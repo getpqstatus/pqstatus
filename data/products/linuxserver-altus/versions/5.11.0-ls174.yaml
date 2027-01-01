@@ -1,0 +1,19 @@
+product: linuxserver-altus
+version: 5.11.0-ls174
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2027-01-01T04:36:16+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/altus:5.11.0-ls174
+      digest: sha256:0efd41708dbc8bb5ddd1bd4844ad3e910e376ca65fa4841f06de124e625273d5
+      linked: 'OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+
+        PRETTY_NAME="Ubuntu 26.04.1 LTS"
+
+        sh: 1: nginx: not found'
+      negotiated: X25519MLKEM768

@@ -1,0 +1,15 @@
+product: linuxserver-mstream
+version: v6.4.4-ls234
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-31T16:35:01+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/mstream:v6.4.4-ls234
+      digest: sha256:a99b921297685b13a9175acd6380cda72c99ccbfe5dbaf39df518ae342c33a6a
+      linked: v24.14.1 openssl 3.5.6
+      negotiated: X25519MLKEM768

@@ -1,0 +1,19 @@
+product: linuxserver-keepassxc
+version: 2.7.12-r1-ls141
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-31T16:34:45+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/keepassxc:2.7.12-r1-ls141
+      digest: sha256:6ed7da9773d2aebced87232949ed3725490a74dcf6f6e1c41e5022cc5a4ad08f
+      linked: 'OpenSSL 3.5.10 1 Dec 2026 (Library: OpenSSL 3.5.10 1 Dec 2026)
+
+        PRETTY_NAME="Alpine Linux v3.24"
+
+        sh: nginx: not found'
+      negotiated: X25519MLKEM768

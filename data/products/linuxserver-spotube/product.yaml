@@ -1,0 +1,62 @@
+id: linuxserver-spotube
+name: Spotube (linuxserver.io image)
+category: server
+homepage: https://docs.linuxserver.io/images/docker-spotube/
+description: >-
+  linuxserver/spotube: the Spotube music client's desktop served to the browser by a
+  linuxserver.io remote-desktop base image, which terminates HTTPS on CUSTOM_HTTPS_PORT (3001,
+  the port the image exposes) with a self-signed certificate it generates in /config/ssl. What
+  is tested is that web server, not Spotube. The image was built on baseimage-kasmvnc (Debian
+  bookworm) from its first release (26.04.24), moved to baseimage-selkies on Debian bookworm on
+  12.07.25 ("HTTPS is now required") and to Debian trixie on 22.09.25, so the web server uses
+  Debian's OpenSSL.
+match:
+  docker: [linuxserver/spotube, lscr.io/linuxserver/spotube, ghcr.io/linuxserver/spotube]
+versions:
+  source: {type: dockerhub, repository: linuxserver/spotube}
+  # Immutable build tags v<spotube>-ls<build> (v6.3.0-ls36). The moving <ver>, version-*,
+  # latest and per-architecture tags are left out.
+  include: '^v\d+\.\d+\.\d+-ls\d+$'
+  # Build suffixes compare as text. The ls counter restarted in May 2026 (v5.1.1-ls105..ls114,
+  # then v5.1.1-ls1..ls5 and v5.1.2-ls6..ls26), and -ls8/ls9 sort after -ls10..ls17 in v3.7.1
+  # and -ls100..ls104 before -ls89..ls99 in v5.1.0. Those builds are left out so build order
+  # within each release stays the build date order (checked 2026-12-31: v3.7.1-ls8/9,
+  # v5.1.0-ls100..104, v5.1.1-ls1..5, v5.1.2-ls6..9; the other 132 sort in build order).
+  exclude: '^v3\.7\.1-ls[89]$|^v5\.1\.0-ls1\d\d$|^v5\.1\.1-ls\d$|^v5\.1\.2-ls[6-9]$'
+  variant_strip: '-ls\d+$'
+  # Spotube minors 3.6 .. 6.3: the newest build per minor is checked, and bisection over every
+  # build (releases are rebuilt weekly on the current base) finds the first one that offers
+  # X25519MLKEM768 (expected across the bookworm -> trixie rebase). The kasmvnc/bookworm builds
+  # (OpenSSL 3.0) come long before ML-KEM, so no min is needed.
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image build tags (linuxserver/spotube:<version>, e.g. v6.3.0-ls36).
+  The check starts the image's own init (/init through sh) with
+  CUSTOM_HTTPS_PORT=3001 set explicitly (every base honours it) and probes 3001 with
+  X25519MLKEM768 only. The default run changes nothing else. The configured run, needed only
+  when the default handshake fails, makes the documented nginx change before init-nginx copies
+  /defaults/default.conf: ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1 after the
+  server's ssl_certificate_key line. An OpenSSL that does not know the group makes nginx refuse
+  the configuration (SSL_CTX_set1_curves_list failed): the "unsupported" verdict. Images whose
+  selkies bundle serves HTTPS itself have no /defaults/default.conf and no group setting, so
+  there the default handshake is the whole answer. The system OpenSSL, the OS release and
+  nginx's version (if any) are recorded. Same check as linuxserver-bambustudio and linuxserver-orcaslicer.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/spotube:{version}"
+      port: 3001
+      entrypoint: /bin/sh
+      cmd: ["-c", "{{setup}} exec /init"]
+      env:
+        CUSTOM_HTTPS_PORT: "3001"
+      configured:
+        setup: >-
+          f=/defaults/default.conf;
+          if [ -f $f ]; then sed -i '/ssl_certificate_key/a\  ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;' $f; grep -n 'ssl_ecdh_curve' $f; fi;
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in the HTTPS server block of /defaults/default.conf (nginx-based images)"
+      config_rejected: 'SSL_CTX_set1_curves_list\(.*\) failed'
+      # The remote-desktop stack (X/Wayland, Spotube) starts alongside the web server.
+      wait: 120s
+      fingerprint: ["sh", "-c", "openssl version; grep PRETTY_NAME /etc/os-release; nginx -v 2>&1 || true"]

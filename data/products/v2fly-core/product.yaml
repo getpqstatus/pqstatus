@@ -1,0 +1,67 @@
+id: v2fly-core
+name: V2Ray core, v2fly (official Docker image)
+category: server
+homepage: https://www.v2fly.org
+description: >-
+  V2Ray proxy platform maintained by the v2fly community (v2fly/v2fly-core, 36M+ pulls),
+  written in Go. An inbound with streamSettings security "tls" terminates TLS with Go's
+  crypto/tls (transport/internet/tls: tls.Server with the tls.Config built by GetTLSConfig,
+  which sets certificates, ALPN, session tickets and client CAs but no CurvePreferences), and
+  the TLS settings have no curve or group option. Post-quantum key exchange therefore follows
+  the Go toolchain of each release build and the go version declared in go.mod (Go 1.24+ offers
+  X25519MLKEM768 by default only for modules that declare go 1.24 or later): v5.30 is built
+  with Go 1.24 but still declares go 1.23.0; v5.33 declares go 1.24.
+match:
+  docker: [v2fly/v2fly-core]
+versions:
+  source: {type: dockerhub, repository: v2fly/v2fly-core}
+  # v5 release tags v5.<minor>.<patch>. v4 images (different CLI and image layout) and latest
+  # are left out; v5.1.0 (2022, go 1.18) is the first v5 image.
+  include: '^v5\.\d+\.\d+$'
+  min: "v5.1.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags (v2fly-core releases; the images are built by the v2fly/docker
+  repository from the release binaries). The check sets the entrypoint to /usr/bin/v2ray (it
+  was the CMD's program in images before Nov 2022) and runs "v2ray run -c" with a JSON (v4
+  format) config mounted from the check: one VMess inbound on 0.0.0.0:8443 over TCP with
+  security "tls" and the run's test certificate and key, and a freedom outbound. The probe
+  offers X25519MLKEM768 only and completes the TLS handshake (no VMess traffic is sent). The
+  default run leaves GODEBUG empty and shows that build's default; the configured run sets
+  GODEBUG=tlsmlkem=1, Go's documented switch for X25519MLKEM768 (V2Ray has no key-exchange
+  setting), which builds whose Go has no ML-KEM ignore (the "unsupported" verdict).
+  "v2ray version" (release and Go version) is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "v2fly/v2fly-core:{version}"
+      port: 8443
+      wait: 60s
+      env:
+        GODEBUG: "{{godebug}}"
+      files:
+        /etc/pqstatus/config.json: |
+          {
+            "log": {"loglevel": "info"},
+            "inbounds": [{
+              "listen": "0.0.0.0",
+              "port": 8443,
+              "protocol": "vmess",
+              "settings": {"clients": [{"id": "5d1b8f0e-6a0c-4b7e-9d3f-2c8a1e4f7b90"}]},
+              "streamSettings": {
+                "network": "tcp",
+                "security": "tls",
+                "tlsSettings": {
+                  "certificates": [{"certificateFile": "/pq/cert.pem", "keyFile": "/pq/key.pem"}]
+                }
+              }
+            }],
+            "outbounds": [{"protocol": "freedom"}]
+          }
+      entrypoint: /usr/bin/v2ray
+      cmd: ["run", "-c", "/etc/pqstatus/config.json"]
+      configured:
+        godebug: "tlsmlkem=1"
+      config_hint: "GODEBUG=tlsmlkem=1 in the v2ray process's environment (no key-exchange setting of its own)"
+      fingerprint: ["/usr/bin/v2ray", "version"]

@@ -1,0 +1,76 @@
+id: linuxserver-ubooquity
+name: Ubooquity (linuxserver.io image)
+category: server
+homepage: https://docs.linuxserver.io/images/docker-ubooquity/
+description: >-
+  linuxserver/ubooquity (135M+ pulls): the Ubooquity comic and e-book server on the
+  linuxserver.io Alpine base. Ubooquity serves its library (2202) and admin (2203) pages with an
+  embedded Jetty (Jetty 11 in 3.x) that switches both connectors to HTTPS when keystorePath and
+  keystorePassword are set in its preferences; TLS is the JDK's JSSE, from Alpine's
+  openjdk17-jre package (every image since the v3 JRE bump of 2023-10-29), so the JRE decides the
+  key-exchange groups. Ubooquity has no TLS group setting of its own; the JVM takes one from the
+  jdk.tls.namedGroups system property.
+match:
+  docker: [linuxserver/ubooquity, lscr.io/linuxserver/ubooquity, ghcr.io/linuxserver/ubooquity]
+versions:
+  source: {type: dockerhub, repository: linuxserver/ubooquity}
+  # Immutable build tags are <ubooquity version>-ls<build>: 2.1.2-ls1..ls134 (the ls counter
+  # restarted in Nov 2023, so those build numbers are not in date order), 2.1.4-ls39..ls42,
+  # 2.1.5-ls43..ls63, 3.1.0-ls64..ls105 (checked 2027-01-01). The moving <ver>, version-*,
+  # latest, per-architecture and 2018-2019 numeric tags are left out.
+  include: '^\d+\.\d+\.\d+-ls\d+$'
+  # Build suffixes compare as text, so 3.1.0-ls64..ls99 would sort after ls100+: they are left
+  # out so the newest 3.1.0 build is selected.
+  exclude: '^3\.1\.0-ls\d\d$'
+  variant_strip: '-ls\d+$'
+  # 2.1.2's restarted build counter cannot be ordered; 2.1.4 and 2.1.5 run on the same
+  # Alpine openjdk17-jre, long before any JDK offered X25519MLKEM768.
+  min: "2.1.4"
+  # Newest build of each minor: 2.1 (2.1.5-ls63) and 3.1 (3.1.0-ls10x).
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image build tags (linuxserver/ubooquity:<version>).
+  The check starts the image through a wrapper that makes a PKCS12 key store with the image's
+  own keytool (EC P-256, CN/SAN pqstatus.test), writes the linuxserver default preferences
+  (/defaults/preferences.json) to /config/preferences.json with keystorePath and
+  keystorePassword set (jq, from the base image), and then execs the image's /init, whose
+  init-ubooquity-config keeps an existing preferences file and whose svc-ubooquity starts
+  Ubooquity unchanged (3.x migrates that version-1 preferences.json to preferences-2.json on
+  first start, keeping the key store fields). The probe offers X25519MLKEM768 only on the
+  library port 2202. The default run sets no JVM option; the configured run sets
+  JAVA_TOOL_OPTIONS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1 (the service's java
+  command line takes no user options), which JSSE applies as its group list and in which a JDK
+  that does not know the hybrid group ignores that name: the "unsupported" verdict. The Java
+  version and OS release are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/ubooquity:{version}"
+      port: 2202
+      entrypoint: /bin/sh
+      cmd: ["/tmp/pq/start.sh"]
+      env:
+        JAVA_TOOL_OPTIONS: "{{jvm}}"
+      files:
+        /tmp/pq/start.sh: |
+          set -e
+          rm -f /tmp/pq-ubooquity.p12
+          keytool -genkeypair -alias ubooquity -keyalg EC -keysize 256 -validity 7 \
+            -dname CN=pqstatus.test -ext SAN=dns:pqstatus.test,dns:localhost \
+            -storetype PKCS12 -keystore /tmp/pq-ubooquity.p12 \
+            -storepass pqstatus -keypass pqstatus -noprompt
+          chmod 644 /tmp/pq-ubooquity.p12
+          mkdir -p /config
+          jq '.keystorePath = "/tmp/pq-ubooquity.p12" | .keystorePassword = "pqstatus"' \
+            /defaults/preferences.json > /config/preferences.json
+          grep -n keystore /config/preferences.json >&2
+          exec /init
+      # Alpine init, s6 services and Ubooquity's first library scan start within a minute.
+      wait: 120s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "JAVA_TOOL_OPTIONS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1 (JVM option; Ubooquity has no group setting)"
+      fingerprint: ["sh", "-c", "java -version 2>&1 | grep -i version; grep PRETTY_NAME /etc/os-release"]

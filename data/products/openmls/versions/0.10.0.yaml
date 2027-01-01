@@ -1,0 +1,18 @@
+product: openmls
+version: 0.10.0
+released: '2026-12-22'
+capabilities:
+  ml-kem:
+    status: supported
+    method: certified
+    config: openmls_libcrux_crypto = { features = ["draft-ietf-mls-pq-ciphersuites"]
+      }; Ciphersuite::MLS_128_MLKEM768_AES256GCM_SHA384_Ed25519
+    checked_at: '2026-12-31T12:50:11+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      provider: openmls_libcrux_crypto 0.5.0 with draft-ietf-mls-pq-ciphersuites,
+        openmls_traits 0.7.0
+      ek_len: '1184'
+      enc_len: '1088'
+      conformance: FIPS 203 match with a known-answer-checked reference

@@ -1,0 +1,21 @@
+product: ubi8-go-toolset
+version: 1.23.9
+capabilities:
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-31T12:30:24+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: registry.access.redhat.com/ubi8/go-toolset:1.23.9
+      digest: sha256:615c6390ad4ef744e8209f0db3054e0e3224a6e10aece767e95dfeff76333f77
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-31T12:30:37+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: registry.access.redhat.com/ubi8/go-toolset:1.23.9
+      digest: sha256:615c6390ad4ef744e8209f0db3054e0e3224a6e10aece767e95dfeff76333f77

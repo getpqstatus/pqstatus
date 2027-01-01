@@ -1,0 +1,16 @@
+product: apache-nifi-registry
+version: 2.9.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-31T20:44:34+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: apache/nifi-registry:2.9.0
+      digest: sha256:3109099336bc1b7a93f86b49d70987d55dde105db48191636f7a45d07e5b3ab3
+      linked: 'openjdk version "21.0.10" 2026-01-20 LTS
+
+        OpenJDK Runtime Environment (build 21.0.10+10-LTS)'

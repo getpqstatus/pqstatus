@@ -1,0 +1,19 @@
+product: linuxserver-modrinth
+version: 0.17.10-ls95
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2027-01-01T08:45:44+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/modrinth:v0.17.10-ls95
+      digest: sha256:0b42dd0ad96f036ba8927e22359d7794d8d1db1f4900fc051ecb36ddeaab22d9
+      linked: 'OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+
+        PRETTY_NAME="Ubuntu 26.04 LTS"
+
+        nginx version: nginx/1.28.3 (Ubuntu)'
+      negotiated: X25519MLKEM768
