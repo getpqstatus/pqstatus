@@ -282,7 +282,7 @@ candidates:
   - {id: strongswan, kind: needs-code, hint: "IKEv2 ML-KEM (6.0+); needs an IKE probe or swanctl-to-swanctl self test (docker-run)"}
   - {id: libreswan, kind: needs-code, hint: "IKEv2 ML-KEM; self test between two pluto instances (docker-run)"}
   - {id: openvpn, kind: tls-server, hint: "OpenVPN TLS is inside its own protocol -> self test with --tls-groups in docker-run"}
-  - {id: rosenpass, kind: library, hint: "PQ by design; versions from github tags; verify binary runs"}
+  - {id: rosenpass, kind: library, skip: "no pqstatus capability fits: Rosenpass is its own key-exchange protocol that feeds a WireGuard PSK (Classic McEliece-460896 plus Kyber-512/ML-KEM-512 inside the protocol), with no ML-KEM-768/ML-DSA API, TLS or SSH endpoint to test (2027-01-01)", hint: "PQ by design; versions from github tags; verify binary runs"}
   - {id: wireguard-go, kind: library, skip: "no PQ key exchange to test (static result), nothing to certify (2026-12-11)", hint: "no PQ (static result) -> skip unless documented"}
   - {id: tailscale, kind: library, skip: "closed control plane over a WireGuard data plane: no testable PQ feature of its own (2026-12-11)", hint: "closed control plane; WireGuard data plane -> skip"}
   - {id: softether, kind: tls-server, hint: "softethervpn TLS 443 (OpenSSL)"}
