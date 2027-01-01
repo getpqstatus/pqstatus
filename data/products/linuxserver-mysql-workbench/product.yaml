@@ -1,0 +1,66 @@
+id: linuxserver-mysql-workbench
+name: MySQL Workbench (linuxserver.io image)
+category: server
+homepage: https://docs.linuxserver.io/images/docker-mysql-workbench/
+description: >-
+  linuxserver/mysql-workbench (5.7M+ pulls): the MySQL Workbench desktop served to the browser
+  by a linuxserver.io remote-desktop base image, which terminates HTTPS on CUSTOM_HTTPS_PORT
+  (3001, the port the image exposes) with a self-signed certificate it generates in
+  /config/ssl. What is tested is that web server, not MySQL Workbench. Per the image's
+  changelog it moved from the Guacamole rdesktop-web base (plain HTTP on 3000) to the KasmVNC
+  base on Ubuntu jammy on 18.03.23, to Noble on 01.07.24, to baseimage-selkies ("HTTPS is now
+  required") on 12.07.25 and to Arch Linux on 18.05.26, so the web server uses the
+  distribution's OpenSSL (3.0 on jammy and Noble, Arch's current 3.x after the rebase).
+match:
+  docker: [linuxserver/mysql-workbench, lscr.io/linuxserver/mysql-workbench, ghcr.io/linuxserver/mysql-workbench]
+versions:
+  source: {type: dockerhub, repository: linuxserver/mysql-workbench}
+  # Immutable build tags <workbench>-ls<build> (8.0.19-ls1 .. 8.0.47-ls97, checked 2027-01-01).
+  # The moving <ver>, version-*, latest and per-architecture tags are left out.
+  include: '^\d+\.\d+\.\d+-ls\d+$'
+  # The ls counter restarted at ls1 with 8.0.42 (April 2025): 8.0.42-ls1..ls9 would sort after
+  # ls10/ls11 as text, so they are left out. 8.0.47 is at ls97 and rebuilt weekly: its
+  # three-digit builds (ls100 on) would sort before ls60, in the middle of the Arch rebase
+  # (18.05.26, around 8.0.47-ls64) that bisection must find, so they are left out too; the next
+  # Workbench release starts a new version.
+  exclude: '^(8\.0\.42-ls\d|8\.0\.47-ls\d{3})$'
+  variant_strip: '-ls\d+$'
+  # The KasmVNC rebase (18.03.23) happened during 8.0.32; 8.0.33 (April 2023) is the first
+  # release whose builds all serve HTTPS on 3001. Ubuntu jammy, OpenSSL 3.0: long before ML-KEM.
+  min: "8.0.33"
+  # Every release is 8.0.x, so this keeps one version (the newest build); bisection over every
+  # build from 8.0.33 on (about 200, rebuilt weekly on the current base) then finds the first
+  # one that offers X25519MLKEM768 and certifies the builds before it.
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image build tags (linuxserver/mysql-workbench:<version>, e.g.
+  8.0.47-ls97). The check starts the image's own init (/init through sh) with
+  CUSTOM_HTTPS_PORT=3001 set explicitly (every base honours it) and probes 3001 with
+  X25519MLKEM768 only. The default run changes nothing else. The configured run, needed only
+  when the default handshake fails, makes the documented nginx change before init-nginx copies
+  /defaults/default.conf: ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1 after the
+  server's ssl_certificate_key line. An OpenSSL that does not know the group makes nginx refuse
+  the configuration (SSL_CTX_set1_curves_list failed): the "unsupported" verdict. Images whose
+  selkies bundle serves HTTPS itself have no /defaults/default.conf and no group setting, so
+  there the default handshake is the whole answer. The system OpenSSL, the OS release and
+  nginx's version (if any) are recorded. Same check as linuxserver-filezilla and
+  linuxserver-openshot.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/mysql-workbench:{version}"
+      port: 3001
+      entrypoint: /bin/sh
+      cmd: ["-c", "{{setup}} exec /init"]
+      env:
+        CUSTOM_HTTPS_PORT: "3001"
+      configured:
+        setup: >-
+          f=/defaults/default.conf;
+          if [ -f $f ]; then sed -i '/ssl_certificate_key/a\  ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;' $f; grep -n 'ssl_ecdh_curve' $f; fi;
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in the HTTPS server block of /defaults/default.conf (nginx-based images)"
+      config_rejected: 'SSL_CTX_set1_curves_list\(.*\) failed'
+      # The remote-desktop stack (X/Wayland, MySQL Workbench) starts alongside the web server.
+      wait: 120s
+      fingerprint: ["sh", "-c", "openssl version; grep PRETTY_NAME /etc/os-release; nginx -v 2>&1 || true"]
