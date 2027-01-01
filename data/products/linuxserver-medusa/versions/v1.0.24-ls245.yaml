@@ -1,0 +1,14 @@
+product: linuxserver-medusa
+version: v1.0.24-ls245
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-31T14:38:44+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/medusa:v1.0.24-ls245
+      digest: sha256:cbafc4fcff9b34e83d024a132bfcc52067dd89e7b63bff758e8a30ffd6ef8e74
+      linked: 3.11.14 OpenSSL 3.1.8 11 Feb 2025

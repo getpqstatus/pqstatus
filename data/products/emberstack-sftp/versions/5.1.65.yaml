@@ -1,0 +1,19 @@
+product: emberstack-sftp
+version: 5.1.65
+capabilities:
+  ssh-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-31T18:48:13+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: emberstack/sftp:5.1.65
+      digest: sha256:0c467518aebe06bd5259df6b7625e53ca6ba8517eea6ac82766cabcab8d0e1c6
+      linked: 'OpenSSH_8.4p1 Debian-5+deb11u1, OpenSSL 1.1.1n  15 Mar 2022
+
+        PRETTY_NAME="Debian GNU/Linux 11 (bullseye)"'
+      note: server rejected the PQ group setting
+      log: '2026-12-31 18:48:13.127 +00:00 [VRB] (ES.SFTP.SSH.SSHService) sshd - /etc/ssh/sshd_config
+        line 11: Bad SSH2 KexAlgorithms ''mlkem768x25519-sha256,curve25519-sha256''.'

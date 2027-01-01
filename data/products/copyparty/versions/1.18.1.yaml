@@ -1,0 +1,15 @@
+product: copyparty
+version: 1.18.1
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2027-01-01T02:40:06+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: copyparty/ac:1.18.1
+      digest: sha256:f2517e2461806d6771cfaadc0e5f57c6896438c02667fe5105cf5b9e3334b3de
+      linked: 1.18.1 OpenSSL 3.5.0 8 Apr 2025
+      negotiated: X25519MLKEM768

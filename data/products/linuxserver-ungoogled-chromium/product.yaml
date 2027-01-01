@@ -1,0 +1,60 @@
+id: linuxserver-ungoogled-chromium
+name: ungoogled-chromium (linuxserver.io image)
+category: server
+homepage: https://docs.linuxserver.io/images/docker-ungoogled-chromium/
+description: >-
+  linuxserver/ungoogled-chromium: the ungoogled-chromium browser delivered to a web browser by a
+  linuxserver.io remote-desktop base image, which terminates HTTPS on CUSTOM_HTTPS_PORT (3001,
+  the port the image exposes) with a self-signed certificate it generates in /config/ssl. What
+  is tested is that web server, not Chromium (whose own BoringSSL is not involved). The image
+  started in July 2024 on the KasmVNC Debian bookworm base, was rebased to baseimage-selkies
+  (bookworm) on 12.07.25 ("HTTPS is now required") and to Debian trixie on 22.09.25, so the web
+  server uses Debian's OpenSSL.
+match:
+  docker: [linuxserver/ungoogled-chromium, lscr.io/linuxserver/ungoogled-chromium, ghcr.io/linuxserver/ungoogled-chromium]
+versions:
+  source: {type: dockerhub, repository: linuxserver/ungoogled-chromium}
+  # Immutable build tags <chromium>-<package revision>-ls<build>, e.g. 159.0.8154.112-1-ls206;
+  # the ls build counter is one sequence across all releases and no release's builds cross a
+  # digit length (checked 2026-12-31: 130 release prefixes). The moving <ver>, version-*,
+  # latest and per-architecture tags are left out.
+  include: '^\d+\.\d+\.\d+\.\d+-\d+-ls\d+$'
+  variant_strip: '-\d+-ls\d+$'
+  # Chromium ships a major release every four weeks: the newest build per Chromium major is
+  # checked from 138 (its last builds, ls77 of August 2025, are on the selkies bookworm base
+  # with OpenSSL 3.0, before ML-KEM) to 159: 20 majors (there are no 157 or 158 builds), and
+  # bisection over every build finds the first one that offers X25519MLKEM768. The KasmVNC-era
+  # majors 126-137 (bookworm too) are left out to keep the matrix small.
+  min: "138"
+  select: latest-per-major
+notes: >-
+  Version strings are image build tags (linuxserver/ungoogled-chromium:<version>, e.g. 159.0.8154.112-1-ls206).
+  The check starts the image's own init (/init through sh) with CUSTOM_HTTPS_PORT=3001 set
+  explicitly (every base honours it) and probes 3001 with X25519MLKEM768 only. The default run
+  changes nothing else. The configured run, needed only when the default handshake fails, makes
+  the documented nginx change before init-nginx copies /defaults/default.conf: ssl_ecdh_curve
+  X25519MLKEM768:X25519:prime256v1:secp384r1 after the server's ssl_certificate_key line. An
+  OpenSSL that does not know the group makes nginx refuse the configuration
+  (SSL_CTX_set1_curves_list failed): the "unsupported" verdict. Images whose selkies bundle
+  serves HTTPS itself have no /defaults/default.conf and no group setting, so there the default
+  handshake is the whole answer. The system OpenSSL, the OS release and nginx's version (if any)
+  are recorded. Same check as linuxserver-chrome, linuxserver-firefox and linuxserver-filezilla.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/ungoogled-chromium:{version}"
+      port: 3001
+      entrypoint: /bin/sh
+      cmd: ["-c", "{{setup}} exec /init"]
+      env:
+        CUSTOM_HTTPS_PORT: "3001"
+      configured:
+        setup: >-
+          f=/defaults/default.conf;
+          if [ -f $f ]; then sed -i '/ssl_certificate_key/a\  ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;' $f; grep -n 'ssl_ecdh_curve' $f; fi;
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in the HTTPS server block of /defaults/default.conf (nginx-based images)"
+      config_rejected: 'SSL_CTX_set1_curves_list\(.*\) failed'
+      # The remote-desktop stack (X/Wayland, ungoogled-chromium) starts alongside the web server.
+      wait: 120s
+      fingerprint: ["sh", "-c", "openssl version; grep PRETTY_NAME /etc/os-release; nginx -v 2>&1 || true"]

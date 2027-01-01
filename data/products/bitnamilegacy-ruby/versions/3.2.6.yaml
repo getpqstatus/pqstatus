@@ -1,0 +1,17 @@
+product: bitnamilegacy-ruby
+version: 3.2.6
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-31T04:30:56+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: bitnamilegacy/ruby:3.2.6
+      digest: sha256:8455d7b54a0a41fbfb9c23e8dd1f87bbca72a4573e197678a6fe05171ccc626d
+      linked: 3.2.6 OpenSSL 3.0.15 3 Sep 2024
+      note: server refused to start with the PQ group configured
+      log: "/srv/server.rb:9:in `ecdh_curves=': passed invalid argument (OpenSSL::SSL::SSLError)\n\
+        \tfrom /srv/server.rb:9:in `<main>'"

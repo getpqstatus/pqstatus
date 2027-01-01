@@ -1,0 +1,105 @@
+id: rustls-webpki
+name: rustls-webpki (Rust X.509 path validation)
+category: library
+homepage: https://github.com/rustls/webpki
+description: >-
+  The certificate path validation library behind rustls (crate rustls-webpki, imported as
+  webpki). Tested with its aws-lc-rs backend: does it verify a certificate chain whose CA and
+  end-entity certificate are signed with ML-DSA-65?
+match:
+  crates: [rustls-webpki]
+versions:
+  source: {type: crates, package: rustls-webpki}
+  # 0.103.0..0.103.3 have no ML-DSA verification algorithms: they are the "before" releases.
+  min: "0.103.0"
+  select: all
+notes: >-
+  Version strings are crate versions. ML-DSA verification is webpki::aws_lc_rs::ML_DSA_44/65/87,
+  behind the aws-lc-rs-unstable feature in 0.103.4 to 0.103.13 and exported with aws-lc-rs in
+  later releases (the check always enables aws-lc-rs-unstable where it exists). Releases
+  before 0.103.4 have neither the feature nor the algorithm, so the check builds them with
+  aws-lc-rs and the build fails on the missing ML_DSA_65 (reported unsupported). The test
+  chain is made in the check with rcgen 0.14.12 (an ML-DSA-65 CA with a pqstatus.test server
+  certificate it signs); webpki must build and verify the path for server auth with only
+  ML_DSA_65 among the supported algorithms, accept the name pqstatus.test, and reject the same
+  certificate with one signature byte flipped (so a verifier that accepts anything fails).
+  Signature verification has no seeded key generation to anchor a known-answer test; the
+  rcgen product checks the certificate encoding and FIPS 204 sizes.
+capabilities:
+  ml-dsa:
+    check:
+      type: script
+      cache_key: rustls-webpki
+      setup_timeout: 2400
+      files:
+        Cargo.toml: |
+          [package]
+          name = "pqcheck"
+          version = "0.0.0"
+          edition = "2021"
+          publish = false
+          [dependencies]
+          webpki = { package = "rustls-webpki", version = "={{version}}", default-features = false, features = ["std", "aws-lc-rs-unstable"] }
+          rcgen = { version = "=0.14.12", default-features = false, features = ["aws_lc_rs_unstable"] }
+          rustls-pki-types = "1"
+          [workspace]
+        src/main.rs: |
+          // pqstatus check for rustls-webpki: verify an ML-DSA-65 CA -> server certificate chain
+          // with webpki's ML_DSA_65 verifier only, and reject a tampered signature.
+          use rcgen::{BasicConstraints, CertificateParams, DnType, IsCa, Issuer, KeyPair, KeyUsagePurpose, PKCS_ML_DSA_65};
+          use rustls_pki_types::{CertificateDer, ServerName, UnixTime};
+
+          fn main() {
+              let ca_key = KeyPair::generate_for(&PKCS_ML_DSA_65).unwrap();
+              let mut ca = CertificateParams::new(Vec::<String>::new()).unwrap();
+              ca.distinguished_name.push(DnType::CommonName, "pqstatus test CA");
+              ca.is_ca = IsCa::Ca(BasicConstraints::Unconstrained);
+              ca.key_usages = vec![KeyUsagePurpose::KeyCertSign, KeyUsagePurpose::DigitalSignature];
+              let ca_der = ca.self_signed(&ca_key).unwrap().der().to_vec();
+              let issuer = Issuer::new(ca, ca_key);
+
+              let ee_key = KeyPair::generate_for(&PKCS_ML_DSA_65).unwrap();
+              let mut ee = CertificateParams::new(vec!["pqstatus.test".to_string()]).unwrap();
+              ee.distinguished_name.push(DnType::CommonName, "pqstatus.test");
+              let ee_der = ee.signed_by(&ee_key, &issuer).unwrap().der().to_vec();
+
+              let ca_cert = CertificateDer::from(ca_der);
+              let anchor = webpki::anchor_from_trusted_cert(&ca_cert).expect("webpki rejected the ML-DSA-65 CA as a trust anchor").to_owned();
+              let algs = &[webpki::aws_lc_rs::ML_DSA_65];
+              let now = UnixTime::now();
+
+              let verify = |der: &[u8]| -> Result<(), String> {
+                  let cd = CertificateDer::from(der.to_vec());
+                  let cert = webpki::EndEntityCert::try_from(&cd).map_err(|e| format!("parse: {e:?}"))?;
+                  cert.verify_for_usage(algs, &[anchor.clone()], &[], now, webpki::KeyUsage::server_auth(), None, None)
+                      .map_err(|e| format!("{e:?}"))?;
+                  cert.verify_is_valid_for_subject_name(&ServerName::try_from("pqstatus.test").unwrap())
+                      .map_err(|e| format!("name: {e:?}"))?;
+                  Ok(())
+              };
+
+              // The signature BIT STRING is the last element of the certificate: flip its last byte.
+              let mut bad = ee_der.clone();
+              let n = bad.len();
+              bad[n - 1] ^= 0x01;
+
+              let good = verify(&ee_der);
+              let tampered = verify(&bad);
+              println!("PQSTATUS:DETAIL chain=ML-DSA-65 CA -> ML-DSA-65 server cert (rcgen 0.14.12)");
+              println!("PQSTATUS:DETAIL valid_chain={}", match &good { Ok(_) => "accepted".to_string(), Err(e) => e.clone() });
+              println!("PQSTATUS:DETAIL tampered_signature={}", match &tampered { Ok(_) => "accepted".to_string(), Err(e) => e.clone() });
+              match (good, tampered) {
+                  (Ok(()), Err(_)) => println!("PQSTATUS:SUPPORTED"),
+                  (Err(e), _) => println!("PQSTATUS:UNSUPPORTED webpki did not verify the ML-DSA-65 chain: {e}"),
+                  (Ok(()), Ok(())) => { println!("tampered ML-DSA-65 signature was accepted"); std::process::exit(1); }
+              }
+          }
+      setup: |
+        case "$VERSION" in
+          0.103.[0-3]) sed -i 's/"aws-lc-rs-unstable"/"aws-lc-rs"/' Cargo.toml ;;
+        esac
+        cargo build --quiet --release
+        test -x target/release/pqcheck
+      setup_unsupported: "no `ML_DSA_65` in `aws_lc_rs`|cannot find value `ML_DSA_65` in module `webpki::aws_lc_rs`"
+      timeout: 120
+      code: ./target/release/pqcheck

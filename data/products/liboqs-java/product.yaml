@@ -1,0 +1,169 @@
+id: liboqs-java
+name: liboqs-java (Open Quantum Safe, Java)
+category: library
+homepage: https://github.com/open-quantum-safe/liboqs-java
+description: >-
+  The Open Quantum Safe project's Java binding to liboqs (JNI, package org.openquantumsafe:
+  KeyEncapsulation, Signature, KEMs, Sigs). It is built from source against a liboqs release,
+  so a version here is the binding at that tag built against the liboqs release it was made
+  for: 0.1.0 (2020) with liboqs 0.3.0, 0.2.0 (January 2025) with 0.12.0, 0.3.0 (April 2025)
+  with 0.13.0 and 0.4.0 (December 2026) with 0.17.0, which its README names as the minimum.
+versions:
+  source: {type: git-tags, url: https://github.com/open-quantum-safe/liboqs-java.git}
+  include: '^\d+\.\d+\.\d+$'
+  # Only four releases (0.1.0 in 2020, before liboqs had ML-KEM or ML-DSA), so all are tested.
+  select: all
+notes: >-
+  Version strings are liboqs-java release tags. Setup downloads the mapped liboqs release
+  (static library, just the tested algorithms, no OpenSSL; liboqs 0.3.0 needs -Werror turned
+  off to compile with current GCC), checks out liboqs-java at the tag and builds its Java
+  classes with javac and its JNI sources into liboqs-jni.so with gcc, the same sources the
+  pom's native-maven-plugin compiles (Maven is not needed). One Java program (PQ.java) then
+  uses the binding's public API. ML-KEM-768 is a round trip with the FIPS 203 ciphertext size
+  (1088 bytes) plus, when the binding has seeded key generation
+  (KeyEncapsulation.generate_keypair(byte[] seed), 0.3.0 and later), the FIPS 203 known
+  answer: seed 00..3f must give an encapsulation key with SHA-256 0b7934c8...; 0.2.0 has no
+  seeded API, so there the check is the round trip and sizes only. ML-DSA-65 and
+  SLH-DSA-SHAKE-128s (liboqs name SLH_DSA_PURE_SHAKE_128S) are sign/verify round trips with
+  the FIPS signature sizes (3309 and 7856 bytes): the binding has no seeded signature key
+  generation. "Unsupported" comes from the binding itself: the constructor throws
+  MechanismNotSupportedError when the linked liboqs release does not know the algorithm
+  (0.1.0 has only Kyber/Dilithium; SLH-DSA arrived in liboqs 0.14). The liboqs release used is
+  recorded. Checked locally on 2026-12-31 (GCC 13, OpenJDK 21): 0.1.0 unsupported for all
+  three, 0.2.0 and 0.3.0 ML-KEM and ML-DSA supported and SLH-DSA unsupported, 0.4.0 all three
+  supported.
+_build: &build
+  type: script
+  cache_key: liboqs-java
+  setup_timeout: 2400
+  setup: |
+    # Each liboqs-java tag is built against the liboqs release of its time (0.4.0's README:
+    # "requires liboqs 0.17.0 or later"; the others by release date).
+    case "$VERSION" in
+      0.1.0) OQS=0.3.0 ;; 0.2.0) OQS=0.12.0 ;; 0.3.0) OQS=0.13.0 ;; 0.4.0) OQS=0.17.0 ;;
+      *) echo "no liboqs release mapped for liboqs-java $VERSION: add it to the case list" >&2; exit 1 ;;
+    esac
+    echo "$OQS" > liboqs-version
+    curl -fsSL --retry 3 -o liboqs.tar.gz "https://github.com/open-quantum-safe/liboqs/archive/refs/tags/$OQS.tar.gz"
+    tar xzf liboqs.tar.gz && mv "liboqs-$OQS" liboqs-src
+    # Old liboqs releases (0.3.0) fail modern GCC's newer warnings under their -Werror: build
+    # without warnings-as-errors (the algorithm code is unchanged).
+    sed -i 's/add_compile_options(-Werror)/add_compile_options(-Wno-error)/' liboqs-src/.CMake/compiler_opts.cmake
+    gen=(); command -v ninja >/dev/null && gen=(-G Ninja)
+    # Only the algorithms tested (0.3.0 ignores OQS_MINIMAL_BUILD and builds everything).
+    cmake "${gen[@]}" -S liboqs-src -B liboqs-build -DCMAKE_BUILD_TYPE=Release -DOQS_BUILD_ONLY_LIB=ON \
+      -DOQS_USE_OPENSSL=OFF -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+      -DOQS_MINIMAL_BUILD="KEM_ml_kem_768;SIG_ml_dsa_65;SIG_slh_dsa_pure_shake_128s" >/dev/null
+    cmake --build liboqs-build -j"$JOBS" >/dev/null
+    test -f liboqs-build/lib/liboqs.a
+    # The binding at the exact tag: its Java classes and its JNI C sources (with their committed
+    # JNI headers), built directly with javac and gcc into liboqs-jni.so, as the pom's
+    # native-maven-plugin does.
+    git clone -q https://github.com/open-quantum-safe/liboqs-java ljava
+    git -C ljava checkout -q "$VERSION"
+    jhome=$(dirname "$(dirname "$(readlink -f "$(command -v javac)")")")
+    mkdir -p classes
+    javac -nowarn -d classes $(find ljava/src/main/java -name '*.java') PQ.java
+    gcc -shared -fPIC -O2 -Wl,-z,noexecstack -o liboqs-jni.so ljava/src/main/c/*.c -Iljava/src/main/c \
+      -Iliboqs-build/include -I"$jhome/include" -I"$jhome/include/linux" liboqs-build/lib/liboqs.a -lpthread
+    test -f liboqs-jni.so
+  files:
+    PQ.java: |
+      // pqstatus check for liboqs-java: java -Djava.library.path=. -cp classes PQ <ml-kem|ml-dsa|slh-dsa>
+      // Everything goes through the binding's public API (org.openquantumsafe.*).
+      import java.lang.reflect.Method;
+      import java.security.MessageDigest;
+      import java.util.Arrays;
+      import org.openquantumsafe.*;
+
+      public class PQ {
+          static String sha(byte[] b) throws Exception {
+              StringBuilder s = new StringBuilder();
+              for (byte x : MessageDigest.getInstance("SHA-256").digest(b)) s.append(String.format("%02x", x));
+              return s.toString();
+          }
+
+          public static void main(String[] a) throws Exception {
+              switch (a[0]) {
+                  case "ml-kem": kem(); break;
+                  case "ml-dsa": sig("ML-DSA-65", 3309, "FIPS 204"); break;
+                  case "slh-dsa": sig("SLH_DSA_PURE_SHAKE_128S", 7856, "FIPS 205"); break;
+                  default: throw new IllegalArgumentException(a[0]);
+              }
+          }
+
+          static void kem() throws Exception {
+              KeyEncapsulation k;
+              try {
+                  k = new KeyEncapsulation("ML-KEM-768");
+              } catch (MechanismNotSupportedError e) {
+                  System.out.println("PQSTATUS:UNSUPPORTED no ML-KEM-768 mechanism in this release (MechanismNotSupportedError)");
+                  return;
+              }
+              byte[] pk = k.generate_keypair();
+              Pair<byte[], byte[]> enc = k.encap_secret(pk);
+              byte[] back = k.decap_secret(enc.getLeft());
+              if (enc.getLeft().length != 1088 || !Arrays.equals(back, enc.getRight()))
+                  throw new RuntimeException("ML-KEM-768 round trip failed (ciphertext " + enc.getLeft().length + " bytes)");
+              // Known answer (FIPS 203 final) when the binding has seeded key generation
+              // (generate_keypair(byte[] seed), from 0.4.0): seed 00..3f -> SHA-256 of the encapsulation key.
+              Method seeded = null;
+              try { seeded = KeyEncapsulation.class.getMethod("generate_keypair", byte[].class); } catch (NoSuchMethodException e) { }
+              if (seeded != null) {
+                  byte[] seed = new byte[64];
+                  for (int i = 0; i < 64; i++) seed[i] = (byte) i;
+                  KeyEncapsulation k2 = new KeyEncapsulation("ML-KEM-768");
+                  byte[] kpk = (byte[]) seeded.invoke(k2, (Object) seed);
+                  if (!sha(kpk).equals("0b7934c83125c788995e2ba6bd761e33046b3e40571be53e023309a29f398cc9")) {
+                      System.out.println("PQSTATUS:UNSUPPORTED ML-KEM-768 fails the FIPS 203 final known-answer test (pre-final draft)");
+                      return;
+                  }
+                  System.out.println("PQSTATUS:DETAIL conformance=FIPS 203 known-answer test");
+              } else {
+                  // No seeded key generation in this release: round trip with the FIPS 203 ciphertext size only.
+                  System.out.println("PQSTATUS:DETAIL conformance=round trip and FIPS 203 sizes (no seeded key generation in this release)");
+              }
+              System.out.println("PQSTATUS:SUPPORTED");
+          }
+
+          static void sig(String alg, int want, String fips) throws Exception {
+              Signature s;
+              try {
+                  s = new Signature(alg);
+              } catch (MechanismNotSupportedError e) {
+                  System.out.println("PQSTATUS:UNSUPPORTED no " + alg + " mechanism in this release (MechanismNotSupportedError)");
+                  return;
+              }
+              byte[] pk = s.generate_keypair();
+              byte[] msg = "pqstatus".getBytes("UTF-8");
+              byte[] sg = s.sign(msg);
+              if (!s.verify(msg, sg, pk)) throw new RuntimeException(alg + " sign/verify round trip failed");
+              // The binding has no seeded signature key generation, so the check is a round trip
+              // with the FIPS signature size (ML-DSA-65 3309 bytes, SLH-DSA-SHAKE-128s 7856 bytes).
+              if (sg.length != want) {
+                  System.out.println("PQSTATUS:UNSUPPORTED " + alg + " signature is " + sg.length + " bytes, not the " + fips + " " + want);
+                  return;
+              }
+              System.out.println("PQSTATUS:DETAIL conformance=round trip and " + fips + " signature size (no seeded key generation in the binding)");
+              System.out.println("PQSTATUS:SUPPORTED");
+          }
+      }
+capabilities:
+  ml-kem:
+    check:
+      <<: *build
+      code: |
+        echo "PQSTATUS:DETAIL liboqs=$(cat liboqs-version)"
+        java -Djava.library.path=. -cp classes PQ ml-kem
+  ml-dsa:
+    check:
+      <<: *build
+      code: |
+        echo "PQSTATUS:DETAIL liboqs=$(cat liboqs-version)"
+        java -Djava.library.path=. -cp classes PQ ml-dsa
+  slh-dsa:
+    check:
+      <<: *build
+      code: |
+        echo "PQSTATUS:DETAIL liboqs=$(cat liboqs-version)"
+        java -Djava.library.path=. -cp classes PQ slh-dsa

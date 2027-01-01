@@ -1,0 +1,19 @@
+product: linuxserver-spotube
+version: v6.1.0-ls33
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-31T22:39:25+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/spotube:v6.1.0-ls33
+      digest: sha256:921926ff63e113cca40fc8c858e23c9a5b53cabdd99c1ce31053fc0a9e7b711a
+      linked: 'OpenSSL 3.5.10 1 Dec 2026 (Library: OpenSSL 3.5.10 1 Dec 2026)
+
+        PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+
+        sh: 1: nginx: not found'
+      negotiated: X25519MLKEM768

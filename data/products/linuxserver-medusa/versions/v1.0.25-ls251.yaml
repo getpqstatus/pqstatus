@@ -1,0 +1,15 @@
+product: linuxserver-medusa
+version: v1.0.25-ls251
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-31T14:38:07+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/medusa:v1.0.25-ls251
+      digest: sha256:ec9ea115b1105078af259c65508ab35280bfe491c73234943c5347a81926aceb
+      linked: 3.12.12 OpenSSL 3.5.4 30 Sep 2025
+      negotiated: X25519MLKEM768

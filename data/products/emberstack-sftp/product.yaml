@@ -1,0 +1,58 @@
+id: emberstack-sftp
+name: emberstack/sftp (SFTP server image)
+category: server
+homepage: https://github.com/emberstack/docker-sftp
+description: >-
+  emberstack/sftp: an SFTP-only OpenSSH server image configured from a JSON file
+  (/app/config/sftp.json), with a .NET host that writes sshd_config, creates the users and
+  supervises sshd. The SSH stack is the openssh-server package of the image's Debian base
+  (Microsoft's ASP.NET runtime image: 3.1 for 4.0.x, 6.0 for 5.1.x), so post-quantum key
+  exchange follows that Debian release's OpenSSH (mlkem768x25519-sha256 arrived in OpenSSH 9.9).
+  Global.KexAlgorithms in sftp.json (from 4.0.17) becomes a KexAlgorithms line in sshd_config.
+match:
+  docker: [emberstack/sftp]
+versions:
+  source: {type: dockerhub, repository: emberstack/sftp}
+  # Release tags <x.y.z>; the build-*, per-architecture and latest tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  # 4.0.17 (October 2020) added Global.KexAlgorithms, the setting the configured run uses.
+  min: "4.0.17"
+  # Seven releases (4.0.17 to 5.1.71, the last pushed in July 2024), each on its own base image
+  # build, so all are tested.
+  select: all
+notes: >-
+  Version strings are image tags (emberstack/sftp:<version>). The check runs the image's own
+  entrypoint with /app/config/sftp.json mounted read-only (the documented way to configure it):
+  the image's default configuration (one demo user, chroot to the home directory) and, in the
+  configured run only, "KexAlgorithms": "mlkem768x25519-sha256,curve25519-sha256" under Global;
+  in the default run the value is empty, which the host leaves out of sshd_config. The probe
+  connects to 22 with the pqprobe SSH client (Go x/crypto/ssh) offering only
+  mlkem768x25519-sha256: a completed key exchange (followed by an authentication result) is a
+  pass, "no common algorithm for key exchange" an unsupported default. The host logs sshd's
+  own output at its default Verbose level, so an OpenSSH that does not know the algorithm
+  shows "Bad SSH2 KexAlgorithms" when it refuses the configuration: the unsupported verdict for
+  the configured run. The OpenSSH version and Debian release are recorded.
+capabilities:
+  ssh-hybrid-kex:
+    check:
+      type: docker-ssh-server
+      image: "emberstack/sftp:{version}"
+      port: 22
+      files:
+        /app/config/sftp.json: |
+          {
+            "Global": {
+              "Chroot": { "Directory": "%h", "StartPath": "sftp" },
+              "Directories": ["sftp"],
+              "KexAlgorithms": "{{kex}}"
+            },
+            "Users": [
+              { "Username": "demo", "Password": "demo" }
+            ]
+          }
+      configured:
+        kex: "mlkem768x25519-sha256,curve25519-sha256"
+      config_hint: '"KexAlgorithms": "mlkem768x25519-sha256,curve25519-sha256" under Global in /app/config/sftp.json'
+      config_rejected: 'Bad SSH2 KexAlgorithms'
+      wait: 60s
+      fingerprint: ["sh", "-c", "ssh -V 2>&1; grep PRETTY_NAME /etc/os-release"]
