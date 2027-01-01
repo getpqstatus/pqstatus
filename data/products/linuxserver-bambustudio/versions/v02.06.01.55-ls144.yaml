@@ -1,0 +1,19 @@
+product: linuxserver-bambustudio
+version: v02.06.01.55-ls144
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-31T23:06:56+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/bambustudio:v02.06.01.55-ls144
+      digest: sha256:cbef3b4b04368e5e7912fc43ddb01b0f39c20ea664c29e991614c4e7658a0a6c
+      linked: 'OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+
+        PRETTY_NAME="Ubuntu 26.04 LTS"
+
+        nginx version: nginx/1.28.3 (Ubuntu)'
+      negotiated: X25519MLKEM768

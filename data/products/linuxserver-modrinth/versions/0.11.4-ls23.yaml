@@ -1,0 +1,22 @@
+product: linuxserver-modrinth
+version: 0.11.4-ls23
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2027-01-01T08:55:46+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/modrinth:v0.11.4-ls23
+      digest: sha256:10c86f21f6b1ff189ec78d1e1ab4198ed6590de33d3a8f5da04e32f6ab75575e
+      linked: 'OpenSSL 3.0.13 30 Jan 2024 (Library: OpenSSL 3.0.13 30 Jan 2024)
+
+        PRETTY_NAME="Ubuntu 24.04.4 LTS"
+
+        nginx version: nginx/1.24.0 (Ubuntu)'
+      note: server rejected the PQ group setting
+      log: ':55:28 [emerg] 1301#1301: SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed (SSL: error:0A080106:SSL routines::passed invalid argument:group ''X25519MLKEM768''
+        cannot be set)'

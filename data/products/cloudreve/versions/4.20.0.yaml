@@ -1,0 +1,15 @@
+product: cloudreve
+version: 4.20.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2027-01-01T00:32:45+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: cloudreve/cloudreve:4.20.0
+      digest: sha256:a71c51548f8c6795cd4d9a7a069768a3ffccf7494003bd05594f683a25232deb
+      linked: PRETTY_NAME="Alpine Linux v3.23"
+      negotiated: X25519MLKEM768

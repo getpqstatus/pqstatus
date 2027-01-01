@@ -1,0 +1,19 @@
+product: linuxserver-mame
+version: 0.289dfsg1-0-ls89
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2027-01-01T06:29:30+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/mame:0.289dfsg1-0-ls89
+      digest: sha256:865ce6582f3ae3b5edc3487639332cf77e6d527574231b93b0fbc66fbaabd8cd
+      linked: 'OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+
+        PRETTY_NAME="Ubuntu 26.04.1 LTS"
+
+        sh: 1: nginx: not found'
+      negotiated: X25519MLKEM768

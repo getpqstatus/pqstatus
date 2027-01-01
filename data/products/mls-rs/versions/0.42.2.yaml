@@ -1,0 +1,13 @@
+product: mls-rs
+version: 0.42.2
+released: '2024-11-11'
+capabilities:
+  ml-kem:
+    status: unsupported
+    method: certified
+    checked_at: '2026-12-31T14:42:08+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      reason: 'error[E0599]: no associated function or constant named `ML_KEM_768`
+        found for struct `CipherSuite` in the current scope'

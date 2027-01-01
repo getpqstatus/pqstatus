@@ -1,0 +1,14 @@
+product: linuxserver-sickgear
+version: 3.33.7-ls265
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-31T14:41:51+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/sickgear:release_3.33.7-ls265
+      digest: sha256:80142ca6a6f3c46245d867b85edf218e2246cd7439a340df2dc623175a4fe9a8
+      linked: 3.12.10 OpenSSL 3.3.3 11 Feb 2025

@@ -1,0 +1,19 @@
+product: linuxserver-gzdoom
+version: 4.14.2-ls90
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-31T22:41:23+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/gzdoom:g4.14.2-ls90
+      digest: sha256:a21f76ca089d5b3c3fba0eba3c5078120dbe2e58d2ff18578c3ca82c5abd74c5
+      linked: 'OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+
+        PRETTY_NAME="Ubuntu 26.04.1 LTS"
+
+        sh: 1: nginx: not found'
+      negotiated: X25519MLKEM768

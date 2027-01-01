@@ -1,0 +1,14 @@
+product: rustls-webpki
+version: 0.103.6
+released: '2025-09-15'
+capabilities:
+  ml-dsa:
+    status: supported
+    method: certified
+    checked_at: '2026-12-31T08:40:09+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      chain: ML-DSA-65 CA -> ML-DSA-65 server cert (rcgen 0.14.12)
+      valid_chain: accepted
+      tampered_signature: InvalidSignatureForPublicKey

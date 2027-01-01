@@ -1,0 +1,53 @@
+id: bitnamilegacy-aspnet-core
+name: ASP.NET Core runtime (Bitnami legacy image, bitnamilegacy/aspnet-core)
+category: runtime
+homepage: https://github.com/bitnami/containers/tree/main/bitnami/aspnet-core
+description: >-
+  Bitnami's ASP.NET Core runtime build (bitnamilegacy/aspnet-core; bitnami/aspnet-core had
+  0.7M+ pulls): frozen copies of the Bitnami images (Debian 12 base, the .NET and ASP.NET Core
+  shared runtimes in /opt/bitnami/aspnet-core, no SDK), which Bitnami stopped publishing as
+  versioned bitnami/aspnet-core tags in August 2025. Kestrel and every app in the image use
+  that runtime's System.Security.Cryptography, whose MLKem, MLDsa and SlhDsa (added in .NET
+  10) are implemented by the image's OpenSSL on Linux.
+match:
+  docker: [bitnamilegacy/aspnet-core, bitnami/aspnet-core]
+versions:
+  source: {type: dockerhub, repository: bitnamilegacy/aspnet-core}
+  # Plain runtime version tags (9.0.8); the -debian-NN-rNN rebuilds and the moving x / x.y
+  # tags are left out. The frozen images end at 9.0.8 (August 2025, before .NET 10).
+  include: '^\d+\.\d+\.\d+$'
+  # 6.0 and 7.0 are left out: the shared test program targets net8.0 (it rolls forward to newer
+  # runtimes, not back), so it cannot run on a .NET 6 or 7 runtime.
+  min: "8.0.0"
+  select: latest-patch-per-minor
+  since_per: minor   # the 8.0 and 9.0 lines were updated in parallel
+notes: >-
+  Version strings are runtime versions (image tags); the runtime that answered and the OpenSSL
+  it loaded are printed as DETAIL lines. The image has no SDK, so the test program (the dotnet
+  product's, copied to check/) is built once with mcr.microsoft.com/dotnet/sdk:10.0 against
+  net8.0 with RollForward=LatestMajor and run with the image's own dotnet host (entrypoint
+  dotnet, bypassing Bitnami's welcome-banner entrypoint; /opt/bitnami/aspnet-core/bin/dotnet,
+  checked in the 8.0.15 and 9.0.8 layers). It looks the types up by reflection, so it reports
+  exactly what that runtime offers: no MLKem/MLDsa/SlhDsa type (.NET 9 and older), or
+  IsSupported=false (the platform OpenSSL lacks the algorithm), are the "unsupported" verdicts.
+  Where the API works it runs the FIPS 203/204 known-answer tests from seeds (ML-KEM-768 seed
+  00..3f, ML-DSA-65 seed 00..1f) and, for SLH-DSA (no seeded key generation), a sign/verify
+  round trip with the FIPS 205 signature size.
+_check: &check
+  type: docker-run
+  image: "bitnamilegacy/aspnet-core:{version}"
+  entrypoint: dotnet
+  env:
+    DOTNET_NOLOGO: "1"
+  prebuild:
+    key: bitnamilegacy-aspnet-core-pqcheck-1
+    source: check
+    image: mcr.microsoft.com/dotnet/sdk:10.0
+    cmd: cp -r /src /tmp/b && cd /tmp/b && dotnet publish -c Release -o /out -p:UseAppHost=false --nologo
+capabilities:
+  ml-kem:
+    check: {<<: *check, cmd: ["/build/pqcheck.dll", "ml-kem"]}
+  ml-dsa:
+    check: {<<: *check, cmd: ["/build/pqcheck.dll", "ml-dsa"]}
+  slh-dsa:
+    check: {<<: *check, cmd: ["/build/pqcheck.dll", "slh-dsa"]}

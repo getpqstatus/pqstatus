@@ -1,0 +1,47 @@
+id: linuxserver-mstream
+name: mStream (linuxserver.io image)
+category: server
+homepage: https://mstream.io
+description: >-
+  linuxserver/mstream (5M+ pulls): the mStream music streaming server (Node.js) on the
+  linuxserver.io Alpine base image, with Alpine's nodejs and system OpenSSL. With an ssl block
+  (key / cert) in its JSON config it serves the web UI and API over HTTPS on its port (3000):
+  src/server.js hands the PEM files to Node's https.createServer. mStream has no setting for TLS
+  groups, so PQ key exchange is on exactly when the image's Node/OpenSSL offers it by default.
+match:
+  docker: [linuxserver/mstream, lscr.io/linuxserver/mstream, ghcr.io/linuxserver/mstream]
+versions:
+  source: {type: dockerhub, repository: linuxserver/mstream}
+  # Immutable build tags v<mstream>-ls<build>; the moving <ver>, version-*, latest, per-arch
+  # and v6.1.1-DESKTOP_PLAYER-* tags are left out. Images are rebuilt weekly with Alpine's
+  # current packages (nodejs and OpenSSL included), so the answer follows the build, not
+  # mStream. 5.11 to 6.36 are 40+ minors, so only the newest build per major is tracked and
+  # bisection over every release since min finds the first one that offers X25519MLKEM768.
+  include: '^v\d+\.\d+\.\d+-ls\d+$'
+  variant_strip: '-ls\d+$'
+  # v5.11.4 (Oct 2023, Alpine 3.18 with OpenSSL 3.1) is long before ML-KEM in OpenSSL 3.5.
+  min: "v5.11.4"
+  select: latest-per-major
+notes: >-
+  Version strings are image build tags (linuxserver/mstream:<version>, e.g. v6.36.1-ls55). The
+  check writes /config/config.json before the image's own /init starts (the linuxserver init
+  keeps an existing config.json, hands /config to the abc user and runs mstream -j
+  /config/config.json): port 3000, storage under /config, the /music library the init creates,
+  and ssl.key / ssl.cert pointing at the test key and certificate, mStream's settings for HTTPS
+  (the same keys in the 5.x and 6.x config schema). If mStream cannot read the files it throws
+  BAD CERTS and never listens, which is inconclusive, never a verdict. The probe offers
+  X25519MLKEM768 only on 3000. mStream has no group setting, so there is no configured run: the
+  HTTPS handshake with no group setting is the whole answer. The Node and OpenSSL versions are
+  recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/mstream:{version}"
+      port: 3000
+      entrypoint: /bin/sh
+      cmd: ["-c", "mkdir -p /config && printf '{\"port\": 3000, \"noUpload\": true, \"storage\": {\"albumArtDirectory\": \"/config/album-art\", \"dbDirectory\": \"/config/db\", \"logsDirectory\": \"/config/logs\"}, \"folders\": {\"library\": {\"root\": \"/music\"}}, \"ssl\": {\"key\": \"/pq/key.pem\", \"cert\": \"/pq/cert.pem\"}}\\n' > /config/config.json && exec /init"]
+      # s6 runs the init scripts (an RSA key for /config/keys is generated first), then mStream
+      # boots its database before listening.
+      wait: 120s
+      fingerprint: ["node", "-p", "process.version + ' openssl ' + process.versions.openssl"]

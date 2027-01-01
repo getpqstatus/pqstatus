@@ -1,0 +1,23 @@
+product: bitnamilegacy-golang
+version: 1.25.0
+capabilities:
+  ml-kem:
+    status: supported
+    method: certified
+    checked_at: '2026-12-31T04:30:24+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      conformance: FIPS 203 known-answer test
+      image: bitnamilegacy/golang:1.25.0
+      digest: sha256:70b3414931859c45b5f55bcf717ce780f3c44862ff04eb91272c1a7c0d87c205
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-31T04:30:33+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: bitnamilegacy/golang:1.25.0
+      digest: sha256:70b3414931859c45b5f55bcf717ce780f3c44862ff04eb91272c1a7c0d87c205

@@ -1,0 +1,15 @@
+product: gokapi
+version: 2.1.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2027-01-01T08:31:43+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: f0rc3/gokapi:v2.1.0
+      digest: sha256:d1d71a843a4d31fa949191948560e0b7a1502f584a614046a43186cc19e1522d
+      linked: 'Gokapi v2.1.0 Go Version: go1.25.0'
+      negotiated: X25519MLKEM768
