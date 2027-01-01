@@ -1,0 +1,21 @@
+product: linuxserver-gitqlient
+version: 1.6.2-ls39
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2027-01-01T06:38:57+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/gitqlient:v1.6.2-ls39
+      digest: sha256:f4fc0a846e50b565d18b41f89ee1a532d8b964b50586da0a58bb48b4ef412067
+      linked: 'OpenSSL 3.3.1 4 Jun 2024 (Library: OpenSSL 3.3.1 4 Jun 2024)
+
+        PRETTY_NAME="Alpine Linux v3.20"
+
+        nginx version: nginx/1.26.1'
+      note: server rejected the PQ group setting
+      log: 'nginx: [emerg] SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed'
