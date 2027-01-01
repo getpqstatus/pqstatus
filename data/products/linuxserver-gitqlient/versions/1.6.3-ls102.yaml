@@ -1,0 +1,19 @@
+product: linuxserver-gitqlient
+version: 1.6.3-ls102
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2027-01-01T06:42:05+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/gitqlient:v1.6.3-ls102
+      digest: sha256:6e56d03751cb350307c09793f4c333cd8acb27498aa20fe152690b21bd4deb6f
+      linked: 'OpenSSL 3.5.3 16 Sep 2025 (Library: OpenSSL 3.5.3 16 Sep 2025)
+
+        PRETTY_NAME="Alpine Linux v3.22"
+
+        nginx version: nginx/1.28.0'
+      negotiated: X25519MLKEM768
