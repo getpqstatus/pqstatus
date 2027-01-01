@@ -1,0 +1,19 @@
+product: linuxserver-melonds
+version: 1.1-ls40
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2027-01-01T16:38:20+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/melonds:1.1-ls40
+      digest: sha256:2f360b11c8a73191bf71e8373e52368e868cd442865118979ea7abba72a9ae45
+      linked: 'OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+
+        PRETTY_NAME="Ubuntu 26.04.1 LTS"
+
+        nginx version: nginx/1.28.3 (Ubuntu)'
+      negotiated: X25519MLKEM768
