@@ -1,0 +1,64 @@
+id: linuxserver-mediaelch
+name: MediaElch (linuxserver.io image)
+category: server
+homepage: https://docs.linuxserver.io/images/docker-mediaelch/
+description: >-
+  linuxserver/mediaelch: the MediaElch media manager's desktop served to the browser by a
+  linuxserver.io remote-desktop base image, which terminates HTTPS on CUSTOM_HTTPS_PORT (3001,
+  the port the image exposes) with a self-signed certificate it generates in /config/ssl. What
+  is tested is that web server, not MediaElch. Per the image's changelog the base changed over
+  time: baseimage-kasmvnc from the first build (07.12.23), baseimage-selkies from 12.07.25,
+  Ubuntu Noble from 14.08.25 and Debian trixie (MediaElch from its release AppImage) from
+  19.04.26, so the web server uses the distribution's OpenSSL (3.0 on Noble, 3.5 on trixie).
+match:
+  docker: [linuxserver/mediaelch, lscr.io/linuxserver/mediaelch, ghcr.io/linuxserver/mediaelch]
+versions:
+  source: {type: dockerhub, repository: linuxserver/mediaelch}
+  # Immutable build tags (checked 2027-01-01): 2.10.6.4-1-ls1..ls50 and 2.12.0.1-1-ls51..ls86
+  # (kasmvnc, then selkies), 2.12.0.0-1noble-ls87..ls135 (Noble from ls87; the trixie rebase of
+  # 19.04.26 is inside this run, around ls127, though the tags still say noble), then
+  # v2.12.0-ls136..ls162. The moving <ver>, version-*, latest and per-architecture tags are
+  # left out. The ls counter is one sequence across all of them.
+  include: '^(v\d+\.\d+\.\d+|\d+\.\d+\.\d+\.\d+-1noble)-ls\d+$'
+  # The version strings go backwards: 2.12.0.1-1 (older builds) sorts after 2.12.0.0-1noble and
+  # v2.12.0, so the 2.10 and 2.12.0.1 builds (all before Noble, OpenSSL 3.0 at the newest) are
+  # left out by the include. Build suffixes compare as text, so 2.12.0.0-1noble-ls87..ls99 would
+  # sort after ls100..ls135: they are left out too. The oldest tracked build is
+  # 2.12.0.0-1noble-ls100 (2025-11, Ubuntu Noble with OpenSSL 3.0), before support.
+  exclude: '^\d+\.\d+\.\d+\.\d+-1noble-ls\d\d$'
+  variant_strip: '(-1noble)?-ls\d+$'
+  # Every tracked build is MediaElch 2.12, so one version is checked (the newest build); bisection
+  # over the older builds finds the first that offers X25519MLKEM768 (expected at the trixie
+  # rebase).
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image build tags (linuxserver/mediaelch:<version>).
+  The check starts the image's own init (/init through sh) with
+  CUSTOM_HTTPS_PORT=3001 set explicitly (every base honours it) and probes 3001 with
+  X25519MLKEM768 only. The default run changes nothing else. The configured run, needed only
+  when the default handshake fails, makes the documented nginx change before init-nginx copies
+  /defaults/default.conf: ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1 after the
+  server's ssl_certificate_key line. An OpenSSL that does not know the group makes nginx refuse
+  the configuration (SSL_CTX_set1_curves_list failed): the "unsupported" verdict. Images whose
+  selkies bundle serves HTTPS itself have no /defaults/default.conf and no group setting, so
+  there the default handshake is the whole answer. The system OpenSSL, the OS release and
+  nginx's version (if any) are recorded. Same check as linuxserver-xemu and linuxserver-remmina.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/mediaelch:{version}"
+      port: 3001
+      entrypoint: /bin/sh
+      cmd: ["-c", "{{setup}} exec /init"]
+      env:
+        CUSTOM_HTTPS_PORT: "3001"
+      configured:
+        setup: >-
+          f=/defaults/default.conf;
+          if [ -f $f ]; then sed -i '/ssl_certificate_key/a\  ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;' $f; grep -n 'ssl_ecdh_curve' $f; fi;
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in the HTTPS server block of /defaults/default.conf (nginx-based images)"
+      config_rejected: 'SSL_CTX_set1_curves_list\(.*\) failed'
+      # The remote-desktop stack (X/Wayland, MediaElch) starts alongside the web server.
+      wait: 120s
+      fingerprint: ["sh", "-c", "openssl version; grep PRETTY_NAME /etc/os-release; nginx -v 2>&1 || true"]
