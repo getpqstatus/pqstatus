@@ -1,0 +1,62 @@
+id: linuxserver-modrinth
+name: Modrinth App (linuxserver.io image)
+category: server
+homepage: https://docs.linuxserver.io/images/docker-modrinth/
+description: >-
+  linuxserver/modrinth: the Modrinth App (Minecraft mod launcher) desktop served to the browser
+  by the linuxserver.io baseimage-selkies remote-desktop base, which terminates HTTPS on
+  CUSTOM_HTTPS_PORT (3001, the port the image exposes) with a self-signed certificate it
+  generates in /config/ssl. What is tested is that web server, not the Modrinth App. The image
+  started on 01.12.25 on baseimage-selkies Ubuntu Noble and was rebased to Ubuntu resolute on
+  31.05.26, so the web server uses Ubuntu's OpenSSL (3.0 on Noble, 3.5+ on resolute).
+match:
+  docker: [linuxserver/modrinth, lscr.io/linuxserver/modrinth, ghcr.io/linuxserver/modrinth]
+versions:
+  source:
+    type: dockerhub
+    repository: linuxserver/modrinth
+    # Immutable build tags are v<app version>-ls<build> (v0.10.21-ls1 .. v0.25.1-ls136, checked
+    # 2027-01-01); the leading v is dropped so versions are plain (image tag v{version}). The
+    # moving v<ver>, version-*, latest and per-architecture tags are dropped by the rewrite.
+    rewrite: [['^v(\d+\.\d+\.\d+-ls\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+-ls\d+$'
+  # Build suffixes compare as text, so 0.10.25-ls9 would sort after 0.10.25-ls10: it is left
+  # out. Every other release's builds have the same digit count.
+  exclude: '^0\.10\.25-ls9$'
+  variant_strip: '-ls\d+$'
+  # The newest build of each minor is checked (0.10 .. 0.25: 16 versions); bisection over the
+  # builds of the first supported minor finds the first build that offers X25519MLKEM768
+  # (expected at the Noble -> resolute rebase of 31.05.26, in 0.14).
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image build tags (linuxserver/modrinth:v<version>, e.g. v0.25.1-ls136 for 0.25.1-ls136).
+  The check starts the image's own init (/init through sh) with
+  CUSTOM_HTTPS_PORT=3001 set explicitly (every base honours it) and probes 3001 with
+  X25519MLKEM768 only. The default run changes nothing else. The configured run, needed only
+  when the default handshake fails, makes the documented nginx change before init-nginx copies
+  /defaults/default.conf: ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1 after the
+  server's ssl_certificate_key line. An OpenSSL that does not know the group makes nginx refuse
+  the configuration (SSL_CTX_set1_curves_list failed): the "unsupported" verdict. Images whose
+  selkies bundle serves HTTPS itself have no /defaults/default.conf and no group setting, so
+  there the default handshake is the whole answer. The system OpenSSL, the OS release and
+  nginx's version (if any) are recorded. Same check as linuxserver-mame and linuxserver-pcsx2.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/modrinth:v{version}"
+      port: 3001
+      entrypoint: /bin/sh
+      cmd: ["-c", "{{setup}} exec /init"]
+      env:
+        CUSTOM_HTTPS_PORT: "3001"
+      configured:
+        setup: >-
+          f=/defaults/default.conf;
+          if [ -f $f ]; then sed -i '/ssl_certificate_key/a\  ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;' $f; grep -n 'ssl_ecdh_curve' $f; fi;
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in the HTTPS server block of /defaults/default.conf (nginx-based images)"
+      config_rejected: 'SSL_CTX_set1_curves_list\(.*\) failed'
+      # The remote-desktop stack (X/Wayland, the Modrinth App) starts alongside the web server.
+      wait: 120s
+      fingerprint: ["sh", "-c", "openssl version; grep PRETTY_NAME /etc/os-release; nginx -v 2>&1 || true"]
