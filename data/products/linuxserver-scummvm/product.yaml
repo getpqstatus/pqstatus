@@ -1,0 +1,62 @@
+id: linuxserver-scummvm
+name: ScummVM (linuxserver.io image)
+category: server
+homepage: https://docs.linuxserver.io/images/docker-scummvm/
+description: >-
+  linuxserver/scummvm: the ScummVM game engine's desktop served to the browser by
+  linuxserver.io's baseimage-selkies, which terminates HTTPS on CUSTOM_HTTPS_PORT (3001, the
+  port the image exposes) with a self-signed certificate it generates in /config/ssl. What is
+  tested is that web server, not ScummVM. Per the image's Dockerfile history the base was
+  Debian bookworm from the first build (25.08.25), Ubuntu Noble from 13.01.26 and Debian trixie
+  from 20.06.26, so the web server uses the distribution's OpenSSL (3.0 on bookworm and Noble,
+  3.5 on trixie).
+match:
+  docker: [linuxserver/scummvm, lscr.io/linuxserver/scummvm, ghcr.io/linuxserver/scummvm]
+versions:
+  source: {type: dockerhub, repository: linuxserver/scummvm}
+  # Immutable build tags <scummvm>-ls<build>, with a v prefix from v2026.2.0-ls8 on
+  # (2.9.1-ls1 .. v2026.4.0-ls48, checked 2027-01-01). The moving <ver>, version-*, latest and
+  # per-architecture tags are left out.
+  include: '^v?\d+\.\d+\.\d+-ls\d+$'
+  # Build numbers compare as text within a release, so one-digit builds of a release that also
+  # has two-digit ones are left out: 2.9.1-ls1..ls9, the 2026.1.0-ls1..ls5 builds after the
+  # counter restarted (newer than 2026.1.0-ls24..ls26), 2026.2.0-ls6/ls7 and v2026.2.0-ls8/ls9
+  # (same release as v2026.2.0-ls10..ls19; ls19 of 20.06.26 may already be the trixie rebase
+  # that bisection must find).
+  exclude: '^(2\.9\.1|2026\.1\.0|2026\.2\.0|v2026\.2\.0)-ls\d$'
+  variant_strip: '-ls\d+$'
+  # One version per ScummVM minor (2.9, 2026.1 .. 2026.4): the newest build of each is checked,
+  # and bisection over the builds finds the first that offers X25519MLKEM768. The bookworm and
+  # Noble builds (OpenSSL 3.0) come before support, so no min is needed.
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image build tags (linuxserver/scummvm:<version>, e.g. v2026.4.0-ls48).
+  The check starts the image's own init (/init through sh) with CUSTOM_HTTPS_PORT=3001 set
+  explicitly (every base honours it) and probes 3001 with X25519MLKEM768 only. The default run
+  changes nothing else. The configured run, needed only when the default handshake fails, makes
+  the documented nginx change before init-nginx copies /defaults/default.conf: ssl_ecdh_curve
+  X25519MLKEM768:X25519:prime256v1:secp384r1 after the server's ssl_certificate_key line. An
+  OpenSSL that does not know the group makes nginx refuse the configuration
+  (SSL_CTX_set1_curves_list failed): the "unsupported" verdict. Images whose selkies bundle
+  serves HTTPS itself have no /defaults/default.conf and no group setting, so there the default
+  handshake is the whole answer. The system OpenSSL, the OS release and nginx's version (if any)
+  are recorded. Same check as linuxserver-filezilla and linuxserver-openshot.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/scummvm:{version}"
+      port: 3001
+      entrypoint: /bin/sh
+      cmd: ["-c", "{{setup}} exec /init"]
+      env:
+        CUSTOM_HTTPS_PORT: "3001"
+      configured:
+        setup: >-
+          f=/defaults/default.conf;
+          if [ -f $f ]; then sed -i '/ssl_certificate_key/a\  ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;' $f; grep -n 'ssl_ecdh_curve' $f; fi;
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in the HTTPS server block of /defaults/default.conf (nginx-based images)"
+      config_rejected: 'SSL_CTX_set1_curves_list\(.*\) failed'
+      # The remote-desktop stack (X/Wayland, ScummVM) starts alongside the web server.
+      wait: 120s
+      fingerprint: ["sh", "-c", "openssl version; grep PRETTY_NAME /etc/os-release; nginx -v 2>&1 || true"]

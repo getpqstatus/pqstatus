@@ -1,0 +1,16 @@
+product: percona-pmm-server
+version: 3.6.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1; (in an nginx conf.d file)
+    checked_at: '2026-12-31T22:36:01+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: percona/pmm-server:3.6.0
+      digest: sha256:b37f002812e2fc5d6737b5082a5662d1f337edc49e9c1b2dedbcf483143533ab
+      linked: openssl-libs-3.5.1-7.0.1.el9_7.x86_64 nginx-1.20.1-22.0.1.el9_6.3.x86_64
+      negotiated: X25519MLKEM768

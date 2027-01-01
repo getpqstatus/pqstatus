@@ -1,0 +1,21 @@
+product: ubi10-httpd-24
+version: '10.2'
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-31T10:37:26+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: registry.access.redhat.com/ubi10/httpd-24:10.2
+      digest: sha256:0e9fe3a115d47217ba155152b9e65a6356cab67d6cf39d44437a12a28e85fe55
+      linked: 'httpd-2.4.63-13.el10_2.8.x86_64
+
+        mod_ssl-2.4.63-13.el10_2.8.x86_64
+
+        openssl-libs-3.5.8-2.el10_2.x86_64
+
+        DEFAULT'
+      negotiated: X25519MLKEM768

@@ -1,0 +1,19 @@
+product: linuxserver-yaak
+version: v2026.3.1-ls125
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2027-01-01T15:13:20+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/yaak:v2026.3.1-ls125
+      digest: sha256:64428b4170fa63f7dcc0ca3ea495e79698220474fe8e13dae29b96020423bfa1
+      linked: 'OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+
+        PRETTY_NAME="Ubuntu 26.04 LTS"
+
+        nginx version: nginx/1.28.3 (Ubuntu)'
+      negotiated: X25519MLKEM768

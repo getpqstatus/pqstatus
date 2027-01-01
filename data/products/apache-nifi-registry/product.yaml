@@ -1,0 +1,66 @@
+id: apache-nifi-registry
+name: Apache NiFi Registry (official Docker image)
+category: server
+homepage: https://nifi.apache.org/projects/registry/
+description: >-
+  Versioned flow and extension registry for Apache NiFi (apache/nifi-registry, 15M+ pulls).
+  With AUTH=tls the image's start script configures a key store and trust store and serves the
+  web UI and REST API over HTTPS on 18443. The HTTPS connector is Jetty on the JDK's JSSE
+  provider, so PQ key exchange follows the JDK in the image (BellSoft Liberica 11 in 1.x,
+  21 in 2.x). NiFi Registry has no TLS group setting of its own; the group list is the JDK's
+  jdk.tls.namedGroups system property, passed as a java.arg.* line in conf/bootstrap.conf.
+match:
+  docker: [apache/nifi-registry]
+versions:
+  source: {type: dockerhub, repository: apache/nifi-registry}
+  # Release tags; latest and the 2.0.0-M* milestones are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "1.25.0"     # Jan 2024, Java 11 image: long before JSSE's hybrid ML-KEM groups
+  select: latest-patch-per-minor
+  since_per: major  # 1.28.1 was released after 2.0.0
+notes: >-
+  Version strings are image tags. The check runs a small start script through sh that makes a
+  PKCS12 key store with the image JDK's own keytool (a fresh self-signed P-256 key for
+  pqstatus.test, also used as the trust store), sets nifi.registry.security.needClientAuth=false
+  in conf/nifi-registry.properties (AUTH=tls otherwise asks the client for a certificate, which
+  the probe does not have), and then execs the image's own ../scripts/start.sh with AUTH=tls,
+  KEYSTORE_*/TRUSTSTORE_* pointing at that store and the HTTPS host 0.0.0.0. No request is made:
+  the probe only completes the TLS handshake on 18443. The default run changes nothing else (the
+  JDK's default named groups); the configured run also appends
+  java.arg.pqstatus=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1 to conf/bootstrap.conf
+  (the bootstrap passes every java.arg.* property to the registry JVM). A JDK that does not know
+  X25519MLKEM768 skips that name and refuses the PQ-only handshake, which is the "unsupported"
+  verdict. The image's Java version is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "apache/nifi-registry:{version}"
+      port: 18443
+      entrypoint: sh
+      cmd: ["/etc/pqstatus/start.sh"]
+      env:
+        AUTH: tls
+        KEYSTORE_PATH: /tmp/pqstatus.p12
+        KEYSTORE_TYPE: PKCS12
+        KEYSTORE_PASSWORD: pqstatus
+        TRUSTSTORE_PATH: /tmp/pqstatus.p12
+        TRUSTSTORE_TYPE: PKCS12
+        TRUSTSTORE_PASSWORD: pqstatus
+        INITIAL_ADMIN_IDENTITY: CN=pqstatus.test
+        NIFI_REGISTRY_WEB_HTTPS_HOST: 0.0.0.0
+      files:
+        /etc/pqstatus/start.sh: |
+          set -e
+          keytool -genkeypair -alias pqstatus -keyalg EC -groupname secp256r1 -dname CN=pqstatus.test \
+            -validity 7 -keystore /tmp/pqstatus.p12 -storetype PKCS12 -storepass pqstatus -keypass pqstatus
+          sed -i -e 's|^nifi.registry.security.needClientAuth=.*$|nifi.registry.security.needClientAuth=false|' conf/nifi-registry.properties
+          {{jvm}}
+          exec ../scripts/start.sh
+      wait: 150s
+      default:
+        jvm: ""
+      configured:
+        jvm: "echo 'java.arg.pqstatus=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1' >> conf/bootstrap.conf"
+      config_hint: "conf/bootstrap.conf: java.arg.pqstatus=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      fingerprint: ["sh", "-c", "java -version 2>&1 | head -2"]

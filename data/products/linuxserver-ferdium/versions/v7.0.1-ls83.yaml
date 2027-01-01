@@ -1,0 +1,22 @@
+product: linuxserver-ferdium
+version: v7.0.1-ls83
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2027-01-01T04:37:23+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/ferdium:v7.0.1-ls83
+      digest: sha256:b5f748fbc5125b731e4a92ef2f1e2c80a8bef05ddb8c8c0f15686d2a05019377
+      linked: 'OpenSSL 3.0.16 11 Feb 2025 (Library: OpenSSL 3.0.16 11 Feb 2025)
+
+        PRETTY_NAME="Debian GNU/Linux 12 (bookworm)"
+
+        nginx version: nginx/1.22.1'
+      note: server rejected the PQ group setting
+      log: '04:37:05 [emerg] 982#982: SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed (SSL: error:0A080106:SSL routines::passed invalid argument:group ''X25519MLKEM768''
+        cannot be set)'

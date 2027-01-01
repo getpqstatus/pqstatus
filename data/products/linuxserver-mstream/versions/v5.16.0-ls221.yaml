@@ -1,0 +1,14 @@
+product: linuxserver-mstream
+version: v5.16.0-ls221
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-31T16:34:11+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/mstream:v5.16.0-ls221
+      digest: sha256:3c3fdb116a52ac6390cb29731a64b5f5224d2a08a138336a1dc5106faf57b17b
+      linked: v20.15.1 openssl 3.3.1

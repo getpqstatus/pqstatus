@@ -1,0 +1,19 @@
+product: linuxserver-mysql-workbench
+version: 8.0.47-ls67
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2027-01-01T14:44:11+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/mysql-workbench:8.0.47-ls67
+      digest: sha256:2e23f9af95b9122a7ed7d76dc68bdbe3e6775c9594434860bce2062a413cc190
+      linked: 'OpenSSL 3.6.2 7 Apr 2026 (Library: OpenSSL 3.6.2 7 Apr 2026)
+
+        PRETTY_NAME="Arch Linux"
+
+        nginx version: nginx/1.30.2'
+      negotiated: X25519MLKEM768

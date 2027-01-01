@@ -1,0 +1,52 @@
+id: openlist
+name: OpenList (official Docker image)
+category: server
+homepage: https://oplist.org
+description: >-
+  Community fork of AList (file-list and WebDAV server for many storage providers), written in
+  Go. With scheme.https_port set it serves HTTPS itself with net/http's ListenAndServeTLS
+  (cmd/server.go) and no TLS configuration of its own: no curve or group setting. PQ key
+  exchange therefore follows the Go toolchain and the go.mod language version of each release
+  (go 1.23.4 in v4.0 and v4.1, go 1.24.0 from v4.2.0), since Go enables X25519MLKEM768 by
+  default only for modules that declare go 1.24 or later.
+match:
+  docker: [openlistteam/openlist]
+versions:
+  source:
+    type: dockerhub
+    repository: openlistteam/openlist
+    # Release tags are v<version>; the -lite, -aio, -aria2 and -ffmpeg variants and the moving
+    # beta/latest tags are dropped by the rewrite.
+    rewrite: [['^v(\d+\.\d+\.\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  # Every release since the fork's first, v4.0.0 (go 1.23.4), is kept; the newest patch per minor
+  # is checked and bisection finds the first supporting patch.
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are OpenList releases; the image tested is openlistteam/openlist:v<version>
+  (the plain variant). The check runs the image's own binary directly, as /entrypoint.sh does
+  ("openlist server --no-prefix"), but with --data /tmp/openlist-data: from v4.1.0 the image
+  runs as the non-root user openlist while /opt/openlist/data (a VOLUME) is owned by root, so
+  the stock entrypoint refuses to start without a chowned host mount. The server, its TLS
+  listener and its config handling are unchanged. The scheme options are set
+  through the environment variables OpenList reads without a prefix in that mode
+  (internal/conf/config.go: HTTPS_PORT, CERT_FILE, KEY_FILE): HTTPS on 5245 (the port the image
+  exposes) with the test certificate, probed with X25519MLKEM768 only. OpenList has no group
+  setting, so there is no configured run: the default handshake is the whole answer. "openlist
+  version" is recorded. Same check as alist.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "openlistteam/openlist:v{version}"
+      port: 5245
+      env:
+        HTTPS_PORT: "5245"
+        CERT_FILE: /pq/cert.pem
+        KEY_FILE: /pq/key.pem
+      # Bypass /entrypoint.sh's data-dir permission check (see notes); same server command.
+      entrypoint: /opt/openlist/openlist
+      cmd: ["server", "--no-prefix", "--data", "/tmp/openlist-data"]
+      wait: 60s
+      fingerprint: ["sh", "-c", "cd /opt/openlist && ./openlist version 2>/dev/null | head -8 | tr '\\n' ' '"]

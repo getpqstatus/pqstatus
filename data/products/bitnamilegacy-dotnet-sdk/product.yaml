@@ -1,0 +1,53 @@
+id: bitnamilegacy-dotnet-sdk
+name: .NET SDK (Bitnami legacy image, bitnamilegacy/dotnet-sdk)
+category: runtime
+homepage: https://github.com/bitnami/containers/tree/main/bitnami/dotnet-sdk
+description: >-
+  Bitnami's .NET SDK build (bitnamilegacy/dotnet-sdk; bitnami/dotnet-sdk had 6M+ pulls): frozen
+  copies of the Bitnami .NET SDK images (Debian 12 base, the SDK and its runtime in
+  /opt/bitnami/dotnet-sdk), which Bitnami stopped publishing as versioned bitnami/dotnet-sdk
+  tags in August 2025. .NET's System.Security.Cryptography.MLKem, MLDsa and SlhDsa (added in
+  .NET 10) are implemented by the image's OpenSSL on Linux, so the answer depends on both the
+  runtime and Debian 12's OpenSSL.
+match:
+  docker: [bitnamilegacy/dotnet-sdk, bitnami/dotnet-sdk]
+versions:
+  source: {type: dockerhub, repository: bitnamilegacy/dotnet-sdk}
+  # Plain SDK version tags (9.0.304); the -debian-NN-rNN rebuilds and the moving x / x.y tags
+  # are left out. The frozen images end at SDK 9.0.304 (August 2025, before .NET 10).
+  include: '^\d+\.\d+\.\d+$'
+  # 6.0 and 7.0 are left out: the shared test program targets net8.0 (it rolls forward to newer
+  # runtimes, not back), so it cannot run on a .NET 6 or 7 runtime.
+  min: "8.0.0"
+  select: latest-patch-per-minor
+  since_per: minor   # the 8.0 and 9.0 SDK lines were updated in parallel
+notes: >-
+  Version strings are SDK versions (image tags); the runtime that answered and the OpenSSL it
+  loaded are printed as DETAIL lines. The test program is the dotnet product's (check/, a
+  copy): built once with mcr.microsoft.com/dotnet/sdk:10.0 against net8.0 with
+  RollForward=LatestMajor and run with the image's own dotnet host (entrypoint dotnet,
+  bypassing Bitnami's welcome-banner entrypoint). It looks the types up by reflection, so it
+  reports exactly what that runtime offers: no MLKem/MLDsa/SlhDsa type (.NET 9 and older), or
+  IsSupported=false (the platform OpenSSL lacks the algorithm), are the "unsupported" verdicts.
+  Where the API works it runs the FIPS 203/204 known-answer tests from seeds (ML-KEM-768 seed
+  00..3f, ML-DSA-65 seed 00..1f) and, for SLH-DSA (no seeded key generation), a sign/verify
+  round trip with the FIPS 205 signature size.
+_check: &check
+  type: docker-run
+  image: "bitnamilegacy/dotnet-sdk:{version}"
+  entrypoint: dotnet
+  env:
+    DOTNET_NOLOGO: "1"
+    DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  prebuild:
+    key: bitnamilegacy-dotnet-sdk-pqcheck-1
+    source: check
+    image: mcr.microsoft.com/dotnet/sdk:10.0
+    cmd: cp -r /src /tmp/b && cd /tmp/b && dotnet publish -c Release -o /out -p:UseAppHost=false --nologo
+capabilities:
+  ml-kem:
+    check: {<<: *check, cmd: ["/build/pqcheck.dll", "ml-kem"]}
+  ml-dsa:
+    check: {<<: *check, cmd: ["/build/pqcheck.dll", "ml-dsa"]}
+  slh-dsa:
+    check: {<<: *check, cmd: ["/build/pqcheck.dll", "slh-dsa"]}

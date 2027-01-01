@@ -1,0 +1,19 @@
+product: linuxserver-ungoogled-chromium
+version: 149.0.7827.200-1-ls163
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-31T16:40:17+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/ungoogled-chromium:149.0.7827.200-1-ls163
+      digest: sha256:d3e48848b32ccb9d2fa733dacfb1f5e507eaf6fac835e8722c3583e6ceaf4826
+      linked: 'OpenSSL 3.5.6 7 Apr 2026 (Library: OpenSSL 3.5.6 7 Apr 2026)
+
+        PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+
+        nginx version: nginx/1.26.3'
+      negotiated: X25519MLKEM768

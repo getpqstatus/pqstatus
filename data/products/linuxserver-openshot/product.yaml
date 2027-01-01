@@ -1,0 +1,65 @@
+id: linuxserver-openshot
+name: OpenShot (linuxserver.io image)
+category: server
+homepage: https://docs.linuxserver.io/images/docker-openshot/
+description: >-
+  linuxserver/openshot: the OpenShot video editor's desktop served to the browser by a
+  linuxserver.io remote-desktop base image, which terminates HTTPS on CUSTOM_HTTPS_PORT (3001,
+  the port the image exposes) with a self-signed certificate it generates in /config/ssl. What
+  is tested is that web server, not OpenShot. Per the image's changelog the base changed over
+  time: baseimage-kasmvnc on Debian bookworm from the first build (23.12.24), baseimage-selkies
+  on bookworm from 29.07.25, Debian trixie from 22.09.25 and Ubuntu 26.04 "resolute" (OpenShot
+  from its PPA) from 07.08.26, so the web server uses the distribution's OpenSSL (3.0 on
+  bookworm, 3.5+ on trixie and resolute).
+match:
+  docker: [linuxserver/openshot, lscr.io/linuxserver/openshot, ghcr.io/linuxserver/openshot]
+versions:
+  source: {type: dockerhub, repository: linuxserver/openshot}
+  # Immutable build tags: v<openshot>-ls<build> (v3.3.0-ls1 .. v3.5.1-ls80), then
+  # <openshot><PPA package version>-ls<build> after the resolute rebase, e.g.
+  # 4.1.1dfsg21883202611021623ubuntu26.04.1-ls101 (checked 2027-01-01). The moving <ver>,
+  # version-*, latest and per-architecture tags are left out. The ls counter is one sequence
+  # across releases (v3.4.0-ls59 and v3.5.0-ls59 share one number, which is fine since the
+  # OpenShot version orders first).
+  include: '^v?\d+\.\d+\.\d+(dfsg\S*)?-ls\d+$'
+  # Build suffixes compare as text. v3.3.0-ls2..ls9 would sort after ls10..ls46 (the bookworm to
+  # trixie rebase that bisection must find lies inside 3.3.0, around ls35), and
+  # 4.1.1...-ls100/ls101 before ls96..ls99. Those builds are left out so build order stays
+  # right; v3.3.0-ls1 (the first, bookworm build) is kept as the oldest version.
+  exclude: '^v3\.3\.0-ls[2-9]$|^4\.1\.1dfsg\S*-ls10[01]$'
+  variant_strip: '(dfsg\S*)?-ls\d+$'
+  # One version per OpenShot minor (3.3, 3.4, 3.5, 4.0, 4.1, 4.3): the newest build of each is
+  # checked, and bisection over the builds finds the first that offers X25519MLKEM768. The
+  # bookworm builds (OpenSSL 3.0) come before support, so no min is needed.
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image build tags (linuxserver/openshot:<version>).
+  The check starts the image's own init (/init through sh) with
+  CUSTOM_HTTPS_PORT=3001 set explicitly (every base honours it) and probes 3001 with
+  X25519MLKEM768 only. The default run changes nothing else. The configured run, needed only
+  when the default handshake fails, makes the documented nginx change before init-nginx copies
+  /defaults/default.conf: ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1 after the
+  server's ssl_certificate_key line. An OpenSSL that does not know the group makes nginx refuse
+  the configuration (SSL_CTX_set1_curves_list failed): the "unsupported" verdict. Images whose
+  selkies bundle serves HTTPS itself have no /defaults/default.conf and no group setting, so
+  there the default handshake is the whole answer. The system OpenSSL, the OS release and
+  nginx's version (if any) are recorded. Same check as linuxserver-xemu and linuxserver-remmina.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/openshot:{version}"
+      port: 3001
+      entrypoint: /bin/sh
+      cmd: ["-c", "{{setup}} exec /init"]
+      env:
+        CUSTOM_HTTPS_PORT: "3001"
+      configured:
+        setup: >-
+          f=/defaults/default.conf;
+          if [ -f $f ]; then sed -i '/ssl_certificate_key/a\  ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;' $f; grep -n 'ssl_ecdh_curve' $f; fi;
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in the HTTPS server block of /defaults/default.conf (nginx-based images)"
+      config_rejected: 'SSL_CTX_set1_curves_list\(.*\) failed'
+      # The remote-desktop stack (X/Wayland, OpenShot) starts alongside the web server.
+      wait: 120s
+      fingerprint: ["sh", "-c", "openssl version; grep PRETTY_NAME /etc/os-release; nginx -v 2>&1 || true"]

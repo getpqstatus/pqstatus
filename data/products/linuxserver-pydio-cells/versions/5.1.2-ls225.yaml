@@ -1,0 +1,17 @@
+product: linuxserver-pydio-cells
+version: 5.1.2-ls225
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2027-01-01T16:38:09+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/pydio-cells:v5.1.2-ls225
+      digest: sha256:093a18b2fbccc9163e99bd24b1567c906081bdffeac60c49cadd0d5919bc2849
+      linked: "Pydio Cells Home Edition\n Version: \t5.0.0\n Built: \t01 Jan 27 16:38\
+        \ +0000\n Git commit: \t\n OS/Arch: \tlinux/amd64\n Go version: \tgo1.27.5\n\
+        PRETTY_NAME=\"Alpine Linux v3.24\""
+      negotiated: X25519MLKEM768

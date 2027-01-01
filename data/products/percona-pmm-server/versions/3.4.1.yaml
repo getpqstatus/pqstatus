@@ -1,0 +1,21 @@
+product: percona-pmm-server
+version: 3.4.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-31T22:43:17+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: percona/pmm-server:3.4.1
+      digest: sha256:cfe25c8fc3434587a8adf2db64950f7c0290559ecb9dcbcb846645361d213c8c
+      linked: openssl-libs-3.2.2-6.0.1.el9_5.1.x86_64 nginx-1.20.1-22.0.1.el9_6.3.x86_64
+      note: server refused to start with the PQ group configured
+      log: 'failed (2: No such file or directory)
+
+        2026/12/31 22:40:27 [emerg] 22#22: SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1")
+        failed
+
+        nginx: configuration file /etc/nginx/nginx.conf test failed'

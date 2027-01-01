@@ -1,0 +1,62 @@
+id: ubi10-nginx-126
+name: nginx 1.26 (Red Hat UBI 10 image)
+category: server
+homepage: https://catalog.redhat.com/software/containers/ubi10/nginx-126
+description: >-
+  Red Hat's nginx 1.26 S2I/runtime image on the freely redistributable UBI 10 base
+  (registry.access.redhat.com/ubi10/nginx-126): the RHEL 10 nginx package linked against the
+  RHEL 10 system OpenSSL, under the system-wide crypto policy. Its TLS behaviour follows the
+  RHEL OpenSSL build, not the upstream nginx image, so it is tracked separately.
+match:
+  docker: [registry.access.redhat.com/ubi10/nginx-126]
+versions:
+  source: {type: oci, registry: registry.access.redhat.com, repository: ubi10/nginx-126}
+  # Image-stream minor tags (10.0, 10.1 ...: the RHEL 10 minor release the image is built on);
+  # the per-build tags (10.1-<epoch>), the -source tags and "latest" are left out. Each minor
+  # tag points at the newest build of that minor; the digest that was tested is recorded.
+  include: '^10\.\d+$'
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags (RHEL 10 minor releases of the image stream, not nginx
+  versions; the nginx and OpenSSL builds that answered are recorded). The image's default
+  command only prints S2I usage, so the check runs nginx itself (as the image's uid 1001) with a
+  complete nginx.conf: one TLS server on 8443 with the test certificate, TLS 1.3 only, and pid
+  and temp files under /tmp so the non-root process can write them. The default run sets no
+  ssl_ecdh_curve, so it shows what nginx gets from the RHEL OpenSSL and the system crypto
+  policy; the configured run sets ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1, which nginx
+  refuses at startup when its OpenSSL does not know the group (the "unsupported" verdict).
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "registry.access.redhat.com/ubi10/nginx-126:{version}"
+      port: 8443
+      files:
+        /srv/pq-nginx.conf: |
+          worker_processes 1;
+          pid /tmp/nginx.pid;
+          error_log stderr notice;
+          events {
+            worker_connections 64;
+          }
+          http {
+            access_log off;
+            client_body_temp_path /tmp/client_body;
+            proxy_temp_path /tmp/proxy;
+            fastcgi_temp_path /tmp/fastcgi;
+            uwsgi_temp_path /tmp/uwsgi;
+            scgi_temp_path /tmp/scgi;
+            server {
+              listen 8443 ssl;
+              ssl_certificate /pq/cert.pem;
+              ssl_certificate_key /pq/key.pem;
+              ssl_protocols TLSv1.3;
+              {{groups}}
+              return 200 "ok\n";
+            }
+          }
+      cmd: ["nginx", "-c", "/srv/pq-nginx.conf", "-g", "daemon off;"]
+      configured:
+        groups: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;"
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;"
+      fingerprint: ["sh", "-c", "nginx -V 2>&1 | grep -io '\\(built\\|running\\) with openssl [0-9.a-z]*'; rpm -q nginx openssl-libs; cat /etc/crypto-policies/config 2>/dev/null"]

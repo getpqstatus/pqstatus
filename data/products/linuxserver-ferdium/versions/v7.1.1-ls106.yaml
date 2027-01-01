@@ -1,0 +1,19 @@
+product: linuxserver-ferdium
+version: v7.1.1-ls106
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2027-01-01T04:44:54+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/ferdium:v7.1.1-ls106
+      digest: sha256:c045bed9b45c1cecf2119c3ee18a8ec391c51a4b7e865ded067f6cbd05ef904c
+      linked: 'OpenSSL 3.5.1 1 Jul 2025 (Library: OpenSSL 3.5.1 1 Jul 2025)
+
+        PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+
+        nginx version: nginx/1.26.3'
+      negotiated: X25519MLKEM768

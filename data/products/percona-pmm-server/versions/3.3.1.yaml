@@ -1,0 +1,17 @@
+product: percona-pmm-server
+version: 3.3.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-31T22:46:56+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: percona/pmm-server:3.3.1
+      digest: sha256:e6e8dcd204ca3856bfb1bed68c6e36a57079267340ae1b204ee7bf16679c0e94
+      linked: openssl-libs-3.2.2-6.0.1.el9_5.1.x86_64 nginx-1.20.1-22.0.1.el9_6.3.x86_64
+      note: server rejected the PQ group setting
+      log: '2/31 22:44:06 [emerg] 18#18: SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1")
+        failed'

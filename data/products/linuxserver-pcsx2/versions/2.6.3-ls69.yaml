@@ -1,0 +1,19 @@
+product: linuxserver-pcsx2
+version: 2.6.3-ls69
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2027-01-01T08:44:08+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/pcsx2:2.6.3-ls69
+      digest: sha256:07b3dfb2333a5971942fc19e765fc454fd3465a84b414f384d4069bbfc00d5c7
+      linked: 'OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+
+        PRETTY_NAME="Ubuntu 26.04 LTS"
+
+        nginx version: nginx/1.28.3 (Ubuntu)'
+      negotiated: X25519MLKEM768

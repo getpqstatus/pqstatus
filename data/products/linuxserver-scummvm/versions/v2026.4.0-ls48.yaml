@@ -1,0 +1,19 @@
+product: linuxserver-scummvm
+version: v2026.4.0-ls48
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2027-01-01T14:36:36+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/scummvm:v2026.4.0-ls48
+      digest: sha256:b1024034488cde52979427c8b324fbdee80792d6b89c0d9e89a4144191c2827c
+      linked: 'OpenSSL 3.5.10 1 Dec 2026 (Library: OpenSSL 3.5.10 1 Dec 2026)
+
+        PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+
+        sh: 1: nginx: not found'
+      negotiated: X25519MLKEM768

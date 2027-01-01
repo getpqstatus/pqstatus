@@ -1,0 +1,14 @@
+product: linuxserver-sickgear
+version: 3.32.20-ls250
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-31T14:40:58+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/sickgear:release_3.32.20-ls250
+      digest: sha256:a082b521a11f8f9b7e3abcf0fcf3651c5dc1aa60278c9a7545a5607b9a437c0b
+      linked: 3.12.8 OpenSSL 3.3.2 3 Sep 2024
