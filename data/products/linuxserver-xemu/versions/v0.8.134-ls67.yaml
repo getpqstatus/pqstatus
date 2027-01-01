@@ -1,0 +1,19 @@
+product: linuxserver-xemu
+version: v0.8.134-ls67
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2027-01-01T10:56:41+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/xemu:v0.8.134-ls67
+      digest: sha256:caddf71e4456e10f522a83f0063f1b94cdfcb9d9e82209440be3404b8114e24b
+      linked: 'OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+
+        PRETTY_NAME="Ubuntu 26.04 LTS"
+
+        nginx version: nginx/1.28.3 (Ubuntu)'
+      negotiated: X25519MLKEM768
