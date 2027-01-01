@@ -1,0 +1,57 @@
+id: linuxserver-pydio-cells
+name: Pydio Cells (linuxserver.io image)
+category: server
+homepage: https://docs.linuxserver.io/images/docker-pydio-cells/
+description: >-
+  linuxserver/pydio-cells: Pydio Cells, the Go file-sharing platform, compiled from the upstream
+  release source by linuxserver.io (with the Go of Alpine edge at build time) on its Alpine base
+  image. Cells terminates HTTPS itself: the image always passes --tls_cert_file/--tls_key_file
+  (a self-signed certificate it generates in /config/keys) and binds port 8080. Before a
+  database is configured the same binary runs 'cells configure', which serves the install wizard
+  over that HTTPS listener; that listener is what is tested, so no MySQL/MariaDB is needed. TLS
+  is Go's crypto/tls inside the Cells binary (Cells has no TLS group setting of its own), so the
+  answer depends on the Go release the build used and on any curve list Cells sets.
+match:
+  docker: [linuxserver/pydio-cells, lscr.io/linuxserver/pydio-cells, ghcr.io/linuxserver/pydio-cells]
+versions:
+  source:
+    type: dockerhub
+    repository: linuxserver/pydio-cells
+    # Immutable build tags are v<cells>-ls<build> (v4.1.0-ls82 .. v5.1.2-ls225, checked
+    # 2027-01-01); the leading v is dropped so versions are plain (image tag v{version}). The
+    # moving <ver>, version-*, latest and per-architecture tags are dropped by the rewrite.
+    rewrite: [['^v(\d+\.\d+\.\d+-ls\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+-ls\d+$'
+  # Build suffixes compare as text: 4.2.5 is the one release whose builds span ls99 and
+  # ls100..ls104, so its two-digit build is left out to keep build order.
+  exclude: '^4\.2\.5-ls99$'
+  variant_strip: '-ls\d+$'
+  # From Cells 4.1 (February 2023, the v4 command line the image's service script uses):
+  # built with Go 1.19/1.20, long before Go 1.24 made X25519MLKEM768 a default, so the oldest
+  # releases certify the "before support" side. Six minors (4.1 .. 5.1).
+  min: "4.1.0"
+  # The newest build per Cells minor is checked, and bisection over the builds (each release
+  # is rebuilt weekly with the Go of its day) finds the first one that offers X25519MLKEM768.
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image build tags without the leading v (linuxserver/pydio-cells:v<version>,
+  e.g. v5.1.2-ls225 for 5.1.2-ls225). The check starts the image unchanged (its own /init) with
+  EXTERNALURL=https://pqstatus.test:8080 and no /config/pydio.json, so the service runs
+  'cells configure --site_bind 0.0.0.0:8080 --site_external $EXTERNALURL --tls_cert_file
+  /config/keys/cert.crt --tls_key_file /config/keys/cert.key' (the image's
+  svc-pydio-cells/run) and serves the install wizard over HTTPS on 8080. The probe offers
+  X25519MLKEM768 only and completes the handshake without a request. Cells has no setting for
+  TLS key-exchange groups, so there is no configured run: the handshake as shipped is the whole
+  answer. The Cells version output (with its Go version) and the Alpine release are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/pydio-cells:v{version}"
+      port: 8080
+      env:
+        EXTERNALURL: "https://pqstatus.test:8080"
+      # First start generates the self-signed certificate and the Cells working directory.
+      wait: 150s
+      fingerprint: ["sh", "-c", "/app/cells version 2>&1 | head -8; grep PRETTY_NAME /etc/os-release"]
