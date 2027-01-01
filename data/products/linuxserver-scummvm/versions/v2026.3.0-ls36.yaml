@@ -1,0 +1,19 @@
+product: linuxserver-scummvm
+version: v2026.3.0-ls36
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2027-01-01T14:37:30+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/scummvm:v2026.3.0-ls36
+      digest: sha256:bc35e660a1c1f8a7daec895b75f71135cbc4ade6812f7ed74efac82c3308aaf4
+      linked: 'OpenSSL 3.5.7 9 Jun 2026 (Library: OpenSSL 3.5.7 9 Jun 2026)
+
+        PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+
+        nginx version: nginx/1.26.3'
+      negotiated: X25519MLKEM768
