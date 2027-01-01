@@ -1,0 +1,22 @@
+product: linuxserver-retroarch
+version: 1.21.0ppa1-1ubuntu24.04.1-ls49
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2027-01-01T10:43:04+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/retroarch:1.21.0ppa1-1ubuntu24.04.1-ls49
+      digest: sha256:bd2e582d8ffebdfc7bec383d6aafea20d2114409b3ee07c66ad12feb4bfde13e
+      linked: 'OpenSSL 3.0.13 30 Jan 2024 (Library: OpenSSL 3.0.13 30 Jan 2024)
+
+        PRETTY_NAME="Ubuntu 24.04.3 LTS"
+
+        nginx version: nginx/1.24.0 (Ubuntu)'
+      note: server rejected the PQ group setting
+      log: ':42:45 [emerg] 1124#1124: SSL_CTX_set1_curves_list("X25519MLKEM768:X25519:prime256v1:secp384r1")
+        failed (SSL: error:0A080106:SSL routines::passed invalid argument:group ''X25519MLKEM768''
+        cannot be set)'
