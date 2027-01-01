@@ -1,0 +1,16 @@
+product: kasmweb-chrome
+version: 1.15.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2027-01-01T22:40:42+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: kasmweb/chrome:1.15.0
+      digest: sha256:57b653dc3071002d348412d4182ffa2baec6e662b73ba1f8272557ae091b51b7
+      linked: 'Version: 1.3.1-1
+
+        OpenSSL 1.1.1f  31 Mar 2020'
