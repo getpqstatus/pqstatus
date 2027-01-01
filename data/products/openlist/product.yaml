@@ -25,8 +25,11 @@ versions:
   select: latest-patch-per-minor
 notes: >-
   Version strings are OpenList releases; the image tested is openlistteam/openlist:v<version>
-  (the plain variant). The check keeps the image's entrypoint (/entrypoint.sh, which runs
-  "openlist server --no-prefix", as a non-root user from v4.1.0) and sets the scheme options
+  (the plain variant). The check runs the image's own binary directly, as /entrypoint.sh does
+  ("openlist server --no-prefix"), but with --data /tmp/openlist-data: from v4.1.0 the image
+  runs as the non-root user openlist while /opt/openlist/data (a VOLUME) is owned by root, so
+  the stock entrypoint refuses to start without a chowned host mount. The server, its TLS
+  listener and its config handling are unchanged. The scheme options are set
   through the environment variables OpenList reads without a prefix in that mode
   (internal/conf/config.go: HTTPS_PORT, CERT_FILE, KEY_FILE): HTTPS on 5245 (the port the image
   exposes) with the test certificate, probed with X25519MLKEM768 only. OpenList has no group
@@ -42,5 +45,8 @@ capabilities:
         HTTPS_PORT: "5245"
         CERT_FILE: /pq/cert.pem
         KEY_FILE: /pq/key.pem
+      # Bypass /entrypoint.sh's data-dir permission check (see notes); same server command.
+      entrypoint: /opt/openlist/openlist
+      cmd: ["server", "--no-prefix", "--data", "/tmp/openlist-data"]
       wait: 60s
       fingerprint: ["sh", "-c", "cd /opt/openlist && ./openlist version 2>/dev/null | head -8 | tr '\\n' ' '"]
