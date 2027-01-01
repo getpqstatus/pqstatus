@@ -1,0 +1,56 @@
+id: eclipse-zenoh
+name: Eclipse Zenoh router zenohd (official Docker image)
+category: server
+homepage: https://zenoh.io/
+description: >-
+  Eclipse Zenoh, the pub/sub/query protocol for robotics, IoT and edge, and its router zenohd
+  in the official eclipse/zenoh image (3.7M+ pulls). A tls/<addr> listen endpoint with
+  transport.link.tls.listen_certificate and listen_private_key serves Zenoh links over TLS
+  through tokio-rustls; every 1.x release builds rustls 0.23 with default features off and only
+  the ring crypto provider (workspace Cargo.toml). Zenoh has no setting for TLS key-exchange
+  groups, so PQ key exchange is whatever that rustls build and crypto provider offer by default.
+match:
+  docker: [eclipse/zenoh]
+versions:
+  source: {type: dockerhub, repository: eclipse/zenoh}
+  # Release tags are plain x.y.z (1.0.0 .. 1.10.2, checked 2027-01-01); the nightly builds
+  # (1.10.2-22-gad7fd91df), the 0.x -rc tags, nightly and latest are left out.
+  include: '^\d+\.\d+\.\d+$'
+  # 1.0.0 (October 2024) is the first release with the listen_certificate / listen_private_key
+  # keys (0.11 used server_certificate / server_private_key), rustls 0.23.13 + ring.
+  min: "1.0.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are the image tags; the image tested is eclipse/zenoh:<version> (Alpine with
+  the static zenohd binary, entrypoint /entrypoint.sh which execs /zenohd with the arguments).
+  The check mounts a JSON5 config at /pq-zenoh.json5 (router mode, multicast scouting off,
+  listen endpoints replaced by tls/0.0.0.0:7447, listen_certificate /pq/cert.pem and
+  listen_private_key /pq/key.pem, no mTLS) and starts "zenohd -c /pq-zenoh.json5". The probe
+  only completes the TLS handshake on 7447, offering X25519MLKEM768 only. Zenoh has no group or
+  curve setting, so there is no configured run: the default handshake is the whole answer.
+  "zenohd --version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "eclipse/zenoh:{version}"
+      port: 7447
+      files:
+        /pq-zenoh.json5: |
+          {
+            mode: "router",
+            listen: { endpoints: ["tls/0.0.0.0:7447"] },
+            scouting: { multicast: { enabled: false } },
+            transport: {
+              link: {
+                tls: {
+                  listen_certificate: "/pq/cert.pem",
+                  listen_private_key: "/pq/key.pem",
+                  enable_mtls: false,
+                },
+              },
+            },
+          }
+      cmd: ["-c", "/pq-zenoh.json5"]
+      wait: 40s
+      fingerprint: ["/zenohd", "--version"]
