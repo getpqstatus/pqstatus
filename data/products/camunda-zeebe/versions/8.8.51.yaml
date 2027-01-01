@@ -1,0 +1,17 @@
+product: camunda-zeebe
+version: 8.8.51
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2026-12-31T20:43:15+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: camunda/zeebe:8.8.51
+      digest: sha256:4e82a1ceb60be32e2e5bc2b1700ea3d2014d55003e54210f56173ee096bae11a
+      linked: 'netty-tcnative-boringssl-static-2.0.86.Final
+
+        openjdk version "21.0.13.1" 2026-11-17'
+      negotiated: X25519MLKEM768

@@ -1,0 +1,18 @@
+product: camunda-zeebe
+version: 8.8.12
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: JAVA_OPTS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1
+    checked_at: '2026-12-31T21:42:50+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: camunda/zeebe:8.8.12
+      digest: sha256:04740c1cf99e816723972d8c553ce5e4ff2516836432b1341955cd7c5438d429
+      linked: 'netty-tcnative-boringssl-static-2.0.75.Final
+
+        openjdk version "21.0.10" 2026-01-20'
+      negotiated: X25519MLKEM768
