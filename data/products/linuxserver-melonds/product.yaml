@@ -1,0 +1,61 @@
+id: linuxserver-melonds
+name: melonDS (linuxserver.io image)
+category: server
+homepage: https://docs.linuxserver.io/images/docker-melonds/
+description: >-
+  linuxserver/melonds: the melonDS Nintendo DS emulator's desktop served to the browser by a
+  linuxserver.io remote-desktop base image, which terminates HTTPS on CUSTOM_HTTPS_PORT (3001,
+  the port the image exposes) with a self-signed certificate it generates in /config/ssl. What
+  is tested is that web server, not melonDS. Per the image's changelog it was built on
+  baseimage-selkies with Ubuntu Noble from the first build and rebased to Ubuntu Resolute on
+  21.09.26 (around 1.1-ls35/ls36), so the web server uses Ubuntu's OpenSSL (3.0 on Noble, 3.5+
+  on Resolute) and support should start inside the build history.
+match:
+  docker: [linuxserver/melonds, lscr.io/linuxserver/melonds, ghcr.io/linuxserver/melonds]
+versions:
+  source: {type: dockerhub, repository: linuxserver/melonds}
+  # Immutable build tags <melonDS>-ls<build> (1.1-ls1 .. 1.1-ls50, weekly, checked 2027-01-01).
+  # The dated <ver>.<yyyymmdd> tags (one of them misdated 1.1.20271229), the moving <ver>,
+  # version-*, latest and per-architecture tags are left out.
+  include: '^\d+\.\d+-ls\d+$'
+  # Build suffixes compare as text, so the one-digit builds 1.1-ls1..ls9 (Dec 2025 - Jan 2026,
+  # all on Noble) would sort after 1.1-ls10..ls50; they are left out to keep build order. The
+  # remaining builds ls10..ls50 (Jan - Dec 2026) still start well before the Resolute rebase.
+  # Once builds reach ls100 the same text-order problem returns: a human should then exclude
+  # the two-digit 1.1 builds or the three-digit ones.
+  exclude: '^1\.1-ls\d$'
+  variant_strip: '-ls\d+$'
+  # melonDS has had one release (1.1) in this image: the newest build is checked and bisection
+  # over the builds finds the first one that offers X25519MLKEM768 (the Noble -> Resolute rebase).
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image build tags (linuxserver/melonds:<version>, e.g. 1.1-ls50).
+  The check starts the image's own init (/init through sh) with CUSTOM_HTTPS_PORT=3001 set
+  explicitly (every base honours it) and probes 3001 with X25519MLKEM768 only. The default run
+  changes nothing else. The configured run, needed only when the default handshake fails, makes
+  the documented nginx change before init-nginx copies /defaults/default.conf: ssl_ecdh_curve
+  X25519MLKEM768:X25519:prime256v1:secp384r1 after the server's ssl_certificate_key line. An
+  OpenSSL that does not know the group makes nginx refuse the configuration
+  (SSL_CTX_set1_curves_list failed): the "unsupported" verdict. Images whose selkies bundle
+  serves HTTPS itself have no /defaults/default.conf and no group setting, so there the default
+  handshake is the whole answer. The system OpenSSL, the OS release and nginx's version (if any)
+  are recorded. Same check as linuxserver-flycast and linuxserver-yaak.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/melonds:{version}"
+      port: 3001
+      entrypoint: /bin/sh
+      cmd: ["-c", "{{setup}} exec /init"]
+      env:
+        CUSTOM_HTTPS_PORT: "3001"
+      configured:
+        setup: >-
+          f=/defaults/default.conf;
+          if [ -f $f ]; then sed -i '/ssl_certificate_key/a\  ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;' $f; grep -n 'ssl_ecdh_curve' $f; fi;
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in the HTTPS server block of /defaults/default.conf (nginx-based images)"
+      config_rejected: 'SSL_CTX_set1_curves_list\(.*\) failed'
+      # The remote-desktop stack (X/Wayland, melonDS) starts alongside the web server.
+      wait: 120s
+      fingerprint: ["sh", "-c", "openssl version; grep PRETTY_NAME /etc/os-release; nginx -v 2>&1 || true"]
