@@ -1,0 +1,53 @@
+id: kafdrop
+name: Kafdrop web UI for Apache Kafka (official Docker image)
+category: server
+homepage: https://github.com/obsidiandynamics/kafdrop
+description: >-
+  Kafdrop, the web UI for browsing Apache Kafka topics and consumer groups, in the
+  obsidiandynamics/kafdrop image (114M+ pulls). It is a Spring Boot application on the Eclipse
+  Temurin JDK the image is built from (17 in 4.0-4.2, 25 from 4.3). With server.ssl enabled its
+  embedded web server serves the UI on 9000 over TLS through the JDK's JSSE provider, so PQ key
+  exchange follows that JDK build. Kafdrop has no group setting of its own; the group list is
+  the JDK's jdk.tls.namedGroups system property, passed with JAVA_TOOL_OPTIONS.
+match:
+  docker: [obsidiandynamics/kafdrop]
+versions:
+  source: {type: dockerhub, repository: obsidiandynamics/kafdrop}
+  # Release tags are plain x.y.z; -SNAPSHOT builds and latest are left out.
+  include: '^\d+\.\d+\.\d+$'
+  # 4.0.0 (October 2023, Spring Boot 3.1) is the first release whose Spring Boot reads a PEM
+  # certificate and key (server.ssl.certificate / certificate-private-key); 3.x is Spring Boot
+  # 2.7, keystore only. It runs on Temurin 17, long before JSSE had X25519MLKEM768.
+  min: "4.0.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are the image tags; the image tested is obsidiandynamics/kafdrop:<version>
+  with its own entrypoint (/kafdrop.sh, java -jar kafdrop.jar) and no reachable Kafka broker
+  (the default KAFKA_BROKERCONNECT localhost:9092): Kafka clients connect lazily, so the web
+  server starts. TLS is enabled with Kafdrop's own SSL_ENABLED=true (its application.yml maps it
+  to server.ssl.enabled) and Spring Boot's documented environment variables
+  SERVER_SSL_CERTIFICATE and SERVER_SSL_CERTIFICATEPRIVATEKEY pointing at the PEM test
+  certificate and key in /pq, so port 9000 serves HTTPS. No request is made: the probe only
+  completes the TLS handshake. The default run passes no JVM option (the JDK's default named
+  groups); the configured run sets
+  JAVA_TOOL_OPTIONS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1. A JDK that does not
+  know X25519MLKEM768 ignores that name (JSSE skips unsupported groups) and refuses the PQ-only
+  handshake with an alert, which is the "unsupported" verdict. The JDK version is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "obsidiandynamics/kafdrop:{version}"
+      port: 9000
+      env:
+        JAVA_TOOL_OPTIONS: "{{jvm}}"
+        SSL_ENABLED: "true"
+        SERVER_SSL_CERTIFICATE: /pq/cert.pem
+        SERVER_SSL_CERTIFICATEPRIVATEKEY: /pq/key.pem
+      wait: 120s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "JAVA_TOOL_OPTIONS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1 (with SSL_ENABLED=true)"
+      fingerprint: ["sh", "-c", "java -version 2>&1 | sed -n 2p"]
