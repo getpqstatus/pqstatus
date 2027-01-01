@@ -1,0 +1,19 @@
+product: linuxserver-mediaelch
+version: v2.12.0-ls136
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2027-01-01T12:42:44+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/mediaelch:v2.12.0-ls136
+      digest: sha256:ca1921a08846d23cea76c4fbecdf286f33ff8d2e22a9a93411e7202cb6e57b61
+      linked: 'OpenSSL 3.5.6 7 Apr 2026 (Library: OpenSSL 3.5.6 7 Apr 2026)
+
+        PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+
+        nginx version: nginx/1.26.3'
+      negotiated: X25519MLKEM768
