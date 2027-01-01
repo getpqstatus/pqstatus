@@ -1,0 +1,20 @@
+product: shardingsphere-proxy
+version: 5.5.2
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2027-01-01T18:46:22+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: apache/shardingsphere-proxy:5.5.2
+      digest: sha256:8431ec9e6e0c01fea67cd88a27d85844892456fb14f8ef82f87c869ab45f0af1
+      linked: 'netty-tcnative-boringssl-static-2.0.65.Final
+
+        Picked up JAVA_TOOL_OPTIONS:'
+      note: server refused to start with the PQ group configured
+      log: "D_ELLIPTIC_CURVE)\n\tat io.netty.internal.tcnative.SSL.parseX509Chain(Native\
+        \ Method)\n\tat io.netty.handler.ssl.OpenSslKeyMaterialProvider.validateSupported(OpenSslKeyMaterialProvider.java:80)\n\
+        \t... 7 more"

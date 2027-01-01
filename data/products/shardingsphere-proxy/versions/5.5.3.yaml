@@ -1,0 +1,17 @@
+product: shardingsphere-proxy
+version: 5.5.3
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2027-01-01T18:39:48+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: apache/shardingsphere-proxy:5.5.3
+      digest: sha256:a22d591d91922ac854e560774d6db2f468fc933f9666ae48f62b98b576d7413c
+      linked: 'netty-tcnative-boringssl-static-2.0.74.Final
+
+        Picked up JAVA_TOOL_OPTIONS:'
+      negotiated: X25519MLKEM768
