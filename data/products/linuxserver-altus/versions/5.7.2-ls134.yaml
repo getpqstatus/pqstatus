@@ -1,0 +1,19 @@
+product: linuxserver-altus
+version: 5.7.2-ls134
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2027-01-01T04:38:18+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/altus:5.7.2-ls134
+      digest: sha256:4f6078ea01f4e1ad86f21d7f17a80d54a4b8304f793b79e02f94b86f84e348bf
+      linked: 'OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+
+        PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+
+        nginx version: nginx/1.26.3'
+      negotiated: X25519MLKEM768
