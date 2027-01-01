@@ -1,0 +1,47 @@
+id: alist
+name: AList (official Docker image)
+category: server
+homepage: https://alistgo.com
+description: >-
+  File-list and WebDAV server for many storage providers, written in Go. With scheme.https_port
+  set it serves HTTPS itself with net/http's ListenAndServeTLS (cmd/server.go) and no TLS
+  configuration of its own: no curve or group setting. PQ key exchange therefore follows the Go
+  toolchain and the go.mod language version of each release (go 1.23.4 up to v3.56, go 1.25.0
+  from v3.60, go 1.26 by v3.71), since Go enables X25519MLKEM768 by default only for modules
+  that declare go 1.24 or later.
+match:
+  docker: [xhofe/alist]
+versions:
+  source:
+    type: dockerhub
+    repository: xhofe/alist
+    # Release tags are v<version>; the -aio, -aria2 and -ffmpeg variants (same binary with extra
+    # tools), the moving v2/beta/main/latest tags are dropped by the rewrite.
+    rewrite: [['^v(\d+\.\d+\.\d+)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+$'
+  # v3.50 (2025-08, go 1.23.4 in go.mod) comes before the go 1.25 switch (between v3.56 and
+  # v3.60) and has the same image layout (entrypoint.sh running "alist server --no-prefix") as
+  # current releases. v3.50..v3.71 is 22 minors.
+  min: "3.50.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are AList releases; the image tested is xhofe/alist:v<version> (the plain
+  variant). The check keeps the image's entrypoint (/entrypoint.sh, which runs "alist server
+  --no-prefix" as root by default) and sets the scheme options through the environment variables
+  AList reads without a prefix in that mode (internal/conf/config.go: HTTPS_PORT, CERT_FILE,
+  KEY_FILE): HTTPS on 5245 (the port the image exposes) with the test certificate, probed with
+  X25519MLKEM768 only. AList has no group setting, so there is no configured run: the default
+  handshake is the whole answer. "alist version" is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "xhofe/alist:v{version}"
+      port: 5245
+      env:
+        HTTPS_PORT: "5245"
+        CERT_FILE: /pq/cert.pem
+        KEY_FILE: /pq/key.pem
+      wait: 60s
+      fingerprint: ["sh", "-c", "cd /opt/alist && ./alist version 2>/dev/null | head -8 | tr '\\n' ' '"]
