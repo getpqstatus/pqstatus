@@ -1,0 +1,15 @@
+product: hacdias-webdav
+version: 5.16.1
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2027-01-01T02:31:01+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: hacdias/webdav:v5.16.1
+      digest: sha256:9e53ecba84eab56583f42d5620f59e4c98cef34c807b17b1883c3ed0ccde4ee9
+      linked: 'WebDAV version: v5.16.1'
+      negotiated: X25519MLKEM768
