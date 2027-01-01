@@ -1,0 +1,19 @@
+product: linuxserver-ferdium
+version: v7.2.3-ls173
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2027-01-01T04:33:53+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/ferdium:v7.2.3-ls173
+      digest: sha256:304a97d717b94ae58915044a25f81b5782d46faf2f4738994bf03fe65f89a254
+      linked: 'OpenSSL 3.5.10 1 Dec 2026 (Library: OpenSSL 3.5.10 1 Dec 2026)
+
+        PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+
+        sh: 1: nginx: not found'
+      negotiated: X25519MLKEM768
