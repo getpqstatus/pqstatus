@@ -1,0 +1,19 @@
+product: linuxserver-openshot
+version: v3.3.0-ls46
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2027-01-01T12:36:07+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/openshot:v3.3.0-ls46
+      digest: sha256:00f63510871bcc739bc6f384e6aa69c76cedc132a55d36f75ae792554ee723e3
+      linked: 'OpenSSL 3.5.4 30 Sep 2025 (Library: OpenSSL 3.5.4 30 Sep 2025)
+
+        PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+
+        nginx version: nginx/1.26.3'
+      negotiated: X25519MLKEM768
