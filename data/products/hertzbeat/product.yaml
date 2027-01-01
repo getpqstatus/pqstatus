@@ -1,0 +1,54 @@
+id: hertzbeat
+name: Apache HertzBeat (official Docker image)
+category: server
+homepage: https://hertzbeat.apache.org/
+description: >-
+  Apache HertzBeat, the agentless real-time monitoring and alerting system, in the official
+  apache/hertzbeat image: a Spring Boot web application (3.4 in 1.7-1.8, 4.0 in 1.9) with an
+  embedded H2 database, so it runs standalone. With Spring Boot's server.ssl.* settings its
+  embedded Tomcat serves the UI and API on 1157 over TLS through the JDK's JSSE provider, so PQ
+  key exchange follows the JDK the image ships (openjdk:21-slim in 1.7, eclipse-temurin:21-jdk
+  in 1.8, eclipse-temurin:25-jdk in 1.9). HertzBeat has no group setting of its own; the group
+  list is the JDK's jdk.tls.namedGroups system property, passed with JAVA_TOOL_OPTIONS.
+match:
+  docker: [apache/hertzbeat]
+versions:
+  source: {type: dockerhub, repository: apache/hertzbeat}
+  # Tags v1.6.0, v1.6.1, then 1.7.0 .. 1.9.1 without the v (checked 2027-01-01); latest and
+  # nightly are left out. The image template cannot serve both spellings, so the matrix
+  # starts at 1.7.0 (April 2025, JDK 21), which is still before any JDK with hybrid ML-KEM.
+  include: '^\d+\.\d+\.\d+$'
+  min: "1.7.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are the image tags; the image tested is apache/hertzbeat:<version> with its
+  own entrypoint (bin/entrypoint.sh: java ... -Dspring.config.location=config/ with the
+  prod profile), the default embedded H2 database and no monitors configured. TLS is enabled
+  with Spring Boot's documented environment variables, which take precedence over the
+  config/application.yml files (they set only server.port 1157): SERVER_SSL_ENABLED=true,
+  SERVER_SSL_CERTIFICATE and SERVER_SSL_CERTIFICATEPRIVATEKEY
+  (server.ssl.certificate-private-key, Spring Boot 3.1+) pointing at the PEM test certificate
+  and key in /pq, so port 1157 serves HTTPS. No request is made: the probe only completes the
+  TLS handshake. The default run passes no JVM option (the JDK's default named groups); the
+  configured run sets JAVA_TOOL_OPTIONS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1.
+  A JDK that does not know X25519MLKEM768 ignores that name (JSSE skips unsupported groups)
+  and refuses the PQ-only handshake with an alert, which is the "unsupported" verdict. The JDK
+  version is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "apache/hertzbeat:{version}"
+      port: 1157
+      env:
+        JAVA_TOOL_OPTIONS: "{{jvm}}"
+        SERVER_SSL_ENABLED: "true"
+        SERVER_SSL_CERTIFICATE: /pq/cert.pem
+        SERVER_SSL_CERTIFICATEPRIVATEKEY: /pq/key.pem
+      wait: 180s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "JAVA_TOOL_OPTIONS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1 (with SERVER_SSL_ENABLED=true and a certificate)"
+      fingerprint: ["sh", "-c", "java -version 2>&1 | sed -n 2p"]
