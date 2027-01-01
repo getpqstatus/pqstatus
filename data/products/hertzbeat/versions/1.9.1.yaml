@@ -1,0 +1,15 @@
+product: hertzbeat
+version: 1.9.1
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2027-01-01T22:34:00+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: apache/hertzbeat:1.9.1
+      digest: sha256:5d3ff98f1caf9e2064c6c365812e6ed5f2e18b60f4f6d619cf321cf12aca9e8b
+      linked: openjdk version "25.0.5.1" 2026-11-17 LTS
+      negotiated: X25519MLKEM768
