@@ -1,0 +1,14 @@
+product: kafdrop
+version: 4.3.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2027-01-01T20:38:37+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: obsidiandynamics/kafdrop:4.3.1
+      digest: sha256:22f63776b5ccea972050ea73adf242b3f5a4403a2537b4413c4cc646d3c788d5
+      linked: openjdk version "25.0.4.1" 2026-08-18 LTS
