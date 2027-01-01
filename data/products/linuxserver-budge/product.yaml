@@ -1,0 +1,55 @@
+id: linuxserver-budge
+name: budge (linuxserver.io image)
+category: server
+homepage: https://github.com/linuxserver/docker-budge
+description: >-
+  linuxserver/budge: the budge budgeting app (a Node.js API behind a static frontend) served by
+  Alpine's nginx on the linuxserver.io baseimage-alpine-nginx, linked against Alpine's system
+  OpenSSL. At first start the base generates a self-signed certificate in /config/keys and serves
+  the site on 443 over TLS with the image's ssl.conf (copied from
+  /defaults/nginx/ssl.conf.sample). The image was built on baseimage-alpine-nginx 3.15 to 3.20
+  and deprecated on 21.10.26; its last base (3.20) ships OpenSSL 3.3 and an ssl.conf without an
+  ssl_ecdh_curve line.
+match:
+  docker: [linuxserver/budge, lscr.io/linuxserver/budge, ghcr.io/linuxserver/budge]
+versions:
+  source: {type: dockerhub, repository: linuxserver/budge}
+  # Immutable build tags <budge>-ls<build>: 0.0.1-ls1 .. 0.0.8-ls19, then 0.0.9-ls20 .. 0.0.9-ls191
+  # (checked 2027-01-01). Build suffixes compare as text, so only the three-digit builds of 0.0.9
+  # (ls100..ls191, 2024-01 .. 2026-10, Alpine 3.19/3.20) are kept to keep build order; older
+  # builds are on Alpine 3.15-3.18 (OpenSSL 1.1.1/3.0/3.1), long before ML-KEM. The moving
+  # <ver>, version-*, latest and per-architecture tags are left out.
+  include: '^0\.0\.9-ls1\d\d$'
+  variant_strip: '-ls\d+$'
+  # One budge release (0.0.9) rebuilt weekly: its last build is checked, and bisection over the
+  # kept builds finds the first one that offers X25519MLKEM768 if the last one does.
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image build tags (linuxserver/budge:<version>). The default run starts
+  the image unchanged (its entrypoint /init, run through sh with nothing before it) and probes
+  the site on 443 with X25519MLKEM768 only, so it reflects the image's shipped ssl.conf.
+  The configured run makes the documented change before /init copies the sample into
+  /config: ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1 in the default ssl.conf
+  (replacing the image's ssl_ecdh_curve line, or adding one when it has none). When Alpine's
+  OpenSSL does not know the group, nginx refuses the configuration at startup
+  (SSL_CTX_set1_curves_list failed) while s6 keeps the container up: the "unsupported"
+  verdict. nginx's OpenSSL and the system openssl version are recorded. Same check as
+  linuxserver-heimdall.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/budge:{version}"
+      port: 443
+      entrypoint: /bin/sh
+      cmd: ["-c", "{{setup}} exec /init"]
+      configured:
+        setup: >-
+          f=/defaults/nginx/ssl.conf.sample;
+          c='ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;';
+          if grep -q '^ssl_ecdh_curve' $f; then sed -i "s/^ssl_ecdh_curve .*/$c/" $f; else echo "$c" >> $f; fi;
+      config_hint: "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1; in /config/nginx/ssl.conf"
+      config_rejected: 'SSL_CTX_set1_curves_list\(.*\) failed'
+      # First start generates the certificate and starts the Node.js backend before nginx.
+      wait: 120s
+      fingerprint: ["sh", "-c", "nginx -V 2>&1 | grep -io 'built with openssl [0-9.a-z]*'; openssl version"]

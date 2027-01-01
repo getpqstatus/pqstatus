@@ -1,0 +1,14 @@
+product: linuxserver-medusa
+version: v1.0.21-ls198
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-31T14:37:55+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/medusa:v1.0.21-ls198
+      digest: sha256:0f21bffad5739e4491c2bc386acd625edb59ec40d2d502147f3ea1658ad46626
+      linked: 3.11.10 OpenSSL 3.1.7 3 Sep 2024

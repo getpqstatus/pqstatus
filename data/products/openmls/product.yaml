@@ -1,0 +1,152 @@
+id: openmls
+name: OpenMLS (Rust crate)
+category: library
+homepage: https://github.com/openmls/openmls
+description: >-
+  The OpenMLS Rust implementation of the Messaging Layer Security protocol (RFC 9420), with
+  pluggable crypto providers. From 0.9 it lists the pure ML-KEM cipher suites of
+  draft-ietf-mls-pq-ciphersuites (MLS_128_MLKEM768_AES256GCM_SHA384_Ed25519 and others) behind
+  the draft-ietf-mls-pq-ciphersuites feature of its libcrux provider; earlier releases have only
+  the X-Wing hybrid suite (MLS_256_XWING_CHACHA20POLY1305_SHA256_Ed25519), which is not ML-KEM
+  on its own. Each release is built from crates.io with the libcrux provider release it names.
+match:
+  crates: [openmls]
+versions:
+  source: {type: crates, package: openmls}
+  # Pre-releases (-pre.N, -rc.N) are left out. min 0.6.0 is the first release with the libcrux
+  # provider (openmls_libcrux_crypto) and precedes the ML-KEM suites (0.9), so the boundary is
+  # tested. The 0.7 and 0.8 lines got patch releases in parallel: one per minor covers them.
+  include: '^\d+\.\d+\.\d+$'
+  min: "0.6.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are openmls crate versions. The check builds openmls with the
+  openmls_libcrux_crypto release its own dev-dependency names (from the crates.io index), with
+  that provider's draft-ietf-mls-pq-ciphersuites feature when it has one, and openmls_traits
+  pinned to the release openmls resolved to; it records the versions. Through the OpenMlsCrypto
+  trait that openmls calls it takes MLS_128_MLKEM768_AES256GCM_SHA384_Ed25519 (HPKE KEM
+  ML-KEM-768, 0x0041), requires the provider to support it, derives a key pair, seals and opens
+  an HPKE message and checks the FIPS 203 sizes (encapsulation key 1184 bytes, enc 1088). In
+  draft-ietf-hpke-pq the ML-KEM private key is the 64-byte seed d||z, so the public key must
+  equal the one a FIPS 203 reference (RustCrypto ml-kem 0.2.3, itself checked against the seed
+  00..3f known answer) makes from that seed; a pre-final Kyber cannot pass, and a private key
+  that is not a seed is inconclusive, not a verdict. Releases without the suite fail to compile
+  with that error (unsupported); 0.9's provider lists the suite but does not turn ML-KEM on in
+  its HPKE backend (hpke-rs), so it cannot make the key pair, which is reported as unsupported
+  with the provider's error. The X-Wing hybrid suite is not counted, as for hpke-rs. ML-KEM is
+  never on by default: it needs the provider feature and the suite chosen for the group.
+capabilities:
+  ml-kem:
+    check:
+      type: script
+      cache_key: openmls
+      setup_timeout: 2400
+      setup_unsupported: "no variant, associated function, or constant named `MLS_128_MLKEM768_AES256GCM_SHA384_Ed25519`|no variant or associated item named `MLS_128_MLKEM768_AES256GCM_SHA384_Ed25519`"
+      files:
+        Cargo.toml: |
+          [package]
+          name = "pqcheck"
+          version = "0.0.0"
+          edition = "2021"
+          publish = false
+          [dependencies]
+          openmls = "={{version}}"
+          sha2 = "0.10"
+          ml-kem = { version = "=0.2.3", features = ["deterministic"] }
+          [workspace]
+        src/main.rs: |
+          // pqstatus check for openmls: the pure ML-KEM-768 MLS cipher suite
+          // MLS_128_MLKEM768_AES256GCM_SHA384_Ed25519 (draft-ietf-mls-pq-ciphersuites) on the libcrux
+          // provider, through the OpenMlsCrypto trait openmls itself calls.
+          use ml_kem::{B32, EncodedSizeUser, KemCore, MlKem768};
+          use openmls_traits::crypto::OpenMlsCrypto;
+          use openmls::prelude::Ciphersuite;
+          use openmls_traits::types::HpkeKemType;
+          use sha2::{Digest, Sha256};
+
+          const KAT: &str = "0b7934c83125c788995e2ba6bd761e33046b3e40571be53e023309a29f398cc9";
+
+          fn hex(b: &[u8]) -> String { b.iter().map(|x| format!("{x:02x}")).collect() }
+
+          // FIPS 203 reference (RustCrypto ml-kem 0.2.3): encapsulation key of the seed d || z.
+          fn reference_ek(seed: &[u8; 64]) -> Vec<u8> {
+              let d: B32 = <[u8; 32]>::try_from(&seed[..32]).unwrap().into();
+              let z: B32 = <[u8; 32]>::try_from(&seed[32..]).unwrap().into();
+              MlKem768::generate_deterministic(&d, &z).1.as_bytes().to_vec()
+          }
+
+          fn main() {
+              let seed: [u8; 64] = core::array::from_fn(|i| i as u8);
+              assert_eq!(hex(&Sha256::digest(reference_ek(&seed))), KAT,
+                         "reference ML-KEM-768 fails the FIPS 203 known answer");
+
+              let suite = Ciphersuite::MLS_128_MLKEM768_AES256GCM_SHA384_Ed25519;
+              assert!(matches!(suite.hpke_kem_algorithm(), HpkeKemType::MlKem768), "suite does not use the ML-KEM-768 KEM");
+              let crypto = openmls_libcrux_crypto::CryptoProvider::new().expect("libcrux provider");
+              if let Err(e) = crypto.supports(suite) {
+                  println!("PQSTATUS:UNSUPPORTED the libcrux provider rejects {suite:?} ({e:?})");
+                  return;
+              }
+
+              // 1. HPKE round trip with FIPS 203 sizes.
+              let kp = match crypto.derive_hpke_keypair(suite.hpke_config(), &[7u8; 32]) {
+                  Ok(kp) => kp,
+                  Err(e) => {
+                      // openmls 0.9's provider lists the suite but does not turn on ML-KEM in its HPKE
+                      // backend (hpke-rs), so the suite cannot make a key: the product's own answer.
+                      println!("PQSTATUS:UNSUPPORTED the libcrux provider lists {suite:?} but cannot derive its ML-KEM-768 HPKE key pair ({e:?})");
+                      return;
+                  }
+              };
+              let ct = crypto.hpke_seal(suite.hpke_config(), &kp.public, b"pqstatus", b"", b"hello mls").expect("HPKE seal failed");
+              let pt = crypto.hpke_open(suite.hpke_config(), &ct, &kp.private, b"pqstatus", b"").expect("HPKE open failed");
+              assert_eq!(&pt[..], b"hello mls", "HPKE round trip returned other plaintext");
+              let (ek_len, enc_len) = (kp.public.len(), ct.kem_output.as_slice().len());
+              println!("PQSTATUS:DETAIL ek_len={ek_len}");
+              println!("PQSTATUS:DETAIL enc_len={enc_len}");
+              if ek_len != 1184 || enc_len != 1088 {
+                  println!("PQSTATUS:UNSUPPORTED ML-KEM-768 sizes are ek={ek_len} enc={enc_len}, not the FIPS 203 1184/1088");
+                  return;
+              }
+
+              // 2. In draft-ietf-hpke-pq the ML-KEM private key is the 64-byte seed d||z: the public key
+              // must be the one a FIPS 203 reference (checked above by the known answer) makes from it.
+              let sk: &[u8] = kp.private.as_ref();
+              let Ok(sk_seed) = <[u8; 64]>::try_from(sk) else {
+                  // Not a verdict: an expanded private key cannot tell a draft Kyber from ML-KEM here.
+                  println!("private key is {} bytes, not a 64-byte seed", sk.len());
+                  std::process::exit(2);
+              };
+              if reference_ek(&sk_seed) != kp.public {
+                  println!("PQSTATUS:UNSUPPORTED the ML-KEM-768 public key differs from the FIPS 203 final key of its seed (pre-final draft)");
+                  return;
+              }
+              println!("PQSTATUS:DETAIL conformance=FIPS 203 match with a known-answer-checked reference");
+              println!("PQSTATUS:SUPPORTED");
+          }
+      setup: |
+        # openmls's own dev-dependency on openmls_libcrux_crypto names the provider release made for it.
+        req=$(curl -fsSL https://index.crates.io/op/en/openmls | python3 -c '
+        import json, sys
+        for line in sys.stdin:
+            e = json.loads(line)
+            if e["vers"] == sys.argv[1]:
+                print(next(d["req"] for d in e["deps"] if d["name"] == "openmls_libcrux_crypto"))' "$VERSION")
+        sed -i "/^\[dependencies\]/a openmls_libcrux_crypto = { version = \"$req\", features = [\"draft-ietf-mls-pq-ciphersuites\"] }" Cargo.toml
+        if ! cargo generate-lockfile --quiet 2>/dev/null; then
+          sed -i 's/^openmls_libcrux_crypto = { version = \("[^"]*"\).*/openmls_libcrux_crypto = \1/' Cargo.toml
+          cargo generate-lockfile --quiet
+        fi
+        # The check calls the provider through the OpenMlsCrypto trait: depend on exactly the
+        # openmls_traits release openmls resolved to.
+        v=$(cargo pkgid openmls_traits | sed 's/.*[@#]//')
+        sed -i "/^\[dependencies\]/a openmls_traits = \"=$v\"" Cargo.toml
+        p=$(cargo pkgid openmls_libcrux_crypto | sed 's/.*[@#]//')
+        if grep -q 'draft-ietf-mls-pq-ciphersuites' Cargo.toml; then p="$p with draft-ietf-mls-pq-ciphersuites"; fi
+        echo "openmls_libcrux_crypto $p, openmls_traits $v" | tee provider.txt
+        cargo build --quiet --release
+      timeout: 120
+      code: |
+        echo "PQSTATUS:DETAIL provider=$(cat provider.txt)"
+        echo "PQSTATUS:CONFIG=openmls_libcrux_crypto = { features = [\"draft-ietf-mls-pq-ciphersuites\"] }; Ciphersuite::MLS_128_MLKEM768_AES256GCM_SHA384_Ed25519"
+        ./target/release/pqcheck

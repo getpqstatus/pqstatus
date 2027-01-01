@@ -1,0 +1,59 @@
+id: ubi10-httpd-24
+name: Apache HTTP Server 2.4 (Red Hat UBI 10 image)
+category: server
+homepage: https://catalog.redhat.com/software/containers/ubi10/httpd-24
+description: >-
+  Red Hat's Apache httpd 2.4 S2I/runtime image on the freely redistributable UBI 10 base
+  (registry.access.redhat.com/ubi10/httpd-24): the RHEL 10 httpd and mod_ssl packages linked
+  against the RHEL 10 system OpenSSL, under the system-wide crypto policy. Its TLS behaviour
+  follows the RHEL OpenSSL build, not the upstream httpd image, so it is tracked separately.
+match:
+  docker: [registry.access.redhat.com/ubi10/httpd-24]
+versions:
+  source: {type: oci, registry: registry.access.redhat.com, repository: ubi10/httpd-24}
+  # Image-stream minor tags (10.0, 10.1 ...: the RHEL 10 minor release the image is built on);
+  # the per-build tags (10.1-<epoch>), the -source tags and "latest" are left out. Each minor
+  # tag points at the newest build of that minor; the digest that was tested is recorded.
+  include: '^10\.\d+$'
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags (RHEL 10 minor releases of the image stream, not httpd
+  versions; the httpd, mod_ssl and openssl-libs packages that answered are recorded). Instead
+  of the image's run-httpd script and its generated configuration, the check runs httpd itself
+  in the foreground (as the image's uid 1001) with a minimal configuration: mod_ssl on 8443
+  with the test certificate, TLS 1.3 only, the pid file and runtime directory under /tmp so the
+  non-root process can write them. The default run sets no groups, so it shows what mod_ssl
+  gets from the RHEL OpenSSL and the system crypto policy; the configured run adds
+  SSLOpenSSLConfCmd Groups X25519MLKEM768:X25519:P-256, which httpd refuses at startup when its
+  OpenSSL does not know the group (the "unsupported" verdict).
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "registry.access.redhat.com/ubi10/httpd-24:{version}"
+      port: 8443
+      files:
+        /srv/pq-httpd.conf: |
+          ServerRoot "/etc/httpd"
+          Listen 8443
+          LoadModule mpm_event_module modules/mod_mpm_event.so
+          LoadModule authz_core_module modules/mod_authz_core.so
+          LoadModule unixd_module modules/mod_unixd.so
+          LoadModule socache_shmcb_module modules/mod_socache_shmcb.so
+          LoadModule ssl_module modules/mod_ssl.so
+          ServerName localhost
+          PidFile /tmp/httpd.pid
+          DefaultRuntimeDir /tmp
+          ErrorLog /proc/self/fd/2
+          LogLevel notice
+          DocumentRoot "/var/www/html"
+          SSLEngine on
+          SSLCertificateFile /pq/cert.pem
+          SSLCertificateKeyFile /pq/key.pem
+          SSLProtocol TLSv1.3
+          {{curves}}
+      cmd: ["httpd", "-f", "/srv/pq-httpd.conf", "-DFOREGROUND"]
+      configured:
+        curves: "SSLOpenSSLConfCmd Groups X25519MLKEM768:X25519:P-256"
+      config_hint: "SSLOpenSSLConfCmd Groups X25519MLKEM768:X25519:P-256"
+      fingerprint: ["sh", "-c", "rpm -q httpd mod_ssl openssl-libs; cat /etc/crypto-policies/config 2>/dev/null"]

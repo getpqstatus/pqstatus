@@ -1,0 +1,46 @@
+id: copyparty
+name: copyparty (official Docker image, ac flavor)
+category: server
+homepage: https://github.com/9001/copyparty
+description: >-
+  Portable file server written in Python (copyparty/ac, 3.5M+ pulls). It serves HTTP and HTTPS
+  on the same port; each HTTPS connection is wrapped with ssl.create_default_context
+  (httpconn.py) and load_cert_chain, with only protocol versions (--ssl-ver) and ciphers
+  (--ciphers) adjustable: there is no curve or group setting. Key exchange therefore follows the
+  OpenSSL the image's Alpine python3 links against, which depends on the Alpine release the
+  image was built from (FROM alpine:latest at each release): OpenSSL 3.5, the first to offer
+  X25519MLKEM768 by default, arrived with Alpine 3.22 (May 2025).
+match:
+  docker: [copyparty/ac]
+versions:
+  source: {type: dockerhub, repository: copyparty/ac}
+  # Release tags <major>.<minor>.<patch>; latest, beta and nonce are left out. Tags are pushed
+  # once per release (not rebuilt), so each tag keeps the Alpine of its release date.
+  include: '^\d+\.\d+\.\d+$'
+  # 1.14 (Aug 2024, Alpine 3.20, OpenSSL 3.3): a year before Alpine shipped OpenSSL 3.5.
+  min: "1.14.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are copyparty releases; the image tested is copyparty/ac:<version>. The check
+  runs /bin/ash as entrypoint to write the run's test key and certificate into one PEM, key
+  first (the combined format --cert expects when --certkey is not given, supported by every
+  release), then execs "python3 -m copyparty" (what the image's /z/cpp.sh runs) with
+  --https-only, --no-crt (no generated certificate), --cert on that file, -i 0.0.0.0 -p 3923
+  (the port the image exposes) and a read-only volume on /tmp. The probe offers X25519MLKEM768
+  only. copyparty has no group setting, so there is no configured run: the default handshake is
+  the whole answer. The copyparty version and the OpenSSL version Python reports are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "copyparty/ac:{version}"
+      port: 3923
+      wait: 90s
+      entrypoint: /bin/ash
+      cmd:
+        - "-c"
+        - >-
+          cat /pq/key.pem /pq/cert.pem > /tmp/pqstatus-keycert.pem &&
+          exec python3 -m copyparty --https-only --no-crt --cert /tmp/pqstatus-keycert.pem
+          -i 0.0.0.0 -p 3923 -v /tmp::r
+      fingerprint: ["python3", "-c", "import ssl, copyparty.__version__ as v; print(v.S_VERSION, ssl.OPENSSL_VERSION)"]

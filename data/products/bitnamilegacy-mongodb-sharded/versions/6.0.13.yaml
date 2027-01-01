@@ -1,0 +1,18 @@
+product: bitnamilegacy-mongodb-sharded
+version: 6.0.13
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2026-12-31T06:45:18+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: bitnamilegacy/mongodb-sharded:6.0.13
+      digest: sha256:171b924512285f65f6da3300ba35ed17fe4a2b522cf7598ae844d283ad75d1b2
+      linked: 'db version v6.0.13
+
+        debian 11.9'
+      note: closes the connection when offered only post-quantum key exchange, while
+        a classical handshake (X25519) succeeds
