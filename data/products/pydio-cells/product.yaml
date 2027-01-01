@@ -1,0 +1,48 @@
+id: pydio-cells
+name: Pydio Cells (official Docker image)
+category: server
+homepage: https://pydio.com/
+description: >-
+  pydio/cells (2.2M+ pulls): the official image of Pydio Cells, the Go file-sharing platform.
+  Unlike the linuxserver build (linuxserver-pydio-cells, compiled with Alpine's Go), this image
+  ships the release binary Pydio publishes on download.pydio.com, built with Pydio's own Go
+  toolchain (busybox:glibc base up to 4.x, Alpine from 5.x). Cells terminates HTTPS itself with
+  Go's crypto/tls: 'cells configure' serves the install wizard over the site listener before any
+  database is set, which is what is tested, so no MySQL/MariaDB is needed. Cells has no setting
+  for TLS key-exchange groups, so the answer depends on the Go release of the build and on any
+  curve list Cells sets.
+match:
+  docker: [pydio/cells]
+versions:
+  source: {type: dockerhub, repository: pydio/cells}
+  # Release tags <major>.<minor>.<patch> (3.0.0 .. 5.1.2 and 4.4.19, checked 2027-01-01); the
+  # moving 4, 4.4, 5, 5.1, latest, *-dev, next, unstable, prepare-*, alpha and beta tags are left out.
+  include: '^\d+\.\d+\.\d+$'
+  # From Cells 4.1 (February 2023, the same v4 command line as linuxserver-pydio-cells; built
+  # with Go 1.19/1.20, long before Go 1.24 offered X25519MLKEM768 by default), so the oldest
+  # releases certify the "before support" side. Six minors (4.1 .. 5.1).
+  min: "4.1.0"
+  select: latest-patch-per-minor
+  # 4.4 keeps getting patch releases next to 5.x (4.4.18 in Oct 2026, 4.4.19 in Dec 2026).
+  since_per: minor
+notes: >-
+  Version strings are image tags (Cells releases). The image's entrypoint (docker-entrypoint.sh,
+  unchanged) runs the given command; with no configuration in /var/cells the check runs
+  'cells configure --bind 0.0.0.0:8080 --external https://pqstatus.test:8080 --tls_cert_file
+  /pq/cert.pem --tls_key_file /pq/key.pem' (the site flags in their short form, accepted from
+  4.x to 5.x; passing --bind also keeps the entrypoint from appending its own), which serves the
+  install wizard over HTTPS on 8080 with the run's test certificate. The probe offers
+  X25519MLKEM768 only and completes the handshake without a request. Cells has no setting for
+  TLS key-exchange groups, so there is no configured run: the handshake as shipped is the whole
+  answer. The Cells version output (with its Go version) is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "pydio/cells:{version}"
+      port: 8080
+      cmd: ["cells", "configure", "--bind", "0.0.0.0:8080", "--external", "https://pqstatus.test:8080",
+            "--tls_cert_file", "/pq/cert.pem", "--tls_key_file", "/pq/key.pem"]
+      # First start generates the Cells working directory and keys.
+      wait: 150s
+      fingerprint: ["sh", "-c", "cells version 2>&1 | head -8"]
