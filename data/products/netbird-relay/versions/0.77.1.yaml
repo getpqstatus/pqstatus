@@ -1,0 +1,14 @@
+product: netbird-relay
+version: 0.77.1
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2027-01-02T04:46:35+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: netbirdio/relay:0.77.1
+      digest: sha256:fcdf32a6317e95983910cc165c908e22242850f178396b960ae2ca7ddb68ff06
+      negotiated: X25519MLKEM768
