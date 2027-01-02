@@ -1,0 +1,16 @@
+product: kasmweb-vlc
+version: 1.14.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2027-01-02T12:33:16+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: kasmweb/vlc:1.14.0
+      digest: sha256:bf8f51c2f5b2639d56f8228ef70b761a0bd8c7410c272932fdecd44fbe4952af
+      linked: 'Version: 1.2.0-1
+
+        OpenSSL 1.1.1f  31 Mar 2020'
