@@ -1,0 +1,16 @@
+product: kasmweb-remmina
+version: 1.19.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2027-01-02T12:30:03+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: kasmweb/remmina:1.19.0
+      digest: sha256:6702261054a696c55c95de15c1b2b8f3b99a670e47d9c3165aa71b81e99e58e9
+      linked: 'Version: 1.5.1-1
+
+        OpenSSL 3.0.2 15 Mar 2022 (Library: OpenSSL 3.0.2 15 Mar 2022)'
