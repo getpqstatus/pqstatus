@@ -1,0 +1,18 @@
+product: nacos
+version: 3.0.3
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2027-01-02T04:50:54+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: nacos/nacos-server:v3.0.3-slim
+      digest: sha256:9987995f560507770a02df8ee61af07cb5fbcaa412f3cb9dcd88ebaaefec1944
+      linked: openjdk version "17.0.15" 2025-04-15
+      note: server refused to start with the PQ group configured
+      log: "ava:80)\n\t... 61 common frames omitted\n2027-01-02 12:48:29,815 INFO\
+        \ [ThreadPoolManager] Start destroying ThreadPool\n\n2027-01-02 12:48:29,816\
+        \ INFO [ThreadPoolManager] Completed destruction of ThreadPool"
