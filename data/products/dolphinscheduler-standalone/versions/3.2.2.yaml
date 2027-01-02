@@ -1,0 +1,14 @@
+product: dolphinscheduler-standalone
+version: 3.2.2
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2027-01-02T00:39:52+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: apache/dolphinscheduler-standalone-server:3.2.2
+      digest: sha256:e6c558bf48bb27ca23d4cabd88e687651915c527d6ebcc3d9aea7e60949d968a
+      linked: "Picked up JAVA_TOOL_OPTIONS: \nopenjdk version \"1.8.0_412\""
