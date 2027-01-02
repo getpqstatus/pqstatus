@@ -1,0 +1,74 @@
+id: nacos
+name: Nacos server (official Docker image, -slim variant)
+category: server
+homepage: https://nacos.io/
+description: >-
+  Alibaba Nacos, the service-discovery and configuration server, in the official
+  nacos/nacos-server image (37M+ pulls). Clients talk to it over gRPC on the SDK port (main
+  port + 1000, 9848), which serves TLS from Nacos 2.3 when nacos.remote.server.rpc.tls.enableTls
+  is set with a PEM certificate chain and private key. The gRPC server is grpc-netty-shaded, and
+  Nacos' default sslProvider is OPENSSL, so TLS is terminated by the BoringSSL bundled (shaded)
+  in grpc-netty-shaded through Netty's OpenSSL provider, not by the image's JDK. Nacos has no
+  TLS group setting of its own; Netty's OpenSSL provider takes its default group list from the
+  jdk.tls.namedGroups system property, passed with JAVA_OPT (the same mechanism as
+  camunda-zeebe). The check uses the -slim tags, which are built on Temurin/Ubuntu (glibc) for
+  every release line: the plain tags of 2.4 to 3.1 are Alpine (musl) images, where the shaded
+  glibc-only netty-tcnative cannot load and the JVM aborts once TLS is turned on.
+match:
+  docker: [nacos/nacos-server]
+versions:
+  source:
+    type: dockerhub
+    repository: nacos/nacos-server
+    # Release tags are v<x.y.z> and hotfix v<x.y.z.n> (v2.4.0.1, v2.4.2.1); the leading v is
+    # dropped so versions are plain (image tag v{version}-slim). The -slim tags, RC/BETA,
+    # dated (v3.2.1-2026.04.03) and moving tags are dropped by the rewrite.
+    rewrite: [['^v(\d+\.\d+\.\d+(?:\.\d+)?)$', '\1']]
+    rewrite_only: true
+  include: '^\d+\.\d+\.\d+(\.\d+)?$'
+  # From 2.3.0 (December 2023), the first release whose gRPC server can serve TLS
+  # (core/remote/tls/RpcServerTlsConfig is absent in 2.2.x); it shades a netty-tcnative from
+  # before BoringSSL's X25519MLKEM768, so the oldest releases certify the "before support" side.
+  min: "2.3.0"
+  select: latest-patch-per-minor
+  # 2.5 keeps getting releases next to 3.x (v2.5.3, v2.5.4, v2.5.5 with v3.2.3 .. v3.3.0 in 2026).
+  since_per: minor
+notes: >-
+  Version strings are image tags without the leading v; the image tested is
+  nacos/nacos-server:v<version>-slim (same Nacos distribution and docker-startup.sh as
+  v<version>, on an eclipse-temurin Ubuntu base; every selected release has one). The
+  check starts the image with its own docker-startup.sh in standalone mode (MODE=standalone, no
+  database: embedded storage) with the auth settings 3.x refuses to start without (a fixed
+  test NACOS_AUTH_TOKEN and identity pair; auth itself stays off), and turns on SDK gRPC TLS
+  with JVM system properties in JAVA_OPT, which the startup script prepends to its own:
+  -Dnacos.remote.server.rpc.tls.enableTls=true, certChainFile=file:/pq/cert.pem and
+  certPrivateKey=file:/pq/key.pem (Nacos loads them through a resource loader, so the file:
+  prefix is required). The probe offers X25519MLKEM768 only on 9848 and completes the handshake
+  without a gRPC request. The default run sets no group option; the configured run adds
+  -Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1, which Netty's OpenSSL provider applies
+  as its default group list (Netty skips names the bundled BoringSSL does not know, so a
+  BoringSSL without the hybrid group refuses the PQ-only offer: the "unsupported" verdict). The
+  shaded grpc-netty jar and the JDK version are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "nacos/nacos-server:v{version}-slim"
+      port: 9848
+      env:
+        MODE: standalone
+        # Required by the 3.x startup script (base64 of a 32-byte test secret); harmless before.
+        NACOS_AUTH_TOKEN: "cHFzdGF0dXMtdGVzdC10b2tlbi0zMi1ieXRlcy1sb25nISE="
+        NACOS_AUTH_IDENTITY_KEY: pqstatus
+        NACOS_AUTH_IDENTITY_VALUE: pqstatus
+        JAVA_OPT: >-
+          -Dnacos.remote.server.rpc.tls.enableTls=true
+          -Dnacos.remote.server.rpc.tls.certChainFile=file:/pq/cert.pem
+          -Dnacos.remote.server.rpc.tls.certPrivateKey=file:/pq/key.pem {{jvm}}
+      wait: 150s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "JAVA_OPT=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1 (with nacos.remote.server.rpc.tls.enableTls=true)"
+      fingerprint: ["sh", "-c", "unzip -l /home/nacos/target/nacos-server.jar 2>/dev/null | grep -o 'grpc-netty-shaded-[0-9.]*jar' | head -1; java -version 2>&1 | head -1"]
