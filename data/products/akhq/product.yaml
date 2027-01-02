@@ -1,0 +1,81 @@
+id: akhq
+name: AKHQ Kafka UI (official Docker image)
+category: server
+homepage: https://akhq.io
+description: >-
+  AKHQ, the web UI and API for Apache Kafka clusters (tchiotludo/akhq, 32M+ pulls), in Java on
+  Micronaut and Netty. Its UI and API serve HTTPS when Micronaut SSL is enabled with a key
+  store; the TLS engine is the JSSE of the JDK the image is built on (OpenJDK/Temurin 11 up to
+  0.24, Temurin 17 in 0.25 and 0.26, Temurin 25 from 0.27). AKHQ has no TLS group setting of
+  its own: the group list is the JDK's jdk.tls.namedGroups system property, passed in
+  JAVA_OPTS, which the /app/akhq launcher puts on the java command line.
+match:
+  docker: [tchiotludo/akhq]
+versions:
+  source: {type: dockerhub, repository: tchiotludo/akhq}
+  # Release tags are plain x.y.z; latest and dev are moving tags.
+  include: '^\d+\.\d+\.\d+$'
+  # 0.20.0 (December 2021, Micronaut 3 on openjdk:11-jre-slim): long before JSSE's hybrid
+  # ML-KEM groups, so the oldest releases certify the "before support" side.
+  min: "0.20.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image tags. The check generates a self-signed RSA key pair with the
+  image's own keytool into a PKCS12 key store under /tmp (the shared test certificate is PEM,
+  which the Micronaut 3 key store cannot read; the probe tests key exchange, not the
+  certificate), then runs the image's docker-entrypoint.sh, which writes AKHQ_CONFIGURATION to
+  /app/application.yml, and its ./akhq launcher. That configuration enables SSL on port 8443
+  with the key store under both micronaut.ssl (Micronaut 3) and micronaut.server.ssl (Micronaut
+  4 and later), with the same values, and defines no Kafka connection: no cluster is needed to
+  start, and no request is made: the probe only completes the TLS handshake on 8443. The default
+  run sets no JAVA_OPTS (the JDK's default named groups) and JVM_OPTS_FILE=/dev/null, so the
+  launcher does not add the image's jvm.options (heap-dump, encoding and JMX remote flags, none
+  of which touch TLS; the JMX listener crashed 0.22.0 at startup), and the configuration turns
+  Micronaut metrics off (micronaut.metrics.enabled=false: 0.22.0 then failed building the
+  Micrometer FileDescriptorMetrics binder; metrics are unrelated to TLS); the configured run sets
+  JAVA_OPTS=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1. A JDK that does not know
+  X25519MLKEM768 skips that name and refuses the PQ-only handshake with an alert, which is the
+  "unsupported" verdict. The bundled JDK version is recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "tchiotludo/akhq:{version}"
+      port: 8443
+      entrypoint: sh
+      cmd: ["-c", "keytool -genkeypair -alias pqstatus -keyalg RSA -keysize 2048 -validity 7 -dname CN=pqstatus.test -storetype PKCS12 -keystore /tmp/pqstatus.p12 -storepass pqstatus -keypass pqstatus && exec docker-entrypoint.sh ./akhq"]
+      env:
+        JAVA_OPTS: "{{jvm}}"
+        # micronaut.metrics.enabled=false: 0.22.0 (Micronaut 3, JDK 11) still failed to start on
+        # the runner while building Micrometer's FileDescriptorMetrics binder (PR #1044). AKHQ's
+        # metrics endpoints have nothing to do with TLS, and no request is made.
+        # The image's /app/jvm.options turns on an unauthenticated JMX remote listener on 8686,
+        # which crashed 0.22.0 at startup on the runner; it has nothing to do with TLS, so the
+        # launcher is pointed at an empty options file.
+        JVM_OPTS_FILE: /dev/null
+        AKHQ_CONFIGURATION: |
+          micronaut:
+            metrics:
+              enabled: false
+            ssl:
+              enabled: true
+              port: 8443
+              key-store:
+                path: file:/tmp/pqstatus.p12
+                password: pqstatus
+                type: PKCS12
+            server:
+              ssl:
+                enabled: true
+                port: 8443
+                key-store:
+                  path: file:/tmp/pqstatus.p12
+                  password: pqstatus
+                  type: PKCS12
+      wait: 120s
+      default:
+        jvm: ""
+      configured:
+        jvm: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1"
+      config_hint: "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1 (JAVA_OPTS)"
+      fingerprint: ["sh", "-c", "java -version 2>&1 | grep -v '^NOTE' | head -2"]
