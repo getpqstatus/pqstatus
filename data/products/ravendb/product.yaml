@@ -1,0 +1,54 @@
+id: ravendb
+name: RavenDB (official Docker image)
+category: server
+homepage: https://ravendb.net/
+description: >-
+  RavenDB, the NoSQL document database in C# on .NET (ravendb/ravendb, 25M+ pulls). With a
+  server certificate it serves its HTTP API and Studio over HTTPS with .NET's SslStream, which
+  on Linux uses the OpenSSL of the image: the Ubuntu images are built on
+  mcr.microsoft.com/dotnet/runtime-deps (the Ubuntu release is named in the tag) with
+  RavenDB's self-contained .NET server from its .deb package. RavenDB has no setting for TLS
+  key-exchange groups, so PQ key exchange is whatever .NET and that OpenSSL offer by default.
+match:
+  docker: [ravendb/ravendb]
+versions:
+  source: {type: dockerhub, repository: ravendb/ravendb}
+  # Every release has a <ver>-ubuntu.<os>-x64 tag (plain <ver> tags exist only from 2025), so
+  # versions are those full tags; the Ubuntu suffix is stripped for grouping. Windows, arm,
+  # -custom-NNNNN hotfix builds and moving -latest tags are left out.
+  include: '^\d+\.\d+\.\d+-ubuntu\.\d+\.\d+-x64$'
+  variant_strip: '^-ubuntu\.\d+\.\d+-x64$'
+  # 6.0 (2023) is the first image built from the .deb package with run-raven.sh under
+  # /usr/lib/ravendb/scripts, which the check starts; long before ML-KEM in Ubuntu's OpenSSL.
+  min: "6.0.0"
+  select: latest-patch-per-minor
+  # 6.2, 7.1 and 7.2 get patch releases in parallel.
+  since_per: minor
+notes: >-
+  Version strings are image tags (<release>-ubuntu.<os>-x64). The check makes a self-signed
+  RSA certificate for localhost with the image's own openssl CLI, with both the server and the
+  client authentication EKU (RavenDB uses its server certificate for cluster connections too
+  and refuses one without both), packs it into a PKCS#12 file under /tmp (RavenDB loads PFX),
+  and then runs the image's run-raven.sh with RAVEN_Setup_Mode=None (no setup wizard),
+  RAVEN_ServerUrl=https://0.0.0.0:8443, RAVEN_PublicServerUrl=https://localhost:8443 and
+  RAVEN_Security_Certificate_Path/Password. No database is created and no request is made:
+  the probe only completes the TLS handshake on 8443. RavenDB has no TLS group setting, so only
+  the default is tested; a build whose .NET/OpenSSL does not offer X25519MLKEM768 refuses the
+  PQ-only handshake, which is the "unsupported" verdict. The RavenDB and libssl packages of the
+  image are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "ravendb/ravendb:{version}"
+      port: 8443
+      entrypoint: /bin/bash
+      cmd: ["-c", "openssl req -x509 -newkey rsa:2048 -nodes -days 7 -subj /CN=localhost -addext subjectAltName=DNS:localhost -addext keyUsage=digitalSignature,keyEncipherment -addext extendedKeyUsage=serverAuth,clientAuth -keyout /tmp/pq.key -out /tmp/pq.crt && openssl pkcs12 -export -in /tmp/pq.crt -inkey /tmp/pq.key -out /tmp/pq.pfx -passout pass:pqstatus && exec /bin/bash /usr/lib/ravendb/scripts/run-raven.sh"]
+      env:
+        RAVEN_Setup_Mode: "None"
+        RAVEN_ServerUrl: "https://0.0.0.0:8443"
+        RAVEN_PublicServerUrl: "https://localhost:8443"
+        RAVEN_Security_Certificate_Path: /tmp/pq.pfx
+        RAVEN_Security_Certificate_Password: pqstatus
+      wait: 120s
+      fingerprint: ["sh", "-c", "dpkg-query -W ravendb 'libssl3*' 2>/dev/null | tr '\\n' ' '"]
