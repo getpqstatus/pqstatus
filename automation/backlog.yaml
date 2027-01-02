@@ -1209,5 +1209,15 @@ candidates:
   - {id: kasmweb-terminal, kind: tls-server, hint: "kasmweb/terminal (7.1M+ pulls): copy kasmweb-chrome; verify the release tags and base (added 2027-01-02, unverified)"}
   - {id: kasmweb-vs-code, kind: tls-server, hint: "kasmweb/vs-code (6.9M+ pulls): copy kasmweb-chrome; verify the release tags and base (added 2027-01-02, unverified)"}
   - {id: kasmweb-brave, kind: tls-server, hint: "kasmweb/brave (6.9M+ pulls): copy kasmweb-chrome; verify the release tags and base (added 2027-01-02, unverified)"}
-  - {id: kasmweb-edge, kind: tls-server, hint: "kasmweb/edge (6.6M+ pulls): copy kasmweb-chrome; verify the release tags and base (added 2027-01-02, unverified)"}
-  - {id: kasmweb-ubuntu-jammy-desktop, kind: tls-server, hint: "kasmweb/ubuntu-jammy-desktop (1.3M+ pulls): copy kasmweb-chrome; jammy from its first tag, so check that a tag before Ubuntu's ML-KEM OpenSSL exists (jammy has OpenSSL 3.0, so likely all unsupported) (added 2027-01-02, unverified)"}
+  - {id: kasmweb-edge, kind: tls-server, hint: "kasmweb/edge (6.6M+ pulls): copy kasmweb-chrome; tags 1.9.0 .. 1.19.0. Pushed 2027-01-02 (claude/auto-product-kasmweb-edge)."}
+  - {id: kasmweb-ubuntu-jammy-desktop, kind: tls-server, hint: "kasmweb/ubuntu-jammy-desktop (1.3M+ pulls): copy kasmweb-chrome; jammy from its first tag, so check that a tag before Ubuntu's ML-KEM OpenSSL exists (jammy has OpenSSL 3.0, so likely all unsupported); tags 1.11.0 .. 1.19.0. Pushed 2027-01-02 (claude/auto-product-kasmweb-ubuntu-jammy-desktop)."}
+  - {id: kasmweb-desktop-deluxe, kind: tls-server, hint: "kasmweb/desktop-deluxe (17M+ pulls; XFCE desktop with preinstalled apps): copy kasmweb-vs-code; tags 1.3.0 .. 1.19.0. Pushed 2027-01-02 (claude/auto-product-kasmweb-desktop-deluxe)."}
+  - {id: kasmweb-remmina, kind: tls-server, hint: "kasmweb/remmina (6.3M+ pulls): copy kasmweb-vs-code; tags 1.9.0 .. 1.19.0 (checked 2027-01-02)"}
+  - {id: kasmweb-discord, kind: tls-server, hint: "kasmweb/discord (6.2M+ pulls): copy kasmweb-vs-code; tags 1.9.0 .. 1.19.0 (checked 2027-01-02)"}
+  - {id: kasmweb-vlc, kind: tls-server, hint: "kasmweb/vlc (6.2M+ pulls): copy kasmweb-vs-code; verify the release tags (added 2027-01-02)"}
+  - {id: kasmweb-gimp, kind: tls-server, hint: "kasmweb/gimp (6.1M+ pulls): copy kasmweb-vs-code; verify the release tags (added 2027-01-02)"}
+  - {id: kasmweb-only-office, kind: tls-server, hint: "kasmweb/only-office (5.9M+ pulls): copy kasmweb-vs-code; verify the release tags (added 2027-01-02)"}
+  - {id: kasmweb-ubuntu-bionic-desktop, kind: tls-server, hint: "kasmweb/ubuntu-bionic-desktop (5.9M+ pulls; Ubuntu 18.04 base, OpenSSL 1.1.1: all unsupported expected): copy kasmweb-vs-code; verify the release tags (added 2027-01-02)"}
+  - {id: kasmweb-signal, kind: tls-server, hint: "kasmweb/signal (5.8M+ pulls): copy kasmweb-vs-code; verify the release tags (added 2027-01-02)"}
+  - {id: kasmweb-chromium, kind: tls-server, hint: "kasmweb/chromium (5.3M+ pulls): copy kasmweb-vs-code; tags 1.10.0 .. 1.19.0 (checked 2027-01-02)"}
+  - {id: kasmweb-core-kali-rolling, kind: tls-server, hint: "kasmweb/core-kali-rolling (3.7M+ pulls; Kali rolling base, so its OpenSSL may be 3.5+ with ML-KEM by default: make sure the oldest tested tag precedes that); copy kasmweb-vs-code (added 2027-01-02)"}
