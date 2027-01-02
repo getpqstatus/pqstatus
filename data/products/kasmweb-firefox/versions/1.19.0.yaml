@@ -1,0 +1,16 @@
+product: kasmweb-firefox
+version: 1.19.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2027-01-02T06:32:14+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: kasmweb/firefox:1.19.0
+      digest: sha256:51057aa9a53cb624d1b0ea84bdaa3911004ebdf9a4891f05a3073eebbbcd978d
+      linked: 'Version: 1.5.1-1
+
+        OpenSSL 3.0.2 15 Mar 2022 (Library: OpenSSL 3.0.2 15 Mar 2022)'

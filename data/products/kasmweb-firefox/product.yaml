@@ -1,0 +1,42 @@
+id: kasmweb-firefox
+name: Kasm Workspaces Firefox image (KasmVNC web server)
+category: server
+homepage: https://kasmweb.com/docs/latest/guide/custom_images.html
+description: >-
+  The kasmweb/firefox Kasm Workspaces image (24M+ pulls), which also runs standalone: Mozilla Firefox
+  in a KasmVNC desktop streamed to the browser. KasmVNC's own web/websocket server
+  serves the client on 6901 over TLS only (vnc_startup.sh starts vncserver with -sslOnly and a
+  self-signed certificate it generates with openssl at startup), through the OpenSSL of the
+  image's Ubuntu base (kasmweb/chrome: focal up to 1.16, jammy from 1.17;
+  the fingerprint records the OpenSSL of each tag). KasmVNC has no TLS group setting
+  (kasmvnc.yaml network.ssl has only the certificate, key and require_ssl), so only the
+  default configuration is tested. The same KasmVNC setup is shared by kasmweb/chrome, kasmweb/tor-browser, kasmweb/desktop
+  and the other Workspaces images (each tracked on its own, since each image pins its own base).
+match:
+  docker: [kasmweb/firefox]
+versions:
+  source: {type: dockerhub, repository: kasmweb/firefox}
+  # Release tags up to 1.19.0 (checked 2027-01-02); -rolling/-edge/develop builds and the
+  # early 0.x tags are left out. 1.14.0 (Aug 2023, focal) is well before any Ubuntu OpenSSL
+  # with ML-KEM and keeps the matrix small (the images are several GB each).
+  include: '^\d+\.\d+\.\d+$'
+  min: "1.14.0"
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are the image tags (Kasm Workspaces releases); the image tested is
+  kasmweb/firefox:<version> with its own entrypoint (vnc_startup.sh as user 1000) and
+  VNC_PW set, which the startup script requires. It generates ~/.vnc/self.pem and starts
+  KasmVNC with -websocketPort 6901 -sslOnly; the probe offers X25519MLKEM768 only and completes
+  the handshake with that server. The application itself need not start for the web server to answer.
+  No group option exists to set, so the check covers the default configuration only. The
+  KasmVNC package version and the image's OpenSSL version are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "kasmweb/firefox:{version}"
+      port: 6901
+      env:
+        VNC_PW: pqstatus-test
+      wait: 180s
+      fingerprint: ["sh", "-c", "dpkg -s kasmvncserver 2>/dev/null | grep '^Version'; openssl version"]

@@ -1,0 +1,16 @@
+product: kasmweb-firefox
+version: 1.16.1
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2027-01-02T06:35:07+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: kasmweb/firefox:1.16.1
+      digest: sha256:e2c2941e9b136c2154bceb77e1ac4fe261ab7caa20ed139f330588db0027c984
+      linked: 'Version: 1.3.3-1
+
+        OpenSSL 1.1.1f  31 Mar 2020'
