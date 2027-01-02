@@ -1,0 +1,41 @@
+id: netbird-relay
+name: NetBird Relay (official Docker image)
+category: server
+homepage: https://netbird.io
+description: >-
+  Relay server of the NetBird WireGuard overlay network, written in Go: peers that cannot
+  connect directly relay their traffic through it over WebSocket (TCP) or QUIC. With
+  --tls-cert-file and --tls-key-file its WebSocket listener is served over TLS with the
+  tls.Config from encryption.LoadTLSConfig, the same function netbird-signal uses, which sets
+  only the certificate and the ALPN list: no release sets CurvePreferences, so there is no
+  group setting and PQ key exchange follows the Go toolchain and the go.mod language version of
+  each release (go 1.23 up to 0.60, go 1.24.10 from 0.61, which turns on Go's default
+  X25519MLKEM768).
+match:
+  docker: [netbirdio/relay]
+versions:
+  source: {type: dockerhub, repository: netbirdio/relay}
+  # Release tags only: -ubi, -rc, canary and the stray v0.73.0 tag are left out.
+  include: '^\d+\.\d+\.\d+$'
+  min: "0.60.0"   # Nov 2025, go.mod "go 1.23.1": before Go's default ML-KEM applies
+  select: latest-patch-per-minor
+notes: >-
+  The image tested is netbirdio/relay:<version> (distroless base, entrypoint
+  /go/bin/netbird-relay). The check starts it with --listen-address :8443, the test
+  certificate via --tls-cert-file/--tls-key-file, --exposed-address localhost:8443 and a fixed
+  test --auth-secret (both required by Config.Validate in every release in range; no peer
+  connects, so the secret is never used), and probes the WebSocket listener on 8443, which is
+  served by http.Server with that tls.Config. The probe only completes the TLS handshake. NetBird
+  has no curve or group setting, so there is no configured run: the default handshake is the
+  whole answer. The relay binary has no --version flag, so no fingerprint is recorded; the
+  image tag is the release.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "netbirdio/relay:{version}"
+      port: 8443
+      cmd: ["--log-file", "console", "--listen-address", ":8443", "--exposed-address",
+            "localhost:8443", "--auth-secret", "pqstatus-test-secret", "--tls-cert-file",
+            "/pq/cert.pem", "--tls-key-file", "/pq/key.pem"]
+      wait: 60s
