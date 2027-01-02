@@ -1,0 +1,16 @@
+product: kasmweb-ubuntu-jammy-desktop
+version: 1.18.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2027-01-02T10:41:00+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: kasmweb/ubuntu-jammy-desktop:1.18.0
+      digest: sha256:4df135a583e3c0486f8ba253bb83a56c132d77c204a98af924a5638d60c1ce01
+      linked: 'Version: 1.4.1-1
+
+        OpenSSL 3.0.2 15 Mar 2022 (Library: OpenSSL 3.0.2 15 Mar 2022)'
