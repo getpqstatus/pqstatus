@@ -1,0 +1,19 @@
+product: linuxserver-inkscape
+version: 1.4.2-r8-ls117
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2027-01-02T11:05:44+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/inkscape:1.4.2-r8-ls117
+      digest: sha256:1268dfedc8ada4c3151265971f40743d6b3228c2d1a546c20df47e8c68bf5fc1
+      linked: 'OpenSSL 3.5.10 1 Dec 2026 (Library: OpenSSL 3.5.10 1 Dec 2026)
+
+        PRETTY_NAME="Alpine Linux v3.25"
+
+        sh: line 0: nginx: not found'
+      negotiated: X25519MLKEM768

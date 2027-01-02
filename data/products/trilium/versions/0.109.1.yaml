@@ -1,0 +1,15 @@
+product: trilium
+version: 0.109.1
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2027-01-02T11:05:04+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: triliumnext/trilium:v0.109.1
+      digest: sha256:83b16f3812faafed2989b801c7716e2c3746f6eaff51dc37cf0f6bfad5aa1ddc
+      linked: v24.23.0
+      negotiated: X25519MLKEM768

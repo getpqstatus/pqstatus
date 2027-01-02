@@ -1,0 +1,18 @@
+product: amazonlinux
+version: 2.0.20261223.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2027-01-02T10:52:52+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: amazonlinux:2.0.20261223.0
+      digest: sha256:9268e3d161a1ee7bf35cb2f0b28d4c45274032b85ba3df3791635580050dda07
+      linked: OpenSSL 1.0.2k-fips  26 Jan 2017
+      note: server refused to start with the PQ group configured
+      log: "espond to certificate status requests\n -status_verbose   - enable status\
+        \ request verbose printout\n -status_timeout n - status request responder\
+        \ timeout\n -status_url URL   - status request fallback URL"

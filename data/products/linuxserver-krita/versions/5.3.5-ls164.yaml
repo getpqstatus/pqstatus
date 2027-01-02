@@ -1,0 +1,19 @@
+product: linuxserver-krita
+version: 5.3.5-ls164
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2027-01-02T11:16:20+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/krita:5.3.5-ls164
+      digest: sha256:5dc96c09d950d0c5987414a6520e383d151537da7dbeb583cc27d383729917cf
+      linked: 'OpenSSL 3.5.10 1 Dec 2026 (Library: OpenSSL 3.5.10 1 Dec 2026)
+
+        PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+
+        sh: 1: nginx: not found'
+      negotiated: X25519MLKEM768
