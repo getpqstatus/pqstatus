@@ -1,0 +1,16 @@
+product: kasmweb-tor-browser
+version: 1.14.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2027-01-02T06:36:52+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: kasmweb/tor-browser:1.14.0
+      digest: sha256:29b7e1e36f6938fca36b4086aa3ae5e3444c5a549122294971358699554b0e1c
+      linked: 'Version: 1.2.0-1
+
+        OpenSSL 1.1.1f  31 Mar 2020'
