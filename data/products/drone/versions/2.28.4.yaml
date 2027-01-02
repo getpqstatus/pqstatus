@@ -1,0 +1,14 @@
+product: drone
+version: 2.28.4
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2027-01-02T11:07:34+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: drone/drone:2.28.4
+      digest: sha256:64c370614f949ee485e6ba8bd75724222b5a7049701221831a153f8c49caa201
+      negotiated: X25519MLKEM768

@@ -1,0 +1,14 @@
+product: go-httpbin
+version: 2.27.2
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2027-01-02T11:17:23+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: mccutchen/go-httpbin:2.27.2
+      digest: sha256:58b3151b20abdb703750518c67d64521bb5387963588c0a59d9f2e899956e1cb
+      negotiated: X25519MLKEM768

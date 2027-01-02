@@ -1,0 +1,19 @@
+product: linuxserver-obsidian
+version: v1.16.2-ls159
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2027-01-02T10:48:52+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/obsidian:v1.16.2-ls159
+      digest: sha256:c920118d4c07f7b7e8448f476a0185ea69ce8bcb5197c55f4557fb98d9292508
+      linked: 'OpenSSL 3.5.10 1 Dec 2026 (Library: OpenSSL 3.5.10 1 Dec 2026)
+
+        PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+
+        sh: 1: nginx: not found'
+      negotiated: X25519MLKEM768

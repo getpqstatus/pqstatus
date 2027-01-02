@@ -1,0 +1,17 @@
+product: linuxserver-bookstack
+version: v26.12.1-ls308
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2027-01-02T11:21:22+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/bookstack:v26.12.1-ls308
+      digest: sha256:24ccccb15a4f5b8de01eee6c0a8a59482977a8286a0699b357a152f8ea2e760e
+      linked: 'built with OpenSSL 3.5.10
+
+        OpenSSL 3.5.10 1 Dec 2026 (Library: OpenSSL 3.5.10 1 Dec 2026)'
+      negotiated: X25519MLKEM768

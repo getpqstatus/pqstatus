@@ -1,0 +1,19 @@
+product: linuxserver-pcsx2
+version: 2.8.2-ls96
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2027-01-02T11:17:59+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: linuxserver/pcsx2:2.8.2-ls96
+      digest: sha256:8a0d7dd4cb54bd8e326c4c954d3776907bec4a6087161f9c8c776e19abdb12f3
+      linked: 'OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+
+        PRETTY_NAME="Ubuntu 26.04.1 LTS"
+
+        sh: 1: nginx: not found'
+      negotiated: X25519MLKEM768
