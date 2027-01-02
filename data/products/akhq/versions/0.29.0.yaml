@@ -1,0 +1,17 @@
+product: akhq
+version: 0.29.0
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: true
+    checked_at: '2027-01-02T00:41:44+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: tchiotludo/akhq:0.29.0
+      digest: sha256:eaf5dda69e731dfda4690ccc2e601f62b68fd71d77284793bef54d8e6dc85f78
+      linked: 'openjdk version "25.0.5" 2026-10-20 LTS
+
+        OpenJDK Runtime Environment Temurin-25.0.5+8 (build 25.0.5+8-LTS)'
+      negotiated: X25519MLKEM768
