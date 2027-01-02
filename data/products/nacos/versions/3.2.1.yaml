@@ -1,0 +1,18 @@
+product: nacos
+version: 3.2.1
+capabilities:
+  tls-hybrid-kex:
+    status: supported
+    method: certified
+    default: false
+    config: JAVA_OPT=-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1 (with nacos.remote.server.rpc.tls.enableTls=true)
+    checked_at: '2027-01-02T04:53:11+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: nacos/nacos-server:v3.2.1-slim
+      digest: sha256:50b2a6e1dc9d93f973a52cf31e9ce276d59cf75cf1ab0a8bce3938910360203c
+      linked: 'grpc-netty-shaded-1.78.0.jar
+
+        openjdk version "17.0.18" 2026-01-20'
+      negotiated: X25519MLKEM768
