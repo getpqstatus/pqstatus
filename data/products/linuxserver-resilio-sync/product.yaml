@@ -1,0 +1,64 @@
+id: linuxserver-resilio-sync
+name: Resilio Sync (LinuxServer.io image)
+category: server
+homepage: https://www.resilio.com/sync/
+description: >-
+  Resilio Sync, the closed-source peer-to-peer file synchronisation app, in the LinuxServer.io
+  image (linuxserver/resilio-sync, 65M+ pulls): Resilio's resilio-sync .deb (the rslsync
+  binary) on baseimage-ubuntu. Its web UI on 8888 serves HTTPS when webui.force_https is set
+  with webui.ssl_certificate and webui.ssl_private_key in sync.conf. The TLS library is the
+  one built into rslsync (it does not use the image's libssl), so PQ key exchange follows the
+  Resilio release. Resilio Sync has no setting for TLS key-exchange groups.
+match:
+  docker: [linuxserver/resilio-sync]
+versions:
+  source: {type: dockerhub, repository: linuxserver/resilio-sync}
+  # Immutable build tags <sync>-<deb revision>-ls<build> (from 2.7.2, 2021); the older
+  # <sync>-ls<build> tags, the moving version-* and latest tags and the per-architecture tags
+  # are left out. The deb revision and -ls build are stripped for grouping, so each Sync minor
+  # keeps its newest build (the -ls numbers of one release all have three digits).
+  include: '^\d+\.\d+\.\d+\.\d+-\d+-ls\d+$'
+  variant_strip: '-\d+-ls\d+$'
+  select: latest-patch-per-minor
+notes: >-
+  Version strings are image build tags (linuxserver/resilio-sync:<version>). Before the
+  image's own /init (s6-overlay) runs, the check copies the test certificate and key to
+  /config and writes /config/sync.conf: the image's default settings (listening_port 55555,
+  storage_path /config, directory_root /sync/, webui on 0.0.0.0:8888) plus force_https true,
+  ssl_certificate /config/pq-cert.pem and ssl_private_key /config/pq-key.pem. The image's
+  init-resilio-sync-config step keeps an existing sync.conf and runs lsiown -R abc:abc
+  /config, so rslsync (run as abc with --config /config/sync.conf) can read both. No login is
+  made: the probe only completes the TLS handshake on 8888, offering X25519MLKEM768 only.
+  There is no group setting, so there is no configured run; a build whose TLS library lacks
+  the hybrid group refuses the PQ-only offer, which is the "unsupported" verdict. The
+  resilio-sync package version and the OpenSSL version string found in the rslsync binary (if
+  any) are recorded.
+capabilities:
+  tls-hybrid-kex:
+    check:
+      type: docker-tls-server
+      image: "linuxserver/resilio-sync:{version}"
+      port: 8888
+      files:
+        /pqfiles/sync.conf: |
+          {
+              "listening_port" : 55555,
+              "storage_path" : "/config",
+              "vendor" : "docker",
+              "display_new_version": false,
+              "directory_root_policy" : "belowroot",
+              "directory_root" : "/sync/",
+              "webui" :
+              {
+                  "listen" : "0.0.0.0:8888",
+                  "allow_empty_password" : false,
+                  "force_https" : true,
+                  "ssl_certificate" : "/config/pq-cert.pem",
+                  "ssl_private_key" : "/config/pq-key.pem",
+                  "dir_whitelist" : [ "/sync" ]
+              }
+          }
+      entrypoint: /bin/sh
+      cmd: ["-c", "mkdir -p /config && cp /pq/cert.pem /config/pq-cert.pem && cp /pq/key.pem /config/pq-key.pem && cp /pqfiles/sync.conf /config/sync.conf && exec /init"]
+      wait: 120s
+      fingerprint: ["sh", "-c", "dpkg-query -W resilio-sync 2>/dev/null; b=$(command -v rslsync || echo /usr/bin/rslsync); grep -a -o -m1 'OpenSSL [0-9][0-9a-z.]* *[0-9]* [A-Z][a-z]* [0-9]*' $b | head -1"]
