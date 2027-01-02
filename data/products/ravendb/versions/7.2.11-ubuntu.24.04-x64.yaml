@@ -1,0 +1,14 @@
+product: ravendb
+version: 7.2.11-ubuntu.24.04-x64
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2027-01-02T02:36:54+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: ravendb/ravendb:7.2.11-ubuntu.24.04-x64
+      digest: sha256:0c4ffb4c884c6aeab21358f468062c00bb1639955fbac35487c072e31d27a403
+      linked: "libssl3\t libssl3t64:amd64\t3.0.13-0ubuntu3.18 ravendb\t7.2.11-0"
