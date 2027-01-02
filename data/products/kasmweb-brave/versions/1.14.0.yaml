@@ -1,0 +1,16 @@
+product: kasmweb-brave
+version: 1.14.0
+capabilities:
+  tls-hybrid-kex:
+    status: unsupported
+    method: certified
+    default: false
+    checked_at: '2027-01-02T08:35:31+00:00'
+    harness: pqstatus/0.1.0
+    revision: 1
+    details:
+      image: kasmweb/brave:1.14.0
+      digest: sha256:c2f7634860bed3a373e2d8718f5492ecdeb3afaa4b4da0f27ca478d028ddb2d5
+      linked: 'Version: 1.2.0-1
+
+        OpenSSL 1.1.1f  31 Mar 2020'
